@@ -1,0 +1,86 @@
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema({
+    username: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    email: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    password: {
+        type: String,
+        required: true
+    },
+    // Profile Data
+    name: {
+        type: String,
+        default: ""
+    },
+    bio: {
+        type: String,
+        maxLength: 150,
+        default: ""
+    },
+    profession: {
+        type: String,
+        default: ""
+    },
+    gender: {
+        type: String,
+        enum: ["M", "F", "Other", "Prefer not to say", ""],
+        default: ""
+    },
+    profileImage: {
+        type: String,
+        default: ""
+    },
+    // Settings
+    privacySettings: {
+        postVisibility: { type: String, enum: ["Everyone", "Followers", "Only Me"], default: "Everyone" },
+        commentVisibility: { type: String, enum: ["Everyone", "Followers", "Nobody"], default: "Everyone" },
+        newFollowerNotification: { type: String, enum: ["Notify", "None"], default: "Notify" },
+        tagApproval: { type: String, enum: ["Require Approval", "Allow Always"], default: "Allow Always" },
+        directMessageVisibility: { type: String, enum: ["Everyone", "Followers", "Nobody"], default: "Everyone" },
+        accountVisibility: { type: String, enum: ["Public", "Private"], default: "Public" },
+        followerListVisibility: { type: String, enum: ["Public", "Followers", "Private"], default: "Public" }
+    },
+    notificationSettings: {
+        browserPush: { type: Boolean, default: true },
+        mobilePush: { type: Boolean, default: false },
+        emailWeekly: { type: Boolean, default: false },
+        emailSecurity: { type: Boolean, default: true },
+        likes: { type: Boolean, default: false },
+        comments: { type: Boolean, default: false },
+        mentions: { type: Boolean, default: true },
+        newFollowers: { type: Boolean, default: false },
+        followRequests: { type: Boolean, default: true },
+        followedPosts: { type: Boolean, default: false }
+    },
+    uiPrefs: {
+        darkMode: { type: String, enum: ["System", "On", "Off"], default: "System" },
+        vibration: { type: Boolean, default: false },
+        linkPreview: { type: Boolean, default: true }
+    },
+    resetOtp: {
+        type: String
+    },
+    resetOtpExpires: {
+        type: Date
+    },
+    followers: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
+    following: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }]
+}, { timestamps: true });
+
+const User = mongoose.model("User", userSchema);
+
+export default User;

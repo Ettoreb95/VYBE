@@ -1,0 +1,262 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import useCurrentUser from '../hooks/useCurrentUser';
+import { getUserProfile, followUser, unfollowUser, getFollowers, getFollowing } from '../api/userApi';
+import { getAllPosts } from '../api/postApi';
+import PostItem from '../components/Feed/PostItem';
+import UserListModal from '../components/UserListModal';
+
+const Profile = () => {
+  const { currentUser, loading: authLoading } = useCurrentUser();
+  const { username } = useParams();
+  
+  const [profileUser, setProfileUser] = useState(null);
+  const [stats, setStats] = useState({ postsCount: 0, followersCount: 0, followingCount: 0 });
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [userPosts, setUserPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [followLoading, setFollowLoading] = useState(false);
+
+  // Modal State
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState('');
+  const [modalUsers, setModalUsers] = useState([]);
+  const [modalLoading, setModalLoading] = useState(false);
+
+  // Determine which user to show
+  // If username is present, use it. If not, use currentUser's username.
+  const targetUsername = username || (currentUser ? currentUser.username : null);
+  const isOwnProfile = currentUser && targetUsername === currentUser.username;
+
+  useEffect(() => {
+    const fetchProfileData = async () => {
+      if (authLoading) return;
+      if (!targetUsername) {
+           setLoading(false);
+           return;
+      }
+
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await getUserProfile(targetUsername);
+        setProfileUser(data.user);
+        setStats(data.stats);
+        setIsFollowing(data.isFollowing);
+
+        // Fetch posts for this user
+        const posts = await getAllPosts(targetUsername);
+        setUserPosts(posts.posts);
+        
+        // Update post count from actual posts if mismatch (optional, but good for consistency)
+        setStats(prev => ({ ...prev, postsCount: posts.posts.length }));
+
+      } catch (err) {
+        console.error("Error fetching profile:", err);
+        setError("Impossibile caricare il profilo.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfileData();
+  }, [targetUsername, authLoading]);
+
+  const handleFollow = async () => {
+      if (!currentUser || followLoading) return;
+      
+      setFollowLoading(true);
+      try {
+          if (isFollowing) {
+              await unfollowUser(profileUser._id);
+              setIsFollowing(false);
+              setStats(prev => ({ ...prev, followersCount: prev.followersCount - 1 }));
+          } else {
+              await followUser(profileUser._id);
+              setIsFollowing(true);
+              setStats(prev => ({ ...prev, followersCount: prev.followersCount + 1 }));
+          }
+      } catch (error) {
+          console.error("Follow/Unfollow error", error);
+          // Ideally show a toast notification
+      } finally {
+          setFollowLoading(false);
+      }
+  };
+
+  const handleShowFollowers = async () => {
+      setModalTitle('Follower');
+      setModalOpen(true);
+      setModalLoading(true);
+      try {
+          const data = await getFollowers(profileUser._id);
+          setModalUsers(data.users);
+      } catch (error) {
+          console.error("Error fetching followers", error);
+      } finally {
+          setModalLoading(false);
+      }
+  };
+  
+  const handleShowFollowing = async () => {
+      setModalTitle('Seguiti');
+      setModalOpen(true);
+      setModalLoading(true);
+      try {
+          const data = await getFollowing(profileUser._id);
+          setModalUsers(data.users);
+      } catch (error) {
+          console.error("Error fetching following", error);
+      } finally {
+          setModalLoading(false);
+      }
+  };
+
+  if (authLoading || (loading && !profileUser)) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+        <div className="flex justify-center items-center h-screen text-red-500">
+            {error}
+        </div>
+    );
+  }
+
+  if (!profileUser) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen text-gray-500">
+        <p className="mb-4">Profilo non trovato o accesso negato.</p>
+        <Link to="/" className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+          Torna alla Home
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Profile Header Card */}
+      <div className="bg-white shadow rounded-lg overflow-hidden mb-6">
+        {/* Cover Photo Placeholder */}
+        <div className="h-32 bg-gradient-to-r from-blue-400 to-indigo-500"></div>
+        
+        <div className="px-6 pb-6 relative">
+          {/* Avatar & Actions Row */}
+          <div className="flex justify-between items-end -mt-12 mb-4">
+            <div className="relative">
+              <div className="h-24 w-24 rounded-full border-4 border-white bg-white overflow-hidden shadow-md">
+                {profileUser.profileImage ? (
+                  <img 
+                    src={profileUser.profileImage} 
+                    alt={profileUser.username} 
+                    className="h-full w-full object-cover" 
+                  />
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center bg-gray-200 text-gray-500 text-3xl font-bold uppercase">
+                    {profileUser.username?.[0] || 'U'}
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            <div className="flex space-x-3 mb-1">
+              {isOwnProfile ? (
+                  <Link 
+                    to="/settings" 
+                    className="px-4 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition-colors flex items-center gap-2"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    Impostazioni
+                  </Link>
+              ) : (
+                  <button 
+                    onClick={handleFollow}
+                    disabled={followLoading}
+                    className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors ${
+                        isFollowing 
+                        ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300' 
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    }`}
+                  >
+                      {followLoading ? '...' : (isFollowing ? 'Non seguire più' : 'Segui')}
+                  </button>
+              )}
+            </div>
+          </div>
+
+          {/* User Info */}
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{profileUser.name || profileUser.username}</h1>
+            <p className="text-gray-500">@{profileUser.username}</p>
+            {profileUser.profession && (
+              <p className="text-blue-600 mt-1 font-medium">{profileUser.profession}</p>
+            )}
+          </div>
+
+          {/* Bio */}
+          {profileUser.bio && (
+            <div className="mt-4 text-gray-700 max-w-2xl">
+              <p>{profileUser.bio}</p>
+            </div>
+          )}
+
+          {/* Stats */}
+          <div className="mt-6 flex space-x-8 border-t pt-4">
+            <div className="text-center cursor-pointer hover:bg-gray-50 rounded p-1 transition">
+              <span className="block text-xl font-bold text-gray-900">{stats.postsCount}</span>
+              <span className="text-sm text-gray-500">Post</span>
+            </div>
+            <div 
+              onClick={handleShowFollowers}
+              className="text-center cursor-pointer hover:bg-gray-50 rounded p-1 transition"
+            >
+              <span className="block text-xl font-bold text-gray-900">{stats.followersCount}</span>
+              <span className="text-sm text-gray-500">Follower</span>
+            </div>
+            <div 
+              onClick={handleShowFollowing}
+              className="text-center cursor-pointer hover:bg-gray-50 rounded p-1 transition"
+            >
+              <span className="block text-xl font-bold text-gray-900">{stats.followingCount}</span>
+              <span className="text-sm text-gray-500">Seguiti</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <UserListModal 
+        isOpen={modalOpen} 
+        onClose={() => setModalOpen(false)} 
+        title={modalTitle} 
+        users={modalUsers} 
+        loading={modalLoading} 
+      />
+
+      {/* Content Area */}
+      <div className="space-y-6">
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Post Recenti</h2>
+          {userPosts.length > 0 ? (
+              userPosts.map(post => (
+                  <PostItem key={post._id} post={post} />
+              ))
+          ) : (
+            <div className="bg-white shadow rounded-lg p-8 text-center text-gray-500">
+                <p>Nessun post pubblicato ancora.</p>
+            </div>
+          )}
+      </div>
+    </div>
+  );
+};
+
+export default Profile;

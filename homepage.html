@@ -1,0 +1,3044 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ettore Progetto - Social Network</title>
+  <meta name="description" content="Homepage del social network Ettore Progetto, dedicato a energia e collaborazione di team." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="scroll-helper.css?v=2">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --color-primary: #8B5A3C;
+      --color-primary-hover: #6F4830;
+      --color-primary-light: #A67252;
+      --color-bg: #FAF8F6;
+      --color-surface: #FFFFFF;
+      --color-text: #2D2821;
+      --color-text-secondary: #5C5550;
+      --color-success: #6B8E6F;
+      --color-warning: #D9A85C;
+      --color-error: #C19A6B;
+      --color-info: #7C9BA3;
+      --color-accent-beige: #C19A6B;
+      --color-accent-caramel: #9E7B5B;
+      --color-accent-olive: #5A6F5E;
+      --bg: var(--color-bg);
+      --primary: var(--color-primary);
+      --accent: var(--color-accent-caramel);
+      --text: var(--color-text);
+      --card-bg: var(--color-surface);
+      --radius: 8px;
+      --shadow-soft: 0 2px 4px rgba(0, 0, 0, 0.1);
+      --focus-ring: 0 0 0 2px rgba(45, 40, 33, 0.3);
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-top: 82px;
+      padding-bottom: 56px;
+      opacity: 0;
+      animation: page-fade-in 0.3s ease-in forwards;
+    }
+
+    @keyframes page-fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Header & Nav Styles - Handled by css/sidebar.css */
+
+    .ep-main-layout {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr) 260px;
+      gap: 16px;
+    }
+
+    .ep-card {
+      background-color: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-sidebar {
+      align-self: flex-start;
+      position: sticky;
+      top: 90px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .ep-sidebar::-webkit-scrollbar { display: none; }
+
+    .ep-sidebar-nav {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ep-sidebar-notifications {
+      margin-top: 12px;
+      padding: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ep-notifications-window {
+      background-color: rgba(250, 248, 246, 0.9);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .ep-notifications-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ep-notifications-heading {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(45, 40, 33, 0.9);
+      margin: 0;
+    }
+
+    .ep-notifications-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ep-notification-item {
+      font-size: 12px;
+      color: rgba(45, 40, 33, 0.9);
+      border-radius: var(--radius);
+      background-color: rgba(255, 255, 255, 0.85);
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.15s ease-out;
+    }
+
+    .ep-notification-item:hover {
+      background-color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .ep-notification-link {
+      display: block;
+      padding: 6px 8px;
+      text-decoration: none;
+      color: inherit;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+    }
+
+    .ep-notification-link:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--color-primary);
+    }
+
+    .ep-nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start; /* Changed from space-between to allow icon+text group */
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: rgba(45, 40, 33, 0.9);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      text-align: left;
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.15s ease-out, color 0.15s ease-out;
+      gap: 12px; /* Add gap for icon */
+    }
+
+    .ep-nav-icon {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .ep-nav-text {
+      flex: 1;
+    }
+
+    .ep-section-icon {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      flex-shrink: 0;
+      vertical-align: middle;
+      margin-inline-end: 8px;
+    }
+
+    .ep-nav-item:hover {
+      background-color: rgba(139, 90, 60, 0.08);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-nav-item[aria-current="page"] {
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
+      color: var(--color-surface);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-nav-indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: rgba(92, 85, 80, 0.4);
+    }
+
+    .ep-nav-item[aria-current="page"] .ep-nav-indicator {
+      background-color: #FEF3E8;
+    }
+
+    .ep-nav-item:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring), var(--shadow-soft);
+    }
+
+    .ep-main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ep-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-inline: 4px;
+    }
+
+    .ep-section-title {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .ep-section-subtitle {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+    }
+
+    .ep-section-header > div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ep-featured {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 16px;
+      padding: 18px 16px;
+      background-color: #8B5A3C;
+      color: var(--color-surface);
+    }
+
+    .ep-featured-media {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: rgba(15, 23, 42, 0.2);
+      min-height: 180px;
+    }
+
+    .ep-featured-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8px 8px 8px 12px;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .ep-featured-content:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring), var(--shadow-soft);
+    }
+
+    .ep-featured-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .ep-featured-author-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      font-size: 13px;
+    }
+
+    .ep-featured-author-name {
+      font-weight: 500;
+    }
+
+    .ep-featured-meta {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .ep-featured-excerpt {
+      font-size: 13px;
+      opacity: 0.95;
+      margin-top: 4px;
+      line-height: 1.4;
+      display: -webkit-box;
+      line-clamp: 3;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .ep-featured-avatars {
+      position: absolute;
+      inset: auto 14px 14px auto;
+      display: flex;
+      align-items: center;
+    }
+
+    .ep-featured-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 2px solid rgba(254, 243, 232, 0.9);
+      background-color: rgba(15, 23, 42, 0.24);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-inline-start: -8px;
+    }
+
+    .ep-featured-avatar:first-child {
+      margin-inline-start: 0;
+    }
+
+    .ep-featured-avatar-more {
+      background-color: rgba(254, 243, 232, 0.18);
+    }
+
+    .ep-featured-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ep-featured-copy h2 {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .ep-featured-copy p {
+      font-size: 14px;
+      color: rgba(254, 243, 232, 0.9);
+    }
+
+    .ep-featured-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ep-featured-fallback {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    .ep-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, background-color 0.15s ease-out, color 0.15s ease-out;
+    }
+
+    .ep-button-primary {
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
+      color: var(--color-surface);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-button-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .ep-button-primary:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring), var(--shadow-soft);
+    }
+
+    .ep-button-ghost {
+      background-color: rgba(139, 90, 60, 0.06);
+      color: var(--color-primary-hover);
+    }
+
+    .ep-button-ghost:hover {
+      background-color: rgba(139, 90, 60, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .ep-button-ghost:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring), var(--shadow-soft);
+    }
+
+    .ep-post-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .ep-post-card {
+      position: relative;
+      padding: 0;
+      border-radius: 12px;
+      background-color: var(--card-bg);
+      box-shadow: 0 2px 8px rgba(45, 40, 33, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-height: 260px;
+      transform: translateY(0) scale(1);
+      transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, background-color 0.15s ease-out;
+    }
+
+    .ep-post-card:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 4px 16px rgba(45, 40, 33, 0.08);
+      background-color: #FAF0E6;
+    }
+    .ep-post-media {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px 12px 0 0;
+      max-height: 180px;
+    }
+    .ep-post-image {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ep-post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px 0;
+    }
+
+    .ep-post-author {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .ep-post-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #FED7AA, #FDBA74); /* Light orange for contrast */
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-surface);
+      overflow: hidden; /* Ensure image stays inside */
+    }
+
+    .ep-avatar-icon {
+      width: 60%;
+      height: 60%;
+      object-fit: contain;
+    }
+
+    .ep-post-meta {
+      font-size: 11px;
+      color: rgba(92, 85, 80, 0.7);
+    }
+
+    .ep-post-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 8px 14px 2px;
+      line-height: 1.3;
+      display: -webkit-box;
+      line-clamp: 2;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .ep-post-body {
+      font-size: 14px;
+      color: rgba(45, 40, 33, 0.96);
+      margin: 0 0 4px;
+      padding: 10px 14px 4px;
+      line-height: 1.4;
+      display: -webkit-box;
+      line-clamp: 3;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex: 1 1 auto;
+    }
+
+    .ep-post-footer.post-actions,
+    .ep-post-footer.ep-post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0;
+      font-size: 12px;
+      padding: 8px 12px;
+      background-color: var(--card-bg);
+      gap: 8px;
+      overflow: visible; /* Fix for button visibility */
+      height: auto;      /* Ensure height adapts */
+      -webkit-line-clamp: unset; /* Disable line clamp */
+      line-clamp: unset;
+    }
+
+    .ep-post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (max-width: 640px) {
+      .ep-post-footer.post-actions {
+        gap: 6px;
+        padding: 8px;
+      }
+
+      .ep-post-actions {
+        gap: 6px;
+      }
+      
+      .ep-chip-button {
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+    }
+
+    .--font-body-small {
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.4;
+    }
+
+    .ep-chip {
+      border: none;
+      background-color: rgba(193, 154, 107, 0.16);
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: rgba(45, 40, 33, 0.9);
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
+    .ep-engagement-chip {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .ep-chip-button {
+      border: none;
+      cursor: pointer;
+      background-color: rgba(193, 154, 107, 0.16);
+      padding: 6px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11px;
+      color: rgba(45, 40, 33, 0.9);
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+      white-space: nowrap;
+      min-height: 32px;
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .ep-post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .ep-action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background-color: #F9F9F9;
+      border: 1px solid #EEEEEE;
+      cursor: pointer;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      flex: 1;
+    }
+
+    .ep-action-btn:hover {
+      background-color: #8B5A3C;
+      color: #FFFFFF !important;
+      border-color: #8B5A3C;
+      transform: translateY(-1px);
+    }
+
+    .ep-action-btn.active {
+      background-color: #8B5A3C;
+      color: #FFFFFF;
+      border-color: #8B5A3C;
+    }
+
+    .ep-action-btn.active:hover {
+      background-color: #6F4830;
+      color: #FFFFFF;
+      border-color: #6F4830;
+    }
+
+    .ep-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ep-action-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 2;
+    }
+
+    .ep-chip-button:hover {
+      background-color: rgba(139, 90, 60, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .ep-chip-button:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+      box-shadow: none;
+    }
+
+    .ep-icon {
+      width: 18px;
+      height: 18px;
+      stroke: var(--color-text-secondary);
+      stroke-width: 1.5;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    .ep-chip-button:hover .ep-icon,
+    .ep-chip-button[aria-pressed="true"] .ep-icon {
+      stroke: var(--color-primary-hover);
+    }
+
+    .ep-like {
+      color: var(--color-error);
+    }
+
+    .ep-tags {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ep-tag-group {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ep-tag-label {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .ep-tag-pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background-color: rgba(193, 154, 107, 0.18);
+      font-size: 11px;
+      color: rgba(45, 40, 33, 0.9);
+    }
+
+    .ep-tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ep-tag-button {
+      border-radius: 999px;
+      border: 1px solid rgba(139, 90, 60, 0.4);
+      padding: 4px 10px;
+      font-size: 12px;
+      background-color: rgba(250, 248, 246, 0.9);
+      color: var(--color-primary-hover);
+      cursor: pointer;
+      transition: background-color 0.15s ease-out, color 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.15s ease-out;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .ep-tag-button.is-selected {
+      background-color: var(--color-primary);
+      color: var(--color-surface);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-tag-remove-icon {
+      width: 0;
+      opacity: 0;
+      margin-left: 0;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 50%;
+      overflow: hidden;
+      transition: width 0.2s ease, opacity 0.2s ease, margin-left 0.2s ease;
+    }
+
+    .ep-tag-remove-icon svg {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      stroke-width: 2;
+      min-width: 12px; /* Prevent squishing */
+    }
+
+    .ep-tag-button:hover .ep-tag-remove-icon {
+      width: 16px;
+      opacity: 0.7;
+      margin-left: 6px;
+    }
+
+    .ep-tag-remove-icon:hover {
+      background-color: rgba(255, 255, 255, 0.3);
+      opacity: 1 !important;
+    }
+
+    .ep-tag-button.is-selected .ep-tag-remove-icon {
+       /* Ensure icon color matches selected text */
+       color: var(--color-surface);
+    }
+
+    .ep-tag-add-row {
+      margin-top: 12px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    #ep-add-topic-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ep-tag-button:hover {
+      background-color: var(--color-primary-hover);
+      color: var(--color-surface);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-tag-button:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring), var(--shadow-soft);
+    }
+
+    .ep-topic-suggestions-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex; /* Ensure input takes full height/width */
+    }
+
+    .ep-topic-suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      box-shadow: var(--shadow-medium);
+      z-index: 100;
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 4px;
+      padding: 4px 0;
+      list-style: none;
+      display: none;
+    }
+    
+    .ep-topic-suggestions.show {
+      display: block;
+    }
+
+    .ep-topic-suggestion-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--color-text-primary);
+      transition: background-color 0.2s;
+    }
+
+    .ep-topic-suggestion-item:hover,
+    .ep-topic-suggestion-item.selected {
+      background-color: var(--color-background-alt);
+    }
+
+    .ep-right-sidebar {
+      position: sticky;
+      top: 88px;
+      align-self: flex-start;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ep-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ep-recommended-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .ep-recommended-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: var(--radius);
+      background-color: var(--color-surface);
+      box-shadow: var(--shadow-soft);
+      cursor: pointer;
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.15s ease-out, filter 0.3s ease;
+    }
+    
+    .ep-recommended-item.ep-inverted {
+      filter: invert(1) hue-rotate(180deg);
+    }
+
+    .ep-recommended-item:hover {
+      background-color: #FAF0E6;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(45, 40, 33, 0.08);
+    }
+    .ep-recommended-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .ep-recommended-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-text);
+    }
+    .ep-recommended-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ep-modal-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background-color: rgba(15, 23, 42, 0.48);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease-out;
+    }
+
+    .ep-modal-overlay.ep-modal-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ep-modal {
+      width: 100%;
+      max-width: 640px;
+      border-radius: var(--radius);
+      background-color: var(--card-bg);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+      padding: 18px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      max-height: min(640px, 90vh);
+    }
+    .ep-modal.ep-modal-full {
+      max-width: 100%;
+      width: 100%;
+      height: 100vh;
+      max-height: 100vh;
+      border-radius: 0;
+      padding: 16px;
+    }
+    .ep-thread-media-section {
+      margin-top: 12px;
+      border-top: 1px solid rgba(193, 154, 107, 0.4);
+      padding-top: 10px;
+    }
+
+    .ep-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ep-modal-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .ep-modal-close {
+      border: none;
+      border-radius: 999px;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(193, 154, 107, 0.24);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+    }
+
+    .ep-modal-close:hover {
+      background-color: rgba(193, 154, 107, 0.34);
+      transform: translateY(-1px);
+    }
+
+    .ep-modal-close:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring), var(--shadow-soft);
+    }
+
+    .ep-modal-body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .ep-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 1px solid rgba(193, 154, 107, 0.4);
+    }
+
+    .ep-modal-actions {
+      display: inline-flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .ep-modal-status {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    .ep-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ep-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ep-field-label {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .ep-field-label-small {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .ep-input,
+    .ep-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(193, 154, 107, 0.7);
+      font-size: 14px;
+      background-color: rgba(250, 248, 246, 0.9);
+      color: rgba(45, 40, 33, 0.96);
+      transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out, background-color 0.15s ease-out;
+      resize: vertical;
+    }
+
+    .ep-header-search .ep-input {
+      padding: 11px 44px 11px 38px;
+      font-size: 16px;
+      min-height: 40px;
+    }
+
+    .ep-input:focus-visible,
+    .ep-textarea:focus-visible {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: var(--focus-ring);
+      background-color: var(--color-surface);
+    }
+
+    .ep-textarea {
+      min-height: 96px;
+    }
+
+    .ep-field-error {
+      min-height: 16px;
+      font-size: 12px;
+      color: var(--color-error);
+    }
+
+    .ep-field-help {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    .ep-field-help-inline {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    .ep-input-with-button {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ep-button-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .ep-tag-combobox {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(193, 154, 107, 0.7);
+      background-color: rgba(250, 248, 246, 0.9);
+    }
+
+    .ep-tag-selected {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .ep-tag-input {
+      flex: 1 1 120px;
+      min-width: 80px;
+      border: none;
+      background: transparent;
+      padding: 4px 6px;
+      font-size: 13px;
+    }
+
+    .ep-tag-input:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+
+    .ep-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      padding-inline: 8px;
+    }
+
+    .ep-chip-remove {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .ep-tag-listbox {
+      margin-top: 4px;
+      padding: 4px 0;
+      border-radius: 8px;
+      border: 1px solid rgba(193, 154, 107, 0.7);
+      background-color: #FFFFFF;
+      box-shadow: var(--shadow-soft);
+      max-height: 180px;
+      overflow-y: auto;
+      list-style: none;
+      margin-bottom: 0;
+      display: none;
+    }
+
+    .ep-tag-option {
+      padding: 6px 10px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .ep-tag-option-active {
+      background-color: rgba(193, 154, 107, 0.18);
+    }
+
+    .ep-video-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ep-video-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ep-video-dropzone {
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px dashed rgba(139, 90, 60, 0.5);
+      background-color: rgba(250, 248, 246, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.15s ease-out;
+    }
+
+    .ep-video-dropzone:hover {
+      background-color: rgba(193, 154, 107, 0.12);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-video-dropzone.ep-video-dropzone-over {
+      background-color: rgba(193, 154, 107, 0.18);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-video-dropzone-icon {
+      font-size: 18px;
+      color: var(--color-primary-hover);
+    }
+
+    .ep-video-dropzone-text-main {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(45, 40, 33, 0.96);
+    }
+
+    .ep-video-dropzone-text-sub {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    .ep-thread-video-preview {
+      margin-top: 8px;
+      border-radius: 12px;
+      overflow: hidden;
+      background-color: rgba(250, 248, 246, 0.9);
+      min-height: 0;
+    }
+
+    .ep-thread-video-preview-inner {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      background-color: #000;
+    }
+
+    .ep-thread-video-preview-inner iframe,
+    .ep-thread-video-preview-inner video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    .ep-sidebar-title {
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px 14px 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px; /* Assicura spazio coerente */
+    }
+
+
+
+    @media (min-width: 1024px) {
+      .ep-header-search {
+        margin-inline-start: 24px;
+        margin-inline-end: 0;
+      }
+    }
+
+
+
+    .ep-notification-badge {
+      min-width: 22px;
+      height: 22px;
+      padding-inline: 6px;
+      border-radius: 999px;
+      background-color: var(--color-error);
+      color: var(--color-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: var(--shadow-soft);
+    }
+
+
+
+    .ep-badge-soft {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background-color: rgba(107, 142, 111, 0.16);
+      color: var(--color-success);
+      font-size: 11px;
+    }
+
+    .ep-hamburger {
+      display: none;
+      border-radius: 999px;
+      border: none;
+      padding: 8px;
+      background-color: rgba(193, 154, 107, 0.2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+    }
+
+    .ep-hamburger:hover {
+      background-color: rgba(193, 154, 107, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .ep-hamburger:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring), var(--shadow-soft);
+    }
+
+    .ep-hamburger span {
+      display: block;
+      width: 16px;
+      height: 1.5px;
+      border-radius: 999px;
+      background-color: var(--accent);
+      position: relative;
+    }
+
+    .ep-hamburger span::before,
+    .ep-hamburger span::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      width: 16px;
+      height: 1.5px;
+      border-radius: 999px;
+      background-color: var(--accent);
+    }
+
+    .ep-hamburger span::before {
+      top: -4px;
+    }
+
+    .ep-hamburger span::after {
+      top: 4px;
+    }
+
+    .ep-hamburger[aria-expanded="true"] span {
+      background-color: transparent;
+    }
+
+    .ep-hamburger[aria-expanded="true"] span::before {
+      top: 0;
+      transform: rotate(45deg);
+    }
+
+    .ep-hamburger[aria-expanded="true"] span::after {
+      top: 0;
+      transform: rotate(-45deg);
+    }
+
+    .ep-mobile-only {
+      display: none;
+    }
+
+    .ep-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    @media (max-width: 1023px) {
+      .ep-main-layout {
+        grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr);
+      }
+
+      .ep-sidebar-left-desktop {
+        display: none;
+      }
+
+      .ep-sidebar-collapsible {
+        display: block;
+      }
+    }
+
+    @media (max-width: 767px) {
+      body {
+        padding-top: 64px;
+        padding-bottom: 64px;
+      }
+
+      .ep-shell {
+        padding-inline: 12px;
+      }
+
+      .ep-main-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .ep-featured {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .ep-post-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .ep-header-inner {
+        gap: 8px;
+      }
+
+      .ep-header-search {
+        order: 3;
+        width: 100%;
+        margin-top: 8px;
+      }
+
+      .ep-header-right {
+        gap: 6px;
+      }
+
+      .ep-mobile-only {
+        display: inline-flex;
+      }
+
+      .ep-right-sidebar {
+        position: static;
+      }
+
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    /* Jony Ive Style Modal Redesign */
+    .ep-modal-overlay {
+      background-color: rgba(245, 245, 245, 0.95) !important;
+      backdrop-filter: blur(5px);
+    }
+
+    .ep-modal.ive-modal {
+      width: 400px;
+      height: 400px;
+      background: #ffffff;
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      font-family: "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+      font-weight: 300;
+      margin: auto; /* Center in flex container overlay */
+      max-width: 100%;
+    }
+
+    .ive-form {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 15px;
+    }
+
+    .ive-input-title {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid transparent;
+      font-size: 24px;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+      color: #333;
+      padding: 5px 0;
+      transition: border-color 0.2s;
+    }
+    
+    .ive-input-title:focus {
+      border-bottom-color: #eee;
+    }
+
+    .ive-input-title::placeholder { color: #ccc; font-weight: 300; }
+
+    .ive-tags-container {
+      border-bottom: 1px solid #eee;
+      padding-bottom: 5px;
+    }
+
+    .ive-input-tags {
+      width: 100%;
+      border: none;
+      font-size: 14px;
+      font-weight: 300;
+      outline: none;
+      color: #666;
+      background: transparent;
+    }
+
+    .ive-textarea {
+      flex: 1;
+      border: none;
+      resize: none;
+      font-size: 16px;
+      font-weight: 300;
+      outline: none;
+      color: #444;
+      font-family: inherit;
+      line-height: 1.5;
+    }
+
+    .ive-textarea::placeholder { color: #ddd; }
+
+    .ive-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    .ive-media-actions {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .ive-icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ccc;
+      transition: color 0.2s;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ive-icon-btn:hover {
+      color: #333;
+    }
+    
+    .ive-icon-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .ive-submit-btn {
+      background: none;
+      border: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: #007aff;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .ive-submit-btn:hover {
+      opacity: 0.7;
+    }
+
+    .ive-close {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #eee;
+      cursor: pointer;
+      font-weight: 100;
+      line-height: 1;
+      padding: 5px;
+      transition: color 0.2s;
+    }
+
+    .ive-close:hover {
+      color: #333;
+    }
+
+    .ive-extra-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ive-input-small {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 12px;
+      padding: 4px 0;
+      outline: none;
+      color: #666;
+    }
+
+    .ive-input-small:focus {
+      border-bottom-color: #ccc;
+    }
+
+    @media (max-width: 480px) {
+      .ep-modal.ive-modal {
+        width: 90%;
+        height: auto;
+        min-height: 400px;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="scroll-helper.css">
+</head>
+<body>
+  <header class="ep-header" id="ep-header">
+    <div class="ep-shell">
+      <div class="ep-header-inner" role="navigation" aria-label="Barra superiore Ettore Progetto">
+        <button type="button" class="ep-hamburger ep-mobile-only" id="ep-nav-toggle" aria-label="Apri o chiudi navigazione laterale" aria-expanded="false">
+          <span aria-hidden="true"></span>
+        </button>
+        <a href="homepage.html" class="ep-logo" aria-label="Torna alla home">
+          <svg width="640" height="180" viewBox="0 0 640 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VYBE logo" style="height: 50px; width: auto; max-width: 150px;">
+            <rect x="0" y="0" width="640" height="180" fill="transparent" />
+            <!-- V (slightly modern, clean) -->
+            <text x="60" y="122" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-weight="800" font-size="118" fill="#b85a38" letter-spacing="2">V</text>
+            <!-- YBE (editorial / authoritative) -->
+            <text x="150" y="122" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="110" fill="#b85a38" letter-spacing="6">YBE</text>
+          </svg>
+        </a>
+
+        <div class="ep-header-search" role="search">
+          <label for="ep-search" class="ep-sr-only">Cerca in Ettore Progetto</label>
+          <input id="ep-search" class="ep-input" type="search" placeholder="Cerca persone, team, progetti..." aria-label="Cerca in Ettore Progetto" />
+          <svg class="ep-input-icon vybe-icon vybe-search" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8B5A3C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="6"/>
+            <path d="M20 20l-3.2-3.2"/>
+            <path d="M7.5 11.2c1.1-1 2.2-1 3.3 0s2.2 1 3.3 0 2.2-1 3.3 0"/>
+          </svg>
+          <button type="button" class="ep-input-clear" id="ep-search-clear" aria-label="Pulisci ricerca">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+              <path fill="currentColor" d="M18.3 5.71a1 1 0 00-1.41 0L12 10.59 7.11 5.7A1 1 0 105.7 7.11L10.59 12l-4.9 4.89a1 1 0 101.41 1.42L12 13.41l4.89 4.9a1 1 0 001.42-1.41L13.41 12l4.9-4.89a1 1 0 000-1.4z" />
+            </svg>
+          </button>
+        </div>
+        <div class="ep-header-right">
+          <a href="profile.html" class="ep-avatar-button" aria-label="Vai al profilo utente">
+            <img src="Icone/vybe_profile.svg" alt="Profilo" class="ep-avatar-icon">
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="ep-main-layout" aria-label="Contenuto principale Ettore Progetto">
+    <aside class="ep-sidebar ep-sidebar-left-desktop">
+      <nav class="ep-card" aria-label="Navigazione principale">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <div id="ep-global-sidebar"></div>
+      </nav>
+
+      <section class="ep-card ep-sidebar-notifications" aria-label="Notifiche">
+        <div class="ep-footer-left">
+          <img src="Icone/vybe_notifications.svg" alt="" class="ep-section-icon">
+          <span>Notifiche</span>
+          <span class="ep-notification-badge" aria-label="3 notifiche non lette" id="ep-notification-count">3</span>
+        </div>
+        <div class="ep-notifications-window" aria-label="Dettaglio notifiche">
+          <div class="ep-notifications-group" aria-label="Menzioni">
+            <h2 class="ep-notifications-heading">Menzioni</h2>
+            <ul class="ep-notifications-list" id="ep-mentions-list">
+              <li class="ep-notification-item">
+                <a href="article.html#comment-lauretta" class="ep-notification-link" aria-label="Vai al commento di Lauretta su Microgrid Solari">
+                  <span class="ep-notification-label">Lauretta ti ha menzionato su “Microgrid Solari”.</span>
+                </a>
+              </li>
+              <li class="ep-notification-item">
+                <a href="article.html#comment-fabio" class="ep-notification-link" aria-label="Vai al commento di Fabio su Ritmo del team">
+                  <span class="ep-notification-label">Fabio ti ha menzionato nel thread “Ritmo del team”.</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div class="ep-notifications-group" aria-label="Richieste di amicizia ricevute">
+            <h2 class="ep-notifications-heading">Richieste di amicizia</h2>
+            <ul class="ep-notifications-list" id="ep-friend-requests-list">
+              <li class="ep-notification-item">
+                <a href="profile.html?user=giuliab" class="ep-notification-link" aria-label="Vai al profilo di Giulia B.">
+                  <span class="ep-notification-label">Giulia B. ha richiesto di collegarsi con te.</span>
+                </a>
+              </li>
+              <li class="ep-notification-item">
+                <a href="profile.html?user=davider" class="ep-notification-link" aria-label="Vai al profilo di Davide R.">
+                  <span class="ep-notification-label">Davide R. vuole aggiungerti alla sua rete.</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="ep-main" aria-label="Feed dei post">
+      <header class="ep-section-header">
+        <div>
+          <h1 class="ep-section-title">Feed energia</h1>
+
+        </div>
+        <button
+          type="button"
+          class="ep-button ep-button-primary"
+          id="ep-new-thread-button"
+        >
+          <span aria-hidden="true">＋</span>
+          <span>Crea nuovo thread</span>
+        </button>
+      </header>
+      <section class="ep-card ep-featured" aria-label="Post in evidenza: Microgrid Solari" id="ep-featured">
+        <div class="ep-featured-media" aria-hidden="true"></div>
+        <div
+          class="ep-featured-content"
+          id="ep-featured-open"
+          role="button"
+          tabindex="0"
+          aria-label="Apri l'articolo in evidenza su microgrid solari"
+        >
+          <p class="ep-featured-title">Microgrid Solari per Team ad Alta Performance 🔥</p>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+            <div class="ep-post-avatar" aria-hidden="true">
+              <img src="Icone/vybe_profile.svg" class="ep-avatar-icon" alt="">
+            </div>
+            <div class="ep-featured-author-row">
+              <span class="ep-featured-author-name">Lauretta M.</span>
+              <span class="ep-featured-meta">Microgrid · 1h fa</span>
+            </div>
+          </div>
+          <div class="ep-featured-meta">
+            Featured · estratto dall'ultimo lab energia LMFC4
+          </div>
+          <p class="ep-featured-excerpt">
+            Stiamo testando una microgrid eolica vicino al mare: energia pulita, ma la vera sfida è
+            allineare i ritmi del vento con quelli del team. Lorem ipsum dolor sit amet, connettendo
+            turni brevi con decisioni veloci.
+          </p>
+          <span class="ep-featured-fallback" id="ep-featured-fallback" aria-live="polite"></span>
+          <div class="ep-post-footer ep-post-actions" style="margin-top: 1rem; border-top: 1px solid var(--border-subtle); padding-top: 0.75rem;">
+            <button type="button" class="ep-action-btn" data-action="like" data-id="999" aria-pressed="false" onclick="event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+              <span>Approvo <span class="ep-like-count">84</span></span>
+            </button>
+            <button type="button" class="ep-action-btn" data-action="comment" data-id="999" onclick="event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+              <span>Contribuisci <span class="ep-comment-count">12</span></span>
+            </button>
+            <button type="button" class="ep-action-btn" data-action="save" data-id="999" onclick="event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+              <span>Da leggere</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Lista dei post">
+        <div class="ep-post-grid" id="ep-post-grid"></div>
+      </section>
+    </section>
+
+    <aside class="ep-right-sidebar" aria-label="Argomenti e filtri">
+      <section class="ep-card" aria-labelledby="ep-topics-title">
+        <h2 id="ep-topics-title" class="ep-sidebar-title">
+          <img src="Icone/vybe_topics.svg" alt="" class="ep-section-icon">
+          Topics
+        </h2>
+        <div class="ep-tags">
+          <div aria-label="Tag correlati" class="ep-tag-cloud">
+            <button type="button" class="ep-tag-button" data-topic="microgrid">Microgrid</button>
+            <button type="button" class="ep-tag-button" data-topic="onboarding">Onboarding</button>
+            <button type="button" class="ep-tag-button" data-topic="ritmo-team">Ritmo team</button>
+            <button type="button" class="ep-tag-button" data-topic="field">Campo eolico</button>
+            <button type="button" class="ep-tag-button" data-topic="roadmap">Roadmap</button>
+          </div>
+          <div class="ep-tag-add-row">
+            <div class="ep-topic-suggestions-wrapper">
+              <input
+                id="ep-add-topic-input"
+                type="text"
+                class="ep-input"
+                placeholder="New topic"
+                autocomplete="off"
+              />
+              <ul id="ep-topic-suggestions-list" class="ep-topic-suggestions" role="listbox"></ul>
+            </div>
+            <button type="button" class="ep-button ep-button-ghost" id="ep-add-topic-button">
+              <span aria-hidden="true">＋</span>
+              <span>Aggiungi</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="ep-card" aria-label="Thread consigliati per te">
+        <div class="ep-sidebar-title-row" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <h2 class="ep-sidebar-title" style="margin-bottom: 0;">
+            <img src="Icone/vybe_post.svg" alt="" class="ep-section-icon">
+            Thread consigliati
+          </h2>
+          <button type="button" id="ep-toggle-invert" class="ep-icon-button" aria-label="Inverti colori" title="Inverti colori" style="background: none; border: none; cursor: pointer; color: var(--color-text-secondary);">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </button>
+        </div>
+        <div id="ep-recommended-list" class="ep-recommended-list" aria-live="polite"></div>
+      </section>
+    </aside>
+  </main>
+
+
+  <script src="js/feed-manager.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script>
+    (function () {
+      // Inizializzazione FeedManager
+      window.feedManager = new FeedManager('ep-post-grid');
+      window.feedManager.renderRecommended('ep-recommended-list');
+
+      var topicAnalytics = (function () {
+        var now = Date.now();
+        var day = 24 * 60 * 60 * 1000;
+        return [
+          {
+            topic: "microgrid",
+            postId: 1,
+            views: 160,
+            comments: 24,
+            reactions: 48,
+            timestamp: now - 2 * day
+          },
+          {
+            topic: "team",
+            postId: 2,
+            views: 140,
+            comments: 19,
+            reactions: 41,
+            timestamp: now - 3 * day
+          },
+          {
+            topic: "onboarding",
+            postId: 3,
+            views: 95,
+            comments: 12,
+            reactions: 30,
+            timestamp: now - 6 * day
+          },
+          {
+            topic: "roadmap",
+            postId: 4,
+            views: 110,
+            comments: 8,
+            reactions: 22,
+            timestamp: now - 9 * day
+          }
+        ];
+      })();
+
+      function getTopTopicForLastWeek() {
+        var sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+        var now = Date.now();
+        var recent = topicAnalytics.filter(function (entry) {
+          return now - entry.timestamp <= sevenDaysMs;
+        });
+        if (!recent.length) {
+          return null;
+        }
+        var byTopic = {};
+        recent.forEach(function (entry) {
+          var key = entry.topic;
+          var score = entry.views + entry.comments + entry.reactions;
+          if (!byTopic[key]) {
+            byTopic[key] = {
+              score: 0,
+              postId: entry.postId
+            };
+          }
+          byTopic[key].score += score;
+        });
+        var bestTopic = null;
+        Object.keys(byTopic).forEach(function (topic) {
+          if (!bestTopic || byTopic[topic].score > bestTopic.score) {
+            bestTopic = {
+              topic: topic,
+              postId: byTopic[topic].postId
+            };
+          }
+        });
+        return bestTopic;
+      }
+
+      var postGrid = document.getElementById("ep-post-grid");
+      var newThreadButton = document.getElementById("ep-new-thread-button");
+
+      var currentTopicFilter = null;
+      var recommendedList = document.getElementById("ep-recommended-list");
+      var isInverted = false;
+
+      var invertBtn = document.getElementById("ep-toggle-invert");
+      if (invertBtn) {
+        invertBtn.addEventListener("click", function() {
+          isInverted = !isInverted;
+          renderRecommended();
+        });
+      }
+      var filterTopicEl = document.getElementById("ep-filter-topic");
+      var filterSpecEl = document.getElementById("ep-filter-specialization");
+      var filterSortEl = document.getElementById("ep-filter-sort");
+      var USER_PROFILE_KEY = "ep-user-profile";
+      var SAVED_THREADS_KEY = "ep-saved-threads";
+      var HIDDEN_THREADS_KEY = "ep-hidden-threads";
+      var HISTORY_TOPICS_KEY = "ep-history-topics";
+      var TAGS_DB_KEY = "ep-tags-db";
+      var DELETED_TAGS_KEY = "ep-deleted-tags";
+      var threadSelectedTags = [];
+      var threadTagSuggestions = [];
+      var threadTagsActiveIndex = -1;
+
+      function renderPosts(filterTopic) {
+        if (!postGrid) return;
+        if (typeof filterTopic === "string" || filterTopic === null) {
+          currentTopicFilter = filterTopic || null;
+        }
+        postGrid.innerHTML = "";
+        var fragment = document.createDocumentFragment();
+        var sortedPosts = sortPostsByEngagement(posts);
+        var profileForFeed = getUserProfile();
+        var interestFilter =
+          !currentTopicFilter &&
+          profileForFeed &&
+          Array.isArray(profileForFeed.interests) &&
+          profileForFeed.interests.length
+            ? profileForFeed.interests
+            : null;
+        sortedPosts.forEach(function (post) {
+          if (post && (post.privateToProfile === true || post.author === "Tu")) return;
+          if (currentTopicFilter && post.topic !== currentTopicFilter) return;
+          if (!currentTopicFilter && interestFilter && interestFilter.indexOf(post.topic) === -1) return;
+          var card = document.createElement("article");
+          card.className = "ep-post-card";
+          card.tabIndex = 0;
+          card.setAttribute("data-post-id", String(post.id));
+          var effectiveTitle = getPostTitle(post);
+          card.setAttribute(
+            "aria-label",
+            "Post di " + post.author + (effectiveTitle ? " · " + effectiveTitle : "") + " su " + post.topic
+          );
+          var engagementScore = calculateEngagement(post);
+          var topicLabel = "";
+          if (post.topic === "microgrid") {
+            topicLabel = "Microgrid eoliche";
+          } else if (post.topic === "team") {
+            topicLabel = "Ritmo del team";
+          } else if (post.topic === "onboarding") {
+            topicLabel = "Onboarding energia";
+          } else if (post.topic === "roadmap") {
+            topicLabel = "Roadmap energia";
+          } else {
+            topicLabel = "Energia e team";
+          }
+          var mediaHtml = post.image
+            ? '<div class="ep-post-media"><img class="ep-post-image" src="' +
+              post.image +
+              '" alt="' +
+              (post.imageAlt || "Immagine del thread") +
+              '"></div>'
+            : "";
+          card.innerHTML =
+            '<div class="ep-post-header">' +
+              '<div class="ep-post-author">' +
+              '<div class="ep-post-avatar" aria-hidden="true"><img src="Icone/vybe_profile.svg" alt="" class="ep-avatar-icon"></div>' +
+              '<div>' +
+            "<div>" + post.author + "</div>" +
+            '<div class="ep-post-meta">' + post.time + " · " + topicLabel + "</div>" +
+            "</div>" +
+            "</div>" +
+            "</div>" +
+            (effectiveTitle
+              ? '<div class="ep-post-title"><strong><a href="article.html?post=' + post.id + '" style="color:inherit;text-decoration:none;">' + effectiveTitle + "</a></strong></div>"
+              : "") +
+            mediaHtml +
+            '<div class="ep-post-body">' +
+            post.content +
+            "</div>" +
+            '<div class="ep-post-footer ep-post-actions" aria-label="Metriche e interazioni">' +
+            '<button type="button" class="ep-action-btn" data-action="save">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>' +
+            '<span>Da leggere</span>' +
+            '</button>' +
+            '<button type="button" class="ep-action-btn" data-action="like" aria-pressed="false">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>' +
+            '<span>Approvo <span class="ep-like-count">' + post.likes + "</span></span>" +
+            "</button>" +
+            '<button type="button" class="ep-action-btn" data-action="comment">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>' +
+            '<span>Contribuisci <span class="ep-comment-count">' + post.comments + "</span></span>" +
+            "</button>" +
+
+            "</div>" +
+            "</div>";
+
+          function navigateToDetail() {
+            var targetUrl = "article.html?post=" + encodeURIComponent(post.id);
+            window.location.href = targetUrl;
+          }
+
+          card.addEventListener("click", function (event) {
+            var target = event.target;
+            // Prevent navigation if clicking on action buttons or their children
+            if (target.closest("button.ep-action-btn") || target.closest(".ep-post-avatar")) {
+              return;
+            }
+            // Allow default link behavior if clicking on an anchor
+            if (target.closest("a")) {
+              return;
+            }
+            navigateToDetail();
+          });
+
+          card.style.cursor = "pointer"; // Make card look clickable
+
+
+          card.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              navigateToDetail();
+            }
+          });
+
+          fragment.appendChild(card);
+        });
+        postGrid.appendChild(fragment);
+        cachePosts(sortedPosts);
+        if (window.epInitArticleActions) window.epInitArticleActions();
+      }
+
+      renderPosts();
+      renderRecommended();
+
+
+
+
+
+
+
+
+
+
+
+      var featuredOpenButton = document.getElementById("ep-featured-open");
+      var featuredFallback = document.getElementById("ep-featured-fallback");
+      var topTopicForWeek = getTopTopicForLastWeek();
+
+      function navigateToTopTopic() {
+        if (!topTopicForWeek) {
+          if (featuredFallback) {
+            featuredFallback.textContent = "Questa settimana non ci sono ancora topic abbastanza discussi. Torna più tardi.";
+          } else {
+            window.alert("Questa settimana non ci sono ancora topic abbastanza discussi.");
+          }
+          return;
+        }
+        var targetUrl = "index.html?post=" + encodeURIComponent(topTopicForWeek.postId);
+        window.location.href = targetUrl;
+      }
+
+      if (featuredOpenButton) {
+        featuredOpenButton.addEventListener("click", function () {
+          navigateToTopTopic();
+        });
+        featuredOpenButton.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            navigateToTopTopic();
+          }
+        });
+      }
+
+      var header = document.getElementById("ep-header");
+      var lastKnownScrollY = 0;
+      var ticking = false;
+
+      function onScroll() {
+        lastKnownScrollY = window.scrollY || window.pageYOffset || 0;
+        if (!ticking) {
+          window.requestAnimationFrame(function () {
+            if (header) {
+              if (lastKnownScrollY > 4) {
+                header.classList.add("scrolled");
+              } else {
+                header.classList.remove("scrolled");
+              }
+            }
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }
+
+      window.addEventListener("scroll", onScroll, { passive: true });
+
+      var searchInput = document.getElementById("ep-search");
+      var searchClearButton = document.getElementById("ep-search-clear");
+
+      function handleSearchInput() {
+        var query = (searchInput && searchInput.value ? searchInput.value.toLowerCase() : "").trim();
+        var cards = postGrid ? postGrid.querySelectorAll(".ep-post-card") : [];
+        cards.forEach(function (card) {
+          var body = card.querySelector(".ep-post-body");
+          var headerText = card.querySelector(".ep-post-author") ? card.querySelector(".ep-post-author").textContent : "";
+          var content = (body ? body.textContent : "") + " " + headerText;
+          if (!query || content.toLowerCase().indexOf(query) !== -1) {
+            card.style.display = "";
+          } else {
+            card.style.display = "none";
+          }
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener("input", handleSearchInput);
+      }
+
+      if (searchClearButton && searchInput) {
+        searchClearButton.addEventListener("click", function () {
+          searchInput.value = "";
+          searchInput.focus();
+          handleSearchInput();
+        });
+      }
+
+      var navToggle = document.getElementById("ep-nav-toggle");
+      var sidebarMobile = document.getElementById("ep-sidebar-mobile");
+
+      if (navToggle && sidebarMobile) {
+        navToggle.addEventListener("click", function () {
+          var isExpanded = navToggle.getAttribute("aria-expanded") === "true";
+          var nextState = !isExpanded;
+          navToggle.setAttribute("aria-expanded", String(nextState));
+          if (nextState) {
+            sidebarMobile.hidden = false;
+            sidebarMobile.focus();
+          } else {
+            sidebarMobile.hidden = true;
+          }
+        });
+      }
+
+      function bindNavClicks(container) {
+        if (!container) return;
+        var navItems = container.querySelectorAll(".ep-nav-item");
+        navItems.forEach(function (item) {
+          item.addEventListener("click", function () {
+            var section = item.getAttribute("data-section");
+            document.querySelectorAll(".ep-nav-item").forEach(function (nav) {
+              if (nav.getAttribute("data-section") === section) {
+                nav.setAttribute("aria-current", "page");
+              } else {
+                nav.removeAttribute("aria-current");
+              }
+            });
+          });
+        });
+      }
+
+      bindNavClicks(document);
+
+      var tagButtons = document.querySelectorAll(".ep-tag-button");
+      var tagCloud = document.querySelector(".ep-tag-cloud");
+      var addTopicInput = document.getElementById("ep-add-topic-input");
+      var addTopicButton = document.getElementById("ep-add-topic-button");
+
+      function initTagCloud() {
+        var deleted = getDeletedTags();
+        var buttons = document.querySelectorAll(".ep-tag-button");
+        buttons.forEach(function(btn) {
+          var topic = btn.getAttribute("data-topic");
+          if (deleted.indexOf(topic) !== -1) {
+            btn.remove();
+            return;
+          }
+          
+          // Inject X if missing
+          if (!btn.querySelector(".ep-tag-remove-icon")) {
+             var removeIcon = document.createElement("span");
+             removeIcon.className = "ep-tag-remove-icon";
+             removeIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+             btn.appendChild(removeIcon);
+          }
+          
+          // Remove old listeners by cloning
+          var newBtn = btn.cloneNode(true);
+          btn.parentNode.replaceChild(newBtn, btn);
+          btn = newBtn;
+          
+          btn.addEventListener("click", function (e) {
+             var t = btn.getAttribute("data-topic");
+             var isRemove = e.target.closest(".ep-tag-remove-icon");
+             if (isRemove) {
+               deleteTag(t);
+               e.stopPropagation();
+             } else {
+               toggleInterestForTopic(t);
+             }
+          });
+        });
+      }
+
+      function syncTagButtonsWithProfile() {
+        var profile = getUserProfile();
+        var interests = Array.isArray(profile.interests) ? profile.interests : [];
+        tagButtons = document.querySelectorAll(".ep-tag-button");
+        tagButtons.forEach(function (btn) {
+          var topic = btn.getAttribute("data-topic");
+          var isSelected = topic && interests.indexOf(topic) !== -1;
+          if (isSelected) {
+            btn.classList.add("is-selected");
+            btn.setAttribute("aria-pressed", "true");
+          } else {
+            btn.classList.remove("is-selected");
+            btn.setAttribute("aria-pressed", "false");
+          }
+        });
+      }
+
+      function deleteTag(topic) {
+        if (!topic) return;
+        var deleted = getDeletedTags();
+        if (deleted.indexOf(topic) === -1) {
+          deleted.push(topic);
+          saveDeletedTags(deleted);
+        }
+        
+        var profile = getUserProfile();
+        var interests = Array.isArray(profile.interests) ? profile.interests.slice() : [];
+        var index = interests.indexOf(topic);
+        if (index !== -1) {
+          interests.splice(index, 1);
+          setUserProfile({ specialization: profile.specialization, interests: interests });
+        }
+        
+        var btn = document.querySelector('.ep-tag-button[data-topic="' + topic + '"]');
+        if (btn) btn.remove();
+        
+        renderPosts(null);
+        renderRecommended();
+      }
+
+      function toggleInterestForTopic(topic) {
+        if (!topic) return;
+        var profile = getUserProfile();
+        var interests = Array.isArray(profile.interests) ? profile.interests.slice() : [];
+        var index = interests.indexOf(topic);
+        if (index === -1) {
+          interests.push(topic);
+        } else {
+          interests.splice(index, 1);
+        }
+        setUserProfile({ specialization: profile.specialization, interests: interests });
+        syncTagButtonsWithProfile();
+        renderPosts(null);
+        renderRecommended();
+      }
+
+      // Initial setup
+      initTagCloud();
+
+      function initTopicAutocomplete() {
+        var input = document.getElementById("ep-add-topic-input");
+        var list = document.getElementById("ep-topic-suggestions-list");
+        if (!input || !list) return;
+
+        function closeSuggestions() {
+          list.innerHTML = "";
+          list.classList.remove("show");
+        }
+
+        input.addEventListener("input", function() {
+          var query = input.value.trim().toLowerCase();
+          if (!query) {
+            closeSuggestions();
+            return;
+          }
+
+          var allTags = loadTagsDb();
+          
+          // Get current active tags to exclude them from suggestions
+          var existingButtons = document.querySelectorAll(".ep-tag-button");
+          var existingIds = Array.from(existingButtons).map(function(btn) {
+             return btn.getAttribute("data-topic");
+          });
+
+          var matches = allTags.filter(function(tag) {
+             if (!tag) return false;
+             var t = tag.toLowerCase();
+             var tId = t.replace(/\s+/g, "-");
+             // Show if matches query AND is not currently displayed
+             return t.indexOf(query) !== -1 && existingIds.indexOf(tId) === -1;
+          });
+
+          // Limit suggestions
+          matches = matches.slice(0, 10);
+
+          list.innerHTML = "";
+          if (matches.length > 0) {
+            matches.forEach(function(tag) {
+              var li = document.createElement("li");
+              li.className = "ep-topic-suggestion-item";
+              li.textContent = tag;
+              li.addEventListener("click", function() {
+                input.value = tag;
+                handleAddTopic(); // Reuse existing add logic
+                closeSuggestions();
+              });
+              list.appendChild(li);
+            });
+            list.classList.add("show");
+          } else {
+            list.classList.remove("show");
+          }
+        });
+
+        // Close when clicking outside
+        document.addEventListener("click", function(e) {
+          if (!input.contains(e.target) && !list.contains(e.target)) {
+            closeSuggestions();
+          }
+        });
+        
+        input.addEventListener("keydown", function(e) {
+          if (e.key === "Escape") {
+            closeSuggestions();
+          }
+        });
+      }
+      
+      initTopicAutocomplete();
+
+      function handleAddTopic() {
+        if (!addTopicInput || !tagCloud) return;
+        var raw = addTopicInput.value;
+        var label = sanitizeTagLabel(raw);
+        if (!label) return;
+        var topicId = label.toLowerCase().replace(/\s+/g, "-");
+        
+        // Remove from deleted list if present
+        var deleted = getDeletedTags();
+        var delIdx = deleted.indexOf(topicId);
+        if (delIdx !== -1) {
+          deleted.splice(delIdx, 1);
+          saveDeletedTags(deleted);
+        }
+
+        var existing = tagCloud.querySelector('[data-topic="' + topicId + '"]');
+        if (existing) {
+          toggleInterestForTopic(topicId);
+          addTopicInput.value = "";
+          return;
+        }
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ep-tag-button";
+        btn.setAttribute("data-topic", topicId);
+        btn.textContent = label;
+        
+        var removeIcon = document.createElement("span");
+        removeIcon.className = "ep-tag-remove-icon";
+        removeIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+        btn.appendChild(removeIcon);
+
+        btn.addEventListener("click", function (e) {
+          var topic = btn.getAttribute("data-topic");
+          var isRemoveClick = e.target.closest(".ep-tag-remove-icon");
+          if (isRemoveClick) {
+             deleteTag(topic);
+             e.stopPropagation();
+          } else {
+             toggleInterestForTopic(topic);
+          }
+        });
+        tagCloud.appendChild(btn);
+        tagButtons = document.querySelectorAll(".ep-tag-button");
+        var profile = getUserProfile();
+        var interests = Array.isArray(profile.interests) ? profile.interests.slice() : [];
+        if (interests.indexOf(topicId) === -1) {
+          interests.push(topicId);
+          setUserProfile({ specialization: profile.specialization, interests: interests });
+        }
+        var allTags = loadTagsDb();
+        var lower = topicId.toLowerCase();
+        var alreadyInDb = allTags.some(function (t) {
+          return String(t).toLowerCase() === lower;
+        });
+        if (!alreadyInDb) {
+          allTags.push(label);
+          saveTagsDb(allTags);
+        }
+        addTopicInput.value = "";
+        syncTagButtonsWithProfile();
+        renderPosts(null);
+        renderRecommended();
+      }
+
+      if (addTopicButton) {
+        addTopicButton.addEventListener("click", function () {
+          handleAddTopic();
+        });
+      }
+
+      if (addTopicInput) {
+        addTopicInput.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            handleAddTopic();
+          }
+        });
+      }
+
+      syncTagButtonsWithProfile();
+
+      if (postGrid) {
+        postGrid.addEventListener("click", function (event) {
+          var target = event.target;
+          var button = target.closest("button[data-action]");
+          if (!button) return;
+          var action = button.getAttribute("data-action");
+          if (action === "like") {
+            var likeCountEl = button.querySelector(".ep-like-count");
+            if (!likeCountEl) return;
+            var liked = button.getAttribute("aria-pressed") === "true";
+            var currentValue = parseInt(likeCountEl.textContent || "0", 10) || 0;
+            var nextValue = liked ? currentValue - 1 : currentValue + 1;
+            likeCountEl.textContent = String(nextValue);
+            button.setAttribute("aria-pressed", liked ? "false" : "true");
+            var card = button.closest(".ep-post-card");
+            if (card) {
+              var postIdAttr = card.getAttribute("data-post-id");
+              var postId = postIdAttr ? parseInt(postIdAttr, 10) : null;
+              if (postId !== null) {
+                var index = posts.findIndex(function (p) {
+                  return p.id === postId;
+                });
+                if (index !== -1) {
+                  posts[index] = Object.assign({}, posts[index], { likes: nextValue });
+                }
+              }
+            }
+            renderPosts(currentTopicFilter);
+            handleSearchInput();
+          } else if (action === "comment") {
+            window.alert("Apertura area commenti in una versione successiva di Ettore Progetto.");
+          } else if (action === "save") {
+            button.classList.toggle("ep-chip");
+          }
+        });
+      }
+
+      var footerNotificationCount = document.getElementById("ep-notification-count");
+      var quickNewPost = document.getElementById("ep-quick-new-post");
+      var quickMentions = document.getElementById("ep-quick-mentions");
+      var quickTasks = document.getElementById("ep-quick-tasks");
+      var mentionsCount = document.getElementById("ep-mentions-count");
+
+      if (newThreadButton) {
+        newThreadButton.addEventListener("click", function () {
+          window.location.href = 'new-thread.html';
+        });
+      }
+
+
+
+      function getUserProfile() {
+        var def = {
+          specialization: "energia",
+          interests: ["microgrid", "team"]
+        };
+        try {
+          var raw = window.localStorage.getItem(USER_PROFILE_KEY);
+          if (!raw) return def;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return def;
+          var specialization = typeof parsed.specialization === "string" ? parsed.specialization : def.specialization;
+          var interests = Array.isArray(parsed.interests) ? parsed.interests : def.interests;
+          return { specialization: specialization, interests: interests };
+        } catch (e) {
+          return def;
+        }
+      }
+
+      function setUserProfile(update) {
+        var current = getUserProfile();
+        var next = {
+          specialization:
+            update && typeof update.specialization === "string" ? update.specialization : current.specialization,
+          interests: Array.isArray(update && update.interests) ? update.interests : current.interests
+        };
+        try {
+          window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(next));
+        } catch (e) {}
+        return next;
+      }
+
+      function getHiddenThreads() {
+        try {
+          var raw = window.localStorage.getItem(HIDDEN_THREADS_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function getSavedThreads() {
+        try {
+          var raw = window.localStorage.getItem(SAVED_THREADS_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function setHiddenThreads(list) {
+        try {
+          window.localStorage.setItem(HIDDEN_THREADS_KEY, JSON.stringify(list || []));
+        } catch (e) {}
+      }
+
+      function setSavedThreads(list) {
+        try {
+          window.localStorage.setItem(SAVED_THREADS_KEY, JSON.stringify(list || []));
+        } catch (e) {}
+      }
+
+      function getHistoryTopics() {
+        try {
+          var raw = window.localStorage.getItem(HISTORY_TOPICS_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function pushHistoryTopic(topic) {
+        if (!topic) return;
+        var list = getHistoryTopics();
+        list.unshift(topic);
+        list = list.slice(0, 50);
+        try {
+          window.localStorage.setItem(HISTORY_TOPICS_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      document.addEventListener("click", function (event) {
+        var target = event.target;
+        var tagBtn = target && target.closest ? target.closest(".ep-tag-button") : null;
+        if (tagBtn) {
+          var t = tagBtn.getAttribute("data-topic");
+          if (t) {
+            pushHistoryTopic(t);
+            renderRecommended();
+          }
+        }
+      });
+
+      function getDeletedTags() {
+        try {
+          var raw = window.localStorage ? window.localStorage.getItem(DELETED_TAGS_KEY) : null;
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveDeletedTags(list) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(DELETED_TAGS_KEY, JSON.stringify(list || []));
+          }
+        } catch (e) {}
+      }
+
+      function loadTagsDb() {
+        var defaults = ["microgrid", "team", "onboarding", "roadmap", "energia", "collaboration"];
+        try {
+          var raw = window.localStorage ? window.localStorage.getItem(TAGS_DB_KEY) : null;
+          if (!raw) return defaults;
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return defaults;
+          var seen = {};
+          return parsed
+            .map(function (item) {
+              return typeof item === "string" ? item.trim() : "";
+            })
+            .filter(function (item) {
+              if (!item) return false;
+              var key = item.toLowerCase();
+              if (seen[key]) return false;
+              seen[key] = true;
+              return true;
+            });
+        } catch (e) {
+          return defaults;
+        }
+      }
+
+      function saveTagsDb(list) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(TAGS_DB_KEY, JSON.stringify(list || []));
+          }
+        } catch (e) {}
+      }
+
+      function sanitizeTagLabel(raw) {
+        if (!raw) return "";
+        var value = String(raw).replace(/^#+/, "").trim();
+        value = value.replace(/\s+/g, " ");
+        if (!value) return "";
+        if (value.length > 40) {
+          value = value.slice(0, 40);
+        }
+        return value;
+      }
+
+
+
+      function parseHours(timeText) {
+        if (!timeText) return 999;
+        var m = timeText.match(/(\d+)\s*h/);
+        return m ? parseInt(m[1], 10) || 999 : 999;
+      }
+
+      function scorePostForUser(post, profile, history, sortMode) {
+        var base = calculateEngagement(post);
+        var recency = 100 - Math.min(parseHours(post.time || ""), 96);
+        var interestBoost = profile.interests.indexOf(post.topic) !== -1 ? 25 : 0;
+        var specBoost = profile.specialization === "energia" && post.topic === "microgrid" ? 30
+          : profile.specialization === "collaboration" && post.topic === "team" ? 30
+          : profile.specialization === "onboarding" && post.topic === "onboarding" ? 30 : 0;
+        var historyBoost = history.indexOf(post.topic) !== -1 ? 15 : 0;
+        var score = base + interestBoost + specBoost + historyBoost + recency;
+        if (sortMode === "recent") {
+          score = recency * 2 + base;
+        }
+        return score;
+      }
+
+      function renderRecommended() {
+        if (!recommendedList) return;
+        var profile = getUserProfile();
+        var history = getHistoryTopics();
+        var hidden = getHiddenThreads();
+        var saved = getSavedThreads();
+        var topicFilter = filterTopicEl && filterTopicEl.value ? filterTopicEl.value : "";
+        var specFilter = filterSpecEl && filterSpecEl.value ? filterSpecEl.value : "";
+        var sortMode = filterSortEl && filterSortEl.value ? filterSortEl.value : "score";
+        var list = sortPostsByEngagement(posts).map(function (p) {
+          return Object.assign({}, p, { _score: scorePostForUser(p, profile, history, sortMode) });
+        }).sort(function (a, b) {
+          return b._score - a._score;
+        });
+        var filtered = list.filter(function (p) {
+          if (hidden.indexOf(p.id) !== -1) return false;
+          if (topicFilter && p.topic !== topicFilter) return false;
+          if (specFilter === "energia" && p.topic !== "microgrid") return false;
+          if (specFilter === "collaboration" && p.topic !== "team") return false;
+          if (specFilter === "onboarding" && p.topic !== "onboarding") return false;
+          return true;
+        }).slice(0, 3);
+        recommendedList.innerHTML = "";
+        var frag = document.createDocumentFragment();
+        filtered.forEach(function (post) {
+          var item = document.createElement("div");
+          item.className = "ep-recommended-item" + (isInverted ? " ep-inverted" : "");
+          var recentLabel = "Attivo · " + (post.time || "");
+          var savedLabel = saved.indexOf(post.id) !== -1 ? "Salvato" : "";
+          item.innerHTML =
+            '<div class="ep-recommended-header">' +
+            '<span>' + recentLabel + '</span>' +
+            '<div class="ep-recommended-actions">' +
+            '<button type="button" class="ep-action-btn" data-action="open" data-id="' + post.id + '" aria-label="Apri thread consigliato">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>' +
+            '<span>Apri</span>' +
+            '</button>' +
+            '<button type="button" class="ep-action-btn" data-action="save" data-id="' + post.id + '" aria-label="' + (savedLabel || 'Salva thread consigliato') + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>' +
+            '<span>' + (saved.indexOf(post.id) !== -1 ? "Salvato": "Da leggere") + '</span>' +
+            '</button>' +
+            '<button type="button" class="ep-action-btn" data-action="hide" data-id="' + post.id + '" aria-label="Nascondi thread consigliato">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
+            '<span>Nascondi</span>' +
+            '</button>' +
+            '</div>' +
+            '</div>' +
+            '<div class="ep-recommended-title">' + (post.title || 'Thread') + '</div>' +
+            '<div class="--font-body-small">' + post.author + ' · ' + post.topic + '</div>';
+          frag.appendChild(item);
+        });
+        recommendedList.appendChild(frag);
+      }
+
+      if (filterTopicEl) {
+        filterTopicEl.addEventListener("change", function () {
+          renderRecommended();
+        });
+      }
+      if (filterSpecEl) {
+        filterSpecEl.addEventListener("change", function () {
+          renderRecommended();
+        });
+      }
+      if (filterSortEl) {
+        filterSortEl.addEventListener("change", function () {
+          renderRecommended();
+        });
+      }
+
+      document.addEventListener("click", function (event) {
+        var target = event.target;
+        var btn = target && target.closest ? target.closest(".ep-recommended-actions .ep-action-btn") : null;
+        
+        if (btn) {
+          var action = btn.getAttribute("data-action");
+          var idAttr = btn.getAttribute("data-id");
+          var id = idAttr ? parseInt(idAttr, 10) : null;
+          if (!id) return;
+
+          if (action === "open") {
+            window.location.href = "article.html";
+            return;
+          }
+          if (action === "save") {
+            var saved = getSavedThreads();
+            if (saved.indexOf(id) === -1) {
+              saved.push(id);
+              setSavedThreads(saved);
+            }
+            renderRecommended();
+            return;
+          }
+          if (action === "hide") {
+            var hidden = getHiddenThreads();
+            if (hidden.indexOf(id) === -1) {
+              hidden.push(id);
+              setHiddenThreads(hidden);
+            }
+            renderRecommended();
+            return;
+          }
+          return;
+        }
+
+        // Handle item click (redirect to article.html)
+        var item = target && target.closest ? target.closest(".ep-recommended-item") : null;
+        if (item) {
+          window.location.href = "article.html";
+        }
+      });
+
+      setInterval(function () {
+        renderRecommended();
+      }, 15000);
+
+
+
+      if (quickNewPost && footerNotificationCount) {
+        quickNewPost.addEventListener("click", function () {
+          var firstPost = document.querySelector(".ep-post-card");
+          if (firstPost && firstPost.focus) {
+            firstPost.focus();
+          }
+        });
+      }
+
+      if (quickMentions && mentionsCount) {
+        quickMentions.addEventListener("click", function () {
+          var current = parseInt(mentionsCount.textContent || "0", 10) || 0;
+          if (current > 0) {
+            mentionsCount.textContent = String(current - 1);
+          }
+        });
+      }
+
+      if (quickTasks && footerNotificationCount) {
+        quickTasks.addEventListener("click", function () {
+          var current = parseInt(footerNotificationCount.textContent || "0", 10) || 0;
+          if (current > 0) {
+            footerNotificationCount.textContent = String(current - 1);
+          }
+        });
+      }
+
+
+
+      document.addEventListener("keydown", function (event) {
+        var isEscape = event.key === "Escape" || event.key === "Esc";
+        if (!isEscape) {
+          return;
+        }
+        if (threadModalOverlay && !threadModalOverlay.hidden) {
+          event.preventDefault();
+          closeThreadModal();
+          return;
+        }
+        if (navToggle && sidebarMobile && navToggle.getAttribute("aria-expanded") === "true") {
+          navToggle.setAttribute("aria-expanded", "false");
+          sidebarMobile.hidden = true;
+          navToggle.focus();
+        }
+      });
+
+      function updateSidebarNotificationCount() {
+        var sidebarNotifications = document.querySelector('.ep-sidebar-notifications');
+        var countBadge = document.getElementById('ep-notification-count');
+        if (!sidebarNotifications || !countBadge) return;
+
+        var items = sidebarNotifications.querySelectorAll('.ep-notification-item');
+        var count = items.length;
+        
+        countBadge.textContent = count;
+        countBadge.setAttribute('aria-label', count + ' notifiche non lette');
+      }
+
+      updateSidebarNotificationCount();
+    })();
+  </script>
+  <script>
+    (function() {
+      // Mappa nomi cartelle -> nomi icone (senza estensione)
+      // Chiavi in lowercase per robustezza
+      const FOLDER_ICONS = {
+        'post': 'vybe_home',
+        'net': 'vybe_community',
+        'team': 'vybe_profile',
+        'notifiche': 'vybe_notifications',
+        'home': 'vybe_home',
+        'community': 'vybe_community',
+        'notification': 'vybe_notifications'
+      };
+
+      const DEFAULT_ICON = 'vybe_post'; // Icona di default se non trovata
+
+      function getIconName(folderName) {
+        if (!folderName) return DEFAULT_ICON;
+        const key = folderName.toLowerCase().trim();
+        return FOLDER_ICONS[key] || DEFAULT_ICON;
+      }
+
+      function injectFolderIcons() {
+        const navItems = document.querySelectorAll('.ep-nav-item');
+        
+        navItems.forEach(item => {
+          // Evita doppia iniezione se lo script gira più volte
+          if (item.querySelector('.ep-nav-icon')) return;
+
+          // Cerca lo span che contiene il testo della cartella
+          // Escludiamo l'indicatore
+          const textSpan = Array.from(item.querySelectorAll('span')).find(span => !span.classList.contains('ep-nav-indicator'));
+          
+          if (textSpan) {
+            // Aggiungi classe per styling testo se serve (utile per flex-grow nel CSS aggiunto prima)
+            textSpan.classList.add('ep-nav-text');
+            
+            const folderName = textSpan.textContent;
+            const iconName = getIconName(folderName);
+            
+            // Crea immagine icona
+            const img = document.createElement('img');
+            img.src = 'Icone/' + iconName + '.svg';
+            img.alt = ''; // Decorativo
+            img.className = 'ep-nav-icon';
+            
+            // Inserisci prima del testo
+            item.insertBefore(img, textSpan);
+          }
+        });
+      }
+
+      // Esegui al caricamento
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', injectFolderIcons);
+      } else {
+        injectFolderIcons();
+      }
+    })();
+  </script>
+  
+  <script>
+    (function() {
+      // Toast Helper
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'toast';
+            toast.className = 'ep-toast';
+            toast.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span id="toast-message"></span>';
+            document.body.appendChild(toast);
+        }
+        var msg = toast.querySelector('#toast-message') || toast.querySelector('span');
+        if (msg) msg.textContent = message;
+        
+        toast.classList.add('show');
+        setTimeout(function() { toast.classList.remove('show'); }, 3000);
+      }
+
+      var featuredSection = document.querySelector('.ep-featured');
+      if (!featuredSection) return;
+      
+      var featuredActions = featuredSection.querySelector('.ep-post-actions');
+      if (!featuredActions) return;
+      
+      featuredActions.addEventListener('click', function(event) {
+        var btn = event.target.closest('.ep-action-btn');
+        if (!btn) return;
+        
+        var action = btn.getAttribute('data-action');
+        
+        // Let save action bubble to article-actions.js
+        if (action === 'save') return;
+
+        event.stopPropagation();
+        
+        if (action === 'like') {
+          var pressed = btn.getAttribute('aria-pressed') === 'true';
+          btn.setAttribute('aria-pressed', !pressed);
+          
+          if (!pressed) {
+             btn.classList.add('active');
+             showToast('Hai approvato questo articolo');
+          } else {
+             btn.classList.remove('active');
+          }
+          
+          var countSpan = btn.querySelector('.ep-like-count');
+          if (countSpan) {
+            var count = parseInt(countSpan.textContent, 10) || 0;
+            countSpan.textContent = String(pressed ? count - 1 : count + 1);
+          }
+        } else if (action === 'comment') {
+           // Navigate to article
+           window.location.href = 'article.html?post=featured';
+        }
+      });
+    })();
+  </script>
+
+
+
+  <script src="scroll-helper.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/article-actions.js"></script>
+  <footer class="vybe-footer" role="contentinfo">
+    <div class="vybe-footer-content">
+      <span class="vybe-copyright">© <span id="current-year">2026</span> VYBE. Tutti i diritti riservati.</span>
+      <nav class="vybe-footer-nav" aria-label="Footer Navigation">
+        <a href="#" class="vybe-footer-link">Privacy Policy</a>
+        <span class="vybe-separator">|</span>
+        <a href="#" class="vybe-footer-link">Cookie Policy</a>
+        <span class="vybe-separator">|</span>
+        <a href="#" class="vybe-footer-link">Termini di Servizio</a>
+        <span class="vybe-separator">|</span>
+        <a href="#" class="vybe-footer-link">Contatti</a>
+      </nav>
+    </div>
+  </footer>
+  <script>
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+  </script>
+  <script src="chat.js"></script>
+</body>
+</html>

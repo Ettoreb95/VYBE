@@ -1,0 +1,165 @@
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import * as userApi from '../api/userApi';
+import * as authApi from '../api/authApi';
+
+export const loginUser = createAsyncThunk(
+    'user/loginUser',
+    async (credentials, { rejectWithValue }) => {
+        try {
+            const data = await authApi.login(credentials);
+            return data.user;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const logoutUser = createAsyncThunk(
+    'user/logoutUser',
+    async (_, { rejectWithValue }) => {
+        try {
+            await authApi.logout();
+            return null;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const fetchCurrentUser = createAsyncThunk(
+    'user/fetchCurrentUser',
+    async (_, { rejectWithValue }) => {
+        try {
+            const data = await authApi.getCurrentUser();
+            return data.user;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const updateUserProfile = createAsyncThunk(
+    'user/updateProfile',
+    async (profileData, { rejectWithValue }) => {
+        try {
+            const data = await userApi.updateProfile(profileData);
+            return data.user;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const updateUserSettings = createAsyncThunk(
+    'user/updateSettings',
+    async (settingsData, { rejectWithValue }) => {
+        try {
+            const data = await userApi.updateSettings(settingsData);
+            return data.settings;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+const userSlice = createSlice({
+    name: 'user',
+    initialState: {
+        currentUser: null,
+        loading: false,
+        error: null,
+        isInitialized: false, // Tracks if initial user check is complete
+        updateStatus: 'idle', // idle, loading, succeeded, failed
+        updateError: null,
+        authStatus: 'idle', // idle, loading, succeeded, failed
+        authError: null,
+    },
+    reducers: {
+        setCurrentUser: (state, action) => {
+            state.currentUser = action.payload;
+        },
+        resetUpdateStatus: (state) => {
+            state.updateStatus = 'idle';
+            state.updateError = null;
+        },
+        resetAuthStatus: (state) => {
+            state.authStatus = 'idle';
+            state.authError = null;
+        }
+    },
+    extraReducers: (builder) => {
+        builder
+            // Login
+            .addCase(loginUser.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+                state.authStatus = 'loading';
+            })
+            .addCase(loginUser.fulfilled, (state, action) => {
+                state.loading = false;
+                state.currentUser = action.payload;
+                state.authStatus = 'succeeded';
+            })
+            .addCase(loginUser.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.payload;
+                state.authStatus = 'failed';
+                state.authError = action.payload;
+            })
+            // Logout
+            .addCase(logoutUser.fulfilled, (state) => {
+                state.currentUser = null;
+                state.authStatus = 'idle';
+            })
+            // Fetch Current User
+            .addCase(fetchCurrentUser.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+            })
+            .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+                state.loading = false;
+                state.isInitialized = true;
+                state.currentUser = action.payload;
+            })
+            .addCase(fetchCurrentUser.rejected, (state, action) => {
+                state.loading = false;
+                state.isInitialized = true;
+                state.error = action.payload;
+            })
+            // Update Profile
+            .addCase(updateUserProfile.pending, (state) => {
+                state.updateStatus = 'loading';
+                state.updateError = null;
+            })
+            .addCase(updateUserProfile.fulfilled, (state, action) => {
+                state.updateStatus = 'succeeded';
+                state.currentUser = { ...state.currentUser, ...action.payload };
+            })
+            .addCase(updateUserProfile.rejected, (state, action) => {
+                state.updateStatus = 'failed';
+                state.updateError = action.payload;
+            })
+            // Update Settings
+            .addCase(updateUserSettings.pending, (state) => {
+                state.updateStatus = 'loading';
+                state.updateError = null;
+            })
+            .addCase(updateUserSettings.fulfilled, (state, action) => {
+                state.updateStatus = 'succeeded';
+                // Merge settings into currentUser
+                state.currentUser = { 
+                    ...state.currentUser, 
+                    privacySettings: action.payload.privacySettings || state.currentUser.privacySettings,
+                    notificationSettings: action.payload.notificationSettings || state.currentUser.notificationSettings,
+                    uiPrefs: action.payload.uiPrefs || state.currentUser.uiPrefs
+                };
+            })
+            .addCase(updateUserSettings.rejected, (state, action) => {
+                state.updateStatus = 'failed';
+                state.updateError = action.payload;
+            });
+    },
+});
+
+export const { setCurrentUser, resetUpdateStatus, resetAuthStatus } = userSlice.actions;
+export default userSlice.reducer;

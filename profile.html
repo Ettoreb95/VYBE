@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@mariorossi | Ettore</title>
+  <meta name="description" content="Profilo utente di Mario Rossi su Ettore Progetto: bio, attività e post recenti." />
+  <meta property="og:title" content="@mariorossi | Ettore">
+  <meta property="og:description" content="Scopri il profilo di Mario Rossi su Ettore Progetto: energia, team e progetti digitali.">
+  <meta property="og:type" content="profile">
+  <meta property="og:url" content="https://ettore.app/profilo/mariorossi">
+  <meta property="og:image" content="https://images.pexels.com/photos/2379005/pexels-photo-2379005.jpeg?auto=compress&cs=tinysrgb&w=800">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="scroll-helper.css?v=2">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --color-primary: #8B5A3C;
+      --color-primary-hover: #6F4830;
+      --color-primary-light: #A67252;
+      --color-bg: #FAF8F6;
+      --color-surface: #FFFFFF;
+      --color-text: #2D2821;
+      --color-text-secondary: #5C5550;
+      --color-success: #6B8E6F;
+      --color-warning: #D9A85C;
+      --color-error: #C19A6B;
+      --color-info: #7C9BA3;
+      --color-accent-beige: #C19A6B;
+      --color-accent-caramel: #9E7B5B;
+      --color-accent-olive: #5A6F5E;
+      --bg: var(--color-bg);
+      --primary: var(--color-primary);
+      --primary-hover: var(--color-primary-hover);
+      --accent: var(--color-accent-caramel);
+      --text: var(--color-text);
+      --card-bg: var(--color-surface);
+      --radius: 8px;
+      --radius-sm: 4px;
+      --radius-md: 12px;
+      --shadow-soft: 0 2px 4px rgba(0, 0, 0, 0.1);
+      --shadow-sm: 0 2px 4px rgba(45, 40, 33, 0.06);
+      --shadow-md: 0 2px 8px rgba(45, 40, 33, 0.08);
+      --focus-ring: 0 0 0 2px rgba(45, 40, 33, 0.3);
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --font-family-primary: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-h1: 600 clamp(20px, 5vw, 28px)/1.2 var(--font-family-primary);
+      --font-small: 400 14px/1.4 var(--font-family-primary);
+      --duration-normal: 250ms;
+      --easing: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-top: 82px;
+      padding-bottom: 0;
+      opacity: 0;
+      animation: page-fade-in 0.3s ease-in forwards;
+    }
+
+    @keyframes page-fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* --- Header Styles - Handled by css/sidebar.css --- */
+
+    /* --- Layout --- */
+    .ep-main-layout {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1.6fr) 260px;
+      gap: 16px;
+    }
+
+    .ep-sidebar {
+      align-self: flex-start;
+      position: sticky;
+      top: 90px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .ep-sidebar::-webkit-scrollbar { display: none; }
+
+    .ep-sidebar-nav {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ep-nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: rgba(45, 40, 33, 0.9);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      text-align: left;
+      transition: background-color 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.15s ease-out, color 0.15s ease-out;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .ep-nav-item:hover {
+      background-color: rgba(139, 90, 60, 0.08);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-nav-item.active,
+    .ep-nav-item[aria-current="page"] {
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
+      color: var(--color-surface);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-nav-icon {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .ep-widget {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid rgba(139, 90, 60, 0.1);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ep-widget-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 12px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .ep-footer-links {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .ep-footer-links a:hover {
+      text-decoration: underline;
+      color: var(--primary);
+    }
+
+    /* --- Profile Specific Styles --- */
+    .profile-hero {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      background-color: var(--card-bg);
+      margin-bottom: var(--space-md);
+    }
+
+    .profile-cover {
+      height: 160px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .profile-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.02);
+      transition: transform var(--duration-normal) var(--easing);
+    }
+
+    .profile-hero:hover .profile-cover img {
+      transform: scale(1.04);
+    }
+
+    .profile-cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.3));
+    }
+
+    .profile-header {
+      padding: 0 24px 24px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 4px solid var(--color-surface);
+      overflow: hidden;
+      background-color: var(--color-accent-beige);
+      margin-top: -50px;
+      z-index: 2;
+      box-shadow: var(--shadow-md);
+    }
+
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-name {
+      font: var(--font-h1);
+      margin: 12px 0 4px;
+    }
+
+    .profile-username {
+      font: var(--font-small);
+      color: var(--color-text-secondary);
+    }
+
+    .profile-bio {
+      margin: 12px 0;
+      color: var(--color-text-secondary);
+      max-width: 480px;
+      font-size: 15px;
+    }
+
+    .profile-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: rgba(107, 142, 111, 0.12);
+      color: var(--color-success);
+      font-size: 12px;
+    }
+
+    .profile-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn {
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 16px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
+      color: var(--color-surface);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid rgba(139, 90, 60, 0.4);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(193, 154, 107, 0.1);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--color-text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(193, 154, 107, 0.12);
+      cursor: pointer;
+      text-align: center;
+      border: none;
+      transition: all 0.2s ease;
+    }
+
+    .stat-card:hover {
+      background: rgba(193, 154, 107, 0.2);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--color-text-secondary);
+    }
+
+    .tabs {
+      margin-top: 16px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .tab-list {
+      display: flex;
+      gap: 24px;
+    }
+
+    .tab {
+      padding: 12px 0;
+      background: transparent;
+      border: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .tab[aria-selected="true"] {
+      color: var(--primary);
+    }
+
+    .tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    .tab-panels {
+      margin-top: 16px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Post Card Styles (Unified with Homepage) */
+    .ep-post-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(139, 90, 60, 0.1);
+      margin-bottom: 16px;
+      display: flex;
+      gap: 16px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ep-post-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .ep-post-thumb {
+      width: 120px;
+      height: 90px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ep-post-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .ep-post-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ep-post-meta {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .ep-post-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .ep-post-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    /* Timeline & Friend Items */
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      gap: 12px;
+      padding-bottom: 24px;
+      position: relative;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      top: 20px;
+      bottom: 0;
+      left: 7px;
+      width: 2px;
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .timeline-item:last-child::before {
+      display: none;
+    }
+
+    .timeline-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--color-accent-beige);
+      margin-top: 4px;
+      border: 2px solid var(--color-surface);
+    }
+
+    .timeline-content {
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .timeline-meta {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      margin-top: 4px;
+    }
+
+    .friend-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      border-radius: 8px;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .friend-item:hover {
+      background: rgba(139, 90, 60, 0.08);
+    }
+
+    .friend-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .friend-info h4 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .friend-info p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    /* Mobile Responsive */
+    .ep-mobile-only {
+      display: none;
+    }
+
+    @media (max-width: 1023px) {
+      .ep-main-layout {
+        grid-template-columns: 200px 1fr;
+      }
+      .ep-sidebar.ep-sidebar-right {
+        display: none;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .ep-main-layout {
+        grid-template-columns: 1fr;
+        padding: 0 12px;
+      }
+      .ep-sidebar {
+        display: none;
+      }
+      .ep-mobile-only {
+        display: block;
+      }
+      .ep-header-search {
+        display: none;
+      }
+      .profile-cover {
+        height: 120px;
+      }
+      .profile-avatar {
+        width: 80px;
+        height: 80px;
+        margin-top: -40px;
+      }
+    }
+
+    /* Utility Classes */
+    .state {
+      display: none;
+      padding: 24px;
+      text-align: center;
+    }
+    .state.active {
+      display: block;
+    }
+    .skeleton-line {
+      height: 12px;
+      background: #eee;
+      margin-bottom: 8px;
+      border-radius: 4px;
+    }
+  </style>
+  <link rel="stylesheet" href="scroll-helper.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+</head>
+<body>
+
+  <!-- Header Unificato -->
+  <header class="ep-header" id="ep-header">
+    <div class="ep-shell">
+      <div class="ep-header-inner" role="navigation" aria-label="Barra superiore Ettore Progetto">
+        <button type="button" class="ep-hamburger ep-mobile-only" id="ep-nav-toggle" aria-label="Apri o chiudi navigazione laterale" aria-expanded="false">
+          <span aria-hidden="true"></span>
+        </button>
+        <a href="homepage.html" class="ep-logo" aria-label="Torna alla home">
+          <svg width="640" height="180" viewBox="0 0 640 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VYBE logo" style="height: 50px; width: auto; max-width: 150px;">
+            <rect x="0" y="0" width="640" height="180" fill="transparent" />
+            <text x="60" y="122" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-weight="800" font-size="118" fill="#b85a38" letter-spacing="2">V</text>
+            <text x="150" y="122" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="110" fill="#b85a38" letter-spacing="6">YBE</text>
+          </svg>
+        </a>
+
+        <div class="ep-header-search" role="search">
+          <label for="ep-search" class="ep-sr-only">Cerca in Ettore Progetto</label>
+          <input id="ep-search" class="ep-input" type="search" placeholder="Cerca persone, team, progetti..." aria-label="Cerca in Ettore Progetto" />
+          <svg class="ep-input-icon vybe-icon vybe-search" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8B5A3C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="6"/>
+            <path d="M20 20l-3.2-3.2"/>
+            <path d="M7.5 11.2c1.1-1 2.2-1 3.3 0s2.2 1 3.3 0 2.2-1 3.3 0"/>
+          </svg>
+          <button type="button" class="ep-input-clear" id="ep-search-clear" aria-label="Pulisci ricerca">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+              <path fill="currentColor" d="M18.3 5.71a1 1 0 00-1.41 0L12 10.59 7.11 5.7A1 1 0 105.7 7.11L10.59 12l-4.9 4.89a1 1 0 101.41 1.42L12 13.41l4.89 4.9a1 1 0 001.42-1.41L13.41 12l4.9-4.89a1 1 0 000-1.4z" />
+            </svg>
+          </button>
+        </div>
+        <div class="ep-header-right">
+          <a href="profile.html" class="ep-avatar-button" aria-label="Vai al profilo utente">
+            <img src="Icone/vybe_profile.svg" alt="Profilo" class="ep-avatar-icon">
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout 3 Colonne -->
+  <div class="ep-main-layout">
+    
+    <!-- Sidebar Sinistra (Navigazione) -->
+    <aside class="ep-sidebar ep-sidebar-left-desktop">
+      <div id="ep-global-sidebar"></div>
+    </aside>
+
+    <!-- Colonna Centrale (Profilo e Feed) -->
+    <section class="ep-center-col">
+      
+      <!-- Hero Profilo -->
+      <div class="profile-hero" id="profilo">
+        <div class="profile-cover">
+          <img src="https://images.pexels.com/photos/2379005/pexels-photo-2379005.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Cover">
+        </div>
+        <div class="profile-header">
+          <div class="profile-avatar">
+            <img src="https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Avatar">
+          </div>
+          <h1 class="profile-name">Mario Rossi</h1>
+          <div class="profile-username">@mariorossi</div>
+          <p class="profile-bio">
+            Prodotto e microgrid design in Ettore Progetto. Costruisco esperienze calme tra energia, team ibridi e decisioni lente ma chiare.
+          </p>
+          <div class="profile-badge">
+            <span>✔</span> Autore verificato
+          </div>
+          
+          <div class="profile-actions">
+            <button class="btn btn-primary" id="follow-button">
+              <span id="follow-button-label">Segui</span>
+            </button>
+            <button class="btn btn-secondary" id="message-button">Messaggia</button>
+            <button class="btn btn-ghost" id="more-button">•••</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistiche -->
+      <div class="stats-row">
+        <button class="stat-card" data-target-tab="tab-posts">
+          <div class="stat-value" id="stat-posts">42</div>
+          <div class="stat-label">Post</div>
+        </button>
+        <button class="stat-card" data-target-tab="tab-friends">
+          <div class="stat-value" id="stat-followers">1,2k</div>
+          <div class="stat-label">Follower</div>
+        </button>
+        <button class="stat-card" data-target-tab="tab-activity">
+          <div class="stat-value" id="stat-following">156</div>
+          <div class="stat-label">Seguiti</div>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab-list" role="tablist">
+          <button class="tab" role="tab" id="tab-posts" aria-selected="true" aria-controls="panel-posts" data-tab="posts">Post</button>
+          <button class="tab" role="tab" id="tab-saved" aria-selected="false" aria-controls="panel-saved" data-tab="saved">Salvati</button>
+          <button class="tab" role="tab" id="tab-friends" aria-selected="false" aria-controls="panel-friends" data-tab="friends">Amici</button>
+          <button class="tab" role="tab" id="tab-activity" aria-selected="false" aria-controls="panel-activity" data-tab="activity">Attività</button>
+        </div>
+      </div>
+
+      <!-- Tab Panels -->
+      <div class="tab-panels">
+        
+        <!-- Posts Panel -->
+        <section id="panel-posts" class="tab-panel active" role="tabpanel">
+          <div id="profile-feed-container" class="ep-post-grid">
+            <!-- FeedManager will render posts here -->
+          </div>
+        </section>
+          <div id="posts-state-empty" class="state">
+            <p>Nessun post ancora.</p>
+          </div>
+          <div id="posts-state-error" class="state">
+            <p>Errore nel caricamento.</p>
+          </div>
+          <div id="posts-list" class="posts-grid"></div>
+          <div id="posts-footer" style="text-align:center; padding:16px; color:var(--color-text-secondary); font-size:12px;"></div>
+          <div id="posts-sentinel"></div>
+        </section>
+
+        <!-- Saved Panel -->
+        <section id="panel-saved" class="tab-panel" role="tabpanel">
+          <div id="saved-state-empty" class="state active">
+            <p>Non hai ancora salvato nessun thread.</p>
+          </div>
+          <div id="saved-list" class="posts-grid"></div>
+        </section>
+
+        <!-- Friends Panel -->
+        <section id="panel-friends" class="tab-panel" role="tabpanel">
+          <div class="friends-list" id="friends-list" style="display:grid; gap:8px;"></div>
+        </section>
+
+        <!-- Activity Panel -->
+        <section id="panel-activity" class="tab-panel" role="tabpanel">
+          <div class="timeline" id="activity-timeline"></div>
+        </section>
+
+      </div>
+
+    </section>
+
+    <!-- Sidebar Destra (Widgets) -->
+    <aside class="ep-sidebar ep-sidebar-right">
+      
+      <!-- Widget Riassunto -->
+      <div class="ep-widget">
+        <h3 class="ep-widget-title">Riassunto</h3>
+        <p style="font-size:14px; color:var(--color-text-secondary); margin:0;">
+          Mario progetta esperienze a basso rumore informativo per team che lavorano fra campo e dashboard.
+        </p>
+      </div>
+
+      <!-- Widget Persone Simili -->
+      <div class="ep-widget">
+        <h3 class="ep-widget-title">Persone simili</h3>
+        <div id="suggested-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+
+
+    </aside>
+
+  </div>
+
+  <!-- Script Funzionalità -->
+  <script>
+    (function () {
+      var isOwner = false;
+      var user = {
+        postsCount: 42,
+        followersCount: 1200,
+        followingCount: 156,
+        isFollowing: false
+      };
+
+      var posts = [
+        {
+          id: 101,
+          title: "Microgrid eoliche e ritmo del team sul campo",
+          topic: "microgrid",
+          likes: 34,
+          date: "Oggi",
+          readTime: "4 min",
+          image: "https://images.pexels.com/photos/3184312/pexels-photo-3184312.jpeg?auto=compress&cs=tinysrgb&w=800"
+        },
+        {
+          id: 102,
+          title: "Dashboard calme per squadre ibride",
+          topic: "product",
+          likes: 27,
+          date: "Ieri",
+          readTime: "3 min",
+          image: "https://images.pexels.com/photos/3861964/pexels-photo-3861964.jpeg?auto=compress&cs=tinysrgb&w=800"
+        },
+        {
+          id: 103,
+          title: "Ridisegnare il daily in 15 minuti",
+          topic: "team",
+          likes: 19,
+          date: "3 giorni fa",
+          readTime: "5 min",
+          image: "https://images.pexels.com/photos/1181675/pexels-photo-1181675.jpeg?auto=compress&cs=tinysrgb&w=800"
+        },
+        {
+          id: 104,
+          title: "Onboarding vicino alle pale eoliche",
+          topic: "onboarding",
+          likes: 22,
+          date: "1 settimana fa",
+          readTime: "4 min",
+          image: "https://images.pexels.com/photos/1181355/pexels-photo-1181355.jpeg?auto=compress&cs=tinysrgb&w=800"
+        },
+        {
+          id: 105,
+          title: "Roadmap lente, feedback veloci",
+          topic: "roadmap",
+          likes: 17,
+          date: "2 settimane fa",
+          readTime: "6 min",
+          image: "https://images.pexels.com/photos/669615/pexels-photo-669615.jpeg?auto=compress&cs=tinysrgb&w=800"
+        },
+        {
+          id: 106,
+          title: "Silenziare le notifiche, ascoltare i dati",
+          topic: "focus",
+          likes: 29,
+          date: "1 mese fa",
+          readTime: "3 min",
+          image: "https://images.pexels.com/photos/1181671/pexels-photo-1181671.jpeg?auto=compress&cs=tinysrgb&w=800"
+        }
+      ];
+
+      var friends = [
+        {
+          name: "Chiara P.",
+          role: "People e onboarding",
+          avatar: "https://images.pexels.com/photos/1181519/pexels-photo-1181519.jpeg?auto=compress&cs=tinysrgb&w=400"
+        },
+        {
+          name: "Davide R.",
+          role: "Operazioni campo eolico",
+          avatar: "https://images.pexels.com/photos/2379007/pexels-photo-2379007.jpeg?auto=compress&cs=tinysrgb&w=400"
+        },
+        {
+          name: "Laura M.",
+          role: "Product design",
+          avatar: "https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=400"
+        },
+        {
+          name: "Fabio C.",
+          role: "Engineering lead",
+          avatar: "https://images.pexels.com/photos/1181531/pexels-photo-1181531.jpeg?auto=compress&cs=tinysrgb&w=400"
+        }
+      ];
+
+      var suggested = [
+        {
+          name: "Sara T.",
+          role: "Ricerca energia",
+          avatar: "https://images.pexels.com/photos/1181572/pexels-photo-1181572.jpeg?auto=compress&cs=tinysrgb&w=400"
+        },
+        {
+          name: "Luca B.",
+          role: "Design di servizio",
+          avatar: "https://images.pexels.com/photos/2379009/pexels-photo-2379009.jpeg?auto=compress&cs=tinysrgb&w=400"
+        }
+      ];
+
+      var activities = [
+        {
+          title: "Ha pubblicato un nuovo post sulle microgrid",
+          meta: "Oggi · 10:15 · Microgrid eoliche",
+          tone: "success"
+        },
+        {
+          title: "Ha commentato un articolo sul ritmo dei team ibridi",
+          meta: "Ieri · 18:22 · Team e collaborazione",
+          tone: "info"
+        },
+        {
+          title: "Ha aggiornato la roadmap trimestrale energia",
+          meta: "3 giorni fa · Roadmap",
+          tone: "warning"
+        }
+      ];
+
+      // Follow Button Logic
+      var followButton = document.getElementById("follow-button");
+      var followButtonLabel = document.getElementById("follow-button-label");
+      var statFollowers = document.getElementById("stat-followers");
+
+      function formatFollowersCount(value) {
+        if (value >= 1000) {
+          var rounded = Math.round((value / 1000) * 10) / 10;
+          return String(rounded).replace(".", ",") + "k";
+        }
+        return String(value);
+      }
+
+      function updateFollowUi() {
+        if (isOwner) {
+          if (followButtonLabel) followButtonLabel.textContent = "Modifica profilo";
+          if (statFollowers) statFollowers.textContent = formatFollowersCount(user.followersCount);
+          return;
+        }
+        if (followButtonLabel) followButtonLabel.textContent = user.isFollowing ? "Segui già" : "Segui";
+        if (statFollowers) statFollowers.textContent = formatFollowersCount(user.followersCount);
+      }
+
+      if (followButton) {
+        followButton.addEventListener("click", function() {
+          if (isOwner) {
+            alert("Modifica profilo...");
+            return;
+          }
+          user.isFollowing = !user.isFollowing;
+          if (user.isFollowing) {
+            user.followersCount++;
+            followButton.classList.remove("btn-primary");
+            followButton.classList.add("btn-secondary");
+          } else {
+            user.followersCount--;
+            followButton.classList.remove("btn-secondary");
+            followButton.classList.add("btn-primary");
+          }
+          updateFollowUi();
+        });
+      }
+
+      // Tab Switching
+      var tabs = document.querySelectorAll(".tab");
+      var panels = document.querySelectorAll(".tab-panel");
+
+      tabs.forEach(function(tab) {
+        tab.addEventListener("click", function() {
+          var targetId = tab.getAttribute("aria-controls");
+          
+          tabs.forEach(function(t) {
+            t.setAttribute("aria-selected", "false");
+          });
+          tab.setAttribute("aria-selected", "true");
+          
+          panels.forEach(function(p) {
+            p.classList.remove("active");
+          });
+          var targetPanel = document.getElementById(targetId);
+          if (targetPanel) {
+            targetPanel.classList.add("active");
+          }
+        });
+      });
+
+      // Handle URL params for Tabs
+      const urlParams = new URLSearchParams(window.location.search);
+      const activeTab = urlParams.get('tab');
+      if (activeTab) {
+        const tabBtn = document.querySelector(`.tab[data-tab="${activeTab}"]`);
+        if (tabBtn) {
+          tabBtn.click();
+        }
+      }
+      
+      // Stat Cards acting as Tabs
+      var statCards = document.querySelectorAll(".stat-card");
+      statCards.forEach(function(card) {
+        card.addEventListener("click", function() {
+          var targetTabId = card.getAttribute("data-target-tab");
+          var targetTab = document.getElementById(targetTabId);
+          if (targetTab) {
+            targetTab.click();
+          }
+        });
+      });
+
+      // Render Friends
+      var friendsList = document.getElementById("friends-list");
+      if (friendsList) {
+        friends.forEach(function(f) {
+          var el = document.createElement("div");
+          el.className = "friend-item";
+          el.innerHTML = `
+            <div class="friend-avatar">
+              <img src="${f.avatar}" alt="${f.name}" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div class="friend-info">
+              <h4>${f.name}</h4>
+              <p>${f.role}</p>
+            </div>
+          `;
+          friendsList.appendChild(el);
+        });
+      }
+
+      // Render Suggested
+      var suggestedList = document.getElementById("suggested-list");
+      if (suggestedList) {
+        suggested.forEach(function(s) {
+          var el = document.createElement("div");
+          el.className = "friend-item";
+          el.innerHTML = `
+            <div class="friend-avatar">
+              <img src="${s.avatar}" alt="${s.name}" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div class="friend-info">
+              <h4>${s.name}</h4>
+              <p>${s.role}</p>
+            </div>
+          `;
+          suggestedList.appendChild(el);
+        });
+      }
+
+      // Render Activity
+      var activityTimeline = document.getElementById("activity-timeline");
+      if (activityTimeline) {
+        activities.forEach(function(a) {
+          var el = document.createElement("div");
+          el.className = "timeline-item";
+          // tone to color mapping
+          var dotColor = "var(--color-accent-beige)";
+          if (a.tone === "success") dotColor = "var(--color-success)";
+          if (a.tone === "info") dotColor = "var(--color-info)";
+          if (a.tone === "warning") dotColor = "var(--color-warning)";
+
+          el.innerHTML = `
+            <div class="timeline-dot" style="background-color: ${dotColor}"></div>
+            <div>
+              <div class="timeline-content">${a.title}</div>
+              <div class="timeline-meta">${a.meta}</div>
+            </div>
+          `;
+          activityTimeline.appendChild(el);
+        });
+      }
+
+      // Render Posts
+      var postsList = document.getElementById("posts-list");
+      var postsStateLoading = document.getElementById("posts-state-loading");
+      var postsStateEmpty = document.getElementById("posts-state-empty");
+
+      function renderSavedArticles() {
+        const savedList = document.getElementById("saved-list");
+        const savedStateEmpty = document.getElementById("saved-state-empty");
+        const SAVED_ARTICLES_KEY = 'ep_saved_articles';
+        
+        if (!savedList) return;
+        savedList.innerHTML = "";
+        
+        const saved = JSON.parse(localStorage.getItem(SAVED_ARTICLES_KEY) || '[]');
+        
+        if (saved.length === 0) {
+          if (savedStateEmpty) savedStateEmpty.classList.add("active");
+          return;
+        }
+        
+        if (savedStateEmpty) savedStateEmpty.classList.remove("active");
+        
+        saved.forEach(function(p) {
+          var el = document.createElement("article");
+          el.className = "ep-post-card";
+          el.dataset.postId = p.id;
+          el.innerHTML = `
+            <div class="ep-post-thumb">
+              <img src="${p.image}" alt="${p.title}">
+            </div>
+            <div class="ep-post-content">
+              <div>
+                <div class="ep-post-meta">${p.topic} · ${p.date}</div>
+                <h3 class="ep-post-title"><a href="article.html?post=${p.id}" style="text-decoration:none;color:inherit;">${p.title}</a></h3>
+              </div>
+              <div class="ep-post-footer ep-post-actions">
+                <span>${p.readTime}</span>
+
+              </div>
+            </div>
+          `;
+          // Make clickable
+          el.style.cursor = "pointer";
+          el.addEventListener('click', function(e) {
+             if(e.target.closest('a') || e.target.closest('button')) return;
+             window.location.href = 'article.html?post=' + encodeURIComponent(p.id);
+          });
+
+          savedList.appendChild(el);
+        });
+        
+        if (window.epInitArticleActions) window.epInitArticleActions();
+      }
+
+      function renderPosts() {
+        if (!postsList) return;
+        postsList.innerHTML = "";
+        
+        // Merge with shared articles
+        const SHARED_ARTICLES_KEY = 'ep_shared_articles';
+        const shared = JSON.parse(localStorage.getItem(SHARED_ARTICLES_KEY) || '[]');
+        const allPosts = [...shared, ...posts];
+
+        if (allPosts.length === 0) {
+          if (postsStateEmpty) postsStateEmpty.classList.add("active");
+          return;
+        }
+
+        allPosts.forEach(function(p) {
+          var el = document.createElement("article");
+          el.className = "ep-post-card";
+          el.style.cursor = "pointer";
+          el.addEventListener('click', function(e) {
+             if(e.target.closest('a')) return;
+             window.location.href = 'article.html';
+          });
+          
+          let indicator = '';
+          if (p.type === 'shared') {
+             indicator = '<div style="font-size:11px; color:var(--primary); margin-bottom:4px;">🔄 Condiviso da te</div>';
+          }
+
+          el.innerHTML = `
+            <div class="ep-post-thumb">
+              <img src="${p.image}" alt="${p.title}">
+            </div>
+            <div class="ep-post-content">
+              <div>
+                ${indicator}
+                <div class="ep-post-meta">${p.topic} · ${p.date}</div>
+                <h3 class="ep-post-title"><a href="article.html" style="text-decoration:none;color:inherit;">${p.title}</a></h3>
+              </div>
+              <div class="ep-post-footer">
+                <span>${p.readTime}</span>
+                <span>${p.likes || 0} like</span>
+              </div>
+            </div>
+          `;
+          postsList.appendChild(el);
+        });
+
+        if (window.epInitArticleActions) window.epInitArticleActions();
+      }
+
+      // Simulate Loading
+      setTimeout(function() {
+        if (postsStateLoading) postsStateLoading.classList.remove("active");
+        renderPosts();
+        renderSavedArticles();
+        updateFollowUi();
+      }, 600);
+
+      // Mobile Nav Toggle
+      var navToggle = document.getElementById("ep-nav-toggle");
+      var mobileNav = document.getElementById("ep-sidebar-mobile");
+      if (navToggle && mobileNav) {
+        navToggle.addEventListener("click", function() {
+          mobileNav.hidden = !mobileNav.hidden;
+        });
+      }
+
+    })();
+  </script>
+  
+
+  <script src="scroll-helper.js?v=2"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/feed-manager.js"></script>
+  <script src="js/article-actions.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Inizializza FeedManager per il profilo
+        // Filtriamo per l'autore del profilo (Mario Rossi)
+        const profileFeed = new FeedManager('profile-feed-container');
+        profileFeed.renderPosts({ author: 'Mario Rossi' });
+    });
+
+    // Tab Switching Logic
+    const tabs = document.querySelectorAll('.tab');
+    const panels = document.querySelectorAll('.tab-panel');
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        // Deactivate all
+        tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+        panels.forEach(p => p.classList.remove('active'));
+
+        // Activate current
+        tab.setAttribute('aria-selected', 'true');
+        panels[index].classList.add('active');
+      });
+    });
+  </script>
+
+  <footer class="vybe-footer" role="contentinfo">
+    <div class="vybe-footer-content">
+      <span class="vybe-copyright">© <span id="current-year">2026</span> VYBE. Tutti i diritti riservati.</span>
+      <nav class="vybe-footer-nav" aria-label="Footer Navigation">
+        <a href="#" class="vybe-footer-link">Privacy Policy</a>
+        <span class="vybe-separator">|</span>
+        <a href="#" class="vybe-footer-link">Cookie Policy</a>
+        <span class="vybe-separator">|</span>
+        <a href="#" class="vybe-footer-link">Termini di Servizio</a>
+        <span class="vybe-separator">|</span>
+        <a href="#" class="vybe-footer-link">Contatti</a>
+      </nav>
+    </div>
+  </footer>
+  <script>
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+  </script>
+  <script src="chat.js"></script>
+</body>
+</html>
