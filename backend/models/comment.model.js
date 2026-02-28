@@ -19,6 +19,13 @@ const commentSchema = new mongoose.Schema({
         type: String,
         enum: ['integrazione', 'visione', 'domanda', 'fonte'],
         default: 'integrazione'
+    },
+    likes: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
+    editedAt: {
+        type: Date
     }
 }, { timestamps: true });
 
