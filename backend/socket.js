@@ -5,6 +5,8 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 
 dotenv.config();
 
@@ -24,12 +26,43 @@ const io = new Server(server, {
     },
 });
 
+// Middleware Security Stack
+// 1. Helmet: Secure HTTP headers
+app.use(helmet());
+
+// 2. CORS: Allow requests from frontend
 app.use(cors({
     origin: corsOrigins,
     credentials: true
 }));
-app.use(express.json());
+
+// 3. Cookie Parser: Parse cookies from requests
 app.use(cookieParser());
+
+// 4. Body Parser: JSON with size limit
+app.use(express.json({ limit: '1mb' }));
+
+// 5. Rate Limiter: Limit repeated requests to auth endpoints
+// Exported to be used in index.js for explicit route mounting if needed, 
+// but also applied here to the app instance for safety.
+// Note: Since routes are mounted in index.js, this middleware here matches paths 
+// but it's cleaner to mount it with the routes or let it run globally for that path.
+// Given the architecture where socket.js initializes 'app', applying it here works.
+const authLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	limit: 20, // Limit each IP to 20 requests per `window` (here, per 15 minutes).
+	standardHeaders: 'draft-7', // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
+	legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
+    message: {
+        success: false,
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many login attempts from this IP, please try again after 15 minutes"
+    }
+});
+
+// Apply rate limiter specifically to /api/auth routes
+app.use('/api/auth', authLimiter);
+
 
 // Mappa per supportare multi-device: Map<userId, Set<socketId>>
 const userSocketMap = new Map();
@@ -44,11 +77,44 @@ export const getSocketIds = (userId) => {
     return sockets ? Array.from(sockets) : [];
 };
 
+/**
+ * Helper per estrarre i cookie dall'header della richiesta socket
+ * @param {string} cookieHeader 
+ * @returns {Object} Oggetto con i cookie parsati
+ */
+const parseCookies = (cookieHeader) => {
+    const list = {};
+    if (!cookieHeader) return list;
+
+    cookieHeader.split(';').forEach((cookie) => {
+        let [name, ...rest] = cookie.split('=');
+        name = name?.trim();
+        if (!name) return;
+        const value = rest.join('=').trim();
+        if (!value) return;
+        try {
+            list[name] = decodeURIComponent(value);
+        } catch (e) {
+            list[name] = value;
+        }
+    });
+
+    return list;
+};
+
 // Middleware di autenticazione per Socket.io
 io.use((socket, next) => {
     try {
-        // Cerca il token in auth object (standard v4) o query params (fallback)
-        const token = socket.handshake.auth?.token || socket.handshake.query?.token;
+        // Strategia:
+        // 1. Cerca il token nei cookie dell'handshake (più sicuro, httpOnly)
+        // 2. Fallback: cerca in auth object o query params (per compatibilità)
+        
+        const cookies = parseCookies(socket.handshake.headers.cookie);
+        let token = cookies.token;
+
+        if (!token) {
+            token = socket.handshake.auth?.token || socket.handshake.query?.token;
+        }
 
         if (!token) {
             return next(new Error("Authentication error: Token missing"));

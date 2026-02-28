@@ -2,13 +2,61 @@ import User from "../models/user.model.js";
 import { genToken } from "../config/token.js";
 import { sanitizeUser } from "../utils/sanitizeUser.js";
 import bcrypt from "bcryptjs";
+import AppError from "../utils/AppError.js";
 
-export const signUp = async (req, res) => {
+/**
+ * Valida i dati di input per la registrazione.
+ * @param {Object} data - { username, email, password }
+ * @returns {Object} { valid: boolean, error: string | null }
+ */
+const validateSignupInput = ({ username, email, password }) => {
+    // 1. Username: 3-30 caratteri, solo [a-zA-Z0-9_], no spazi
+    const usernameRegex = /^[a-zA-Z0-9_]{3,30}$/;
+    if (!username || !usernameRegex.test(username)) {
+        return { 
+            valid: false, 
+            error: "Username must be 3-30 characters long and contain only letters, numbers, and underscores.",
+            field: "username"
+        };
+    }
+
+    // 2. Email: regex base RFC-compliant
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+        return { 
+            valid: false, 
+            error: "Please provide a valid email address.",
+            field: "email"
+        };
+    }
+
+    // 3. Password: minimo 8 caratteri, almeno 1 numero
+    // (Opzionale: puoi aggiungere anche lettere maiuscole/minuscole se vuoi essere più stretto)
+    const passwordRegex = /^(?=.*\d).{8,}$/;
+    if (!password || !passwordRegex.test(password)) {
+        return { 
+            valid: false, 
+            error: "Password must be at least 8 characters long and contain at least one number.",
+            field: "password"
+        };
+    }
+
+    return { valid: true, error: null };
+};
+
+export const signUp = async (req, res, next) => {
     try {
         const { username, email, password } = req.body;
 
-        if (!username || !email || !password) {
-            return res.status(400).json({ success: false, message: "All fields are required" });
+        // Validazione Input
+        const validation = validateSignupInput({ username, email, password });
+        if (!validation.valid) {
+            return res.status(400).json({ 
+                success: false, 
+                code: "VALIDATION_ERROR", 
+                field: validation.field,
+                message: validation.error 
+            });
         }
 
         const existingUser = await User.findOne({ $or: [{ email }, { username }] });
@@ -30,7 +78,7 @@ export const signUp = async (req, res) => {
             token = genToken(newUser._id);
         } catch (tokenError) {
             console.error("Token generation failed:", tokenError.message);
-            return res.status(500).json({ success: false, message: "Error generating authentication token" });
+            return next(new AppError("Error generating authentication token", 500));
         }
 
         res.cookie("token", token, {
@@ -47,17 +95,32 @@ export const signUp = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("SignUp Error:", error.message);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
-export const signIn = async (req, res) => {
+export const signIn = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({ success: false, message: "Email and password are required" });
+        // Validazione base input
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!email || !emailRegex.test(email)) {
+             return res.status(400).json({ 
+                success: false, 
+                code: "VALIDATION_ERROR", 
+                field: "email", 
+                message: "Please provide a valid email address." 
+            });
+        }
+
+        if (!password || password.length < 1) {
+             return res.status(400).json({ 
+                success: false, 
+                code: "VALIDATION_ERROR", 
+                field: "password", 
+                message: "Password is required." 
+            });
         }
 
         const user = await User.findOne({ email });
@@ -75,7 +138,7 @@ export const signIn = async (req, res) => {
             token = genToken(user._id);
         } catch (tokenError) {
             console.error("Token generation failed:", tokenError.message);
-            return res.status(500).json({ success: false, message: "Error generating authentication token" });
+            return next(new AppError("Error generating authentication token", 500));
         }
 
         res.cookie("token", token, {
@@ -92,8 +155,7 @@ export const signIn = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("SignIn Error:", error.message);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
@@ -112,7 +174,7 @@ export const logout = (req, res) => {
     }
 };
 
-export const getMe = async (req, res) => {
+export const getMe = async (req, res, next) => {
     try {
         const user = await User.findById(req.userId);
         if (!user) {
@@ -120,7 +182,6 @@ export const getMe = async (req, res) => {
         }
         return res.status(200).json({ success: true, user: sanitizeUser(user) });
     } catch (error) {
-        console.error("GetMe Error:", error.message);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
