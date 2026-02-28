@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { createComment, getComments } from '../../api/commentApi';
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleLike } from '../../redux/postSlice';
+import CommentItem from './CommentItem';
 
 const PostItem = ({ post }) => {
     const { author, content, mediaUrl, mediaType, createdAt, likes, topic, _id } = post;
@@ -16,6 +17,7 @@ const PostItem = ({ post }) => {
     const [loadingComments, setLoadingComments] = useState(false);
     const [submitError, setSubmitError] = useState(null);
 
+    // Initial simple likes check for post
     const isLiked = currentUser && likes.some(user => user._id === currentUser._id || user === currentUser._id);
 
     const categories = [
@@ -42,21 +44,17 @@ const PostItem = ({ post }) => {
     };
 
     const handleToggleComments = async () => {
-        if (!showComments && comments.length === 0 && (post.comments && post.comments.length === 0)) {
-            // No comments to fetch if empty
-        } else if (!showComments && (!post.comments || post.comments.length < 3)) { 
-             // If we have few comments, maybe fetch all? 
-             // For now, let's just toggle visibility and fetch if we want to see more than initial 3
-             // Or if we want fresh data.
-             setLoadingComments(true);
-             try {
-                 const data = await getComments(_id);
-                 setComments(data.comments);
-             } catch (error) {
-                 console.error("Failed to fetch comments", error);
-             } finally {
-                 setLoadingComments(false);
-             }
+        if (!showComments) {
+            setLoadingComments(true);
+            try {
+                // Fetch comments with default pagination (limit 10)
+                const data = await getComments(_id);
+                setComments(data.comments);
+            } catch (error) {
+                console.error("Failed to fetch comments", error);
+            } finally {
+                setLoadingComments(false);
+            }
         }
         setShowComments(!showComments);
     };
@@ -80,6 +78,14 @@ const PostItem = ({ post }) => {
         } catch (error) {
             setSubmitError(error.response?.data?.message || "Errore nell'invio del commento");
         }
+    };
+
+    const handleDeleteComment = (commentId) => {
+        setComments(comments.filter(c => c._id !== commentId));
+    };
+
+    const handleUpdateComment = (updatedComment) => {
+        setComments(comments.map(c => c._id === updatedComment._id ? updatedComment : c));
     };
 
     return (
@@ -212,27 +218,13 @@ const PostItem = ({ post }) => {
                                 <p className="text-sm text-gray-500 italic">Nessun contributo ancora.</p>
                             ) : (
                                 comments.map(comment => (
-                                    <div key={comment._id} className="bg-white p-3 rounded shadow-sm border-l-4 border-blue-400">
-                                        <div className="flex justify-between items-start mb-1">
-                                            <div className="flex items-center gap-2">
-                                                <div className="w-6 h-6 rounded-full bg-gray-200 overflow-hidden">
-                                                    {comment.author?.profileImage ? (
-                                                        <img src={comment.author.profileImage} alt={comment.author.username} className="w-full h-full object-cover" />
-                                                    ) : (
-                                                        <span className="flex items-center justify-center w-full h-full text-xs text-gray-600 font-bold">
-                                                            {comment.author?.username?.[0] || 'U'}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <span className="font-bold text-gray-700 text-sm">{comment.author?.username || 'Utente Sconosciuto'}</span>
-                                            </div>
-                                            <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
-                                        </div>
-                                        <div className="text-xs font-semibold text-blue-700 mb-1 bg-blue-50 inline-block px-2 py-0.5 rounded">
-                                            {categories.find(c => c.id === comment.category)?.label || comment.category}
-                                        </div>
-                                        <p className="text-sm text-gray-800 mt-1 whitespace-pre-wrap">{comment.content}</p>
-                                    </div>
+                                    <CommentItem 
+                                        key={comment._id} 
+                                        comment={comment} 
+                                        currentUser={currentUser}
+                                        onDelete={handleDeleteComment}
+                                        onUpdate={handleUpdateComment}
+                                    />
                                 ))
                             )}
                         </div>

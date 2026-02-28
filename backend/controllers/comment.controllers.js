@@ -1,19 +1,21 @@
 import Comment from "../models/comment.model.js";
 import Post from "../models/post.model.js";
 import { isValidContrib } from "../utils/moderation.js";
+import AppError from "../utils/AppError.js";
+import { ErrorCodes } from "../utils/errorCodes.js";
 
-export const createComment = async (req, res) => {
+export const createComment = async (req, res, next) => {
     try {
         const { content, postId, category } = req.body;
         const userId = req.userId;
 
         if (!content || !postId) {
-            return res.status(400).json({ success: false, message: "Content and Post ID are required" });
+            return next(new AppError("Content and Post ID are required", 400, ErrorCodes.VALIDATION_ERROR));
         }
 
         const validation = isValidContrib(content);
         if (!validation.valid) {
-            return res.status(400).json({ success: false, message: validation.reason });
+            return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
         }
 
         const newComment = new Comment({
@@ -39,26 +41,142 @@ export const createComment = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Create Comment Error:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
-export const getComments = async (req, res) => {
+export const deleteComment = async (req, res, next) => {
     try {
-        const { postId } = req.params;
+        const { commentId } = req.params;
+        const userId = req.userId;
 
-        const comments = await Comment.find({ post: postId })
-            .sort({ createdAt: -1 })
-            .populate('author', 'username profileImage');
+        const comment = await Comment.findById(commentId);
+
+        if (!comment) {
+            return next(new AppError("Comment not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        if (comment.author.toString() !== userId.toString()) {
+            return next(new AppError("You are not authorized to delete this comment", 403, ErrorCodes.FORBIDDEN));
+        }
+
+        await Comment.findByIdAndDelete(commentId);
+
+        // Remove comment reference from Post
+        await Post.findByIdAndUpdate(comment.post, {
+            $pull: { comments: commentId }
+        });
 
         res.status(200).json({
             success: true,
-            comments
+            message: "Comment deleted successfully"
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const editComment = async (req, res, next) => {
+    try {
+        const { commentId } = req.params;
+        const { content } = req.body;
+        const userId = req.userId;
+
+        if (!content) {
+            return next(new AppError("Content is required", 400, ErrorCodes.VALIDATION_ERROR));
+        }
+
+        const comment = await Comment.findById(commentId);
+
+        if (!comment) {
+            return next(new AppError("Comment not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        if (comment.author.toString() !== userId.toString()) {
+            return next(new AppError("You are not authorized to edit this comment", 403, ErrorCodes.FORBIDDEN));
+        }
+
+        const validation = isValidContrib(content);
+        if (!validation.valid) {
+            return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
+        }
+
+        comment.content = content;
+        comment.editedAt = new Date();
+        await comment.save();
+
+        await comment.populate('author', 'username profileImage');
+
+        res.status(200).json({
+            success: true,
+            comment,
+            message: "Comment updated successfully"
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const likeComment = async (req, res, next) => {
+    try {
+        const { commentId } = req.params;
+        const userId = req.userId;
+
+        const comment = await Comment.findById(commentId);
+
+        if (!comment) {
+            return next(new AppError("Comment not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        const isLiked = comment.likes.includes(userId);
+
+        if (isLiked) {
+            // Unlike
+            await Comment.findByIdAndUpdate(commentId, { $pull: { likes: userId } });
+            comment.likes = comment.likes.filter(id => id.toString() !== userId.toString());
+        } else {
+            // Like
+            await Comment.findByIdAndUpdate(commentId, { $push: { likes: userId } });
+            comment.likes.push(userId);
+        }
+
+        res.status(200).json({
+            success: true,
+            likes: comment.likes,
+            likesCount: comment.likes.length,
+            message: isLiked ? "Comment unliked" : "Comment liked"
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getComments = async (req, res, next) => {
+    try {
+        const { postId } = req.params;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const totalComments = await Comment.countDocuments({ post: postId });
+        
+        const comments = await Comment.find({ post: postId })
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .populate('author', 'username profileImage')
+            .lean();
+
+        res.status(200).json({
+            success: true,
+            comments,
+            totalComments,
+            hasMore: totalComments > skip + comments.length,
+            page,
+            totalPages: Math.ceil(totalComments / limit)
         });
 
     } catch (error) {
-        console.error("Get Comments Error:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
