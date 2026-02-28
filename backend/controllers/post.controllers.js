@@ -2,6 +2,8 @@ import Post from "../models/post.model.js";
 import User from "../models/user.model.js";
 import { uploadOnCloudinary } from "../config/cloudinary.js";
 import { isValidContrib } from "../utils/moderation.js";
+import AppError from "../utils/AppError.js";
+import { ErrorCodes } from "../utils/errorCodes.js";
 
 /**
  * Crea un nuovo post con immagine o video.
@@ -107,7 +109,9 @@ export const getPosts = async (req, res) => {
             ...post,
             likesCount: post.likes ? post.likes.length : 0,
             isLikedByMe: req.userId && post.likes ? post.likes.some(id => id.toString() === req.userId.toString()) : false,
-            likes: undefined // Rimuovo array likes per ottimizzare
+            // Restituisco gli ultimi 3 like (ID) per mostrare "piaciuto da X..." senza appesantire troppo
+            recentLikes: post.likes ? post.likes.slice(-3) : [],
+            likes: undefined // Rimuovo array completo likes per ottimizzare payload
         }));
 
         res.status(200).json({
@@ -164,6 +168,8 @@ export const getFollowingPosts = async (req, res) => {
             ...post,
             likesCount: post.likes ? post.likes.length : 0,
             isLikedByMe: post.likes ? post.likes.some(id => id.toString() === userId.toString()) : false,
+            // Restituisco gli ultimi 3 like (ID)
+            recentLikes: post.likes ? post.likes.slice(-3) : [],
             likes: undefined
         }));
 
@@ -257,5 +263,30 @@ export const likePost = async (req, res) => {
     } catch (error) {
         console.error("Like Post Error:", error.message);
         res.status(500).json({ success: false, message: "Internal Server Error" });
+    }
+};
+
+/**
+ * Recupera la lista completa dei like di un post.
+ * @param {Object} req - Richiesta Express
+ * @param {Object} res - Risposta Express
+ */
+export const getPostLikes = async (req, res, next) => {
+    try {
+        const postId = req.params.id;
+
+        const post = await Post.findById(postId).populate("likes", "username profileImage name");
+        
+        if (!post) {
+            return next(new AppError("Post not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        res.status(200).json({
+            success: true,
+            likes: post.likes
+        });
+
+    } catch (error) {
+        next(error);
     }
 };
