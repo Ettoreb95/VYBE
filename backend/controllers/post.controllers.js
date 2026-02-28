@@ -73,6 +73,10 @@ export const createPost = async (req, res) => {
  */
 export const getPosts = async (req, res) => {
     try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const skip = (page - 1) * limit;
+
         const { username } = req.query;
         let filter = {};
 
@@ -84,19 +88,34 @@ export const getPosts = async (req, res) => {
             filter = { author: user._id };
         }
 
+        const totalPosts = await Post.countDocuments(filter);
+        const totalPages = Math.ceil(totalPosts / limit);
+
         const posts = await Post.find(filter)
             .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
             .populate("author", "username profileImage")
-            .populate("likes", "username profileImage")
             .populate({
                 path: "comments",
-                options: { sort: { createdAt: -1 }, limit: 3 },
+                options: { sort: { createdAt: -1 }, limit: 2 },
                 populate: { path: "author", select: "username profileImage" }
-            });
+            })
+            .lean();
+
+        const processedPosts = posts.map(post => ({
+            ...post,
+            likesCount: post.likes ? post.likes.length : 0,
+            isLikedByMe: req.userId && post.likes ? post.likes.some(id => id.toString() === req.userId.toString()) : false,
+            likes: undefined // Rimuovo array likes per ottimizzare
+        }));
 
         res.status(200).json({
             success: true,
-            posts
+            posts: processedPosts,
+            totalPosts,
+            page,
+            totalPages
         });
 
     } catch (error) {
@@ -112,6 +131,10 @@ export const getPosts = async (req, res) => {
  */
 export const getFollowingPosts = async (req, res) => {
     try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const skip = (page - 1) * limit;
+
         const userId = req.userId;
         const user = await User.findById(userId);
         
@@ -120,20 +143,36 @@ export const getFollowingPosts = async (req, res) => {
         }
 
         const following = user.following;
+        const filter = { author: { $in: following } };
 
-        const posts = await Post.find({ author: { $in: following } })
+        const totalPosts = await Post.countDocuments(filter);
+        const totalPages = Math.ceil(totalPosts / limit);
+
+        const posts = await Post.find(filter)
             .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
             .populate("author", "username profileImage")
-            .populate("likes", "username profileImage")
             .populate({
                 path: "comments",
-                options: { sort: { createdAt: -1 }, limit: 3 },
+                options: { sort: { createdAt: -1 }, limit: 2 },
                 populate: { path: "author", select: "username profileImage" }
-            });
+            })
+            .lean();
+
+        const processedPosts = posts.map(post => ({
+            ...post,
+            likesCount: post.likes ? post.likes.length : 0,
+            isLikedByMe: post.likes ? post.likes.some(id => id.toString() === userId.toString()) : false,
+            likes: undefined
+        }));
 
         res.status(200).json({
             success: true,
-            posts
+            posts: processedPosts,
+            totalPosts,
+            page,
+            totalPages
         });
 
     } catch (error) {

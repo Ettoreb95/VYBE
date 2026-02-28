@@ -54,6 +54,8 @@ const postSlice = createSlice({
     initialState: {
         posts: [],
         loading: false,
+        isRefreshing: false,
+        currentFeed: 'all', // 'all' | 'following'
         error: null,
         createStatus: 'idle', // idle, loading, succeeded, failed
         createError: null,
@@ -66,34 +68,58 @@ const postSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            // Fetch Posts
+            // Fetch All Posts
             .addCase(fetchAllPosts.pending, (state) => {
-                state.loading = true;
+                // Se abbiamo già dei post, è un refresh: non mostriamo loading screen ma indicatore di refresh
+                if (state.posts.length > 0) {
+                    state.isRefreshing = true;
+                    state.loading = false;
+                } else {
+                    // Primo caricamento o lista vuota
+                    state.loading = true;
+                    state.isRefreshing = false;
+                }
                 state.error = null;
-                state.posts = []; // Clear posts to avoid showing stale data
+                state.currentFeed = 'all';
+                // NON svuotiamo state.posts qui per evitare il flash
             })
             .addCase(fetchAllPosts.fulfilled, (state, action) => {
                 state.loading = false;
+                state.isRefreshing = false;
                 state.posts = action.payload;
+                state.error = null;
             })
             .addCase(fetchAllPosts.rejected, (state, action) => {
                 state.loading = false;
+                state.isRefreshing = false;
                 state.error = action.payload;
+                // I post precedenti rimangono visibili in caso di errore
             })
+
             // Fetch Following Posts
             .addCase(fetchFollowingPosts.pending, (state) => {
-                state.loading = true;
+                if (state.posts.length > 0) {
+                    state.isRefreshing = true;
+                    state.loading = false;
+                } else {
+                    state.loading = true;
+                    state.isRefreshing = false;
+                }
                 state.error = null;
-                state.posts = []; // Clear posts to avoid showing stale data
+                state.currentFeed = 'following';
             })
             .addCase(fetchFollowingPosts.fulfilled, (state, action) => {
                 state.loading = false;
+                state.isRefreshing = false;
                 state.posts = action.payload;
+                state.error = null;
             })
             .addCase(fetchFollowingPosts.rejected, (state, action) => {
                 state.loading = false;
+                state.isRefreshing = false;
                 state.error = action.payload;
             })
+
             // Create Post
             .addCase(createPost.pending, (state) => {
                 state.createStatus = 'loading';
@@ -107,6 +133,7 @@ const postSlice = createSlice({
                 state.createStatus = 'failed';
                 state.createError = action.payload;
             })
+
             // Toggle Like
             .addCase(toggleLike.fulfilled, (state, action) => {
                 const { postId, likes } = action.payload;
