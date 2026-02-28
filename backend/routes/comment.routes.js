@@ -7,13 +7,14 @@ import {
     editComment, 
     likeComment 
 } from "../controllers/comment.controllers.js";
+import { writeLimiter } from "../middlewares/rateLimit.js";
 
 const router = express.Router();
 
-router.post("/create", isAuth, createComment);
+router.post("/create", isAuth, writeLimiter, createComment);
 router.get("/:postId", isAuth, getComments);
-router.delete("/:commentId", isAuth, deleteComment);
-router.put("/:commentId", isAuth, editComment);
-router.put("/:commentId/like", isAuth, likeComment);
+router.delete("/:commentId", isAuth, writeLimiter, deleteComment);
+router.put("/:commentId", isAuth, writeLimiter, editComment);
+router.put("/:commentId/like", isAuth, writeLimiter, likeComment);
 
 export default router;

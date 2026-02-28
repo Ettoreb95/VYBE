@@ -2,12 +2,36 @@ import { rateLimit } from "express-rate-limit";
 
 export const authLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
-	limit: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes).
-	standardHeaders: 'draft-7', // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
-	legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
+	limit: 20, // 20 requests per 15 min
+	standardHeaders: 'draft-7',
+	legacyHeaders: false,
     message: {
         success: false,
         code: "RATE_LIMIT_EXCEEDED",
-        message: "Too many login attempts from this IP, please try again after 15 minutes"
+        message: "Too many login attempts, please try again after 15 minutes"
+    }
+});
+
+export const writeLimiter = rateLimit({
+    windowMs: 10 * 60 * 1000, // 10 minutes
+    limit: 50, // 50 requests per 10 min
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many write attempts, please try again after 10 minutes"
+    }
+});
+
+export const generalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 300, // 300 requests per 15 min
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many requests, please try again after 15 minutes"
     }
 });

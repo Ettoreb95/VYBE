@@ -1,0 +1,25 @@
+FROM node:20-alpine
+
+WORKDIR /app/frontend
+
+# Copia i file di dipendenze
+COPY frontend/package*.json ./
+
+# Installa tutte le dipendenze (incluse devDependencies per la build)
+RUN npm install
+
+# Copia il codice sorgente
+COPY frontend/ .
+
+# Argomento per la URL dell'API (default a localhost per sviluppo locale/docker)
+ARG VITE_API_URL=http://localhost:5001/api
+ENV VITE_API_URL=$VITE_API_URL
+
+# Costruisce l'applicazione
+RUN npm run build
+
+# Espone la porta di preview di Vite
+EXPOSE 4173
+
+# Avvia la preview esposta sull'host
+CMD ["npm", "run", "preview", "--", "--host"]

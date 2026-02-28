@@ -4,10 +4,14 @@ import Navbar from '../Navbar';
 import LeftSidebar from './LeftSidebar';
 import RightSidebar from './RightSidebar';
 import useCurrentUser from '../../hooks/useCurrentUser';
+import useSocket from '../../hooks/useSocket';
 
 const MainLayout = ({ children }) => {
     const { currentUser } = useCurrentUser();
     const location = useLocation();
+    
+    // Inizializza socket e ottieni utenti online
+    const { onlineUsers } = useSocket();
     
     // Controlla se siamo in pagine che richiedono layout Auth dedicato (Login/Signup)
     const isAuthPage = ['/login', '/signup'].includes(location.pathname);
@@ -55,7 +59,7 @@ const MainLayout = ({ children }) => {
                 {/* Right Sidebar - Fixed Width (350px) - Visibile solo su schermi grandi */}
                 <aside className="hidden lg:flex flex-col w-[350px] sticky top-0 h-screen pl-6 py-4">
                     <div className="h-full overflow-y-auto pr-4">
-                        <RightSidebar />
+                        <RightSidebar onlineUsers={onlineUsers} />
                     </div>
                 </aside>
             </div>
