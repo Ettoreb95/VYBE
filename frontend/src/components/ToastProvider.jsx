@@ -1,0 +1,57 @@
+import React, { createContext, useContext, useState, useCallback } from 'react';
+
+const ToastContext = createContext();
+
+export const useToast = () => {
+    const context = useContext(ToastContext);
+    if (!context) {
+        throw new Error('useToast must be used within a ToastProvider');
+    }
+    return context;
+};
+
+export const ToastProvider = ({ children }) => {
+    const [toasts, setToasts] = useState([]);
+
+    const addToast = useCallback((message, type = 'info') => {
+        const id = Date.now();
+        setToasts(prev => [...prev, { id, message, type }]);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            setToasts(prev => prev.filter(t => t.id !== id));
+        }, 5000);
+    }, []);
+
+    const removeToast = useCallback((id) => {
+        setToasts(prev => prev.filter(t => t.id !== id));
+    }, []);
+
+    return (
+        <ToastContext.Provider value={{ addToast, removeToast }}>
+            {children}
+            <div className="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none">
+                {toasts.map(toast => (
+                    <div
+                        key={toast.id}
+                        className={`pointer-events-auto px-4 py-3 rounded-lg shadow-lg text-white flex items-center justify-between min-w-[300px] animate-fade-in-up ${
+                            toast.type === 'error' ? 'bg-red-500' :
+                            toast.type === 'success' ? 'bg-green-500' :
+                            'bg-blue-500'
+                        }`}
+                    >
+                        <span className="font-medium text-sm">{toast.message}</span>
+                        <button
+                            onClick={() => removeToast(toast.id)}
+                            className="ml-4 text-white/80 hover:text-white transition-colors"
+                        >
+                            &times;
+                        </button>
+                    </div>
+                ))}
+            </div>
+        </ToastContext.Provider>
+    );
+};
+
+export default ToastProvider;

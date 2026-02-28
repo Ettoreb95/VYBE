@@ -6,11 +6,14 @@ import cors from "cors";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import helmet from "helmet";
+import logger from "./utils/logger.js";
+import { authLimiter, generalLimiter } from "./middlewares/rateLimit.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import postRoutes from "./routes/post.routes.js";
 import commentRoutes from "./routes/comment.routes.js";
+import healthRoutes from "./routes/health.routes.js";
 
 dotenv.config();
 
@@ -46,11 +49,16 @@ app.use(cookieParser());
 // 4. Body Parser: JSON with size limit
 app.use(express.json({ limit: '1mb' }));
 
-// 5. Routes
+// 5. Rate Limiting
+app.use("/api", generalLimiter);
+app.use("/api/auth", authLimiter);
+
+// 6. Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
+app.use("/api/health", healthRoutes);
 
 // 7. Global Error Handler
 app.use((err, req, res, next) => {
@@ -60,7 +68,7 @@ app.use((err, req, res, next) => {
 
     if (process.env.NODE_ENV === 'development') {
         // In development mostra tutto lo stack
-        console.error('ERROR 💥', err);
+        logger.error('ERROR 💥', { error: err, stack: err.stack });
         res.status(err.statusCode).json({
             success: false,
             status: err.status,
@@ -82,7 +90,7 @@ app.use((err, req, res, next) => {
             });
         } else {
             // Errori di programmazione o sconosciuti: non mostrare dettagli
-            console.error('ERROR 💥', err);
+            logger.error('ERROR 💥', { error: err });
             
             // 1) Logga l'errore (potresti usare winston o altro)
             

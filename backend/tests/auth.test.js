@@ -7,7 +7,7 @@ describe('Auth Endpoints', () => {
     const validUser = {
         username: 'testuser',
         email: 'test@example.com',
-        password: 'password123'
+        password: 'Password123!'
     };
 
     describe('POST /api/auth/signup', () => {
@@ -35,7 +35,7 @@ describe('Auth Endpoints', () => {
 
             expect(res.statusCode).toBe(400);
             expect(res.body.success).toBe(false);
-            expect(res.body.message).toMatch(/already exists/i);
+            expect(res.body.message).toMatch(/already in use/i);
         });
 
         it('should return 400 if password is too short (< 8 chars)', async () => {
@@ -82,7 +82,7 @@ describe('Auth Endpoints', () => {
                 .post('/api/auth/signin')
                 .send({
                     email: validUser.email,
-                    password: 'wrongpassword'
+                    password: 'WrongPassword1!'
                 });
 
             expect(res.statusCode).toBe(400);

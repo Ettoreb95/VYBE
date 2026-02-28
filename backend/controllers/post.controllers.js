@@ -4,24 +4,25 @@ import { uploadOnCloudinary } from "../config/cloudinary.js";
 import { isValidContrib } from "../utils/moderation.js";
 import AppError from "../utils/AppError.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
+import logger from "../utils/logger.js";
 
 /**
  * Crea un nuovo post con immagine o video.
  * @param {Object} req - Richiesta Express con req.file
  * @param {Object} res - Risposta Express
  */
-export const createPost = async (req, res) => {
+export const createPost = async (req, res, next) => {
     try {
         const { content, topic } = req.body;
         const userId = req.userId; // Dal middleware isAuth
 
         if (!content) {
-            return res.status(400).json({ success: false, message: "Content is required" });
+            return next(new AppError("Content is required", 400, ErrorCodes.VALIDATION_ERROR));
         }
 
         const validation = isValidContrib(content);
         if (!validation.valid) {
-            return res.status(400).json({ success: false, message: validation.reason });
+            return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
         }
 
         let mediaUrl = null;
@@ -32,11 +33,7 @@ export const createPost = async (req, res) => {
             const uploadResult = await uploadOnCloudinary(req.file.path);
             
             if (!uploadResult) {
-                // Gestione fallimento upload come richiesto
-                return res.status(500).json({ 
-                    success: false, 
-                    message: "Failed to upload media. Please try again." 
-                });
+                return next(new AppError("Failed to upload media. Please try again.", 500, ErrorCodes.INTERNAL_ERROR));
             }
 
             mediaUrl = uploadResult.secure_url;
@@ -63,8 +60,7 @@ export const createPost = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Create Post Error:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
@@ -72,8 +68,9 @@ export const createPost = async (req, res) => {
  * Recupera tutti i post per il feed.
  * @param {Object} req - Richiesta Express
  * @param {Object} res - Risposta Express
+ * @param {Function} next - Middleware next
  */
-export const getPosts = async (req, res) => {
+export const getPosts = async (req, res, next) => {
     try {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20;
@@ -85,7 +82,7 @@ export const getPosts = async (req, res) => {
         if (username) {
             const user = await User.findOne({ username });
             if (!user) {
-                return res.status(404).json({ success: false, message: "User not found" });
+                return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
             }
             filter = { author: user._id };
         }
@@ -123,8 +120,7 @@ export const getPosts = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Get Posts Error:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
@@ -132,8 +128,9 @@ export const getPosts = async (req, res) => {
  * Recupera i post degli utenti seguiti.
  * @param {Object} req - Richiesta Express
  * @param {Object} res - Risposta Express
+ * @param {Function} next - Middleware next
  */
-export const getFollowingPosts = async (req, res) => {
+export const getFollowingPosts = async (req, res, next) => {
     try {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20;
@@ -143,7 +140,7 @@ export const getFollowingPosts = async (req, res) => {
         const user = await User.findById(userId);
         
         if (!user) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
         }
 
         const following = user.following;
@@ -182,8 +179,7 @@ export const getFollowingPosts = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Get Following Posts Error:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
@@ -191,22 +187,20 @@ export const getFollowingPosts = async (req, res) => {
  * Aggiorna la foto profilo dell'utente.
  * @param {Object} req - Richiesta Express con req.file
  * @param {Object} res - Risposta Express
+ * @param {Function} next - Middleware next
  */
-export const updateProfilePicture = async (req, res) => {
+export const updateProfilePicture = async (req, res, next) => {
     try {
         const userId = req.userId;
 
         if (!req.file) {
-            return res.status(400).json({ success: false, message: "No file uploaded" });
+            return next(new AppError("No file uploaded", 400, ErrorCodes.VALIDATION_ERROR));
         }
 
         const uploadResult = await uploadOnCloudinary(req.file.path);
-
+        
         if (!uploadResult) {
-            return res.status(500).json({ 
-                success: false, 
-                message: "Failed to upload profile picture. Please try again." 
-            });
+            return next(new AppError("Failed to upload profile picture. Please try again.", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
         // Aggiorna il modello User con il nuovo URL
@@ -219,8 +213,7 @@ export const updateProfilePicture = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Update Profile Pic Error:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
@@ -228,15 +221,16 @@ export const updateProfilePicture = async (req, res) => {
  * Mette o toglie il like a un post.
  * @param {Object} req - Richiesta Express
  * @param {Object} res - Risposta Express
+ * @param {Function} next - Middleware next
  */
-export const likePost = async (req, res) => {
+export const likePost = async (req, res, next) => {
     try {
         const postId = req.params.id;
         const userId = req.userId;
 
         const post = await Post.findById(postId);
         if (!post) {
-            return res.status(404).json({ success: false, message: "Post not found" });
+            return next(new AppError("Post not found", 404, ErrorCodes.NOT_FOUND));
         }
 
         const isLiked = post.likes.includes(userId);
@@ -261,8 +255,7 @@ export const likePost = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Like Post Error:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 

@@ -1,11 +1,14 @@
 import User from "../models/user.model.js";
 import { sanitizeUser } from "../utils/sanitizeUser.js";
+import logger from "../utils/logger.js";
+import AppError from "../utils/AppError.js";
+import { ErrorCodes } from "../utils/errorCodes.js";
 
-export const getSettings = async (req, res) => {
+export const getSettings = async (req, res, next) => {
     try {
         const user = await User.findById(req.userId);
         if (!user) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
         }
 
         const settings = {
@@ -16,17 +19,16 @@ export const getSettings = async (req, res) => {
 
         res.status(200).json({ success: true, settings });
     } catch (error) {
-        console.error("Error in getSettings:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
-export const updateSettings = async (req, res) => {
+export const updateSettings = async (req, res, next) => {
     try {
         const { privacySettings, notificationSettings, uiPrefs } = req.body;
         const user = await User.findById(req.userId);
         if (!user) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
         }
 
         if (privacySettings) user.privacySettings = { ...user.privacySettings, ...privacySettings };
@@ -45,23 +47,22 @@ export const updateSettings = async (req, res) => {
             }
         });
     } catch (error) {
-        console.error("Error in updateSettings:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
-export const updateProfile = async (req, res) => {
+export const updateProfile = async (req, res, next) => {
     try {
         const { name, bio, profession, gender, username } = req.body;
         const user = await User.findById(req.userId);
         if (!user) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
         }
 
         if (username && username !== user.username) {
             const existingUser = await User.findOne({ username });
             if (existingUser) {
-                return res.status(400).json({ success: false, message: "Username already taken" });
+                return next(new AppError("Username already taken", 400, ErrorCodes.VALIDATION_ERROR));
             }
             user.username = username;
         }
@@ -81,15 +82,16 @@ export const updateProfile = async (req, res) => {
             user: sanitizeUser(user) 
         });
     } catch (error) {
-        console.error("Error in updateProfile:", error.message);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+        next(error);
     }
 };
 
-export const checkUsername = async (req, res) => {
+export const checkUsername = async (req, res, next) => {
     try {
         const { username } = req.query;
-        if (!username) return res.status(400).json({ available: false, message: "Username required" });
+        if (!username) {
+            return next(new AppError("Username required", 400, ErrorCodes.VALIDATION_ERROR));
+        }
 
         const user = await User.findOne({ username });
         if (user) {
@@ -97,7 +99,7 @@ export const checkUsername = async (req, res) => {
         }
         res.status(200).json({ available: true });
     } catch (error) {
-        res.status(500).json({ available: false, message: error.message });
+        next(error);
     }
 };
 

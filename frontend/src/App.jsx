@@ -8,6 +8,10 @@ import Profile from './pages/Profile';
 import Search from './pages/Search';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import NotFound from './pages/NotFound';
+import ErrorBoundary from './components/ErrorBoundary';
+
+import { ToastProvider } from './components/ToastProvider';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -32,37 +36,41 @@ function App() {
   useCurrentUser();
 
   return (
-    <Router>
-      <MainLayout>
-           <Routes>
-             <Route path="/" element={<Home />} />
-             <Route path="/settings" element={
-               <ProtectedRoute>
-                 <Settings />
-               </ProtectedRoute>
-             } />
-             <Route path="/profile" element={
-               <ProtectedRoute>
-                 <Profile />
-               </ProtectedRoute>
-             } />
-             <Route path="/profile/:username" element={
-               <ProtectedRoute>
-                 <Profile />
-               </ProtectedRoute>
-             } />
-             <Route path="/search" element={
-               <ProtectedRoute>
-                 <Search />
-               </ProtectedRoute>
-             } />
-             <Route path="/login" element={<Login />} />
-             <Route path="/signup" element={<Signup />} />
-             {/* Placeholder for Login if needed, or redirect to home */}
-             <Route path="*" element={<Navigate to="/" replace />} />
-           </Routes>
-      </MainLayout>
-    </Router>
+    <ToastProvider>
+      <Router>
+        <MainLayout>
+             <ErrorBoundary>
+               <Routes>
+                 <Route path="/" element={<Home />} />
+                 <Route path="/settings" element={
+                   <ProtectedRoute>
+                     <Settings />
+                   </ProtectedRoute>
+                 } />
+                 <Route path="/profile" element={
+                   <ProtectedRoute>
+                     <Profile />
+                   </ProtectedRoute>
+                 } />
+                 <Route path="/profile/:username" element={
+                   <ProtectedRoute>
+                     <Profile />
+                   </ProtectedRoute>
+                 } />
+                 <Route path="/search" element={
+                   <ProtectedRoute>
+                     <Search />
+                   </ProtectedRoute>
+                 } />
+                 <Route path="/login" element={<Login />} />
+                 <Route path="/signup" element={<Signup />} />
+                 {/* Placeholder for Login if needed, or redirect to home */}
+                 <Route path="*" element={<NotFound />} />
+               </Routes>
+             </ErrorBoundary>
+        </MainLayout>
+      </Router>
+    </ToastProvider>
   );
 }
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import useCurrentUser from '../../hooks/useCurrentUser';
 
-const RightSidebar = () => {
+const RightSidebar = ({ onlineUsers = [] }) => {
     const { currentUser } = useCurrentUser();
 
     if (!currentUser) {
@@ -35,6 +35,41 @@ const RightSidebar = () => {
     return (
         <div className="space-y-6">
             {/* Search Placeholder (if not in navbar) or Trending */}
+            {onlineUsers.length > 0 && (
+                <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+                    <h3 className="font-bold text-gray-900 mb-4 flex items-center">
+                        <span className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
+                        Online ora
+                    </h3>
+                    <div className="space-y-3">
+                        {onlineUsers.map((user) => (
+                            <div key={user._id} className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 -mx-2 px-2 py-2 rounded-lg transition-colors group">
+                                <div className="relative">
+                                    <div className="h-10 w-10 rounded-full bg-gray-200 overflow-hidden border border-gray-100">
+                                        {user.profilePicture ? (
+                                            <img src={user.profilePicture} alt={user.username} className="h-full w-full object-cover" />
+                                        ) : (
+                                            <div className="h-full w-full flex items-center justify-center text-gray-400 font-bold bg-gray-100">
+                                                {user.username?.[0]?.toUpperCase()}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-white"></span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
+                                        {user.username}
+                                    </p>
+                                    <p className="text-xs text-gray-500 truncate">
+                                        {user.bio || "Disponibile"}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             <div className="bg-white rounded-xl shadow-sm p-4">
                 <h3 className="font-bold text-gray-900 mb-4">Tendenze per te</h3>
                 <div className="space-y-4">

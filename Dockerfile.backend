@@ -1,0 +1,18 @@
+FROM node:20-alpine
+
+WORKDIR /app/backend
+
+# Copia i file di dipendenze
+COPY backend/package*.json ./
+
+# Installa solo le dipendenze di produzione
+RUN npm install --production
+
+# Copia il codice sorgente
+COPY backend/ .
+
+# Espone la porta del backend
+EXPOSE 5001
+
+# Avvia l'applicazione
+CMD ["node", "index.js"]

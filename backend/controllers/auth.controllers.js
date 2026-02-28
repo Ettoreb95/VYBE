@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import AppError from "../utils/AppError.js";
 import { validateSignupInput, validateEmail, validatePassword } from "../utils/validators.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
+import logger from "../utils/logger.js";
 
 export const signUp = async (req, res, next) => {
     try {
@@ -40,7 +41,7 @@ export const signUp = async (req, res, next) => {
         try {
             token = genToken(newUser._id);
         } catch (tokenError) {
-            console.error("Token generation failed:", tokenError.message);
+            logger.error("Token generation failed:", { error: tokenError.message });
             return next(new AppError("Error generating authentication token", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
@@ -91,7 +92,7 @@ export const signIn = async (req, res, next) => {
         try {
             token = genToken(user._id);
         } catch (tokenError) {
-            console.error("Token generation failed:", tokenError.message);
+            logger.error("Token generation failed:", { error: tokenError.message });
             return next(new AppError("Error generating authentication token", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
@@ -135,6 +136,100 @@ export const getMe = async (req, res, next) => {
             return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
         }
         return res.status(200).json({ success: true, user: sanitizeUser(user) });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const requestReset = async (req, res, next) => {
+    try {
+        const { email } = req.body;
+        
+        const emailValidation = validateEmail(email);
+        if (!emailValidation.valid) {
+            return next(new AppError(emailValidation.error, 400, ErrorCodes.VALIDATION_ERROR, "email"));
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            // Per sicurezza, non riveliamo se l'utente esiste o no
+            // Ma per il task, restituiamo successo
+            return res.status(200).json({ 
+                success: true, 
+                message: "If an account with that email exists, a reset code has been sent." 
+            });
+        }
+
+        // Genera OTP 6 cifre
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        
+        // Hash OTP
+        const hashedOtp = await bcrypt.hash(otp, 10);
+        
+        // Salva su DB
+        user.resetOtp = hashedOtp;
+        user.resetOtpExpires = Date.now() + 15 * 60 * 1000; // 15 minuti
+        await user.save();
+
+        const response = {
+            success: true,
+            message: "If an account with that email exists, a reset code has been sent."
+        };
+
+        // Debug mode per sviluppo
+        if (process.env.NODE_ENV !== 'production') {
+            response.debugOtp = otp;
+        }
+
+        return res.status(200).json(response);
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const confirmReset = async (req, res, next) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+
+        if (!email || !otp || !newPassword) {
+            return next(new AppError("All fields are required", 400, ErrorCodes.VALIDATION_ERROR));
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            return next(new AppError("User not found", 404, ErrorCodes.USER_NOT_FOUND));
+        }
+
+        // Verifica scadenza
+        if (!user.resetOtpExpires || user.resetOtpExpires < Date.now()) {
+            return next(new AppError("Reset code expired", 400, "EXPIRED_OTP"));
+        }
+
+        // Verifica OTP
+        const isMatch = await bcrypt.compare(otp, user.resetOtp);
+        if (!isMatch) {
+            return next(new AppError("Invalid reset code", 400, "INVALID_OTP"));
+        }
+
+        // Valida nuova password
+        const passwordValidation = validatePassword(newPassword);
+        if (!passwordValidation.valid) {
+            return next(new AppError(passwordValidation.error, 400, ErrorCodes.VALIDATION_ERROR, "password"));
+        }
+
+        // Hash e salva nuova password
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        user.password = hashedPassword;
+        user.resetOtp = undefined;
+        user.resetOtpExpires = undefined;
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset successfully"
+        });
+
     } catch (error) {
         next(error);
     }
