@@ -6,7 +6,11 @@ import cors from "cors";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
+
+import authRoutes from "./routes/auth.routes.js";
+import userRoutes from "./routes/user.routes.js";
+import postRoutes from "./routes/post.routes.js";
+import commentRoutes from "./routes/comment.routes.js";
 
 dotenv.config();
 
@@ -42,27 +46,56 @@ app.use(cookieParser());
 // 4. Body Parser: JSON with size limit
 app.use(express.json({ limit: '1mb' }));
 
-// 5. Rate Limiter: Limit repeated requests to auth endpoints
-// Exported to be used in index.js for explicit route mounting if needed, 
-// but also applied here to the app instance for safety.
-// Note: Since routes are mounted in index.js, this middleware here matches paths 
-// but it's cleaner to mount it with the routes or let it run globally for that path.
-// Given the architecture where socket.js initializes 'app', applying it here works.
-const authLimiter = rateLimit({
-	windowMs: 15 * 60 * 1000, // 15 minutes
-	limit: 20, // Limit each IP to 20 requests per `window` (here, per 15 minutes).
-	standardHeaders: 'draft-7', // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
-	legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
-    message: {
-        success: false,
-        code: "RATE_LIMIT_EXCEEDED",
-        message: "Too many login attempts from this IP, please try again after 15 minutes"
+// 5. Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/user", userRoutes);
+app.use("/api/posts", postRoutes);
+app.use("/api/comments", commentRoutes);
+
+// 7. Global Error Handler
+app.use((err, req, res, next) => {
+    // Default values
+    err.statusCode = err.statusCode || 500;
+    err.status = err.status || 'error';
+
+    if (process.env.NODE_ENV === 'development') {
+        // In development mostra tutto lo stack
+        console.error('ERROR 💥', err);
+        res.status(err.statusCode).json({
+            success: false,
+            status: err.status,
+            error: err,
+            message: err.message,
+            field: err.field || undefined,
+            stack: err.stack,
+            code: err.code || 'INTERNAL_ERROR'
+        });
+    } else {
+        // In production
+        if (err.isOperational) {
+            // Errori operazionali fidati: invia messaggio al client
+            res.status(err.statusCode).json({
+                success: false,
+                code: err.code || 'ERROR',
+                message: err.message,
+                field: err.field || undefined
+            });
+        } else {
+            // Errori di programmazione o sconosciuti: non mostrare dettagli
+            console.error('ERROR 💥', err);
+            
+            // 1) Logga l'errore (potresti usare winston o altro)
+            
+            // 2) Invia messaggio generico
+            res.status(500).json({
+                success: false,
+                code: 'INTERNAL_ERROR',
+                message: 'Internal Server Error'
+            });
+        }
     }
+    next();
 });
-
-// Apply rate limiter specifically to /api/auth routes
-app.use('/api/auth', authLimiter);
-
 
 // Mappa per supportare multi-device: Map<userId, Set<socketId>>
 const userSocketMap = new Map();

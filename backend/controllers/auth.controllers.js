@@ -3,46 +3,8 @@ import { genToken } from "../config/token.js";
 import { sanitizeUser } from "../utils/sanitizeUser.js";
 import bcrypt from "bcryptjs";
 import AppError from "../utils/AppError.js";
-
-/**
- * Valida i dati di input per la registrazione.
- * @param {Object} data - { username, email, password }
- * @returns {Object} { valid: boolean, error: string | null }
- */
-const validateSignupInput = ({ username, email, password }) => {
-    // 1. Username: 3-30 caratteri, solo [a-zA-Z0-9_], no spazi
-    const usernameRegex = /^[a-zA-Z0-9_]{3,30}$/;
-    if (!username || !usernameRegex.test(username)) {
-        return { 
-            valid: false, 
-            error: "Username must be 3-30 characters long and contain only letters, numbers, and underscores.",
-            field: "username"
-        };
-    }
-
-    // 2. Email: regex base RFC-compliant
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || !emailRegex.test(email)) {
-        return { 
-            valid: false, 
-            error: "Please provide a valid email address.",
-            field: "email"
-        };
-    }
-
-    // 3. Password: minimo 8 caratteri, almeno 1 numero
-    // (Opzionale: puoi aggiungere anche lettere maiuscole/minuscole se vuoi essere più stretto)
-    const passwordRegex = /^(?=.*\d).{8,}$/;
-    if (!password || !passwordRegex.test(password)) {
-        return { 
-            valid: false, 
-            error: "Password must be at least 8 characters long and contain at least one number.",
-            field: "password"
-        };
-    }
-
-    return { valid: true, error: null };
-};
+import { validateSignupInput, validateEmail, validatePassword } from "../utils/validators.js";
+import { ErrorCodes } from "../utils/errorCodes.js";
 
 export const signUp = async (req, res, next) => {
     try {
@@ -51,17 +13,18 @@ export const signUp = async (req, res, next) => {
         // Validazione Input
         const validation = validateSignupInput({ username, email, password });
         if (!validation.valid) {
-            return res.status(400).json({ 
-                success: false, 
-                code: "VALIDATION_ERROR", 
-                field: validation.field,
-                message: validation.error 
-            });
+            return next(new AppError(validation.error, 400, ErrorCodes.VALIDATION_ERROR, validation.field));
         }
 
         const existingUser = await User.findOne({ $or: [{ email }, { username }] });
         if (existingUser) {
-            return res.status(400).json({ success: false, message: "User already exists" });
+            if (existingUser.email === email) {
+                return next(new AppError("Email already in use", 400, ErrorCodes.VALIDATION_ERROR, "email"));
+            }
+            if (existingUser.username === username) {
+                return next(new AppError("Username already taken", 400, ErrorCodes.VALIDATION_ERROR, "username"));
+            }
+            return next(new AppError("User already exists", 400, ErrorCodes.USER_EXISTS));
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -78,7 +41,7 @@ export const signUp = async (req, res, next) => {
             token = genToken(newUser._id);
         } catch (tokenError) {
             console.error("Token generation failed:", tokenError.message);
-            return next(new AppError("Error generating authentication token", 500));
+            return next(new AppError("Error generating authentication token", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
         res.cookie("token", token, {
@@ -104,33 +67,24 @@ export const signIn = async (req, res, next) => {
         const { email, password } = req.body;
 
         // Validazione base input
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!email || !emailRegex.test(email)) {
-             return res.status(400).json({ 
-                success: false, 
-                code: "VALIDATION_ERROR", 
-                field: "email", 
-                message: "Please provide a valid email address." 
-            });
+        const emailValidation = validateEmail(email);
+        if (!emailValidation.valid) {
+            return next(new AppError(emailValidation.error, 400, ErrorCodes.VALIDATION_ERROR, "email"));
         }
 
-        if (!password || password.length < 1) {
-             return res.status(400).json({ 
-                success: false, 
-                code: "VALIDATION_ERROR", 
-                field: "password", 
-                message: "Password is required." 
-            });
+        const passwordValidation = validatePassword(password);
+        if (!passwordValidation.valid) {
+            return next(new AppError(passwordValidation.error, 400, ErrorCodes.VALIDATION_ERROR, "password"));
         }
 
         const user = await User.findOne({ email });
         if (!user) {
-            return res.status(400).json({ success: false, message: "Invalid credentials" });
+            return next(new AppError("Invalid credentials", 400, ErrorCodes.INVALID_CREDENTIALS));
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            return res.status(400).json({ success: false, message: "Invalid credentials" });
+            return next(new AppError("Invalid credentials", 400, ErrorCodes.INVALID_CREDENTIALS));
         }
 
         let token;
@@ -138,7 +92,7 @@ export const signIn = async (req, res, next) => {
             token = genToken(user._id);
         } catch (tokenError) {
             console.error("Token generation failed:", tokenError.message);
-            return next(new AppError("Error generating authentication token", 500));
+            return next(new AppError("Error generating authentication token", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
         res.cookie("token", token, {
@@ -159,7 +113,7 @@ export const signIn = async (req, res, next) => {
     }
 };
 
-export const logout = (req, res) => {
+export const logout = (req, res, next) => {
     try {
         res.cookie("token", "", {
             maxAge: 0,
@@ -170,7 +124,7 @@ export const logout = (req, res) => {
         return res.status(200).json({ success: true, message: "Logged out successfully" });
     } catch (error) {
         console.error("Logout Error:", error.message);
-        return res.status(500).json({ success: false, message: "Internal Server Error" });
+        return next(new AppError("Internal Server Error", 500, ErrorCodes.INTERNAL_ERROR));
     }
 };
 
@@ -178,7 +132,7 @@ export const getMe = async (req, res, next) => {
     try {
         const user = await User.findById(req.userId);
         if (!user) {
-            return res.status(404).json({ success: false, message: "User not found" });
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
         }
         return res.status(200).json({ success: true, user: sanitizeUser(user) });
     } catch (error) {
