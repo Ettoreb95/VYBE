@@ -45,14 +45,14 @@ const LeftSidebar = () => {
     if (!currentUser) {
         return (
             <div className="flex flex-col gap-4">
-                <nav className="bg-white rounded-xl shadow-sm p-2 flex flex-col gap-1">
-                    <Link to="/" className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive('/') ? 'bg-primary text-white shadow-sm' : 'text-gray-700 hover:bg-gray-50'}`}>
+                <nav className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] p-2 flex flex-col gap-1 border border-[var(--border-subtle)]">
+                    <Link to="/" className={`flex items-center gap-3 px-4 py-3 rounded-[var(--radius-md)] transition-all ${isActive('/') ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'}`}>
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                         </svg>
                         <span className="font-medium hidden lg:block">Home</span>
                     </Link>
-                    <Link to="/login" className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-50 transition-all">
+                    <Link to="/login" className="flex items-center gap-3 px-4 py-3 rounded-[var(--radius-md)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                         </svg>
@@ -65,18 +65,18 @@ const LeftSidebar = () => {
 
     return (
         <div className="flex flex-col gap-4">
-            <nav className="bg-white rounded-xl shadow-sm p-2 flex flex-col gap-1">
+            <nav className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] p-2 flex flex-col gap-1 border border-[var(--border-subtle)]">
                 {navItems.map((item) => (
                     <Link
                         key={item.path}
                         to={item.path}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                        className={`flex items-center gap-3 px-4 py-3 rounded-[var(--radius-md)] transition-all ${
                             isActive(item.path)
-                                ? 'bg-primary text-white shadow-sm'
-                                : 'text-gray-700 hover:bg-gray-50 hover:text-primary'
+                                ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)]'
+                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                         }`}
                     >
-                        <div className={`flex-shrink-0 ${isActive(item.path) ? 'text-white' : 'text-gray-500'}`}>
+                        <div className={`flex-shrink-0 ${isActive(item.path) ? 'text-[var(--text-on-accent)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'}`}>
                             {React.cloneElement(item.icon, { className: 'w-5 h-5' })}
                         </div>
                         <span className="font-medium hidden lg:block">{item.label}</span>
@@ -84,27 +84,27 @@ const LeftSidebar = () => {
                 ))}
             </nav>
 
-            <div className="bg-white rounded-xl shadow-sm p-4 hidden lg:block">
-                <div className="flex items-center gap-2 mb-3 text-gray-900 font-semibold text-sm">
-                    <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] p-4 hidden lg:block border border-[var(--border-subtle)]">
+                <div className="flex items-center gap-2 mb-3 text-[var(--text-primary)] font-semibold text-sm">
+                    <svg className="w-4 h-4 text-[var(--accent)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                     </svg>
                     <span>Notifiche</span>
-                    <span className="ml-auto bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">3</span>
+                    <span className="ml-auto bg-[var(--error)] text-[var(--text-on-accent)] text-[10px] font-bold px-1.5 py-0.5 rounded-[var(--radius-full)]">3</span>
                 </div>
                 <div className="space-y-3">
-                    <div className="flex gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
-                        <div className="h-8 w-8 rounded-full bg-blue-100 flex-shrink-0"></div>
+                    <div className="flex gap-3 p-2 hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] cursor-pointer transition-colors">
+                        <div className="h-8 w-8 rounded-[var(--radius-full)] bg-[var(--info-soft)] flex-shrink-0 border border-[var(--border-subtle)]"></div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-xs text-gray-900"><span className="font-semibold">Marco</span> ha commentato il tuo post.</p>
-                            <p className="text-[10px] text-gray-500 mt-0.5">2 min fa</p>
+                            <p className="text-xs text-[var(--text-primary)]"><span className="font-semibold">Marco</span> ha commentato il tuo post.</p>
+                            <p className="text-[10px] text-[var(--text-muted)] mt-0.5">2 min fa</p>
                         </div>
                     </div>
-                    <div className="flex gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
-                        <div className="h-8 w-8 rounded-full bg-green-100 flex-shrink-0"></div>
+                    <div className="flex gap-3 p-2 hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] cursor-pointer transition-colors">
+                        <div className="h-8 w-8 rounded-[var(--radius-full)] bg-[var(--success-soft)] flex-shrink-0 border border-[var(--border-subtle)]"></div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-xs text-gray-900"><span className="font-semibold">Giulia</span> ti ha menzionato.</p>
-                            <p className="text-[10px] text-gray-500 mt-0.5">1 ora fa</p>
+                            <p className="text-xs text-[var(--text-primary)]"><span className="font-semibold">Giulia</span> ti ha menzionato.</p>
+                            <p className="text-[10px] text-[var(--text-muted)] mt-0.5">1 ora fa</p>
                         </div>
                     </div>
                 </div>

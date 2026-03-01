@@ -1,4 +1,5 @@
-:root {
+:root,
+[data-theme="dark"] {
   /* BACKGROUNDS — strati profondi */
   --bg-base: #0a0a0b;        /* sfondo primario, quasi nero */
   --bg-surface: #111113;     /* card/panel */
@@ -10,16 +11,33 @@
   --accent-soft: rgba(139, 90, 60, 0.15); /* ACCENT opacity 15% */
   --accent-hover: #A67252;   /* ACCENT più luminoso */
 
+  /* SEMANTIC COLORS — Feedback */
+  --success: #10b981;        /* Emerald 500 */
+  --success-soft: rgba(16, 185, 129, 0.15);
+  --success-glow: rgba(16, 185, 129, 0.5);
+  
+  --error: #ef4444;          /* Red 500 */
+  --error-soft: rgba(239, 68, 68, 0.15);
+  
+  --warning: #f59e0b;        /* Amber 500 */
+  --warning-soft: rgba(245, 158, 11, 0.15);
+  
+  --info: #3b82f6;           /* Blue 500 */
+  --info-soft: rgba(59, 130, 246, 0.15);
+
   /* TESTO */
   --text-primary: #f0f0f2;   /* titoli e contenuto principale */
   --text-secondary: #8e8e99; /* metadata, timestamp, label */
   --text-muted: #4a4a55;     /* placeholder, disabled */
+  --text-on-accent: #ffffff; /* testo su sfondo accent/colorato */
 
   /* BORDI */
   --border-subtle: rgba(255,255,255,0.06);
   --border-medium: rgba(255,255,255,0.10);
+  --border-strong: rgba(255,255,255,0.15);
 
   /* ELEVAZIONE tramite shadow */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px var(--border-subtle);
   --shadow-modal: 0 24px 48px rgba(0,0,0,0.6), 0 0 0 1px var(--border-medium);
   --shadow-hover: 0 4px 12px rgba(0,0,0,0.3);
@@ -41,4 +59,29 @@
   /* MOTION */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-fast: 150ms; --duration-base: 250ms; --duration-slow: 400ms;
+}
+
+[data-theme="light"] {
+  /* LIGHT MODE (nuovo) — palette vaniglia */
+  --bg-base: #FFF8E7;
+  --bg-surface: #FFFBF0;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #F5F0E1;
+  
+  --accent: #8B5A3C;
+  --accent-soft: rgba(139, 90, 60, 0.12);
+  --accent-hover: #6F4830;
+  
+  --text-primary: #2D2821;
+  --text-secondary: #5C5550;
+  --text-muted: #9A8F89;
+  
+  --border-subtle: rgba(45, 40, 33, 0.08);
+  --border-medium: rgba(45, 40, 33, 0.15);
+  
+  --shadow-card: 0 1px 3px rgba(139, 90, 60, 0.08), 0 0 0 1px var(--border-subtle);
+  --shadow-modal: 0 24px 48px rgba(139, 90, 60, 0.12), 0 0 0 1px var(--border-medium);
+  --shadow-hover: 0 4px 12px rgba(139, 90, 60, 0.15);
+  
+  /* Spacing/typo/radius invariati (ereditati da :root) */
 }

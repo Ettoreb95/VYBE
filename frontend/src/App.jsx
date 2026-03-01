@@ -3,14 +3,14 @@ import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchCurrentUser } from './redux/userSlice';
 import useSocket from './hooks/useSocket';
+import { ThemeProvider } from './hooks/useTheme';
 
 // Styles
 import './styles/global.css';
 import './styles/tokens.css';
 
 // Components
-import Header from './components/Layout/Header';
-import Sidebar from './components/Layout/Sidebar';
+import MainLayout from './components/Layout/MainLayout';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -59,27 +59,13 @@ const PublicRoute = ({ children }) => {
   return children;
 };
 
-// 3. Layout protetto: <Sidebar> + <Header> + <Outlet>
+// 3. Layout protetto: <MainLayout> + <Outlet>
 const ProtectedLayout = () => {
-  // 5. Socket.IO: inizializza quando auth.user presente
-  useSocket();
-
+  // MainLayout gestisce socket e struttura
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-body selection:bg-[var(--accent-soft)]">
-      <Header />
-      
-      <div className="pt-[72px] max-w-[1440px] mx-auto px-4 flex gap-6 min-h-[calc(100vh-72px)]">
-        {/* Left Sidebar - Sticky */}
-        {/* Hidden on mobile (handled by Sidebar CSS/JS mostly, but layout needs to allow space) */}
-        {/* Sidebar component handles its own responsive width (60px mobile / 240px desktop) */}
-        <Sidebar />
-        
-        {/* Main Content */}
-        <main className="flex-1 min-w-0 pb-10">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+    <MainLayout>
+      <Outlet />
+    </MainLayout>
   );
 };
 
@@ -99,34 +85,36 @@ const App = () => {
   }, [dispatch]);
 
   return (
-    <Routes>
-      {/* Public Routes */}
-      <Route path="/login" element={
-        <PublicRoute>
-          <Login />
-        </PublicRoute>
-      } />
-      <Route path="/signup" element={
-        <PublicRoute>
-          <Signup />
-        </PublicRoute>
-      } />
+    <ThemeProvider>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/login" element={
+          <PublicRoute>
+            <Login />
+          </PublicRoute>
+        } />
+        <Route path="/signup" element={
+          <PublicRoute>
+            <Signup />
+          </PublicRoute>
+        } />
 
-      {/* Protected Routes */}
-      <Route element={
-        <PrivateRoute>
-          <ProtectedLayout />
-        </PrivateRoute>
-      }>
-        <Route path="/" element={<Home />} />
-        <Route path="/profile/:username" element={<Profile />} />
-        <Route path="/feed/following" element={<FollowingFeedPage />} />
-        {/* Add more protected routes here as needed */}
-      </Route>
+        {/* Protected Routes */}
+        <Route element={
+          <PrivateRoute>
+            <ProtectedLayout />
+          </PrivateRoute>
+        }>
+          <Route path="/" element={<Home />} />
+          <Route path="/profile/:username" element={<Profile />} />
+          <Route path="/feed/following" element={<FollowingFeedPage />} />
+          {/* Add more protected routes here as needed */}
+        </Route>
 
-      {/* Catch-all Redirect */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* Catch-all Redirect */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ThemeProvider>
   );
 };
 

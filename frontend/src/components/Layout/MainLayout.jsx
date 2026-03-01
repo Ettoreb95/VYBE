@@ -19,12 +19,12 @@ const MainLayout = ({ children }) => {
     // Layout Auth (Login/Signup) - Centrato e pulito
     if (isAuthPage) {
         return (
-            <div className="min-h-screen bg-background flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
-            <div className="w-full max-w-md space-y-8">
-                <div className="text-center">
-                    <h1 className="text-4xl font-extrabold text-primary tracking-tight" style={{ fontFamily: 'Inter, sans-serif' }}>VYBE</h1>
-                </div>
-                    <div className="bg-surface py-8 px-4 shadow-soft rounded sm:px-10">
+            <div className="min-h-screen bg-[var(--bg-base)] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+                <div className="w-full max-w-md space-y-8">
+                    <div className="text-center">
+                        <h1 className="text-4xl font-extrabold text-[var(--accent)] tracking-tight" style={{ fontFamily: 'Inter, sans-serif' }}>VYBE</h1>
+                    </div>
+                    <div className="bg-[var(--bg-surface)] py-8 px-4 shadow-[var(--shadow-card)] rounded-[var(--radius-lg)] sm:px-10 border border-[var(--border-subtle)]">
                         {children}
                     </div>
                 </div>
@@ -35,7 +35,7 @@ const MainLayout = ({ children }) => {
     // Layout Principale (Home/Profile/etc) - Simmetrico 3 Colonne
     // Header Sticky Top + 3 Colonne (Left Sidebar, Main Content, Right Sidebar)
     return (
-        <div className="min-h-screen bg-background">
+        <div className="min-h-screen bg-[var(--bg-base)]">
             <Header />
             
             <div className="pt-[72px] max-w-[1440px] mx-auto px-4">

@@ -33,27 +33,27 @@ const Login = () => {
     return (
         <>
             <div>
-                <h2 className="mt-6 text-center text-3xl font-extrabold text-text-primary">
+                <h2 className="mt-6 text-center text-3xl font-extrabold text-[var(--text-primary)]">
                     Sign in to your account
                 </h2>
-                <p className="mt-2 text-center text-sm text-text-secondary">
+                <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
                     Or{' '}
-                    <Link to="/signup" className="font-medium text-primary hover:text-primary-hover">
+                    <Link to="/signup" className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]">
                         create a new account
                     </Link>
                 </p>
             </div>
             
             {authStatus === 'failed' && (
-                <div className="bg-red-50 border-l-4 border-red-400 p-4 mb-4 mt-4">
+                <div className="bg-[var(--error-soft)] border-l-4 border-[var(--error)] p-4 mb-4 mt-4">
                     <div className="flex">
                         <div className="flex-shrink-0">
-                            <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                            <svg className="h-5 w-5 text-[var(--error)]" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                             </svg>
                         </div>
                         <div className="ml-3">
-                            <p className="text-sm text-red-700">
+                            <p className="text-sm text-[var(--error)]">
                                 {authError?.message || "Login failed. Please check your credentials."}
                             </p>
                         </div>
@@ -72,7 +72,7 @@ const Login = () => {
                                 type="email"
                                 autoComplete="email"
                                 required
-                                className={`appearance-none block w-full px-3 py-3 border ${errors.email ? 'border-red-300' : 'border-input-border'} bg-input-bg placeholder-text-secondary text-text-primary rounded focus:outline-none focus:ring-2 focus:ring-input-focus focus:border-primary sm:text-sm shadow-sm transition-colors duration-200`}
+                                className={`appearance-none block w-full px-3 py-3 border ${errors.email ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
                                 placeholder="Email address"
                                 {...register("email", { 
                                     required: "Email is required",
@@ -82,7 +82,7 @@ const Login = () => {
                                     }
                                 })}
                             />
-                            {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>}
+                            {errors.email && <p className="mt-1 text-sm text-[var(--error)]">{errors.email.message}</p>}
                         </div>
                         <div>
                             <label htmlFor="password" className="sr-only">Password</label>
@@ -92,11 +92,11 @@ const Login = () => {
                                 type="password"
                                 autoComplete="current-password"
                                 required
-                                className={`appearance-none block w-full px-3 py-3 border ${errors.password ? 'border-red-300' : 'border-input-border'} bg-input-bg placeholder-text-secondary text-text-primary rounded focus:outline-none focus:ring-2 focus:ring-input-focus focus:border-primary sm:text-sm shadow-sm transition-colors duration-200`}
+                                className={`appearance-none block w-full px-3 py-3 border ${errors.password ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
                                 placeholder="Password"
                                 {...register("password", { required: "Password is required" })}
                             />
-                            {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>}
+                            {errors.password && <p className="mt-1 text-sm text-[var(--error)]">{errors.password.message}</p>}
                         </div>
                     </div>
 
@@ -106,15 +106,15 @@ const Login = () => {
                                 id="remember-me"
                                 name="remember-me"
                                 type="checkbox"
-                                className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                                className="h-4 w-4 text-[var(--accent)] focus:ring-[var(--accent-soft)] border-[var(--border-subtle)] rounded"
                             />
-                            <label htmlFor="remember-me" className="ml-2 block text-sm text-text-primary">
+                            <label htmlFor="remember-me" className="ml-2 block text-sm text-[var(--text-primary)]">
                                 Remember me
                             </label>
                         </div>
 
                         <div className="text-sm">
-                            <a href="#" className="font-medium text-primary hover:text-primary-hover">
+                            <a href="#" className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]">
                                 Forgot your password?
                             </a>
                         </div>
@@ -124,7 +124,7 @@ const Login = () => {
                         <button
                             type="submit"
                             disabled={authStatus === 'loading'}
-                            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded text-white shadow-soft transition-all duration-200 ${authStatus === 'loading' ? 'bg-primary-light' : 'bg-primary hover:bg-primary-hover'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary`}
+                            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
                         >
                             {authStatus === 'loading' ? (
                                 <span className="absolute left-0 inset-y-0 flex items-center pl-3">
@@ -138,7 +138,7 @@ const Login = () => {
                         </button>
                     </div>
                 </form>
-            </>
+        </>
     );
 };
 
