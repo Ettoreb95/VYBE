@@ -10,7 +10,7 @@ import './styles/tokens.css';
 
 // Components
 import Header from './components/Layout/Header';
-import Sidebar from './components/layout/Sidebar';
+import Sidebar from './components/Layout/Sidebar';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
