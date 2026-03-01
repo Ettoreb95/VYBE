@@ -2,6 +2,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { Provider } from 'react-redux'
 import store from './redux/store'
+import './styles/tokens.css'
+import './styles/global.css'
 import App from './App.jsx'
 import './index.css'
 

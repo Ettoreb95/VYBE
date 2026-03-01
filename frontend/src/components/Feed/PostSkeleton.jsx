@@ -2,26 +2,28 @@ import React from 'react';
 
 const PostSkeleton = () => {
     return (
-        <div className="bg-white rounded-lg shadow p-4 animate-pulse">
-            <div className="flex space-x-3">
-                <div className="flex-shrink-0">
-                    <div className="h-10 w-10 rounded-full bg-gray-200"></div>
+        <div className="bg-white rounded-xl shadow-sm p-0 flex flex-col overflow-hidden animate-pulse h-[300px]">
+            {/* Image Placeholder */}
+            <div className="h-40 bg-gray-200 w-full"></div>
+            
+            {/* Content Placeholder */}
+            <div className="p-4 flex-1 flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-full bg-gray-200"></div>
+                    <div className="flex flex-col gap-1">
+                        <div className="h-3 w-24 bg-gray-200 rounded"></div>
+                        <div className="h-2 w-16 bg-gray-200 rounded"></div>
+                    </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                    <div className="flex justify-between mb-2">
-                        <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                        <div className="h-4 bg-gray-200 rounded w-1/6"></div>
-                    </div>
-                    <div className="space-y-2">
-                        <div className="h-4 bg-gray-200 rounded w-full"></div>
-                        <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-                        <div className="h-4 bg-gray-200 rounded w-4/6"></div>
-                    </div>
-                    <div className="mt-4 flex space-x-4">
-                        <div className="h-4 bg-gray-200 rounded w-1/12"></div>
-                        <div className="h-4 bg-gray-200 rounded w-1/12"></div>
-                        <div className="h-4 bg-gray-200 rounded w-1/12"></div>
-                    </div>
+                
+                <div className="space-y-2 mt-2">
+                    <div className="h-3 bg-gray-200 rounded w-full"></div>
+                    <div className="h-3 bg-gray-200 rounded w-5/6"></div>
+                </div>
+                
+                <div className="mt-auto pt-2 flex gap-2">
+                    <div className="h-6 w-12 bg-gray-200 rounded-full"></div>
+                    <div className="h-6 w-12 bg-gray-200 rounded-full"></div>
                 </div>
             </div>
         </div>

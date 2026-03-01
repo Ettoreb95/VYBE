@@ -1,0 +1,44 @@
+:root {
+  /* BACKGROUNDS — strati profondi */
+  --bg-base: #0a0a0b;        /* sfondo primario, quasi nero */
+  --bg-surface: #111113;     /* card/panel */
+  --bg-elevated: #1a1a1e;    /* modal/dropdown */
+  --bg-hover: #222228;       /* stato hover */
+
+  /* ACCENT — un colore solo, coerente */
+  --accent: #8B5A3C;         /* COLORE ORIGINALE VYBE */
+  --accent-soft: rgba(139, 90, 60, 0.15); /* ACCENT opacity 15% */
+  --accent-hover: #A67252;   /* ACCENT più luminoso */
+
+  /* TESTO */
+  --text-primary: #f0f0f2;   /* titoli e contenuto principale */
+  --text-secondary: #8e8e99; /* metadata, timestamp, label */
+  --text-muted: #4a4a55;     /* placeholder, disabled */
+
+  /* BORDI */
+  --border-subtle: rgba(255,255,255,0.06);
+  --border-medium: rgba(255,255,255,0.10);
+
+  /* ELEVAZIONE tramite shadow */
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px var(--border-subtle);
+  --shadow-modal: 0 24px 48px rgba(0,0,0,0.6), 0 0 0 1px var(--border-medium);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,0.3);
+
+  /* SPACING — scala 4px */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* TIPOGRAFIA */
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --text-xs: 11px; --text-sm: 13px; --text-base: 15px;
+  --text-lg: 17px; --text-xl: 20px; --text-2xl: 24px;
+
+  /* RAGGI */
+  --radius-sm: 8px; --radius-md: 12px;
+  --radius-lg: 16px; --radius-full: 9999px;
+
+  /* MOTION */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms; --duration-base: 250ms; --duration-slow: 400ms;
+}
