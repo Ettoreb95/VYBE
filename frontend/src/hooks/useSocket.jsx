@@ -1,10 +1,13 @@
 import { useEffect, useState, useRef } from 'react';
+import { useDispatch } from 'react-redux';
 import { io } from 'socket.io-client';
 import { config } from '../config';
 import useCurrentUser from './useCurrentUser';
 import { useToast } from '../components/ToastProvider';
+import { logoutUser } from '../redux/userSlice';
 
 const useSocket = () => {
+    const dispatch = useDispatch();
     const { currentUser } = useCurrentUser();
     const { addToast } = useToast();
     const [onlineUsers, setOnlineUsers] = useState([]);
@@ -52,6 +55,11 @@ const useSocket = () => {
         
         socket.on('connect_error', (err) => {
             console.error('Socket connection error:', err);
+            // Se l'errore è di autenticazione (token scaduto o mancante), fai logout
+            if (err.message && (err.message.includes('Authentication error') || err.message.includes('Token missing'))) {
+                console.warn('Socket authentication failed. Logging out...');
+                dispatch(logoutUser());
+            }
         });
 
         socket.on('disconnect', () => {
@@ -65,7 +73,7 @@ const useSocket = () => {
                 socketRef.current = null;
             }
         };
-    }, [currentUser, addToast]);
+    }, [currentUser, addToast, dispatch]);
 
     return { socket: socketRef.current, onlineUsers };
 };
