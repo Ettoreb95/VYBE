@@ -1,20 +1,20 @@
-import { useEffect, useState, useRef } from 'react';
-import { useDispatch } from 'react-redux';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { io } from 'socket.io-client';
 import { config } from '../config';
-import useCurrentUser from './useCurrentUser';
-import { useToast } from '../components/ToastProvider';
 import { logoutUser } from '../redux/userSlice';
+import { useToast } from '../components/ToastProvider';
 
-const useSocket = () => {
+const SocketContext = createContext(null);
+
+export const SocketProvider = ({ children }) => {
     const dispatch = useDispatch();
-    const { currentUser } = useCurrentUser();
+    const { currentUser } = useSelector(state => state.user);
     const { addToast } = useToast();
     const [onlineUsers, setOnlineUsers] = useState([]);
     const socketRef = useRef(null);
 
     useEffect(() => {
-        // Se non c'è utente, disconnetti e pulisci
         if (!currentUser) {
             if (socketRef.current) {
                 socketRef.current.disconnect();
@@ -24,11 +24,8 @@ const useSocket = () => {
             return;
         }
 
-        // Se già connesso, non fare nulla (ma aggiorna listener se necessario? no, socketRef è stabile)
         if (socketRef.current) return;
 
-        // Rimuovi /api dall'URL se presente, Socket.IO di solito è sulla root o su path specifico
-        // Assumiamo che il backend serva socket.io sulla root o su path default
         const socketUrl = config.serverUrl.replace('/api', '');
         
         const socket = io(socketUrl, {
@@ -47,15 +44,12 @@ const useSocket = () => {
             setOnlineUsers(users);
         });
 
-        // Eventi di notifica realtime
         socket.on('newNotification', (notification) => {
-            // Esempio: { message: "Tizio ti ha seguito", type: "info" }
             addToast(notification.message || 'Nuova notifica', 'info');
         });
         
         socket.on('connect_error', (err) => {
             console.error('Socket connection error:', err);
-            // Se l'errore è di autenticazione (token scaduto o mancante), fai logout
             if (err.message && (err.message.includes('Authentication error') || err.message.includes('Token missing'))) {
                 console.warn('Socket authentication failed. Logging out...');
                 dispatch(logoutUser());
@@ -66,16 +60,23 @@ const useSocket = () => {
             console.log('Socket disconnected');
         });
 
-        // Cleanup on unmount or user change
         return () => {
             if (socketRef.current) {
                 socketRef.current.disconnect();
                 socketRef.current = null;
             }
         };
-    }, [currentUser, addToast, dispatch]);
+    }, [currentUser, dispatch, addToast]);
 
-    return { socket: socketRef.current, onlineUsers };
+    return (
+        <SocketContext.Provider value={{ socket: socketRef.current, onlineUsers }}>
+            {children}
+        </SocketContext.Provider>
+    );
+};
+
+export const useSocket = () => {
+    return useContext(SocketContext);
 };
 
 export default useSocket;

@@ -1,169 +1,688 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { createPortal } from 'react-dom';
 import { createPost } from '../../redux/postSlice';
+import { getLinkPreview } from '../../api/postApi';
+import ThreadSelectionModal from './ThreadSelectionModal';
+import { 
+    MessageSquare, 
+    BarChart2, 
+    Video, 
+    FileText, 
+    Image as ImageIcon, 
+    Mic, 
+    Link as LinkIcon, 
+    X, 
+    Plus, 
+    Calendar, 
+    Type, 
+    List, 
+    AlignJustify,
+    Globe,
+    UploadCloud,
+    Smile
+} from 'lucide-react';
 
-const CreatePost = () => {
+const CreatePostModal = ({ isOpen, onClose }) => {
     const dispatch = useDispatch();
     const { currentUser } = useSelector((state) => state.user);
-    const { createStatus, createError } = useSelector((state) => state.posts);
+    const { createStatus } = useSelector((state) => state.posts);
     
     const [content, setContent] = useState('');
-    const [topic, setTopic] = useState('general');
+    const [title, setTitle] = useState('');
+    const [topic, setTopic] = useState('insight');
     const [file, setFile] = useState(null);
+    const [mediaLink, setMediaLink] = useState('');
+    const [mediaType, setMediaType] = useState('file'); // 'file' or 'link'
     const [preview, setPreview] = useState(null);
+    const [linkPreview, setLinkPreview] = useState(null); // For OGP data
+    const [isLinkLoading, setIsLinkLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
+    const [pollData, setPollData] = useState({
+        question: '',
+        options: [{ text: '', id: 1 }, { text: '', id: 2 }],
+        type: 'text', // text, multiple, scale
+        deadline: ''
+    });
+    
+    // Thread Selection State
+    const [isThreadModalOpen, setIsThreadModalOpen] = useState(false);
+    const [isMediaExpanded, setIsMediaExpanded] = useState(false);
+    const [selectedThreads, setSelectedThreads] = useState([]);
+
+    const [customLabel, setCustomLabel] = useState('Insight');
+    const [isInputActive, setIsInputActive] = useState(false);
+
+    const WORD_LIMIT = 50;
+    const words = content.trim().split(/\s+/).filter(Boolean);
+    const wordCount = words.length;
+    const isThreadMode = topic === 'thread';
+    const isPollMode = topic === 'domanda';
+    const isOverLimit = !isThreadMode && wordCount > WORD_LIMIT;
 
     const topics = [
-        { id: 'general', label: '📝 Generale' },
-        { id: 'integrazione', label: '🔍 Integrazione' },
-        { id: 'visione', label: '⚖️ Visione' },
-        { id: 'domanda', label: '❓ Domanda' },
-        { id: 'fonte', label: '📎 Fonte' },
+        { id: 'insight', label: 'Insight', icon: FileText },
+        { id: 'integrazione', label: 'Integrazione', icon: AlignJustify }, // Corrected Icon import if needed
+        { id: 'visione', label: 'Visione', icon: AlignJustify },
+        { id: 'domanda', label: 'Domanda', icon: BarChart2 },
+        { id: 'fonte', label: 'Fonte', icon: LinkIcon },
+        { id: 'thread', label: 'Nuovo Thread', icon: MessageSquare },
     ];
 
+    useEffect(() => {
+        const t = topics.find(t => t.id === topic);
+        if (t) setCustomLabel(t.label);
+    }, [topic]);
+
     const handleFileChange = (e) => {
+        setErrorMsg('');
         const selectedFile = e.target.files[0];
         if (selectedFile) {
+            // Validation: Max 50MB
+            if (selectedFile.size > 50 * 1024 * 1024) {
+                setErrorMsg("Il file è troppo grande. Dimensione massima: 50MB.");
+                return;
+            }
+            
+            // Validation: Types
+            const allowedTypes = ['image/', 'video/', 'audio/'];
+            if (!allowedTypes.some(type => selectedFile.type.startsWith(type))) {
+                setErrorMsg("Formato file non supportato. Usa immagini, video o audio.");
+                return;
+            }
+
             setFile(selectedFile);
+            setMediaType('file');
             setPreview(URL.createObjectURL(selectedFile));
+            setLinkPreview(null);
+            setIsMediaExpanded(true);
         }
+    };
+
+    const handleMediaLinkChange = async (e) => {
+        const url = e.target.value;
+        setMediaLink(url);
+        setMediaType('link');
+        setFile(null);
+        setErrorMsg('');
+        
+        if (!url) {
+            setPreview(null);
+            setLinkPreview(null);
+            return;
+        }
+
+        // Simple preview logic for images/videos ending with extension
+        if (url.match(/\.(jpeg|jpg|gif|png)$/) != null) {
+            setPreview(url);
+            setLinkPreview(null);
+            setIsMediaExpanded(true);
+        } else if (url.match(/\.(mp4|webm|ogg)$/) != null) {
+            setPreview(url);
+            setLinkPreview(null);
+            setIsMediaExpanded(true);
+        } else {
+             // For generic links, fetch metadata
+             setPreview(null);
+             setIsLinkLoading(true);
+             try {
+                 const data = await getLinkPreview(url);
+                 if (data.success && data.metadata) {
+                     setLinkPreview(data.metadata);
+                     setIsMediaExpanded(true);
+                 }
+             } catch (err) {
+                 console.error("Failed to fetch link preview", err);
+                 // Don't set error message for this, just don't show preview
+             } finally {
+                 setIsLinkLoading(false);
+             }
+        }
+    };
+
+    const handleTitleChange = (e) => {
+        let val = e.target.value;
+        setTitle(val);
+    };
+
+    const handlePollOptionChange = (id, value) => {
+        setPollData(prev => ({
+            ...prev,
+            options: prev.options.map(opt => opt.id === id ? { ...opt, text: value } : opt)
+        }));
+    };
+
+    const addPollOption = () => {
+        setPollData(prev => ({
+            ...prev,
+            options: [...prev.options, { text: '', id: Date.now() }]
+        }));
+    };
+
+    const removePollOption = (id) => {
+         setPollData(prev => ({
+            ...prev,
+            options: prev.options.filter(opt => opt.id !== id)
+        }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setErrorMsg('');
         
-        if (!content.trim()) return;
+        if (!content.trim() && !file && !mediaLink && !pollData.question) return;
 
         const formData = new FormData();
         formData.append('content', content);
-        formData.append('topic', topic);
+        formData.append('topic', customLabel || topic); // Use custom label
+        if (title) formData.append('title', title);
+
         if (file) {
             formData.append('file', file);
+            formData.append('mediaType', 'file');
+        } else if (mediaLink) {
+            formData.append('mediaUrl', mediaLink);
+            formData.append('mediaType', 'link');
+        }
+        
+        if (isPollMode) {
+            // Validate poll data
+            if (!pollData.question.trim()) {
+                setErrorMsg("Inserisci una domanda per il sondaggio.");
+                return;
+            }
+            if (pollData.options.some(opt => !opt.text.trim())) {
+                setErrorMsg("Tutte le opzioni devono avere un testo.");
+                return;
+            }
+            // Validate deadline
+            if (pollData.deadline) {
+                const deadlineDate = new Date(pollData.deadline);
+                const now = new Date();
+                // Reset time part for accurate date comparison if needed, 
+                // but usually strict future check is better
+                if (deadlineDate <= now) {
+                    setErrorMsg("La data di scadenza deve essere nel futuro.");
+                    return;
+                }
+            }
+            formData.append('poll', JSON.stringify(pollData));
+        }
+
+        // Add selected threads if any
+        if (selectedThreads.length > 0) {
+            formData.append('targetThreads', JSON.stringify(selectedThreads));
         }
 
         try {
             const action = await dispatch(createPost(formData));
             if (createPost.fulfilled.match(action)) {
+                // Reset form and close modal on success
                 setContent('');
+                setTitle('');
                 setFile(null);
+                setMediaLink('');
                 setPreview(null);
-                setTopic('general');
+                setLinkPreview(null);
+                setTopic('insight');
+                setPollData({
+                     question: '',
+                     options: [{ text: '', id: 1 }, { text: '', id: 2 }],
+                     type: 'text', 
+                     deadline: ''
+                });
+                setSelectedThreads([]);
+                setIsMediaExpanded(false);
+                setIsInputActive(false);
+                setErrorMsg('');
+                onClose();
             }
         } catch (error) {
             console.error("Failed to create post", error);
+            setErrorMsg("Errore durante la creazione del post. Riprova.");
         }
     };
 
-    if (!currentUser) return null;
+    if (!isOpen) return null;
 
-    return (
-        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 mb-6">
-            <div className="flex gap-4">
-                {/* Avatar - Minimal Style */}
-                <div className="flex-shrink-0">
-                    <div className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-elevated)]">
-                        {currentUser.profileImage ? (
-                            <img src={currentUser.profileImage} alt={currentUser.username} className="h-full w-full object-cover" />
-                        ) : (
-                            <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-sm font-semibold">
-                                {currentUser.username?.[0]?.toUpperCase() || 'U'}
-                            </div>
-                        )}
-                    </div>
+    const CurrentTopicIcon = topics.find(t => t.id === topic)?.icon || FileText;
+
+    return createPortal(
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+            <div className={`bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-2xl w-full flex flex-col border border-[var(--border-subtle)] overflow-hidden transition-all duration-300 ease-in-out ${isThreadMode ? 'max-w-3xl min-h-[600px]' : 'max-w-lg'}`}>
+                {/* Header */}
+                <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
+                    <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                        <CurrentTopicIcon className="w-5 h-5 text-[var(--accent)]" />
+                        Crea un post
+                    </h3>
+                    <button 
+                        onClick={onClose}
+                        className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                    >
+                        <X className="w-6 h-6" />
+                    </button>
                 </div>
+                
+                {/* Error Message */}
+                {errorMsg && (
+                    <div className="mx-4 mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-red-500 text-sm flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+                        <X size={16} />
+                        {errorMsg}
+                    </div>
+                )}
 
-                {/* Content Form */}
-                <div className="flex-1">
-                    <form onSubmit={handleSubmit}>
-                        {/* Textarea */}
-                        <textarea
-                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] p-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent-soft)] transition-all resize-none"
-                            rows="3"
-                            placeholder={`A cosa stai pensando, ${currentUser.username}?`}
-                            value={content}
-                            onChange={(e) => setContent(e.target.value)}
-                        ></textarea>
-                        
-                        {/* Media Preview */}
-                        {preview && (
-                            <div className="mt-3 relative">
-                                <img src={preview} alt="Preview" className="max-h-60 rounded-[var(--radius-md)] object-contain bg-[var(--bg-base)] border border-[var(--border-subtle)]" />
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setFile(null);
-                                        setPreview(null);
-                                    }}
-                                    className="absolute top-2 right-2 bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-full p-1.5 hover:bg-[var(--bg-hover)] transition-colors shadow-sm"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                    </svg>
-                                </button>
-                            </div>
-                        )}
+                {/* Body */}
+                <div className="p-4 overflow-y-auto max-h-[70vh]">
+                    <div className="flex gap-3 mb-4">
+                        <div className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] flex-shrink-0">
+                            {currentUser?.profileImage ? (
+                                <img src={currentUser.profileImage} alt={currentUser.username} className="h-full w-full object-cover" />
+                            ) : (
+                                <div className="h-full w-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold">
+                                    {currentUser?.username?.[0]?.toUpperCase() || 'U'}
+                                </div>
+                            )}
+                        </div>
+                        <div className="flex-1">
+                            <div className="text-sm font-semibold text-[var(--text-primary)]">{currentUser?.username}</div>
+                            
+                            {/* Thread Selection Button */}
+                            <button 
+                                type="button"
+                                onClick={() => setIsThreadModalOpen(true)}
+                                className="mt-1 flex items-center gap-1.5 px-2 py-1 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors w-fit"
+                            >
+                                <Globe className="w-3.5 h-3.5" />
+                                {selectedThreads.length > 0 
+                                    ? `Visibile in ${selectedThreads.length} thread` 
+                                    : 'Pubblico / Generale'}
+                            </button>
+                        </div>
+                    </div>
 
-                        {/* Error Message - Neutral Surface with Accent Icon */}
-                        {createError && (
-                            <div className="mt-3 p-3 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center gap-2">
-                                <span className="text-[var(--accent)]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                                    </svg>
-                                </span>
-                                <span className="text-sm text-[var(--text-secondary)]">
-                                    {typeof createError === 'string' ? createError : createError.message || 'Errore durante la pubblicazione'}
-                                </span>
-                            </div>
-                        )}
-
-                        {/* Actions Toolbar */}
-                        <div className="mt-3 flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                {/* Media Upload Button */}
-                                <label className="cursor-pointer p-2 rounded-full text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors">
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-2">
+                            {/* Title Input - Always visible or when topic is selected */}
+                            {(isInputActive || title) && (
+                                <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                                    <CurrentTopicIcon className="w-5 h-5 text-[var(--text-secondary)]" />
                                     <input 
-                                        type="file" 
-                                        accept="image/*" 
-                                        className="hidden" 
-                                        onChange={handleFileChange} 
+                                        type="text" 
+                                        placeholder={`Titolo per ${topics.find(t => t.id === topic)?.label}...`} 
+                                        value={title}
+                                        onChange={handleTitleChange}
+                                        className="w-full bg-transparent text-lg font-semibold placeholder-[var(--text-muted)] focus:outline-none border-b border-transparent focus:border-[var(--border-subtle)] transition-colors pb-1"
+                                        autoFocus
                                     />
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
-                                </label>
+                                </div>
+                            )}
+                            
+                            <textarea
+                                className={`w-full bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] text-base resize-none focus:outline-none transition-all duration-300 ease-in-out ${isThreadMode ? 'min-h-[400px]' : 'min-h-[120px]'}`}
+                                placeholder={`A cosa stai pensando, ${currentUser?.username}?`}
+                                value={content}
+                                onChange={(e) => setContent(e.target.value)}
+                                onFocus={() => setIsInputActive(true)}
+                                autoFocus={!isInputActive && !title}
+                            ></textarea>
+                        </div>
 
-                                {/* Topic Selector - Minimal */}
-                                <div className="relative">
-                                    <select
-                                        value={topic}
-                                        onChange={(e) => setTopic(e.target.value)}
-                                        className="appearance-none bg-[var(--bg-base)] text-[var(--text-secondary)] text-sm rounded-[var(--radius-md)] border border-[var(--border-subtle)] pl-3 pr-8 py-1.5 focus:outline-none focus:border-[var(--accent-soft)] focus:ring-1 focus:ring-[var(--accent-soft)] transition-all cursor-pointer hover:bg-[var(--bg-elevated)]"
-                                    >
-                                        {topics.map((t) => (
-                                            <option key={t.id} value={t.id}>{t.label}</option>
-                                        ))}
-                                    </select>
-                                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-[var(--text-muted)]">
-                                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                                        </svg>
+                        {/* Poll Creator */}
+                        {isPollMode && (
+                            <div className="bg-[var(--bg-base)] p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] space-y-3 animate-in fade-in zoom-in-95 duration-200">
+                                <h4 className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-2">
+                                    <BarChart2 className="w-4 h-4 text-[var(--accent)]" />
+                                    Crea un sondaggio
+                                </h4>
+                                <input 
+                                    type="text" 
+                                    placeholder="La tua domanda..." 
+                                    value={pollData.question}
+                                    onChange={(e) => setPollData({...pollData, question: e.target.value})}
+                                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
+                                />
+                                
+                                <div className="space-y-2">
+                                    {pollData.options.map((opt, idx) => (
+                                        <div key={opt.id} className="flex items-center gap-2">
+                                            <input 
+                                                type="text" 
+                                                placeholder={`Opzione ${idx + 1}`}
+                                                value={opt.text}
+                                                onChange={(e) => handlePollOptionChange(opt.id, e.target.value)}
+                                                className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
+                                            />
+                                            {pollData.options.length > 2 && (
+                                                <button type="button" onClick={() => removePollOption(opt.id)} className="text-[var(--text-secondary)] hover:text-[var(--error)] p-1">
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                                
+                                <button type="button" onClick={addPollOption} className="text-sm text-[var(--accent)] font-medium hover:underline flex items-center gap-1">
+                                    <Plus className="w-4 h-4" />
+                                    Aggiungi opzione
+                                </button>
+                                
+                                <div className="flex gap-4 pt-2 border-t border-[var(--border-subtle)]">
+                                    <div className="flex-1">
+                                        <label className="text-xs text-[var(--text-secondary)] block mb-1 flex items-center gap-1">
+                                            <Calendar className="w-3 h-3" /> Scadenza
+                                        </label>
+                                        <input 
+                                            type="date" 
+                                            value={pollData.deadline}
+                                            onChange={(e) => setPollData({...pollData, deadline: e.target.value})}
+                                            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" 
+                                        />
+                                    </div>
+                                     <div className="flex-1">
+                                        <label className="text-xs text-[var(--text-secondary)] block mb-1 flex items-center gap-1">
+                                            <List className="w-3 h-3" /> Tipo Risposta
+                                        </label>
+                                        <select 
+                                            value={pollData.type}
+                                            onChange={(e) => setPollData({...pollData, type: e.target.value})}
+                                            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
+                                        >
+                                            <option value="text">Testo Libero</option>
+                                            <option value="multiple">Scelta Multipla</option>
+                                            <option value="scale">Scala 1-5</option>
+                                        </select>
                                     </div>
                                 </div>
                             </div>
+                        )}
 
-                            {/* Submit Button */}
-                            <button
-                                type="submit"
-                                disabled={!content.trim() && !file}
-                                className="px-5 py-2 bg-[var(--accent)] text-white text-sm font-medium rounded-[var(--radius-full)] hover:bg-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-surface)] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[var(--shadow-hover)]"
+                        {/* Media Expanded View */}
+                        {isMediaExpanded && (
+                            <div className="border border-[var(--border-subtle)] rounded-[var(--radius-md)] overflow-hidden bg-[var(--bg-base)] animate-in slide-in-from-top-2 duration-200">
+                                <div className="flex border-b border-[var(--border-subtle)]">
+                                    <button 
+                                        type="button" 
+                                        onClick={() => setMediaType('file')} 
+                                        className={`flex-1 py-2 text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mediaType === 'file' ? 'bg-[var(--bg-elevated)] text-[var(--accent)] border-b-2 border-[var(--accent)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'}`}
+                                    >
+                                        <UploadCloud className="w-4 h-4" />
+                                        Upload File
+                                    </button>
+                                    <button 
+                                        type="button" 
+                                        onClick={() => setMediaType('link')} 
+                                        className={`flex-1 py-2 text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mediaType === 'link' ? 'bg-[var(--bg-elevated)] text-[var(--accent)] border-b-2 border-[var(--accent)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'}`}
+                                    >
+                                        <LinkIcon className="w-4 h-4" />
+                                        Link Esterno
+                                    </button>
+                                    <button type="button" onClick={() => setIsMediaExpanded(false)} className="px-3 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                </div>
+                                <div className="p-4">
+                                    {mediaType === 'file' ? (
+                                         <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-lg p-8 text-center hover:border-[var(--accent)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer relative group"
+                                              onDragOver={(e) => e.preventDefault()}
+                                              onDrop={(e) => {
+                                                  e.preventDefault();
+                                                  const file = e.dataTransfer.files[0];
+                                                  if (file) handleFileChange({ target: { files: [file] } });
+                                              }}
+                                         >
+                                            <input type="file" accept="image/*,video/*,audio/*" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer z-10" />
+                                            <div className="bg-[var(--bg-surface)] p-3 rounded-full inline-block mb-3 shadow-sm group-hover:scale-110 transition-transform">
+                                                <UploadCloud className="w-8 h-8 text-[var(--accent)]" />
+                                            </div>
+                                            <p className="text-sm font-medium text-[var(--text-primary)]">Clicca o trascina un file qui</p>
+                                            <p className="text-xs text-[var(--text-muted)] mt-1">Supporta Immagini, Video (MP4, WebM) e Audio</p>
+                                         </div>
+                                    ) : (
+                                        <div className="space-y-3">
+                                            <div className="relative">
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
+                                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                                                </span>
+                                                <input 
+                                                    type="url" 
+                                                    placeholder="Incolla qui il link (YouTube, Vimeo, SoundCloud...)" 
+                                                    value={mediaLink}
+                                                    onChange={handleMediaLinkChange}
+                                                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-full pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-[var(--accent)] transition-all"
+                                                />
+                                            </div>
+                                            {preview && (
+                                                <div className="mt-2 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] p-2">
+                                                    <p className="text-xs text-[var(--text-muted)] mb-1">Preview Link:</p>
+                                                    <a href={mediaLink} target="_blank" rel="noopener noreferrer" className="text-sm text-[var(--accent)] hover:underline truncate block">{mediaLink}</a>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                            {/* Media Preview */}
+                            {isMediaExpanded && (
+                                <div className="mt-4 relative animate-in fade-in zoom-in-95 duration-200">
+                                    <button 
+                                        type="button"
+                                        onClick={() => {
+                                            setFile(null);
+                                            setMediaLink('');
+                                            setPreview(null);
+                                            setLinkPreview(null);
+                                            setIsMediaExpanded(false);
+                                        }}
+                                        className="absolute top-2 right-2 z-10 bg-black/50 hover:bg-black/70 text-white p-1 rounded-full transition-colors"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                    
+                                    {mediaType === 'file' && preview && file?.type.startsWith('image/') && (
+                                        <img src={preview} alt="Preview" className="w-full h-auto rounded-[var(--radius-md)] max-h-[300px] object-cover" />
+                                    )}
+                                    {mediaType === 'file' && preview && file?.type.startsWith('video/') && (
+                                        <video src={preview} controls className="w-full h-auto rounded-[var(--radius-md)] max-h-[300px]" />
+                                    )}
+                                    {mediaType === 'file' && preview && file?.type.startsWith('audio/') && (
+                                        <div className="w-full bg-[var(--bg-base)] p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] flex items-center gap-3">
+                                            <div className="w-10 h-10 bg-[var(--accent-soft)] rounded-full flex items-center justify-center text-[var(--accent)]">
+                                                <Mic size={20} />
+                                            </div>
+                                            <span className="text-sm font-medium">{file.name}</span>
+                                            <audio src={preview} controls className="ml-auto h-8 w-48" />
+                                        </div>
+                                    )}
+
+                                    {mediaType === 'link' && linkPreview && (
+                                        <div className="border border-[var(--border-subtle)] rounded-[var(--radius-md)] overflow-hidden bg-[var(--bg-base)]">
+                                            {linkPreview.image && (
+                                                <div className="h-40 overflow-hidden bg-gray-100">
+                                                    <img src={linkPreview.image} alt={linkPreview.title} className="w-full h-full object-cover" />
+                                                </div>
+                                            )}
+                                            <div className="p-3">
+                                                <h4 className="font-bold text-[var(--text-primary)] text-sm mb-1 line-clamp-1">
+                                                    {linkPreview.title}
+                                                </h4>
+                                                {linkPreview.description && (
+                                                    <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mb-1">
+                                                        {linkPreview.description}
+                                                    </p>
+                                                )}
+                                                <div className="flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                                                    <Globe size={10} />
+                                                    <span>{new URL(linkPreview.url).hostname}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                    
+                                    {mediaType === 'link' && isLinkLoading && (
+                                        <div className="h-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] flex items-center justify-center gap-2 text-[var(--text-secondary)]">
+                                            <div className="w-4 h-4 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin"></div>
+                                            <span className="text-sm">Caricamento anteprima...</span>
+                                        </div>
+                                    )}
+                                    
+                                    {mediaType === 'link' && !linkPreview && !isLinkLoading && preview && (
+                                        <div className="w-full rounded-[var(--radius-md)] overflow-hidden">
+                                             {/* Fallback for direct image/video links */}
+                                             <img src={preview} alt="Link preview" className="w-full h-auto max-h-[300px] object-cover" onError={(e) => {
+                                                 // If image fails to load, maybe it's a video or invalid
+                                                 e.target.style.display = 'none';
+                                             }} />
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                        <div className="flex items-center justify-between pt-4 border-t border-[var(--border-subtle)]">
+                            <div className="flex items-center gap-2">
+                                {/* Media Upload Trigger */}
+                                <button 
+                                    type="button"
+                                    onClick={() => setIsMediaExpanded(!isMediaExpanded)}
+                                    className={`p-2 rounded-full hover:bg-[var(--bg-hover)] transition-colors relative group ${isMediaExpanded ? 'text-[var(--accent)] bg-[var(--bg-elevated)]' : 'text-[var(--text-secondary)] hover:text-[var(--accent)]'}`}
+                                    aria-label="Aggiungi media"
+                                >
+                                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs bg-[var(--bg-tooltip)] text-[var(--text-inverse)] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+                                        Aggiungi media
+                                    </span>
+                                </button>
+
+                                {/* Topic Selector & Editor */}
+                                <div className="relative flex items-center gap-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-full px-3 py-1.5 hover:border-[var(--accent-soft)] focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent-soft)] transition-all cursor-pointer">
+                                    <div className="flex items-center justify-center">
+                                        <CurrentTopicIcon className="w-4 h-4 text-[var(--accent)]" />
+                                    </div>
+                                    <div className="w-px h-4 bg-[var(--border-subtle)] mx-1"></div>
+                                    <input
+                                        type="text"
+                                        value={customLabel}
+                                        readOnly
+                                        disabled
+                                        className="bg-transparent text-sm text-[var(--text-secondary)] placeholder-[var(--text-muted)] focus:outline-none w-24 sm:w-32 truncate font-medium cursor-pointer opacity-100"
+                                        placeholder="Etichetta"
+                                        aria-label="Etichetta"
+                                        tabIndex="-1"
+                                    />
+                                    <select
+                                        value={topic}
+                                        onChange={(e) => setTopic(e.target.value)}
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                        aria-label="Cambia tipo topic"
+                                    >
+                                        {topics.map(t => (
+                                            <option key={t.id} value={t.id}>{t.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button 
+                                type="button"
+                                onClick={handleSubmit}
+                                disabled={(!content.trim() && !file) || isOverLimit}
+                                className={`px-6 py-2 rounded-full font-medium text-sm transition-all shadow-sm ${
+                                    (content.trim() || file) && !isOverLimit
+                                        ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] hover:shadow-md'
+                                        : 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-not-allowed'
+                                }`}
                             >
-                                {createStatus === 'loading' ? 'Pubblicazione...' : 'Pubblica'}
+                                Pubblica
                             </button>
+                        </div>
+                        <div className="flex justify-end mt-2">
+                             <span className={`text-xs transition-colors duration-300 ${isOverLimit ? 'text-[var(--error)] font-bold' : isThreadMode ? 'text-[var(--accent)] font-medium' : 'text-[var(--text-secondary)]'}`}>
+                                {isThreadMode ? 'Nessun limite di parole' : `${wordCount}/${WORD_LIMIT} parole`}
+                            </span>
                         </div>
                     </form>
                 </div>
             </div>
-        </div>
+
+            {/* Nested Thread Selection Modal */}
+            <ThreadSelectionModal 
+                isOpen={isThreadModalOpen}
+                onClose={() => setIsThreadModalOpen(false)}
+                onConfirm={(threads) => {
+                    setSelectedThreads(threads);
+                    setIsThreadModalOpen(false);
+                }}
+                initialSelection={selectedThreads}
+            />
+        </div>,
+        document.body
+    );
+};
+
+const CreatePost = () => {
+    const { currentUser } = useSelector((state) => state.user);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
+    if (!currentUser) return null;
+
+    return (
+        <>
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 mb-6">
+                <div className="flex gap-4">
+                    {/* Avatar */}
+                    <div className="flex-shrink-0">
+                        <div className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-elevated)]">
+                            {currentUser.profileImage ? (
+                                <img src={currentUser.profileImage} alt={currentUser.username} className="h-full w-full object-cover" />
+                            ) : (
+                                <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-sm font-semibold">
+                                    {currentUser.username?.[0]?.toUpperCase() || 'U'}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Trigger Area - Imitates Form */}
+                    <div 
+                        className="flex-1"
+                    >
+                         <button 
+                            onClick={() => setIsModalOpen(true)}
+                            className="w-full bg-[var(--accent)] text-white rounded-[var(--radius-full)] py-3 px-6 flex items-center justify-between hover:bg-[var(--accent-hover)] transition-all shadow-md group focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
+                            aria-label="Create new thread"
+                        >
+                            <span className="font-medium text-lg">New thread</span>
+                            
+                            <div className="hidden" aria-hidden="true" tabIndex="-1">
+                                <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20 transition-colors">
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span className="text-sm font-medium hidden sm:inline">Media</span>
+                                </div>
+                                <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20 transition-colors">
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                    </svg>
+                                    <span className="text-sm font-medium hidden sm:inline">Topic</span>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {isModalOpen && (
+                <CreatePostModal 
+                    isOpen={isModalOpen} 
+                    onClose={() => setIsModalOpen(false)} 
+                />
+            )}
+        </>
     );
 };
 

@@ -8,6 +8,10 @@ import './styles/tokens.css'
 import './styles/global.css'
 import App from './App.jsx'
 import './index.css'
+import monitoring from './monitoring'
+
+// Initialize monitoring
+monitoring.init();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

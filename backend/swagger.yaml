@@ -1,0 +1,148 @@
+openapi: 3.0.0
+info:
+  title: VYBE API
+  description: API documentation for VYBE Social Network
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000/api
+    description: Local development server
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+
+security:
+  - cookieAuth: []
+
+paths:
+  /threads/subscribed-by-engagement:
+    get:
+      summary: Get subscribed threads sorted by engagement score
+      description: Returns a list of threads the user is subscribed to, sorted by a weighted engagement score (likes, comments, shares) with time decay.
+      tags:
+        - Threads
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: Page number for pagination
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+            maximum: 50
+          description: Number of items per page (max 50)
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  threads:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Thread'
+                  hasMore:
+                    type: boolean
+                    example: true
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal Server Error
+
+  /threads/friends-content:
+    get:
+      summary: Get content from friends
+      description: Returns threads created by users the current user follows (friends), sorted by timestamp descending.
+      tags:
+        - Threads
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: Page number
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 100
+            maximum: 100
+          description: Max items per request (max 100)
+        - in: query
+          name: timeRange
+          schema:
+            type: string
+            enum: [all, 7d, 30d]
+            default: all
+          description: Filter by time range
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  threads:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Thread'
+                  hasMore:
+                    type: boolean
+                    example: true
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal Server Error
+
+components:
+  schemas:
+    Thread:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 60d21b4667d0d8992e610c85
+        title:
+          type: string
+          example: "Discussion about React"
+        content:
+          type: string
+          example: "What do you think about the new features?"
+        author:
+          type: object
+          properties:
+            _id:
+              type: string
+            username:
+              type: string
+            profileImage:
+              type: string
+        engagementScore:
+          type: number
+          example: 12.5
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        isUnread:
+          type: boolean
+          example: true

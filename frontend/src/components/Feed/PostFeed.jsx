@@ -1,33 +1,35 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchAllPosts, fetchFollowingPosts, fetchMorePosts } from '../../redux/postSlice';
+import { fetchMorePosts, changeFeedType } from '../../redux/postSlice';
 import PostItem from './PostItem';
 import PostSkeleton from './PostSkeleton';
 
-const PostFeed = ({ initialFeedType = 'all' }) => {
+const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
     const dispatch = useDispatch();
     const { posts, loading, isRefreshing, hasMore, page, error } = useSelector((state) => state.posts);
-    const [feedType, setFeedType] = useState(initialFeedType); // 'all' or 'following'
+    const [feedType, setFeedType] = useState(initialFeedType); // 'subscribed_engagement', 'friends_content'
+    const [timeRange, setTimeRange] = useState('all'); // 'all', '7d', '30d'
     
     // Sentinel ref for infinite scroll
     const sentinelRef = useRef(null);
 
     // Initial fetch on feed type change
     useEffect(() => {
-        if (feedType === 'all') {
-            dispatch(fetchAllPosts());
+        if (feedType === 'friends_content') {
+            dispatch(changeFeedType({ feedType, timeRange }));
         } else {
-            dispatch(fetchFollowingPosts());
+            dispatch(changeFeedType(feedType));
         }
-    }, [dispatch, feedType]);
+    }, [dispatch, feedType, timeRange]);
+
 
     // Infinite scroll observer
     const handleObserver = useCallback((entries) => {
         const target = entries[0];
         if (target.isIntersecting && hasMore && !isRefreshing && !loading) {
-            dispatch(fetchMorePosts({ feedType, page }));
+            dispatch(fetchMorePosts({ feedType, page, timeRange }));
         }
-    }, [hasMore, isRefreshing, loading, feedType, page, dispatch]);
+    }, [hasMore, isRefreshing, loading, feedType, page, timeRange, dispatch]);
 
     useEffect(() => {
         const option = {
@@ -41,31 +43,31 @@ const PostFeed = ({ initialFeedType = 'all' }) => {
         return () => {
             if (sentinelRef.current) observer.unobserve(sentinelRef.current);
         }
-    }, [handleObserver]);
+    }, [handleObserver, feedType]);
 
     // Tabs Component
     const FeedTabs = () => (
-        <div className="flex justify-center mb-6">
-            <div className="inline-flex bg-[var(--bg-surface)] p-1 rounded-[var(--radius-full)] border border-[var(--border-subtle)] shadow-sm">
+        <div className="flex justify-center mb-6 overflow-x-auto no-scrollbar">
+            <div className="inline-flex bg-[var(--bg-surface)] p-1 rounded-[var(--radius-full)] border border-[var(--border-subtle)] shadow-sm whitespace-nowrap">
                 <button
-                    onClick={() => setFeedType('all')}
-                    className={`px-6 py-1.5 text-sm font-medium rounded-[var(--radius-full)] transition-all duration-200 ${
-                        feedType === 'all'
+                    onClick={() => setFeedType('subscribed_engagement')}
+                    className={`px-4 sm:px-6 py-1.5 text-sm font-medium rounded-[var(--radius-full)] transition-all duration-200 ${
+                        feedType === 'subscribed_engagement'
                             ? 'bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                 >
-                    Per te
+                    Rilevanti
                 </button>
                 <button
-                    onClick={() => setFeedType('following')}
-                    className={`px-6 py-1.5 text-sm font-medium rounded-[var(--radius-full)] transition-all duration-200 ${
-                        feedType === 'following'
+                    onClick={() => setFeedType('friends_content')}
+                    className={`px-4 sm:px-6 py-1.5 text-sm font-medium rounded-[var(--radius-full)] transition-all duration-200 ${
+                        feedType === 'friends_content'
                             ? 'bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                 >
-                    Seguiti
+                    Amici
                 </button>
             </div>
         </div>
@@ -104,8 +106,8 @@ const PostFeed = ({ initialFeedType = 'all' }) => {
                         </span>
                     </div>
                     <div className="flex-1 text-sm text-[var(--text-secondary)]">
-                        <p className="font-medium text-[var(--text-primary)] mb-0.5">Impossibile caricare i post</p>
-                        {typeof error === 'string' ? error : error.message || 'Si è verificato un errore sconosciuto.'}
+                        <p className="font-medium text-[var(--text-primary)] mb-0.5">Impossibile caricare i post / Unable to load posts</p>
+                        <p>{typeof error === 'string' ? error : (error.message || 'Si è verificato un errore sconosciuto. / An unknown error occurred.')}</p>
                     </div>
                 </div>
             )}
@@ -120,9 +122,9 @@ const PostFeed = ({ initialFeedType = 'all' }) => {
                     </div>
                     <p className="text-[var(--text-secondary)] font-medium">Nessun post da mostrare</p>
                     <p className="text-[var(--text-muted)] text-sm mt-1">
-                        {feedType === 'following' 
-                            ? 'Segui altri utenti per vedere i loro post qui.' 
-                            : 'Sii il primo a pubblicare qualcosa!'}
+                        {feedType === 'friends_content' 
+                            ? 'Nessun contenuto dagli amici trovato.' 
+                            : 'Nessun thread rilevante trovato.'}
                     </p>
                 </div>
             )}

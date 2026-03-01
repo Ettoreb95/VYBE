@@ -3,7 +3,7 @@ import useCurrentUser from '../hooks/useCurrentUser';
 import CreatePost from '../components/Feed/CreatePost';
 import PostFeed from '../components/Feed/PostFeed';
 
-const Home = ({ initialFeedType = 'all' }) => {
+const Home = ({ initialFeedType = 'subscribed_engagement' }) => {
   const { currentUser } = useCurrentUser();
 
   return (
