@@ -34,21 +34,21 @@ const Settings = () => {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Settings</h1>
+      <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-8">Impostazioni</h1>
       
       <div className="flex flex-col md:flex-row gap-6">
         {/* Sidebar Navigation */}
         <div className="w-full md:w-64 flex-shrink-0">
-          <nav className="space-y-1">
+          <nav className="space-y-1 bg-[var(--bg-surface)] p-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)]">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`
-                  w-full flex items-center px-3 py-2 text-sm font-medium rounded-md 
+                  w-full flex items-center px-3 py-2 text-sm font-medium rounded-[var(--radius-md)] transition-colors
                   ${activeTab === tab.id 
-                    ? 'bg-blue-50 text-blue-700' 
-                    : 'text-gray-900 hover:bg-gray-50 hover:text-gray-900'}
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]' 
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'}
                 `}
               >
                 {tab.label}
@@ -59,7 +59,9 @@ const Settings = () => {
 
         {/* Main Content Area */}
         <div className="flex-1">
-          {renderContent()}
+          <div className="bg-[var(--bg-surface)] p-6 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)]">
+             {renderContent()}
+          </div>
         </div>
       </div>
     </div>

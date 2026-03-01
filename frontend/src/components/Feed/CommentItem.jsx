@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { deleteComment, editComment, likeComment } from '../../api/commentApi';
+import { deleteComment as deleteCommentApi, editComment as editCommentApi, likeComment } from '../../api/commentApi';
 
 const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
     const [isEditing, setIsEditing] = useState(false);
@@ -9,6 +9,7 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
     const [isLiked, setIsLiked] = useState(currentUser && comment.likes?.includes(currentUser._id));
     const [likesCount, setLikesCount] = useState(comment.likes?.length || 0);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
     const isAuthor = currentUser && (comment.author._id === currentUser._id || comment.author === currentUser._id);
 
@@ -45,14 +46,12 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
     };
 
     const handleDelete = async () => {
-        if (window.confirm("Sei sicuro di voler eliminare questo commento?")) {
-            try {
-                await deleteComment(comment._id);
-                onDelete(comment._id);
-            } catch (error) {
-                console.error("Failed to delete comment", error);
-                alert("Errore durante l'eliminazione del commento");
-            }
+        try {
+            await deleteCommentApi(comment._id);
+            onDelete(comment._id);
+        } catch (error) {
+            console.error("Failed to delete comment", error);
+            // Fallback minimale per errore, ideale sarebbe un toast
         }
     };
 
@@ -61,58 +60,57 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
         
         setIsSubmitting(true);
         try {
-            const data = await editComment(comment._id, editContent);
+            const data = await editCommentApi(comment._id, editContent);
             onUpdate(data.comment);
             setIsEditing(false);
         } catch (error) {
             console.error("Failed to edit comment", error);
-            alert("Errore durante la modifica del commento");
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 group hover:border-primary/20 transition-colors">
+        <div className="bg-[var(--bg-surface)] p-4 rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] group hover:border-[var(--accent-soft)] transition-colors">
             <div className="flex gap-3">
-                <Link to={`/profile/${comment.author?.username}`} className="flex-shrink-0">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary-light to-primary p-[1.5px]">
-                        <div className="h-full w-full rounded-full bg-white overflow-hidden">
-                            {comment.author?.profileImage ? (
-                                <img src={comment.author.profileImage} alt={comment.author.username} className="h-full w-full object-cover" />
-                            ) : (
-                                <div className="flex items-center justify-center h-full w-full text-[10px] font-bold text-gray-500 bg-gray-50">
-                                    {comment.author?.username?.[0]?.toUpperCase() || 'U'}
-                                </div>
-                            )}
-                        </div>
+                <Link to={`/profile/${comment.author?.username}`} className="flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] rounded-full">
+                    <div className="h-8 w-8 rounded-full border border-[var(--border-medium)] bg-[var(--bg-elevated)] p-[1px] overflow-hidden">
+                        {comment.author?.profileImage ? (
+                            <img src={comment.author.profileImage} alt={comment.author.username} className="h-full w-full rounded-full object-cover" />
+                        ) : (
+                            <div className="flex items-center justify-center h-full w-full text-[10px] font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)]">
+                                {comment.author?.username?.[0]?.toUpperCase() || 'U'}
+                            </div>
+                        )}
                     </div>
                 </Link>
 
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2">
-                            <Link to={`/profile/${comment.author?.username}`} className="font-bold text-gray-900 text-sm hover:text-primary transition-colors">
+                            <Link to={`/profile/${comment.author?.username}`} className="font-bold text-[var(--text-primary)] text-sm hover:text-[var(--accent)] transition-colors focus:outline-none focus:underline">
                                 {comment.author?.username || 'Utente Sconosciuto'}
                             </Link>
-                            <span className="text-xs text-gray-400">•</span>
-                            <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
+                            <span className="text-xs text-[var(--text-muted)]">•</span>
+                            <span className="text-xs text-[var(--text-muted)]">{formatDate(comment.createdAt)}</span>
                             {comment.editedAt && (
-                                <span className="text-[10px] text-gray-400 italic">(modificato)</span>
+                                <span className="text-[10px] text-[var(--text-muted)] italic">(modificato)</span>
                             )}
                         </div>
                         
-                        {isAuthor && !isEditing && (
-                            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {isAuthor && !isEditing && !showConfirmDelete && (
+                            <div className="flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity focus-within:opacity-100">
                                 <button 
                                     onClick={() => setIsEditing(true)}
-                                    className="text-xs text-gray-400 hover:text-primary font-medium"
+                                    className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition-colors focus:outline-none focus:text-[var(--accent)]"
+                                    aria-label="Modifica commento"
                                 >
                                     Modifica
                                 </button>
                                 <button 
-                                    onClick={handleDelete}
-                                    className="text-xs text-gray-400 hover:text-red-500 font-medium"
+                                    onClick={() => setShowConfirmDelete(true)}
+                                    className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition-colors focus:outline-none focus:text-[var(--accent)]"
+                                    aria-label="Elimina commento"
                                 >
                                     Elimina
                                 </button>
@@ -121,7 +119,7 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
                     </div>
 
                     {comment.category && (
-                        <div className="inline-block px-2 py-0.5 rounded-full bg-primary/5 text-primary text-[10px] font-bold uppercase tracking-wider mb-2">
+                        <div className="inline-block px-2 py-0.5 rounded-[var(--radius-full)] bg-[var(--accent-soft)] text-[var(--accent)] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[var(--accent-soft)]">
                             {comment.category}
                         </div>
                     )}
@@ -131,19 +129,19 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
                             <textarea
                                 value={editContent}
                                 onChange={(e) => setEditContent(e.target.value)}
-                                className="w-full text-sm border-gray-200 rounded-lg focus:ring-primary/20 focus:border-primary p-3 min-h-[80px] resize-none bg-gray-50 focus:bg-white transition-colors"
+                                className="w-full text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent-soft)] p-3 min-h-[80px] resize-none transition-all"
                             />
                             <div className="flex justify-end gap-2 mt-2">
                                 <button 
                                     onClick={() => setIsEditing(false)}
-                                    className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+                                    className="px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-[var(--radius-full)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
                                     disabled={isSubmitting}
                                 >
                                     Annulla
                                 </button>
                                 <button 
                                     onClick={handleEditSubmit}
-                                    className="px-3 py-1.5 text-xs font-bold bg-primary text-white rounded-full hover:bg-primary-hover shadow-sm transition-all"
+                                    className="px-3 py-1.5 text-xs font-bold bg-[var(--accent)] text-white rounded-[var(--radius-full)] hover:bg-[var(--accent-hover)] shadow-[var(--shadow-sm)] transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-surface)] disabled:opacity-50"
                                     disabled={isSubmitting || !editContent.trim()}
                                 >
                                     {isSubmitting ? 'Salvataggio...' : 'Salva'}
@@ -151,16 +149,38 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
                             </div>
                         </div>
                     ) : (
-                        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+                        <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+                    )}
+
+                    {/* Inline Delete Confirmation */}
+                    {showConfirmDelete && (
+                        <div className="mt-2 p-2 bg-[var(--bg-elevated)] rounded-[var(--radius-md)] border border-[var(--border-subtle)] flex items-center justify-between animate-fadeIn">
+                            <span className="text-xs text-[var(--text-primary)] font-medium">Eliminare questo commento?</span>
+                            <div className="flex gap-2">
+                                <button 
+                                    onClick={() => setShowConfirmDelete(false)}
+                                    className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-2 py-1 rounded-[var(--radius-sm)] hover:bg-[var(--bg-hover)] transition-colors"
+                                >
+                                    Annulla
+                                </button>
+                                <button 
+                                    onClick={handleDelete}
+                                    className="text-xs text-[var(--accent)] hover:text-[var(--accent-hover)] px-2 py-1 rounded-[var(--radius-sm)] hover:bg-[var(--accent-soft)] font-bold transition-colors"
+                                >
+                                    Conferma
+                                </button>
+                            </div>
+                        </div>
                     )}
 
                     <div className="mt-3 flex items-center">
                         <button 
                             onClick={handleLike}
-                            className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                            aria-label={isLiked ? "Rimuovi mi piace" : "Metti mi piace"}
+                            className={`flex items-center gap-1.5 text-xs font-medium transition-colors focus:outline-none focus:text-[var(--accent)] ${
                                 isLiked 
-                                    ? 'text-red-500' 
-                                    : 'text-gray-400 hover:text-red-500'
+                                    ? 'text-[var(--accent)]' 
+                                    : 'text-[var(--text-muted)] hover:text-[var(--accent)]'
                             }`}
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isLiked ? 'fill-current' : 'fill-none'}`} viewBox="0 0 24 24" stroke="currentColor">

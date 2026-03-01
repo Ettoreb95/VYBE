@@ -56,41 +56,44 @@ const CreatePost = () => {
     if (!currentUser) return null;
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 mb-6">
             <div className="flex gap-4">
+                {/* Avatar - Minimal Style */}
                 <div className="flex-shrink-0">
-                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary-light to-primary p-[2px]">
-                        <div className="h-full w-full rounded-full bg-white overflow-hidden">
-                            {currentUser.profileImage ? (
-                                <img src={currentUser.profileImage} alt={currentUser.username} className="h-full w-full object-cover" />
-                            ) : (
-                                <div className="h-full w-full flex items-center justify-center bg-gray-100 text-xs font-bold text-gray-500">
-                                    {currentUser.username?.[0]?.toUpperCase() || 'U'}
-                                </div>
-                            )}
-                        </div>
+                    <div className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-elevated)]">
+                        {currentUser.profileImage ? (
+                            <img src={currentUser.profileImage} alt={currentUser.username} className="h-full w-full object-cover" />
+                        ) : (
+                            <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-sm font-semibold">
+                                {currentUser.username?.[0]?.toUpperCase() || 'U'}
+                            </div>
+                        )}
                     </div>
                 </div>
+
+                {/* Content Form */}
                 <div className="flex-1">
                     <form onSubmit={handleSubmit}>
+                        {/* Textarea */}
                         <textarea
-                            className="w-full border-gray-200 rounded-lg focus:ring-primary/20 focus:border-primary resize-none p-3 text-sm bg-gray-50 focus:bg-white transition-colors"
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] p-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent-soft)] transition-all resize-none"
                             rows="3"
                             placeholder={`A cosa stai pensando, ${currentUser.username}?`}
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
                         ></textarea>
                         
+                        {/* Media Preview */}
                         {preview && (
-                            <div className="mt-2 relative">
-                                <img src={preview} alt="Preview" className="max-h-60 rounded-lg object-contain bg-black/5" />
+                            <div className="mt-3 relative">
+                                <img src={preview} alt="Preview" className="max-h-60 rounded-[var(--radius-md)] object-contain bg-[var(--bg-base)] border border-[var(--border-subtle)]" />
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setFile(null);
                                         setPreview(null);
                                     }}
-                                    className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1.5 hover:bg-black/80 transition-colors"
+                                    className="absolute top-2 right-2 bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-full p-1.5 hover:bg-[var(--bg-hover)] transition-colors shadow-sm"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                         <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -99,51 +102,64 @@ const CreatePost = () => {
                             </div>
                         )}
 
+                        {/* Error Message - Neutral Surface with Accent Icon */}
+                        {createError && (
+                            <div className="mt-3 p-3 rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center gap-2">
+                                <span className="text-[var(--accent)]">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                                    </svg>
+                                </span>
+                                <span className="text-sm text-[var(--text-secondary)]">
+                                    {typeof createError === 'string' ? createError : createError.message || 'Errore durante la pubblicazione'}
+                                </span>
+                            </div>
+                        )}
+
+                        {/* Actions Toolbar */}
                         <div className="mt-3 flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <label className="cursor-pointer flex items-center gap-2 text-gray-500 hover:text-primary p-2 rounded-lg hover:bg-primary/5 transition-colors">
+                                {/* Media Upload Button */}
+                                <label className="cursor-pointer p-2 rounded-full text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors">
+                                    <input 
+                                        type="file" 
+                                        accept="image/*" 
+                                        className="hidden" 
+                                        onChange={handleFileChange} 
+                                    />
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                     </svg>
-                                    <span className="text-xs font-medium hidden sm:inline">Media</span>
-                                    <input type="file" className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
                                 </label>
-                                
-                                <select 
-                                    value={topic}
-                                    onChange={(e) => setTopic(e.target.value)}
-                                    className="text-sm border-gray-200 rounded-lg focus:ring-primary/20 focus:border-primary py-1.5 pl-2 pr-8"
-                                >
-                                    {topics.map(t => (
-                                        <option key={t.id} value={t.id}>{t.label}</option>
-                                    ))}
-                                </select>
+
+                                {/* Topic Selector - Minimal */}
+                                <div className="relative">
+                                    <select
+                                        value={topic}
+                                        onChange={(e) => setTopic(e.target.value)}
+                                        className="appearance-none bg-[var(--bg-base)] text-[var(--text-secondary)] text-sm rounded-[var(--radius-md)] border border-[var(--border-subtle)] pl-3 pr-8 py-1.5 focus:outline-none focus:border-[var(--accent-soft)] focus:ring-1 focus:ring-[var(--accent-soft)] transition-all cursor-pointer hover:bg-[var(--bg-elevated)]"
+                                    >
+                                        {topics.map((t) => (
+                                            <option key={t.id} value={t.id}>{t.label}</option>
+                                        ))}
+                                    </select>
+                                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-[var(--text-muted)]">
+                                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
+                                </div>
                             </div>
 
+                            {/* Submit Button */}
                             <button
                                 type="submit"
-                                disabled={!content.trim() || createStatus === 'loading'}
-                                className="inline-flex justify-center items-center py-2 px-6 border border-transparent shadow-sm text-sm font-medium rounded-full text-white bg-primary hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                disabled={!content.trim() && !file}
+                                className="px-5 py-2 bg-[var(--accent)] text-white text-sm font-medium rounded-[var(--radius-full)] hover:bg-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-surface)] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[var(--shadow-hover)]"
                             >
-                                {createStatus === 'loading' ? (
-                                    <>
-                                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                        </svg>
-                                        Pubblicazione...
-                                    </>
-                                ) : 'Pubblica'}
+                                {createStatus === 'loading' ? 'Pubblicazione...' : 'Pubblica'}
                             </button>
                         </div>
-                        {createError && (
-                            <div className="mt-3 text-sm text-red-600 bg-red-50 p-3 rounded-lg flex items-center gap-2">
-                                <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                                </svg>
-                                {createError.message || "Errore durante la pubblicazione. Riprova."}
-                            </div>
-                        )}
                     </form>
                 </div>
             </div>

@@ -116,14 +116,14 @@ const Profile = () => {
   if (authLoading || (loading && !profileUser)) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent)]"></div>
       </div>
     );
   }
 
   if (error) {
     return (
-        <div className="flex justify-center items-center h-screen text-red-500">
+        <div className="flex justify-center items-center h-screen text-[var(--text-secondary)]">
             {error}
         </div>
     );
@@ -131,9 +131,9 @@ const Profile = () => {
 
   if (!profileUser) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen text-gray-500">
+      <div className="flex flex-col items-center justify-center h-screen text-[var(--text-secondary)]">
         <p className="mb-4">Profilo non trovato o accesso negato.</p>
-        <Link to="/" className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+        <Link to="/" className="px-4 py-2 bg-[var(--accent)] text-white rounded-[var(--radius-md)] hover:bg-[var(--accent-hover)] transition-colors">
           Torna alla Home
         </Link>
       </div>
@@ -143,15 +143,17 @@ const Profile = () => {
   return (
     <div className="space-y-6">
       {/* Profile Header Card */}
-      <div className="bg-white shadow rounded-lg overflow-hidden mb-6">
+      <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-card)] rounded-[var(--radius-lg)] overflow-hidden mb-6 border border-[var(--border-subtle)]">
         {/* Cover Photo Placeholder */}
-        <div className="h-32 bg-gradient-to-r from-blue-400 to-indigo-500"></div>
+        <div className="h-32 bg-[var(--bg-elevated)] relative overflow-hidden">
+            <div className="absolute inset-0 bg-[var(--accent-soft)] opacity-20"></div>
+        </div>
         
         <div className="px-6 pb-6 relative">
           {/* Avatar & Actions Row */}
           <div className="flex justify-between items-end -mt-12 mb-4">
             <div className="relative">
-              <div className="h-24 w-24 rounded-full border-4 border-white bg-white overflow-hidden shadow-md">
+              <div className="h-24 w-24 rounded-full border-4 border-[var(--bg-surface)] bg-[var(--bg-surface)] overflow-hidden shadow-sm">
                 {profileUser.profileImage ? (
                   <img 
                     src={profileUser.profileImage} 
@@ -159,7 +161,7 @@ const Profile = () => {
                     className="h-full w-full object-cover" 
                   />
                 ) : (
-                  <div className="h-full w-full flex items-center justify-center bg-gray-200 text-gray-500 text-3xl font-bold uppercase">
+                  <div className="h-full w-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-3xl font-bold uppercase">
                     {profileUser.username?.[0] || 'U'}
                   </div>
                 )}
@@ -170,7 +172,7 @@ const Profile = () => {
               {isOwnProfile ? (
                   <Link 
                     to="/settings" 
-                    className="px-4 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition-colors flex items-center gap-2"
+                    className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] shadow-sm transition-colors flex items-center gap-2"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -182,10 +184,10 @@ const Profile = () => {
                   <button 
                     onClick={handleFollow}
                     disabled={followLoading}
-                    className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors ${
+                    className={`px-4 py-2 rounded-[var(--radius-md)] text-sm font-bold shadow-sm transition-colors ${
                         isFollowing 
-                        ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300' 
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)]' 
+                        : 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
                     }`}
                   >
                       {followLoading ? '...' : (isFollowing ? 'Non seguire più' : 'Segui')}
@@ -196,39 +198,39 @@ const Profile = () => {
 
           {/* User Info */}
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{profileUser.name || profileUser.username}</h1>
-            <p className="text-gray-500">@{profileUser.username}</p>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">{profileUser.name || profileUser.username}</h1>
+            <p className="text-[var(--text-secondary)]">@{profileUser.username}</p>
             {profileUser.profession && (
-              <p className="text-blue-600 mt-1 font-medium">{profileUser.profession}</p>
+              <p className="text-[var(--accent)] mt-1 font-medium">{profileUser.profession}</p>
             )}
           </div>
 
           {/* Bio */}
           {profileUser.bio && (
-            <div className="mt-4 text-gray-700 max-w-2xl">
+            <div className="mt-4 text-[var(--text-primary)] max-w-2xl">
               <p>{profileUser.bio}</p>
             </div>
           )}
 
           {/* Stats */}
-          <div className="mt-6 flex space-x-8 border-t pt-4">
-            <div className="text-center cursor-pointer hover:bg-gray-50 rounded p-1 transition">
-              <span className="block text-xl font-bold text-gray-900">{stats.postsCount}</span>
-              <span className="text-sm text-gray-500">Post</span>
+          <div className="mt-6 flex space-x-8 border-t border-[var(--border-subtle)] pt-4">
+            <div className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors">
+              <span className="block text-xl font-bold text-[var(--text-primary)]">{stats.postsCount}</span>
+              <span className="text-sm text-[var(--text-secondary)]">Post</span>
             </div>
             <div 
               onClick={handleShowFollowers}
-              className="text-center cursor-pointer hover:bg-gray-50 rounded p-1 transition"
+              className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
             >
-              <span className="block text-xl font-bold text-gray-900">{stats.followersCount}</span>
-              <span className="text-sm text-gray-500">Follower</span>
+              <span className="block text-xl font-bold text-[var(--text-primary)]">{stats.followersCount}</span>
+              <span className="text-sm text-[var(--text-secondary)]">Follower</span>
             </div>
             <div 
               onClick={handleShowFollowing}
-              className="text-center cursor-pointer hover:bg-gray-50 rounded p-1 transition"
+              className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
             >
-              <span className="block text-xl font-bold text-gray-900">{stats.followingCount}</span>
-              <span className="text-sm text-gray-500">Seguiti</span>
+              <span className="block text-xl font-bold text-[var(--text-primary)]">{stats.followingCount}</span>
+              <span className="text-sm text-[var(--text-secondary)]">Seguiti</span>
             </div>
           </div>
         </div>
@@ -244,13 +246,13 @@ const Profile = () => {
 
       {/* Content Area */}
       <div className="space-y-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4">Post Recenti</h2>
+          <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Post Recenti</h2>
           {userPosts.length > 0 ? (
               userPosts.map(post => (
                   <PostItem key={post._id} post={post} />
               ))
           ) : (
-            <div className="bg-white shadow rounded-lg p-8 text-center text-gray-500">
+            <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-card)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-8 text-center text-[var(--text-muted)]">
                 <p>Nessun post pubblicato ancora.</p>
             </div>
           )}
