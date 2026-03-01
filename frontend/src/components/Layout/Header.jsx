@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { SearchIcon, NotificationsIcon } from '../icons/VybeIcons';
+import ThemeToggle from './ThemeToggle';
 
 const Header = () => {
     const { currentUser } = useCurrentUser();
@@ -54,6 +55,9 @@ const Header = () => {
 
                 {/* Right Actions Section */}
                 <div className="flex items-center gap-2 sm:gap-4">
+                    {/* Theme Toggle */}
+                    <ThemeToggle />
+
                     {currentUser ? (
                         <>
                             {/* Notifications */}
@@ -97,7 +101,7 @@ const Header = () => {
                             </Link>
                             <Link 
                                 to="/signup" 
-                                className="text-sm font-medium bg-[var(--text-primary)] text-[var(--bg-base)] px-4 py-2 rounded-full hover:bg-white/90 shadow-[var(--shadow-hover)] transition-all"
+                                className="text-sm font-medium bg-[var(--text-primary)] text-[var(--bg-base)] px-4 py-2 rounded-full hover:opacity-90 shadow-[var(--shadow-hover)] transition-all"
                             >
                                 Iscriviti
                             </Link>

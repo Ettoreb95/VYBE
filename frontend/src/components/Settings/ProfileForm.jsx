@@ -68,39 +68,39 @@ const ProfileForm = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md">
-      <h2 className="text-xl font-bold mb-4">Edit Profile</h2>
+    <div className="space-y-6">
+      <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Edit Profile</h2>
       
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Avatar Upload Placeholder - Needs react-dropzone/cropper implementation */}
         <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700">Profile Picture</label>
+          <label className="block text-sm font-medium text-[var(--text-secondary)]">Profile Picture</label>
           <div className="mt-1 flex items-center space-x-4">
-            <div className="h-16 w-16 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+            <div className="h-16 w-16 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden">
               {currentUser?.profileImage ? (
                 <img src={currentUser.profileImage} alt="Profile" className="h-full w-full object-cover" />
               ) : (
-                <span className="text-gray-500 text-2xl">?</span>
+                <span className="text-[var(--text-muted)] text-2xl font-bold">?</span>
               )}
             </div>
-            <button type="button" className="px-3 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+            <button type="button" className="px-3 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors">
               Change
             </button>
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Name</label>
+          <label className="block text-sm font-medium text-[var(--text-secondary)]">Name</label>
           <input 
             type="text" 
             {...register('name')} 
-            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+            className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
           />
-          {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
+          {errors.name && <p className="text-[var(--error)] text-xs mt-1">{errors.name.message}</p>}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Username</label>
+          <label className="block text-sm font-medium text-[var(--text-secondary)]">Username</label>
           <div className="relative">
             <input 
               type="text" 
@@ -109,39 +109,39 @@ const ProfileForm = () => {
                 register('username').onChange(e);
                 handleUsernameChange(e);
               }}
-              className={`mt-1 block w-full border rounded-md shadow-sm p-2 ${!usernameAvailable ? 'border-red-500' : 'border-gray-300'}`}
+              className={`mt-1 block w-full bg-[var(--bg-elevated)] border rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] transition-all ${!usernameAvailable ? 'border-[var(--error)] focus:border-[var(--error)]' : 'border-[var(--border-subtle)] focus:border-[var(--accent)]'}`}
             />
-            {checkingUsername && <span className="absolute right-3 top-3 text-xs text-gray-400">Checking...</span>}
+            {checkingUsername && <span className="absolute right-3 top-3 text-xs text-[var(--text-muted)]">Checking...</span>}
           </div>
-          {errors.username && <p className="text-red-500 text-xs mt-1">{errors.username.message}</p>}
-          {!errors.username && !usernameAvailable && <p className="text-red-500 text-xs mt-1">Username is already taken</p>}
+          {errors.username && <p className="text-[var(--error)] text-xs mt-1">{errors.username.message}</p>}
+          {!errors.username && !usernameAvailable && <p className="text-[var(--error)] text-xs mt-1">Username is already taken</p>}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Bio</label>
+          <label className="block text-sm font-medium text-[var(--text-secondary)]">Bio</label>
           <textarea 
             {...register('bio')} 
             rows="3"
-            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+            className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all resize-none"
           ></textarea>
-          {errors.bio && <p className="text-red-500 text-xs mt-1">{errors.bio.message}</p>}
+          {errors.bio && <p className="text-[var(--error)] text-xs mt-1">{errors.bio.message}</p>}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Profession</label>
+            <label className="block text-sm font-medium text-[var(--text-secondary)]">Profession</label>
             <input 
               type="text" 
               {...register('profession')} 
-              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+              className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Gender</label>
+            <label className="block text-sm font-medium text-[var(--text-secondary)]">Gender</label>
             <select 
               {...register('gender')} 
-              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+              className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
             >
               <option value="Male">Male</option>
               <option value="Female">Female</option>
@@ -155,12 +155,12 @@ const ProfileForm = () => {
           <button 
             type="submit" 
             disabled={updateStatus === 'loading'}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:opacity-50"
+            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-[var(--radius-md)] shadow-[var(--shadow-sm)] text-sm font-bold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-50 transition-all"
           >
             {updateStatus === 'loading' ? 'Saving...' : 'Save Changes'}
           </button>
-          {updateError && <p className="text-red-500 text-sm mt-2 text-center">{typeof updateError === 'string' ? updateError : 'Update failed'}</p>}
-          {updateStatus === 'succeeded' && <p className="text-green-500 text-sm mt-2 text-center">Profile updated successfully!</p>}
+          {updateError && <p className="text-[var(--error)] text-sm mt-2 text-center">{typeof updateError === 'string' ? updateError : 'Update failed'}</p>}
+          {updateStatus === 'succeeded' && <p className="text-[var(--success)] text-sm mt-2 text-center">Profile updated successfully!</p>}
         </div>
       </form>
     </div>

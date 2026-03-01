@@ -3,18 +3,18 @@ import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetUpdateStatus } from '../../redux/userSlice';
 
 const SelectSetting = ({ label, description, value, options, onChange }) => (
-  <div className="flex flex-col md:flex-row md:items-center justify-between border-b last:border-0 pb-4 mb-4 last:mb-0">
+  <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] last:border-0 pb-4 mb-4 last:mb-0">
     <div className="mb-2 md:mb-0 pr-4">
-      <h3 className="font-medium text-gray-900">{label}</h3>
-      <p className="text-sm text-gray-500">{description}</p>
+      <h3 className="font-medium text-[var(--text-primary)]">{label}</h3>
+      <p className="text-sm text-[var(--text-secondary)]">{description}</p>
     </div>
     <select 
       value={value} 
       onChange={(e) => onChange(e.target.value)}
-      className="mt-1 block w-full md:w-48 pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+      className="mt-1 block w-full md:w-48 pl-3 pr-10 py-2 text-base bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm rounded-[var(--radius-md)] shadow-sm transition-all"
     >
       {options.map(opt => (
-        <option key={opt} value={opt}>{opt}</option>
+        <option key={opt} value={opt} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">{opt}</option>
       ))}
     </select>
   </div>
@@ -46,9 +46,11 @@ const PrivacySettings = () => {
   }, [dispatch]);
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md">
-      <h2 className="text-xl font-bold mb-4">Privacy Settings</h2>
-      <p className="text-gray-600 mb-6">Manage who can see your content and interact with you.</p>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">Privacy Settings</h2>
+        <p className="text-[var(--text-secondary)] mb-6">Manage who can see your content and interact with you.</p>
+      </div>
 
       <div className="space-y-2">
         <SelectSetting 
@@ -100,9 +102,9 @@ const PrivacySettings = () => {
         />
       </div>
       
-      {updateStatus === 'loading' && <p className="text-blue-500 text-sm mt-4">Saving changes...</p>}
-      {updateStatus === 'succeeded' && <p className="text-green-500 text-sm mt-4">Privacy settings updated.</p>}
-      {updateStatus === 'failed' && <p className="text-red-500 text-sm mt-4">Error updating settings.</p>}
+      {updateStatus === 'loading' && <p className="text-[var(--accent)] text-sm mt-4">Saving changes...</p>}
+      {updateStatus === 'succeeded' && <p className="text-[var(--success)] text-sm mt-4">Privacy settings updated.</p>}
+      {updateStatus === 'failed' && <p className="text-[var(--error)] text-sm mt-4">Error updating settings.</p>}
     </div>
   );
 };

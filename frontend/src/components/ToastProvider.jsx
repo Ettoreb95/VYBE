@@ -34,10 +34,10 @@ export const ToastProvider = ({ children }) => {
                 {toasts.map(toast => (
                     <div
                         key={toast.id}
-                        className={`pointer-events-auto px-4 py-3 rounded-lg shadow-lg text-white flex items-center justify-between min-w-[300px] animate-fade-in-up ${
-                            toast.type === 'error' ? 'bg-red-500' :
-                            toast.type === 'success' ? 'bg-green-500' :
-                            'bg-blue-500'
+                        className={`pointer-events-auto px-4 py-3 rounded-[var(--radius-md)] shadow-[var(--shadow-modal)] text-[var(--text-on-accent)] flex items-center justify-between min-w-[300px] animate-fade-in-up border border-[var(--border-subtle)] ${
+                            toast.type === 'error' ? 'bg-[var(--error)]' :
+                            toast.type === 'success' ? 'bg-[var(--success)]' :
+                            'bg-[var(--info)]'
                         }`}
                     >
                         <span className="font-medium text-sm">{toast.message}</span>
