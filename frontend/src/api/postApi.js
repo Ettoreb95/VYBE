@@ -11,6 +11,11 @@ export const getFollowingPosts = async () => {
     return response.data;
 };
 
+export const getTopPosts = async () => {
+    const response = await client.get('/posts/feed/top');
+    return response.data;
+};
+
 export const likePost = async (postId) => {
     const response = await client.put(`/posts/${postId}/like`);
     return response.data;
@@ -23,5 +28,22 @@ export const createPost = async (postData) => {
             'Content-Type': 'multipart/form-data',
         },
     });
+    return response.data;
+};
+
+export const votePoll = async (postId, optionId) => {
+    const response = await client.post(`/posts/${postId}/poll/vote`, { optionId });
+    return response.data;
+};
+
+export const exportPollToCSV = async (postId) => {
+    const response = await client.get(`/posts/${postId}/poll/export`, {
+        responseType: 'blob', // Important for file download
+    });
+    return response.data;
+};
+
+export const getLinkPreview = async (url) => {
+    const response = await client.post('/posts/preview-link', { url });
     return response.data;
 };

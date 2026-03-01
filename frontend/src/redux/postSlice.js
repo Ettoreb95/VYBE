@@ -1,5 +1,39 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import * as postApi from '../api/postApi';
+import * as threadApi from '../api/threadApi';
+import monitoring from '../monitoring';
+
+// Caching helper
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+const isCacheValid = (timestamp) => {
+    return timestamp && (Date.now() - timestamp < CACHE_DURATION);
+};
+
+export const fetchSubscribedByEngagement = createAsyncThunk(
+    'posts/fetchSubscribedByEngagement',
+    async ({ page = 1, limit = 50 }, { rejectWithValue }) => {
+        try {
+            const data = await threadApi.getSubscribedThreadsByEngagement(page, limit);
+            return { posts: data.threads, hasMore: data.hasMore, page };
+        } catch (error) {
+            monitoring.captureException(error, { context: 'fetchSubscribedByEngagement' });
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const fetchFriendsContent = createAsyncThunk(
+    'posts/fetchFriendsContent',
+    async ({ page = 1, limit = 100, timeRange = 'all' }, { rejectWithValue }) => {
+        try {
+            const data = await threadApi.getFriendsContent(page, limit, timeRange);
+            return { posts: data.threads, hasMore: data.hasMore, page };
+        } catch (error) {
+            monitoring.captureException(error, { context: 'fetchFriendsContent' });
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
 
 export const fetchAllPosts = createAsyncThunk(
     'posts/fetchAllPosts',
@@ -8,6 +42,7 @@ export const fetchAllPosts = createAsyncThunk(
             const data = await postApi.getAllPosts();
             return data.posts;
         } catch (error) {
+            monitoring.captureException(error, { context: 'fetchAllPosts' });
             return rejectWithValue(error.response?.data || error.message);
         }
     }
@@ -20,6 +55,20 @@ export const fetchFollowingPosts = createAsyncThunk(
             const data = await postApi.getFollowingPosts();
             return data.posts;
         } catch (error) {
+            monitoring.captureException(error, { context: 'fetchFollowingPosts' });
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const fetchTopPosts = createAsyncThunk(
+    'posts/fetchTopPosts',
+    async (_, { rejectWithValue }) => {
+        try {
+            const data = await postApi.getTopPosts();
+            return data.posts;
+        } catch (error) {
+            monitoring.captureException(error, { context: 'fetchTopPosts' });
             return rejectWithValue(error.response?.data || error.message);
         }
     }
@@ -27,32 +76,32 @@ export const fetchFollowingPosts = createAsyncThunk(
 
 export const fetchMorePosts = createAsyncThunk(
     'posts/fetchMorePosts',
-    async ({ feedType, page }, { rejectWithValue }) => {
+    async ({ feedType, page, timeRange }, { rejectWithValue }) => {
         try {
-            // feedType: 'all' | 'following'
+            // feedType: 'all' | 'following' | 'top' | 'subscribed_engagement' | 'friends_content'
             const limit = 20;
-            // Se postApi supporta paginazione, usiamola.
-            // Altrimenti, per ora manteniamo la logica esistente ma strutturata per future implementazioni.
-            // NOTA: Poiché postApi.js non sembra esporre parametri di paginazione espliciti nelle funzioni attuali,
-            // assumeremo che le chiamate esistenti restituiscano tutto o che dovremo modificare postApi in futuro.
-            // Tuttavia, il vincolo è "Non modificare i file in frontend/src/api/".
-            // Quindi, useremo le funzioni esistenti, ma questo thunk prepara il terreno per la paginazione lato Redux.
             
-            // Se il backend supporta query params (es. ?page=2), axios li accetterebbe se passati.
-            // Ma le funzioni in postApi.js sono hardcoded o accettano solo username.
-            // Per rispettare i vincoli, chiamiamo le funzioni esistenti. 
-            // Se il backend non supporta paginazione, questo caricherà sempre la prima pagina (o tutto).
-            
-            // TODO: In futuro, aggiornare postApi per accettare { page, limit }
-            
+            // Se feedType è 'top', per ora non supportiamo paginazione (limitato a 20 lato backend)
+            if (feedType === 'top') {
+                return [];
+            }
+
             let data;
             if (feedType === 'following') {
-                data = await postApi.getFollowingPosts(); // Idealmente: getFollowingPosts(page, limit)
+                data = await postApi.getFollowingPosts(); 
+            } else if (feedType === 'subscribed_engagement') {
+                // Using new API with pagination
+                const result = await threadApi.getSubscribedThreadsByEngagement(page, limit);
+                return result.threads; // Correct structure
+            } else if (feedType === 'friends_content') {
+                const result = await threadApi.getFriendsContent(page, limit, timeRange);
+                return result.threads;
             } else {
-                data = await postApi.getAllPosts(); // Idealmente: getAllPosts(null, page, limit)
+                data = await postApi.getAllPosts(); 
             }
             return data.posts;
         } catch (error) {
+            monitoring.captureException(error, { context: 'fetchMorePosts' });
             return rejectWithValue(error.response?.data || error.message);
         }
     }
@@ -88,17 +137,35 @@ const postSlice = createSlice({
         posts: [],
         loading: false,
         isRefreshing: false,
-        currentFeed: 'all', // 'all' | 'following'
+        currentFeed: 'all', // 'all' | 'following' | 'top'
         page: 1,
         hasMore: true,
         error: null,
         createStatus: 'idle', // idle, loading, succeeded, failed
         createError: null,
+        feedCache: {
+            top: null,
+            following: null,
+            all: null,
+            subscribed_engagement: null,
+            friends_content: null
+        }
     },
     reducers: {
         resetCreateStatus: (state) => {
             state.createStatus = 'idle';
             state.createError = null;
+        },
+        restoreFromCache: (state, action) => {
+            const { feedType } = action.payload;
+            if (state.feedCache[feedType]) {
+                state.posts = state.feedCache[feedType].data;
+                state.currentFeed = feedType;
+                state.hasMore = state.feedCache[feedType].hasMore;
+                state.page = state.feedCache[feedType].page;
+                state.loading = false;
+                state.error = null;
+            }
         }
     },
     extraReducers: (builder) => {
@@ -142,7 +209,7 @@ const postSlice = createSlice({
                 } else {
                     state.loading = true;
                     state.isRefreshing = false;
-                    state.posts = []; // Reset posts only on full reload/switch feed
+                    state.posts = [];
                 }
                 state.error = null;
                 state.currentFeed = 'following';
@@ -157,8 +224,124 @@ const postSlice = createSlice({
                 if (action.payload.length < 20) {
                     state.hasMore = false;
                 }
+                // Cache
+                state.feedCache.following = {
+                    data: action.payload,
+                    page: 1,
+                    hasMore: state.hasMore,
+                    timestamp: Date.now()
+                };
             })
             .addCase(fetchFollowingPosts.rejected, (state, action) => {
+                state.loading = false;
+                state.isRefreshing = false;
+                state.error = action.payload;
+            })
+
+            // Subscribed by Engagement
+            .addCase(fetchSubscribedByEngagement.pending, (state) => {
+                if (state.posts.length > 0 && state.currentFeed === 'subscribed_engagement') {
+                    state.isRefreshing = true;
+                    state.loading = false;
+                } else {
+                    state.loading = true;
+                    state.isRefreshing = false;
+                    state.posts = [];
+                }
+                state.error = null;
+                state.currentFeed = 'subscribed_engagement';
+                state.page = 1;
+                state.hasMore = true;
+            })
+            .addCase(fetchSubscribedByEngagement.fulfilled, (state, action) => {
+                state.loading = false;
+                state.isRefreshing = false;
+                state.posts = action.payload.posts;
+                state.error = null;
+                state.hasMore = action.payload.hasMore;
+                state.page = action.payload.page;
+                
+                // Cache
+                state.feedCache.subscribed_engagement = {
+                    data: action.payload.posts,
+                    page: action.payload.page,
+                    hasMore: action.payload.hasMore,
+                    timestamp: Date.now()
+                };
+            })
+            .addCase(fetchSubscribedByEngagement.rejected, (state, action) => {
+                state.loading = false;
+                state.isRefreshing = false;
+                state.error = action.payload;
+            })
+
+            // Friends Content
+            .addCase(fetchFriendsContent.pending, (state) => {
+                if (state.posts.length > 0 && state.currentFeed === 'friends_content') {
+                    state.isRefreshing = true;
+                    state.loading = false;
+                } else {
+                    state.loading = true;
+                    state.isRefreshing = false;
+                    state.posts = [];
+                }
+                state.error = null;
+                state.currentFeed = 'friends_content';
+                state.page = 1;
+                state.hasMore = true;
+            })
+            .addCase(fetchFriendsContent.fulfilled, (state, action) => {
+                state.loading = false;
+                state.isRefreshing = false;
+                state.posts = action.payload.posts;
+                state.error = null;
+                state.hasMore = action.payload.hasMore;
+                state.page = action.payload.page;
+                
+                // Cache
+                state.feedCache.friends_content = {
+                    data: action.payload.posts,
+                    page: action.payload.page,
+                    hasMore: action.payload.hasMore,
+                    timestamp: Date.now()
+                };
+            })
+            .addCase(fetchFriendsContent.rejected, (state, action) => {
+                state.loading = false;
+                state.isRefreshing = false;
+                state.error = action.payload;
+            })
+
+            // Fetch Top Posts (Per te)
+            .addCase(fetchTopPosts.pending, (state) => {
+                if (state.posts.length > 0 && state.currentFeed === 'top') {
+                    state.isRefreshing = true;
+                    state.loading = false;
+                } else {
+                    state.loading = true;
+                    state.isRefreshing = false;
+                    state.posts = [];
+                }
+                state.error = null;
+                state.currentFeed = 'top';
+                state.page = 1;
+                state.hasMore = false; // Backend limit 20, no pagination yet
+            })
+            .addCase(fetchTopPosts.fulfilled, (state, action) => {
+                state.loading = false;
+                state.isRefreshing = false;
+                state.posts = action.payload;
+                state.error = null;
+                state.hasMore = false;
+                // Cache the top posts
+                state.feedCache.top = {
+                    data: action.payload,
+                    page: 1,
+                    hasMore: false,
+                    timestamp: Date.now()
+                };
+            })
+            .addCase(fetchTopPosts.rejected, (state, action) => {
                 state.loading = false;
                 state.isRefreshing = false;
                 state.error = action.payload;
@@ -202,13 +385,70 @@ const postSlice = createSlice({
             // Toggle Like
             .addCase(toggleLike.fulfilled, (state, action) => {
                 const { postId, likes } = action.payload;
-                // Aggiorna tutti i post che hanno questo ID (nel caso ci siano duplicati visuali o riferimenti multipli)
-                state.posts = state.posts.map(post => 
-                    post._id === postId ? { ...post, likes } : post
-                );
+                
+                const updatePost = (post) => {
+                    if (post._id !== postId) return post;
+                    return {
+                        ...post,
+                        likes,
+                        likesCount: likes.length,
+                        // If we have the likes array, we can let the component derive isLiked.
+                        // However, to be safe, we can update isLikedByMe if we knew the userId.
+                        // Since we don't, we'll rely on likes array being present now.
+                        // Setting likesCount ensures display is correct.
+                    };
+                };
+
+                state.posts = state.posts.map(updatePost);
+                
+                // Update cache to keep UI consistent when switching back
+                if (state.feedCache.top) {
+                    state.feedCache.top.data = state.feedCache.top.data.map(updatePost);
+                }
+                if (state.feedCache.following) {
+                    state.feedCache.following.data = state.feedCache.following.data.map(updatePost);
+                }
+                if (state.feedCache.all) {
+                    state.feedCache.all.data = state.feedCache.all.data.map(updatePost);
+                }
+                if (state.feedCache.subscribed_engagement) {
+                    state.feedCache.subscribed_engagement.data = state.feedCache.subscribed_engagement.data.map(updatePost);
+                }
+                if (state.feedCache.friends_content) {
+                    state.feedCache.friends_content.data = state.feedCache.friends_content.data.map(updatePost);
+                }
             });
     },
 });
 
-export const { resetCreateStatus } = postSlice.actions;
+export const { resetCreateStatus, restoreFromCache } = postSlice.actions;
+
+export const changeFeedType = (payload) => (dispatch, getState) => {
+    const { posts } = getState();
+    
+    // Handle both string payload (legacy) and object payload
+    const feedType = typeof payload === 'string' ? payload : payload.feedType;
+    const timeRange = typeof payload === 'object' ? payload.timeRange : undefined;
+    
+    // Stale-While-Revalidate strategy (skip cache if timeRange changes for friends_content)
+    const shouldSkipCache = feedType === 'friends_content' && timeRange;
+
+    if (!shouldSkipCache && posts.feedCache[feedType]) {
+        dispatch(restoreFromCache({ feedType }));
+    }
+
+    // Always fetch fresh data (revalidate)
+    if (feedType === 'top') {
+        dispatch(fetchTopPosts());
+    } else if (feedType === 'following') {
+        dispatch(fetchFollowingPosts());
+    } else if (feedType === 'subscribed_engagement') {
+        dispatch(fetchSubscribedByEngagement({ page: 1 }));
+    } else if (feedType === 'friends_content') {
+        dispatch(fetchFriendsContent({ page: 1, timeRange: timeRange || 'all' }));
+    } else {
+        dispatch(fetchAllPosts());
+    }
+};
+
 export default postSlice.reducer;

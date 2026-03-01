@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createComment, getComments } from '../../api/commentApi';
+import { votePoll, exportPollToCSV } from '../../api/postApi'; // Import new API functions
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleLike } from '../../redux/postSlice';
 import CommentItem from './CommentItem';
+import MediaDisplay from './MediaDisplay'; // Import MediaDisplay
+import PollDisplay from './PollDisplay'; // Import PollDisplay
 
 const PostItem = ({ post }) => {
-    const { author, content, mediaUrl, mediaType, createdAt, likes, topic, _id, title } = post; // Added title
+    const { author, content, mediaUrl, mediaType, createdAt, likes, topic, _id, title, likesCount, commentsCount, interactionScore, engagementScore, isLikedByMe, poll, link } = post;
     const { currentUser } = useSelector((state) => state.user);
     const dispatch = useDispatch();
     
@@ -16,9 +19,19 @@ const PostItem = ({ post }) => {
     const [commentCategory, setCommentCategory] = useState('integrazione');
     const [loadingComments, setLoadingComments] = useState(false);
     const [submitError, setSubmitError] = useState(null);
+    const [pollData, setPollData] = useState(poll);
 
-    // Initial simple likes check for post
-    const isLiked = currentUser && likes.some(user => user._id === currentUser._id || user === currentUser._id);
+    // Robust like check supporting both full post objects and optimized feed objects
+    const isLiked = isLikedByMe !== undefined 
+        ? isLikedByMe 
+        : (currentUser && likes?.some(user => user._id === currentUser._id || user === currentUser._id));
+
+    // Display counts
+    const displayLikesCount = likesCount ?? likes?.length ?? 0;
+    const displayCommentsCount = commentsCount ?? comments?.length ?? 0;
+    
+    // Determine score to display (support both legacy interactionScore and new engagementScore)
+    const displayScore = interactionScore !== undefined ? interactionScore : (typeof engagementScore === 'number' ? parseFloat(engagementScore.toFixed(1)) : null);
 
     const categories = [
         { id: 'integrazione', label: '🔍 Integrazione' },
@@ -88,33 +101,54 @@ const PostItem = ({ post }) => {
         setComments(comments.map(c => c._id === updatedComment._id ? updatedComment : c));
     };
 
+    // New Handlers for Polls
+    const handleVote = async (optionId) => {
+        try {
+            // Optimistic update
+            setPollData(prev => ({
+                ...prev,
+                options: prev.options.map(opt => 
+                    opt._id === optionId 
+                        ? { ...opt, votes: [...(opt.votes || []), { user: currentUser._id }] } 
+                        : opt
+                )
+            }));
+
+            await votePoll(_id, optionId);
+            console.log("Voted successfully");
+        } catch (error) {
+            console.error("Failed to vote", error);
+            // Revert optimistic update if needed or just alert
+            alert("Errore durante il voto. Riprova.");
+            // Ideally revert state here, but for simplicity:
+            setPollData(poll); // Revert to original prop
+        }
+    };
+
+    const handleExportCSV = async () => {
+        try {
+            const blob = await exportPollToCSV(_id);
+            const url = window.URL.createObjectURL(new Blob([blob]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `sondaggio_results_${_id}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            link.parentNode.removeChild(link);
+        } catch (error) {
+            console.error("Failed to export CSV", error);
+            alert("Errore durante l'esportazione del CSV.");
+        }
+    };
+
+    // Determine Topic Label
+    const displayTopic = topic === 'general' ? 'Insight' : topic;
+
     // Minimal Card Style Implementation
     return (
-        <article className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] flex flex-col h-full overflow-hidden transition-shadow duration-300 hover:shadow-md group">
-            {/* Media Section (Top) */}
-            {mediaUrl && (
-                <div className="relative overflow-hidden bg-[var(--bg-base)] border-b border-[var(--border-subtle)]">
-                    {mediaType === 'video' ? (
-                        <video controls className="w-full max-h-[500px] object-contain bg-black">
-                            <source src={mediaUrl} type="video/mp4" />
-                            Your browser does not support the video tag.
-                        </video>
-                    ) : (
-                        <img 
-                            src={mediaUrl} 
-                            alt="Post media" 
-                            className="w-full h-auto max-h-[500px] object-cover" 
-                        />
-                    )}
-                    {topic && topic !== 'general' && (
-                        <span className="absolute top-3 right-3 bg-[var(--bg-elevated)]/90 backdrop-blur-sm px-2.5 py-1 rounded-[var(--radius-full)] text-xs font-medium text-[var(--text-secondary)] shadow-sm border border-[var(--border-subtle)]">
-                            {topic}
-                        </span>
-                    )}
-                </div>
-            )}
-
-            {/* Header (Author) */}
+        <article className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] flex flex-col h-full overflow-hidden transition-shadow duration-300 hover:shadow-[var(--shadow-hover)] group">
+            
+            {/* Header (Author) moved to top for better flow with title/content */}
             <div className="px-4 pt-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <Link to={`/profile/${author.username}`} className="flex-shrink-0 relative group/avatar focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] rounded-full">
@@ -137,6 +171,22 @@ const PostItem = ({ post }) => {
                         </span>
                     </div>
                 </div>
+                {/* Interaction Score Indicator */}
+                <div className="flex items-center gap-2">
+                    {displayTopic && (
+                        <span className="bg-[var(--bg-elevated)] px-2.5 py-1 rounded-[var(--radius-full)] text-xs font-medium text-[var(--text-secondary)] border border-[var(--border-subtle)] capitalize">
+                            {displayTopic}
+                        </span>
+                    )}
+                    {displayScore !== null && (
+                        <div className="flex items-center gap-1 bg-[var(--accent-soft)]/50 px-2 py-1 rounded-[var(--radius-md)] border border-[var(--accent-soft)]" title="Punteggio Interazione">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-[var(--accent)]" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
+                            </svg>
+                            <span className="text-xs font-bold text-[var(--accent)]">{displayScore}</span>
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Content Body */}
@@ -149,6 +199,30 @@ const PostItem = ({ post }) => {
                 <p className={`text-[var(--text-base)] text-[var(--text-secondary)] leading-relaxed ${mediaUrl ? 'line-clamp-3' : 'line-clamp-6'}`}>
                     {content}
                 </p>
+
+                {/* Poll Section */}
+                {pollData && (
+                    <PollDisplay 
+                        poll={pollData} 
+                        postId={_id} 
+                        currentUser={currentUser} 
+                        onVote={handleVote} 
+                        onExport={handleExportCSV}
+                        isAuthor={currentUser?._id === author._id}
+                    />
+                )}
+
+                {/* Media Section */}
+                {(mediaUrl || link) && (
+                    <div className="mt-3">
+                        <MediaDisplay 
+                            mediaUrl={mediaUrl} 
+                            mediaType={mediaType} 
+                            link={link}
+                            title={title}
+                        />
+                    </div>
+                )}
             </div>
 
             {/* Actions Footer */}
@@ -166,7 +240,7 @@ const PostItem = ({ post }) => {
                         <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isLiked ? 'fill-current' : 'fill-none'}`} viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                         </svg>
-                        <span>{likes?.length || 0}</span>
+                        <span>{displayLikesCount}</span>
                     </button>
                     
                     <button 
@@ -181,7 +255,7 @@ const PostItem = ({ post }) => {
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                         </svg>
-                        <span>{comments.length}</span>
+                        <span>{displayCommentsCount}</span>
                     </button>
                 </div>
 

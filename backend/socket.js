@@ -6,6 +6,12 @@ import cors from "cors";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import helmet from "helmet";
+import mongoSanitize from "express-mongo-sanitize";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
+const swaggerDocument = YAML.load('./swagger.yaml');
 import logger from "./utils/logger.js";
 import { authLimiter, generalLimiter } from "./middlewares/rateLimit.js";
 
@@ -14,6 +20,7 @@ import userRoutes from "./routes/user.routes.js";
 import postRoutes from "./routes/post.routes.js";
 import commentRoutes from "./routes/comment.routes.js";
 import healthRoutes from "./routes/health.routes.js";
+import threadRoutes from "./routes/thread.routes.js";
 
 dotenv.config();
 
@@ -37,6 +44,12 @@ const io = new Server(server, {
 // 1. Helmet: Secure HTTP headers
 app.use(helmet());
 
+// 1.5. Mongo Sanitize: Prevent NoSQL injection
+app.use(mongoSanitize());
+
+// 1.6 Swagger UI
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
 // 2. CORS: Allow requests from frontend
 app.use(cors({
     origin: corsOrigins,
@@ -58,6 +71,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
+app.use("/api/threads", threadRoutes);
 app.use("/api/health", healthRoutes);
 
 // 7. Global Error Handler

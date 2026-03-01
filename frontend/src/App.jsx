@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchCurrentUser } from './redux/userSlice';
-import useSocket from './hooks/useSocket';
+import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
 
 // Styles
@@ -61,11 +61,12 @@ const PublicRoute = ({ children }) => {
 
 // 3. Layout protetto: <MainLayout> + <Outlet>
 const ProtectedLayout = () => {
-  // MainLayout gestisce socket e struttura
   return (
-    <MainLayout>
-      <Outlet />
-    </MainLayout>
+    <SocketProvider>
+      <MainLayout>
+        <Outlet />
+      </MainLayout>
+    </SocketProvider>
   );
 };
 

@@ -4,6 +4,10 @@ import { isValidContrib } from "../utils/moderation.js";
 import AppError from "../utils/AppError.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
 
+import UserThreadStatus from "../models/userThreadStatus.model.js";
+
+import { io, getSocketIds } from "../socket.js";
+
 export const createComment = async (req, res, next) => {
     try {
         const { content, postId, category } = req.body;
@@ -27,12 +31,63 @@ export const createComment = async (req, res, next) => {
 
         await newComment.save();
 
-        // Update Post with new comment
-        await Post.findByIdAndUpdate(postId, {
-            $push: { comments: newComment._id }
-        });
+        // Update Post with new comment and timestamp
+        const post = await Post.findById(postId);
+        if (!post) {
+            return next(new AppError("Post not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        post.comments.push(newComment._id);
+        post.updatedAt = new Date(); // Force update for thread sorting
+        await post.updateEngagementScore();
+
+        // Update UserThreadStatus for the commenter (subscribe and mark read)
+        await UserThreadStatus.findOneAndUpdate(
+            { user: userId, post: postId },
+            { 
+                isSubscribed: true, 
+                lastReadAt: new Date() 
+            },
+            { upsert: true, new: true }
+        );
+
+        // Update UserThreadStatus for the post author (subscribe if not already, but don't mark read if not them)
+        if (post.author.toString() !== userId) {
+            await UserThreadStatus.findOneAndUpdate(
+                { user: post.author, post: postId },
+                { isSubscribed: true }, // Ensure author is subscribed
+                { upsert: true }
+            );
+        }
 
         await newComment.populate('author', 'username profileImage');
+
+        // Real-time notification to subscribed users
+        // Find all users subscribed to this post (excluding the commenter)
+        const subscribers = await UserThreadStatus.find({ 
+            post: postId, 
+            isSubscribed: true,
+            user: { $ne: userId } 
+        }).select('user');
+
+        await Promise.all(subscribers.map(async sub => {
+            const socketIds = getSocketIds(sub.user.toString());
+            if (socketIds.length > 0) {
+                io.to(socketIds).emit("thread_updated", {
+                    threadId: postId,
+                    lastActivityAt: post.updatedAt,
+                    lastComment: {
+                        _id: newComment._id,
+                        content: newComment.content,
+                        author: {
+                            username: newComment.author.username,
+                            profileImage: newComment.author.profileImage
+                        },
+                        createdAt: newComment.createdAt
+                    }
+                });
+            }
+        }));
 
         res.status(201).json({
             success: true,
