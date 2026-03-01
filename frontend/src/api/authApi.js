@@ -1,6 +1,27 @@
 import client from './client';
 
+const MOCK_USER = {
+    _id: 'mock-user-id',
+    username: 'DemoUser',
+    email: 'demo@vybe.com',
+    profileImage: 'https://ui-avatars.com/api/?name=Demo+User&background=8B5A3C&color=fff',
+    bio: 'This is a demo account for preview purposes.',
+    followers: [],
+    following: [],
+    createdAt: new Date().toISOString()
+};
+
 export const login = async (credentials) => {
+    // Mock login for demo purposes if backend is unavailable or for testing
+    if (credentials.email === 'demo@vybe.com' && credentials.password === 'Password123!') {
+        localStorage.setItem('isDemo', 'true');
+        return {
+            success: true,
+            user: MOCK_USER,
+            message: 'Demo login successful'
+        };
+    }
+    
     const response = await client.post('/auth/signin', credentials);
     return response.data;
 };
@@ -11,11 +32,21 @@ export const signup = async (userData) => {
 };
 
 export const logout = async () => {
+    if (localStorage.getItem('isDemo')) {
+        localStorage.removeItem('isDemo');
+        return { success: true, message: 'Logged out from demo' };
+    }
     const response = await client.post('/auth/logout');
     return response.data;
 };
 
 export const getCurrentUser = async () => {
+    if (localStorage.getItem('isDemo')) {
+        return {
+            success: true,
+            user: MOCK_USER
+        };
+    }
     const response = await client.get('/auth/me');
     return response.data;
 };

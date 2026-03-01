@@ -3,20 +3,18 @@ import useCurrentUser from '../hooks/useCurrentUser';
 import CreatePost from '../components/Feed/CreatePost';
 import PostFeed from '../components/Feed/PostFeed';
 
-const Home = () => {
+const Home = ({ initialFeedType = 'all' }) => {
   const { currentUser } = useCurrentUser();
 
   return (
     <div className="space-y-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Bacheca</h1>
-      </div>
+      {/* Feed Header Removed as per legacy design which has tabs in PostFeed */}
       
       {currentUser && (
         <CreatePost />
       )}
 
-      <PostFeed />
+      <PostFeed initialFeedType={initialFeedType} />
     </div>
   );
 };

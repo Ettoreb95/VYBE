@@ -34,12 +34,10 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
 
         try {
             const data = await likeComment(comment._id);
-            // Sync with server response if needed, but usually optimistic is enough
             setLikes(data.likes);
             setLikesCount(data.likesCount);
             setIsLiked(data.likes.includes(currentUser._id));
         } catch (error) {
-            // Revert on error
             setIsLiked(previouslyLiked);
             setLikesCount(previousCount);
             console.error("Failed to like comment", error);
@@ -75,91 +73,103 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
     };
 
     return (
-        <div className="bg-white p-3 rounded shadow-sm border-l-4 border-blue-400">
-            <div className="flex justify-between items-start mb-1">
-                <div className="flex items-center gap-2">
-                    <Link to={`/profile/${comment.author?.username}`}>
-                        <div className="w-6 h-6 rounded-full bg-gray-200 overflow-hidden">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 group hover:border-primary/20 transition-colors">
+            <div className="flex gap-3">
+                <Link to={`/profile/${comment.author?.username}`} className="flex-shrink-0">
+                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary-light to-primary p-[1.5px]">
+                        <div className="h-full w-full rounded-full bg-white overflow-hidden">
                             {comment.author?.profileImage ? (
-                                <img src={comment.author.profileImage} alt={comment.author.username} className="w-full h-full object-cover" />
+                                <img src={comment.author.profileImage} alt={comment.author.username} className="h-full w-full object-cover" />
                             ) : (
-                                <span className="flex items-center justify-center w-full h-full text-xs text-gray-600 font-bold">
-                                    {comment.author?.username?.[0] || 'U'}
-                                </span>
+                                <div className="flex items-center justify-center h-full w-full text-[10px] font-bold text-gray-500 bg-gray-50">
+                                    {comment.author?.username?.[0]?.toUpperCase() || 'U'}
+                                </div>
                             )}
                         </div>
-                    </Link>
-                    <Link to={`/profile/${comment.author?.username}`} className="font-bold text-gray-700 text-sm hover:underline">
-                        {comment.author?.username || 'Utente Sconosciuto'}
-                    </Link>
-                </div>
-                <div className="flex items-center gap-2">
-                    {comment.editedAt && (
-                        <span className="text-xs text-gray-400 italic">(modificato)</span>
-                    )}
-                    <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
-                    
-                    {isAuthor && !isEditing && (
-                        <div className="flex space-x-1 ml-2">
-                            <button 
-                                onClick={() => setIsEditing(true)}
-                                className="text-xs text-blue-500 hover:text-blue-700"
-                            >
-                                Modifica
-                            </button>
-                            <button 
-                                onClick={handleDelete}
-                                className="text-xs text-red-500 hover:text-red-700"
-                            >
-                                Elimina
-                            </button>
+                    </div>
+                </Link>
+
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2">
+                            <Link to={`/profile/${comment.author?.username}`} className="font-bold text-gray-900 text-sm hover:text-primary transition-colors">
+                                {comment.author?.username || 'Utente Sconosciuto'}
+                            </Link>
+                            <span className="text-xs text-gray-400">•</span>
+                            <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
+                            {comment.editedAt && (
+                                <span className="text-[10px] text-gray-400 italic">(modificato)</span>
+                            )}
+                        </div>
+                        
+                        {isAuthor && !isEditing && (
+                            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button 
+                                    onClick={() => setIsEditing(true)}
+                                    className="text-xs text-gray-400 hover:text-primary font-medium"
+                                >
+                                    Modifica
+                                </button>
+                                <button 
+                                    onClick={handleDelete}
+                                    className="text-xs text-gray-400 hover:text-red-500 font-medium"
+                                >
+                                    Elimina
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    {comment.category && (
+                        <div className="inline-block px-2 py-0.5 rounded-full bg-primary/5 text-primary text-[10px] font-bold uppercase tracking-wider mb-2">
+                            {comment.category}
                         </div>
                     )}
-                </div>
-            </div>
 
-            <div className="text-xs font-semibold text-blue-700 mb-1 bg-blue-50 inline-block px-2 py-0.5 rounded">
-                {comment.category}
-            </div>
+                    {isEditing ? (
+                        <div className="mt-2">
+                            <textarea
+                                value={editContent}
+                                onChange={(e) => setEditContent(e.target.value)}
+                                className="w-full text-sm border-gray-200 rounded-lg focus:ring-primary/20 focus:border-primary p-3 min-h-[80px] resize-none bg-gray-50 focus:bg-white transition-colors"
+                            />
+                            <div className="flex justify-end gap-2 mt-2">
+                                <button 
+                                    onClick={() => setIsEditing(false)}
+                                    className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+                                    disabled={isSubmitting}
+                                >
+                                    Annulla
+                                </button>
+                                <button 
+                                    onClick={handleEditSubmit}
+                                    className="px-3 py-1.5 text-xs font-bold bg-primary text-white rounded-full hover:bg-primary-hover shadow-sm transition-all"
+                                    disabled={isSubmitting || !editContent.trim()}
+                                >
+                                    {isSubmitting ? 'Salvataggio...' : 'Salva'}
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+                    )}
 
-            {isEditing ? (
-                <div className="mt-2">
-                    <textarea
-                        value={editContent}
-                        onChange={(e) => setEditContent(e.target.value)}
-                        className="w-full text-sm border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 p-2 h-20 resize-none"
-                    />
-                    <div className="flex justify-end gap-2 mt-2">
+                    <div className="mt-3 flex items-center">
                         <button 
-                            onClick={() => setIsEditing(false)}
-                            className="px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 rounded"
-                            disabled={isSubmitting}
+                            onClick={handleLike}
+                            className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                                isLiked 
+                                    ? 'text-red-500' 
+                                    : 'text-gray-400 hover:text-red-500'
+                            }`}
                         >
-                            Annulla
-                        </button>
-                        <button 
-                            onClick={handleEditSubmit}
-                            className="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
-                            disabled={isSubmitting || !editContent.trim()}
-                        >
-                            {isSubmitting ? 'Salvataggio...' : 'Salva'}
+                            <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isLiked ? 'fill-current' : 'fill-none'}`} viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                            </svg>
+                            <span>{likesCount > 0 ? likesCount : ''}</span>
                         </button>
                     </div>
                 </div>
-            ) : (
-                <p className="text-sm text-gray-800 mt-1 whitespace-pre-wrap">{comment.content}</p>
-            )}
-
-            <div className="mt-2 flex items-center">
-                <button 
-                    onClick={handleLike}
-                    className={`flex items-center space-x-1 text-xs transition ${isLiked ? 'text-red-500' : 'text-gray-400 hover:text-red-500'}`}
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isLiked ? 'fill-current' : 'fill-none'}`} viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                    </svg>
-                    <span>{likesCount}</span>
-                </button>
             </div>
         </div>
     );

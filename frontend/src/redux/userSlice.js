@@ -66,6 +66,7 @@ const userSlice = createSlice({
     name: 'user',
     initialState: {
         currentUser: null,
+        onlineUsers: [], // List of online users
         loading: false,
         error: null,
         isInitialized: false, // Tracks if initial user check is complete

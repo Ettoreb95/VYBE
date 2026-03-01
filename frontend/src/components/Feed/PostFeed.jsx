@@ -4,10 +4,10 @@ import { fetchAllPosts, fetchFollowingPosts, fetchMorePosts } from '../../redux/
 import PostItem from './PostItem';
 import PostSkeleton from './PostSkeleton';
 
-const PostFeed = () => {
+const PostFeed = ({ initialFeedType = 'all' }) => {
     const dispatch = useDispatch();
     const { posts, loading, isRefreshing, hasMore, page, error } = useSelector((state) => state.posts);
-    const [feedType, setFeedType] = useState('all'); // 'all' or 'following'
+    const [feedType, setFeedType] = useState(initialFeedType); // 'all' or 'following'
     
     // Sentinel ref for infinite scroll
     const sentinelRef = useRef(null);
@@ -46,7 +46,7 @@ const PostFeed = () => {
         return (
             <div className="space-y-6">
                 <div className="flex border-b border-gray-200 mb-4">
-                    <button className="flex-1 py-3 text-sm font-medium text-center text-blue-600 border-b-2 border-blue-600">
+                    <button className="flex-1 py-3 text-sm font-medium text-center text-primary border-b-2 border-primary">
                         {feedType === 'all' ? 'Per te' : 'Seguiti'}
                     </button>
                     <button className="flex-1 py-3 text-sm font-medium text-center text-gray-500">
@@ -67,7 +67,7 @@ const PostFeed = () => {
                 <button
                     className={`flex-1 py-3 text-sm font-medium text-center transition-colors ${
                         feedType === 'all'
-                            ? 'text-blue-600 border-b-2 border-blue-600'
+                            ? 'text-primary border-b-2 border-primary'
                             : 'text-gray-500 hover:text-gray-700'
                     }`}
                     onClick={() => setFeedType('all')}
@@ -77,7 +77,7 @@ const PostFeed = () => {
                 <button
                     className={`flex-1 py-3 text-sm font-medium text-center transition-colors ${
                         feedType === 'following'
-                            ? 'text-blue-600 border-b-2 border-blue-600'
+                            ? 'text-primary border-b-2 border-primary'
                             : 'text-gray-500 hover:text-gray-700'
                     }`}
                     onClick={() => setFeedType('following')}
@@ -89,7 +89,7 @@ const PostFeed = () => {
             {/* Silent Refresh Spinner (Top) */}
             {isRefreshing && (
                 <div className="flex justify-center py-2">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500"></div>
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
                 </div>
             )}
 
