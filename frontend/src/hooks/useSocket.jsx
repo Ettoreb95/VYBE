@@ -15,6 +15,16 @@ export const SocketProvider = ({ children }) => {
     const socketRef = useRef(null);
 
     useEffect(() => {
+        // Skip socket connection on preview routes
+        if (window.location.pathname.startsWith('/preview-')) return;
+
+        // Handle Demo User - Mock Socket Behavior
+        if (currentUser?._id === 'mock-user-1') {
+            console.log('Demo User detected: skipping socket connection and using mock data');
+            setOnlineUsers(['mock-user-2', 'mock-user-3', 'mock-user-4']); // Mock online users IDs
+            return;
+        }
+
         if (!currentUser) {
             if (socketRef.current) {
                 socketRef.current.disconnect();

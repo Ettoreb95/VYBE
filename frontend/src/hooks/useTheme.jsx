@@ -4,11 +4,15 @@ const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
   const getInitialTheme = () => {
+    // FORCE LIGHT MODE FOR PREVIEW - Ignore localStorage for now to fix user issue
+    return 'light';
+    /*
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
       return savedTheme;
     }
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    return 'light';
+    */
   };
 
   const [theme, setTheme] = useState(getInitialTheme);

@@ -1,15 +1,28 @@
 :root,
-[data-theme="dark"] {
-  /* BACKGROUNDS — strati profondi */
-  --bg-base: #0a0a0b;        /* sfondo primario, quasi nero */
-  --bg-surface: #111113;     /* card/panel */
-  --bg-elevated: #1a1a1e;    /* modal/dropdown */
-  --bg-hover: #222228;       /* stato hover */
-
-  /* ACCENT — un colore solo, coerente */
-  --accent: #8B5A3C;         /* COLORE ORIGINALE VYBE */
-  --accent-soft: rgba(139, 90, 60, 0.15); /* ACCENT opacity 15% */
-  --accent-hover: #A67252;   /* ACCENT più luminoso */
+[data-theme="light"] {
+  /* LIGHT MODE (nuovo) — palette vaniglia - DEFAULT */
+  --bg-base: #FFF8E7;
+  --bg-surface: #FFFBF0;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #F5F0E1;
+  
+  --accent: #8B5A3C;
+  --accent-soft: rgba(139, 90, 60, 0.12);
+  --accent-hover: #6F4830;
+  
+  --text-primary: #2D2821;
+  --text-secondary: #5C5550;
+  --text-muted: #9A8F89;
+  --text-on-accent: #ffffff;
+  
+  --border-subtle: rgba(45, 40, 33, 0.08);
+  --border-medium: rgba(45, 40, 33, 0.15);
+  --border-strong: rgba(45, 40, 33, 0.25);
+  
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 3px rgba(139, 90, 60, 0.08), 0 0 0 1px var(--border-subtle);
+  --shadow-modal: 0 24px 48px rgba(139, 90, 60, 0.12), 0 0 0 1px var(--border-medium);
+  --shadow-hover: 0 4px 12px rgba(139, 90, 60, 0.15);
 
   /* SEMANTIC COLORS — Feedback */
   --success: #10b981;        /* Emerald 500 */
@@ -24,23 +37,6 @@
   
   --info: #3b82f6;           /* Blue 500 */
   --info-soft: rgba(59, 130, 246, 0.15);
-
-  /* TESTO */
-  --text-primary: #f0f0f2;   /* titoli e contenuto principale */
-  --text-secondary: #8e8e99; /* metadata, timestamp, label */
-  --text-muted: #4a4a55;     /* placeholder, disabled */
-  --text-on-accent: #ffffff; /* testo su sfondo accent/colorato */
-
-  /* BORDI */
-  --border-subtle: rgba(255,255,255,0.06);
-  --border-medium: rgba(255,255,255,0.10);
-  --border-strong: rgba(255,255,255,0.15);
-
-  /* ELEVAZIONE tramite shadow */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px var(--border-subtle);
-  --shadow-modal: 0 24px 48px rgba(0,0,0,0.6), 0 0 0 1px var(--border-medium);
-  --shadow-hover: 0 4px 12px rgba(0,0,0,0.3);
 
   /* SPACING — scala 4px */
   --space-1: 4px; --space-2: 8px; --space-3: 12px;
@@ -61,27 +57,32 @@
   --duration-fast: 150ms; --duration-base: 250ms; --duration-slow: 400ms;
 }
 
-[data-theme="light"] {
-  /* LIGHT MODE (nuovo) — palette vaniglia */
-  --bg-base: #FFF8E7;
-  --bg-surface: #FFFBF0;
-  --bg-elevated: #FFFFFF;
-  --bg-hover: #F5F0E1;
-  
-  --accent: #8B5A3C;
-  --accent-soft: rgba(139, 90, 60, 0.12);
-  --accent-hover: #6F4830;
-  
-  --text-primary: #2D2821;
-  --text-secondary: #5C5550;
-  --text-muted: #9A8F89;
-  
-  --border-subtle: rgba(45, 40, 33, 0.08);
-  --border-medium: rgba(45, 40, 33, 0.15);
-  
-  --shadow-card: 0 1px 3px rgba(139, 90, 60, 0.08), 0 0 0 1px var(--border-subtle);
-  --shadow-modal: 0 24px 48px rgba(139, 90, 60, 0.12), 0 0 0 1px var(--border-medium);
-  --shadow-hover: 0 4px 12px rgba(139, 90, 60, 0.15);
-  
-  /* Spacing/typo/radius invariati (ereditati da :root) */
+[data-theme="dark"] {
+  /* BACKGROUNDS — strati profondi */
+  --bg-base: #0a0a0b;        /* sfondo primario, quasi nero */
+  --bg-surface: #111113;     /* card/panel */
+  --bg-elevated: #1a1a1e;    /* modal/dropdown */
+  --bg-hover: #222228;       /* stato hover */
+
+  /* ACCENT — un colore solo, coerente */
+  --accent: #8B5A3C;         /* COLORE ORIGINALE VYBE */
+  --accent-soft: rgba(139, 90, 60, 0.15); /* ACCENT opacity 15% */
+  --accent-hover: #A67252;   /* ACCENT più luminoso */
+
+  /* TESTO */
+  --text-primary: #f0f0f2;   /* titoli e contenuto principale */
+  --text-secondary: #8e8e99; /* metadata, timestamp, label */
+  --text-muted: #4a4a55;     /* placeholder, disabled */
+  --text-on-accent: #ffffff; /* testo su sfondo accent/colorato */
+
+  /* BORDI */
+  --border-subtle: rgba(255,255,255,0.06);
+  --border-medium: rgba(255,255,255,0.10);
+  --border-strong: rgba(255,255,255,0.15);
+
+  /* ELEVAZIONE tramite shadow */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px var(--border-subtle);
+  --shadow-modal: 0 24px 48px rgba(0,0,0,0.6), 0 0 0 1px var(--border-medium);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,0.3);
 }

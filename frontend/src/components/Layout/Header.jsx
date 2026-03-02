@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { incrementNotificationCount } from '../../redux/userSlice';
@@ -9,6 +9,7 @@ import ThemeToggle from './ThemeToggle';
 const Header = () => {
     const { currentUser } = useCurrentUser();
     const navigate = useNavigate();
+    const location = useLocation();
     const dispatch = useDispatch();
     const notificationCount = useSelector(state => state.user.notificationCount);
     const [searchTerm, setSearchTerm] = useState('');
@@ -102,6 +103,12 @@ const Header = () => {
                             {/* Notifications */}
                             <Link 
                                 to="/notifications" 
+                                onClick={(e) => {
+                                    if (location.pathname.startsWith('/notifications')) {
+                                        e.preventDefault();
+                                        navigate('/');
+                                    }
+                                }}
                                 className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full transition-all relative group"
                                 aria-label={`Notifiche ${notificationCount > 0 ? `(${notificationCount} non lette)` : ''}`}
                             >

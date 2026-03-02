@@ -1,0 +1,90 @@
+import React, { useState } from 'react';
+import { X } from 'lucide-react';
+import { useDispatch } from 'react-redux';
+import { setNotificationCount } from '../redux/userSlice';
+
+const Notifications = () => {
+    const dispatch = useDispatch();
+    const [notifications, setNotifications] = useState([
+        { id: 1, user: 'Marco', text: 'ha commentato il tuo post.', time: '2 min fa', type: 'info' },
+        { id: 2, user: 'Giulia', text: 'ti ha menzionato.', time: '1 ora fa', type: 'success' },
+        { id: 3, user: 'Davide', text: 'ha messo mi piace al tuo post.', time: '3 ore fa', type: 'info' },
+        { id: 4, user: 'Sara', text: 'ha iniziato a seguirti.', time: '5 ore fa', type: 'success' }
+    ]);
+    const [isDeleting, setIsDeleting] = useState(null);
+
+    // Reset notification count on mount
+    React.useEffect(() => {
+        dispatch(setNotificationCount(0));
+    }, [dispatch]);
+
+    const deleteNotification = (e, id) => {
+        e.stopPropagation();
+        try {
+            setIsDeleting(id);
+            setTimeout(() => {
+                setNotifications(prev => prev.filter(n => n.id !== id));
+                setIsDeleting(null);
+            }, 300);
+        } catch (error) {
+            console.error("Failed to delete notification:", error);
+            setIsDeleting(null);
+        }
+    };
+
+    return (
+        <div className="max-w-2xl mx-auto">
+            <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">Notifiche</h1>
+            
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
+                {notifications.length === 0 ? (
+                    <div className="p-8 text-center">
+                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
+                            <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                        </div>
+                        <p className="text-[var(--text-secondary)]">Nessuna notifica al momento.</p>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-[var(--border-subtle)]">
+                        {notifications.map((notification) => (
+                            <div 
+                                key={notification.id}
+                                className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 ${isDeleting === notification.id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
+                            >
+                                <div className={`h-10 w-10 rounded-full ${notification.type === 'info' ? 'bg-[var(--info-soft)] text-[var(--info)]' : 'bg-[var(--success-soft)] text-[var(--success)]'} flex items-center justify-center flex-shrink-0 border border-[var(--border-subtle)]`}>
+                                    {notification.type === 'info' ? (
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                                        </svg>
+                                    ) : (
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                        </svg>
+                                    )}
+                                </div>
+                                <div className="flex-1 min-w-0 pr-8">
+                                    <p className="text-sm text-[var(--text-primary)]">
+                                        <span className="font-semibold hover:underline cursor-pointer">{notification.user}</span> {notification.text}
+                                    </p>
+                                    <p className="text-xs text-[var(--text-muted)] mt-1">{notification.time}</p>
+                                </div>
+                                
+                                <button 
+                                    onClick={(e) => deleteNotification(e, notification.id)}
+                                    className="absolute top-4 right-4 p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--error)] hover:bg-[var(--bg-base)] transition-colors"
+                                    title="Elimina notifica"
+                                >
+                                    <X size={16} />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default Notifications;

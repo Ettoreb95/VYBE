@@ -17,6 +17,9 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Profile from './pages/Profile';
+import Explore from './pages/Explore';
+import Notifications from './pages/Notifications';
+import Settings from './pages/Settings';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import Contact from './pages/Contact';
@@ -87,6 +90,8 @@ const App = () => {
   
   // 4. useEffect al mount: dispatcha fetchMe()
   useEffect(() => {
+    // Skip fetching user on preview routes to avoid errors
+    if (window.location.pathname.startsWith('/preview-')) return;
     dispatch(fetchCurrentUser());
   }, [dispatch]);
 
@@ -125,6 +130,22 @@ const App = () => {
                 <Contact />
             </SimpleLayout>
         } />
+        
+        {/* Temporary Preview Route */}
+        <Route path="/preview-explore" element={
+            <SocketProvider>
+                <MainLayout>
+                    <Explore />
+                </MainLayout>
+            </SocketProvider>
+        } />
+        <Route path="/preview-home" element={
+            <SocketProvider>
+                <MainLayout>
+                    <Home />
+                </MainLayout>
+            </SocketProvider>
+        } />
 
         {/* Protected Routes */}
         <Route element={
@@ -133,7 +154,10 @@ const App = () => {
           </PrivateRoute>
         }>
           <Route path="/" element={<Home />} />
+          <Route path="/explore" element={<Explore />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/profile/:username" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/feed/following" element={<FollowingFeedPage />} />
           {/* Add more protected routes here as needed */}
         </Route>

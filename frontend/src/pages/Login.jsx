@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { loginUser, resetAuthStatus } from '../redux/userSlice';
+import { loginUser, resetAuthStatus, setCurrentUser } from '../redux/userSlice';
 
 const Login = () => {
     const { register, handleSubmit, formState: { errors } } = useForm();
@@ -30,16 +30,26 @@ const Login = () => {
         dispatch(loginUser(data));
     };
 
+    const handleDemoLogin = () => {
+        dispatch(setCurrentUser({
+            _id: 'mock-user-1',
+            username: 'DemoUser',
+            email: 'demo@vybe.com',
+            profileImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DemoUser',
+            createdAt: new Date().toISOString()
+        }));
+    };
+
     return (
         <>
             <div>
                 <h2 className="mt-6 text-center text-3xl font-extrabold text-[var(--text-primary)]">
-                    Sign in to your account
+                    Accedi al tuo account
                 </h2>
                 <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
-                    Or{' '}
+                    Oppure{' '}
                     <Link to="/signup" className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]">
-                        create a new account
+                        crea un nuovo account
                     </Link>
                 </p>
             </div>
@@ -134,7 +144,26 @@ const Login = () => {
                                     </svg>
                                 </span>
                             ) : null}
-                            {authStatus === 'loading' ? 'Signing in...' : 'Sign in'}
+                            {authStatus === 'loading' ? 'Accesso in corso...' : 'Accedi'}
+                        </button>
+
+                        <div className="relative my-6">
+                            <div className="absolute inset-0 flex items-center">
+                                <div className="w-full border-t border-[var(--border-subtle)]"></div>
+                            </div>
+                            <div className="relative flex justify-center text-sm">
+                                <span className="px-2 bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+                                    Sviluppo & Demo
+                                </span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleDemoLogin}
+                            className="w-full flex justify-center py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200"
+                        >
+                            Accedi come Ospite (Demo)
                         </button>
                     </div>
                 </form>
