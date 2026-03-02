@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { X, ChevronDown, ChevronUp, Bell, MessageCircle, Bookmark } from 'lucide-react';
+import { X, ChevronDown, ChevronUp, Bell, MessageCircle, Bookmark, Hash } from 'lucide-react';
 import useCurrentUser from '../../hooks/useCurrentUser';
 
 const LeftSidebar = () => {
@@ -60,11 +60,7 @@ const LeftSidebar = () => {
         )},
         { label: 'Messaggi', path: '/messages', icon: <MessageCircle /> },
         { label: 'Preferiti', path: '/favorites', icon: <Bookmark /> },
-        { label: 'Liste', path: '/lists', icon: (
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-        )},
+        { label: 'Topic', path: '/topics', icon: <Hash /> },
 
         { label: 'Impostazioni', path: '/settings', icon: (
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
