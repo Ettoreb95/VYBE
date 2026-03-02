@@ -3,6 +3,7 @@ import userReducer from './userSlice';
 import postReducer from './postSlice';
 import threadReducer from './threadSlice';
 import messagesReducer from './messagesSlice';
+import favoritesReducer from './favoritesSlice';
 
 const store = configureStore({
     reducer: {
@@ -10,6 +11,7 @@ const store = configureStore({
         posts: postReducer,
         threads: threadReducer,
         messages: messagesReducer,
+        favorites: favoritesReducer,
     },
 });
 
