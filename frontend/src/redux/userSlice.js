@@ -67,6 +67,7 @@ const userSlice = createSlice({
     initialState: {
         currentUser: null,
         onlineUsers: [], // List of online users
+        notificationCount: 0, // Centralized notification count
         loading: false,
         error: null,
         isInitialized: false, // Tracks if initial user check is complete
@@ -78,6 +79,12 @@ const userSlice = createSlice({
     reducers: {
         setCurrentUser: (state, action) => {
             state.currentUser = action.payload;
+        },
+        setNotificationCount: (state, action) => {
+            state.notificationCount = action.payload;
+        },
+        incrementNotificationCount: (state) => {
+            state.notificationCount = state.notificationCount < 15 ? state.notificationCount + 1 : 0;
         },
         resetUpdateStatus: (state) => {
             state.updateStatus = 'idle';
@@ -162,5 +169,5 @@ const userSlice = createSlice({
     },
 });
 
-export const { setCurrentUser, resetUpdateStatus, resetAuthStatus } = userSlice.actions;
+export const { setCurrentUser, setNotificationCount, incrementNotificationCount, resetUpdateStatus, resetAuthStatus } = userSlice.actions;
 export default userSlice.reducer;

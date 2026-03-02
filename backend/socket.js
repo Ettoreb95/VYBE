@@ -41,6 +41,17 @@ const io = new Server(server, {
 });
 
 // Middleware Security Stack
+
+// 0. Logging Middleware (for debugging)
+app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+        const duration = Date.now() - start;
+        logger.info(`[${req.method}] ${req.url} ${res.statusCode} - Origin: ${req.headers.origin} (${duration}ms)`);
+    });
+    next();
+});
+
 // 1. Helmet: Secure HTTP headers
 app.use(helmet());
 

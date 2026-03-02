@@ -72,7 +72,25 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     useEffect(() => {
         const t = topics.find(t => t.id === topic);
         if (t) setCustomLabel(t.label);
+        
+        // Update global activity indicator state based on topic
+        if (window.setActivityIndicatorState) {
+            if (topic === 'thread') {
+                window.setActivityIndicatorState('dnd');
+            } else {
+                window.setActivityIndicatorState('active');
+            }
+        }
     }, [topic]);
+
+    // Cleanup activity state when modal closes
+    useEffect(() => {
+        return () => {
+            if (window.setActivityIndicatorState) {
+                window.setActivityIndicatorState('active');
+            }
+        };
+    }, []);
 
     const handleFileChange = (e) => {
         setErrorMsg('');
@@ -632,10 +650,10 @@ const CreatePost = () => {
     return (
         <>
             <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 mb-6">
-                <div className="flex gap-4">
+                <div className="flex items-center gap-3 sm:gap-4">
                     {/* Avatar */}
                     <div className="flex-shrink-0">
-                        <div className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-elevated)]">
+                        <div className="h-12 w-12 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-elevated)]">
                             {currentUser.profileImage ? (
                                 <img src={currentUser.profileImage} alt={currentUser.username} className="h-full w-full object-cover" />
                             ) : (
@@ -652,7 +670,7 @@ const CreatePost = () => {
                     >
                          <button 
                             onClick={() => setIsModalOpen(true)}
-                            className="w-full bg-[var(--accent)] text-white rounded-[var(--radius-full)] py-3 px-6 flex items-center justify-between hover:bg-[var(--accent-hover)] transition-all shadow-md group focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full bg-[var(--accent)] text-white rounded-[var(--radius-full)] h-12 px-6 flex items-center justify-between hover:bg-[var(--accent-hover)] transition-all shadow-md group focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
                             aria-label="Create new thread"
                         >
                             <span className="font-medium text-lg">New thread</span>
