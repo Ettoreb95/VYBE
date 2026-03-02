@@ -1,11 +1,15 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 import { fetchMorePosts, changeFeedType } from '../../redux/postSlice';
+import useCurrentUser from '../../hooks/useCurrentUser';
 import PostItem from './PostItem';
 import PostSkeleton from './PostSkeleton';
 
 const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
     const dispatch = useDispatch();
+    const location = useLocation();
+    const { currentUser } = useCurrentUser();
     const { posts, loading, isRefreshing, hasMore, page, error } = useSelector((state) => state.posts);
     const [feedType, setFeedType] = useState(initialFeedType); // 'subscribed_engagement', 'friends_content'
     const [timeRange, setTimeRange] = useState('all'); // 'all', '7d', '30d'
@@ -15,21 +19,25 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
 
     // Initial fetch on feed type change
     useEffect(() => {
+        // Skip fetch in preview mode or demo mode (data injected by parent)
+        if (location.pathname === '/preview-home' || currentUser?._id === 'mock-user-1') return;
+
         if (feedType === 'friends_content') {
             dispatch(changeFeedType({ feedType, timeRange }));
         } else {
             dispatch(changeFeedType(feedType));
         }
-    }, [dispatch, feedType, timeRange]);
+    }, [dispatch, feedType, timeRange, location.pathname, currentUser?._id]);
 
 
     // Infinite scroll observer
     const handleObserver = useCallback((entries) => {
         const target = entries[0];
         if (target.isIntersecting && hasMore && !isRefreshing && !loading) {
+            if (location.pathname === '/preview-home' || currentUser?._id === 'mock-user-1') return;
             dispatch(fetchMorePosts({ feedType, page, timeRange }));
         }
-    }, [hasMore, isRefreshing, loading, feedType, page, timeRange, dispatch]);
+    }, [hasMore, isRefreshing, loading, feedType, page, timeRange, dispatch, location.pathname, currentUser?._id]);
 
     useEffect(() => {
         const option = {
@@ -47,34 +55,32 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
 
     // Tabs Component
     const FeedTabs = () => (
-        <div className="flex justify-center mb-6 overflow-x-auto no-scrollbar">
-            <div className="inline-flex bg-[var(--bg-surface)] p-1 rounded-[var(--radius-full)] border border-[var(--border-subtle)] shadow-sm whitespace-nowrap">
-                <button
-                    onClick={() => setFeedType('subscribed_engagement')}
-                    className={`px-4 sm:px-6 py-1.5 text-sm font-medium rounded-[var(--radius-full)] transition-all duration-200 ${
-                        feedType === 'subscribed_engagement'
-                            ? 'bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                >
-                    Rilevanti
-                </button>
-                <button
-                    onClick={() => setFeedType('friends_content')}
-                    className={`px-4 sm:px-6 py-1.5 text-sm font-medium rounded-[var(--radius-full)] transition-all duration-200 ${
-                        feedType === 'friends_content'
-                            ? 'bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                >
-                    Amici
-                </button>
-            </div>
+        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide sticky top-[72px] z-30 bg-[var(--bg-base)]/95 backdrop-blur-sm py-2 -mx-4 px-4 md:static md:bg-transparent md:backdrop-blur-none md:p-0 md:m-0">
+            <button
+                onClick={() => setFeedType('subscribed_engagement')}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                    feedType === 'subscribed_engagement'
+                        ? 'bg-[var(--accent)] text-white shadow-sm'
+                        : 'bg-transparent border border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] text-[var(--text-secondary)] hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]'
+                }`}
+            >
+                Rilevanti
+            </button>
+            <button
+                onClick={() => setFeedType('friends_content')}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                    feedType === 'friends_content'
+                        ? 'bg-[var(--accent)] text-white shadow-sm'
+                        : 'bg-transparent border border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] text-[var(--text-secondary)] hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]'
+                }`}
+            >
+                Amici
+            </button>
         </div>
     );
 
     // Loading state: First load (Skeleton)
-    if (loading && posts.length === 0) {
+    if (loading && posts.length === 0 && location.pathname !== '/preview-home') {
         return (
             <div className="space-y-6">
                 <FeedTabs />

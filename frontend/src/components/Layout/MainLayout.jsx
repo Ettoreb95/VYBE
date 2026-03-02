@@ -3,6 +3,7 @@ import Header from './Header';
 import LeftSidebar from './LeftSidebar';
 import Footer from './Footer';
 import BackToTop from './BackToTop';
+import BottomNav from './BottomNav';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import useSocket from '../../hooks/useSocket';
 
@@ -27,7 +28,7 @@ const MainLayout = ({ children }) => {
                     </aside>
 
                     {/* Main Content - Fluid */}
-                    <main className="w-full min-w-0 pb-10">
+                    <main className="w-full min-w-0 pb-24 md:pb-10">
                         {children}
                     </main>
                 </div>
@@ -37,6 +38,11 @@ const MainLayout = ({ children }) => {
             
             {/* Back to Top Button */}
             <BackToTop />
+
+            {/* Mobile Bottom Navigation */}
+            <div className="md:hidden">
+                <BottomNav />
+            </div>
         </div>
     );
 };

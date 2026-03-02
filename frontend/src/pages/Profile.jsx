@@ -32,6 +32,46 @@ const Profile = () => {
   useEffect(() => {
     const fetchProfileData = async () => {
       if (authLoading) return;
+      
+      // Mock Data for Demo User
+      if (targetUsername === 'DemoUser') {
+          setLoading(true);
+          setTimeout(() => {
+              setProfileUser({
+                  _id: 'mock-user-1',
+                  username: 'DemoUser',
+                  name: 'Utente Demo',
+                  bio: 'Questo è un profilo demo per testare l\'interfaccia.',
+                  profileImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DemoUser',
+                  coverImage: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
+                  followers: [],
+                  following: [],
+                  createdAt: new Date().toISOString()
+              });
+              setStats({ postsCount: 5, followersCount: 42, followingCount: 12 });
+              setIsFollowing(false);
+              setUserPosts([
+                  {
+                      _id: 'demo-post-1',
+                      content: 'Benvenuto nel mio profilo demo! Qui puoi vedere come appaiono i post.',
+                      author: {
+                          _id: 'mock-user-1',
+                          username: 'DemoUser',
+                          profileImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DemoUser'
+                      },
+                      createdAt: new Date().toISOString(),
+                      likes: [],
+                      comments: [],
+                      likesCount: 10,
+                      commentsCount: 2,
+                      isLikedByMe: false
+                  }
+              ]);
+              setLoading(false);
+          }, 500);
+          return;
+      }
+
       if (!targetUsername) {
            setLoading(false);
            return;

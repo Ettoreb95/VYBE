@@ -152,6 +152,11 @@ const postSlice = createSlice({
         }
     },
     reducers: {
+        setPosts: (state, action) => {
+            state.posts = action.payload;
+            state.loading = false;
+            state.error = null;
+        },
         resetCreateStatus: (state) => {
             state.createStatus = 'idle';
             state.createError = null;
@@ -421,7 +426,7 @@ const postSlice = createSlice({
     },
 });
 
-export const { resetCreateStatus, restoreFromCache } = postSlice.actions;
+export const { resetCreateStatus, restoreFromCache, setPosts } = postSlice.actions;
 
 export const changeFeedType = (payload) => (dispatch, getState) => {
     const { posts } = getState();
