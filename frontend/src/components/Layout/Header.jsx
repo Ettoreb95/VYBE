@@ -1,19 +1,58 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
+import { incrementNotificationCount } from '../../redux/userSlice';
 import { SearchIcon, NotificationsIcon } from '../icons/VybeIcons';
 import ThemeToggle from './ThemeToggle';
 
 const Header = () => {
     const { currentUser } = useCurrentUser();
     const navigate = useNavigate();
+    const dispatch = useDispatch();
+    const notificationCount = useSelector(state => state.user.notificationCount);
     const [searchTerm, setSearchTerm] = useState('');
+    
+    // Stati per la simulazione real-time
+    const [userStatus, setUserStatus] = useState('online'); // 'online', 'away', 'offline'
+    
+    // Simulazione aggiornamenti real-time
+    useEffect(() => {
+        // Simula il cambio stato utente ogni 10 secondi
+        const statusInterval = setInterval(() => {
+            setUserStatus(prev => {
+                if (prev === 'online') return 'away';
+                if (prev === 'away') return 'offline';
+                return 'online';
+            });
+        }, 10000);
+
+        // Simula notifiche in arrivo ogni 5 secondi
+        const notificationInterval = setInterval(() => {
+            dispatch(incrementNotificationCount());
+        }, 5000);
+
+        return () => {
+            clearInterval(statusInterval);
+            clearInterval(notificationInterval);
+        };
+    }, [dispatch]);
 
     const handleSearch = (e) => {
         e.preventDefault();
         if (searchTerm.trim()) {
             navigate(`/search?q=${encodeURIComponent(searchTerm)}`);
             setSearchTerm('');
+        }
+    };
+
+    // Mappa colori stato per classi Tailwind
+    const getStatusColor = (status) => {
+        switch(status) {
+            case 'online': return 'bg-green-500';
+            case 'away': return 'bg-yellow-500';
+            case 'offline': return 'bg-gray-500';
+            default: return 'bg-gray-300';
         }
     };
 
@@ -64,30 +103,43 @@ const Header = () => {
                             <Link 
                                 to="/notifications" 
                                 className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full transition-all relative group"
-                                aria-label="Notifiche"
+                                aria-label={`Notifiche ${notificationCount > 0 ? `(${notificationCount} non lette)` : ''}`}
                             >
                                 <NotificationsIcon size={22} />
-                                {/* Unread Badge - Minimal Dot */}
-                                <span className="absolute top-2.5 right-2.5 block h-2 w-2 rounded-full bg-[var(--accent)] ring-2 ring-[var(--bg-surface)]"></span>
+                                {/* Unread Badge - Dynamic & Animated */}
+                                <span 
+                                    className={`absolute top-0 right-0 flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-bold text-white bg-red-500 rounded-full ring-2 ring-[var(--bg-surface)] transition-all duration-300 transform ${notificationCount > 0 ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`}
+                                    aria-hidden={notificationCount === 0}
+                                >
+                                    {notificationCount > 9 ? '9+' : notificationCount}
+                                </span>
                             </Link>
 
-                            {/* User Avatar */}
+                            {/* User Avatar with Status Indicator */}
                             <Link 
                                 to={`/profile/${currentUser.username}`} 
                                 className="flex items-center gap-2 pl-1 pr-1 py-1 rounded-full hover:bg-[var(--bg-hover)] transition-colors"
+                                aria-label={`Profilo utente - Stato: ${userStatus}`}
                             >
-                                <div className="h-9 w-9 rounded-full ring-1 ring-[var(--border-medium)] p-[1px] overflow-hidden bg-[var(--bg-elevated)]">
-                                    {currentUser.profileImage ? (
-                                        <img 
-                                            src={currentUser.profileImage} 
-                                            alt={currentUser.username} 
-                                            className="h-full w-full rounded-full object-cover" 
-                                        />
-                                    ) : (
-                                        <div className="h-full w-full rounded-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-sm font-semibold">
-                                            {currentUser.username?.[0]?.toUpperCase() || 'U'}
-                                        </div>
-                                    )}
+                                <div className="relative h-9 w-9">
+                                    <div className="h-full w-full rounded-full ring-1 ring-[var(--border-medium)] p-[1px] overflow-hidden bg-[var(--bg-elevated)]">
+                                        {currentUser.profileImage ? (
+                                            <img 
+                                                src={currentUser.profileImage} 
+                                                alt={currentUser.username} 
+                                                className="h-full w-full rounded-full object-cover" 
+                                            />
+                                        ) : (
+                                            <div className="h-full w-full rounded-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-sm font-semibold">
+                                                {currentUser.username?.[0]?.toUpperCase() || 'U'}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {/* Status Indicator */}
+                                    <span 
+                                        className={`absolute top-0 right-0 block h-3 w-3 rounded-full border-2 border-[var(--bg-surface)] transition-colors duration-300 ${getStatusColor(userStatus)}`}
+                                        title={`Stato: ${userStatus}`}
+                                    ></span>
                                 </div>
                             </Link>
                         </>

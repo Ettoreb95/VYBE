@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
 
 const LeftSidebar = () => {
     const { currentUser } = useCurrentUser();
     const location = useLocation();
+    const notificationCount = useSelector(state => state.user.notificationCount);
 
     const isActive = (path) => location.pathname === path;
 
@@ -90,7 +92,11 @@ const LeftSidebar = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                     </svg>
                     <span>Notifiche</span>
-                    <span className="ml-auto bg-[var(--error)] text-[var(--text-on-accent)] text-[10px] font-bold px-1.5 py-0.5 rounded-[var(--radius-full)]">3</span>
+                    {notificationCount > 0 && (
+                        <span className="ml-auto bg-[var(--error)] text-[var(--text-on-accent)] text-[10px] font-bold px-1.5 py-0.5 rounded-[var(--radius-full)]">
+                            {notificationCount > 9 ? '9+' : notificationCount}
+                        </span>
+                    )}
                 </div>
                 <div className="space-y-3">
                     <div className="flex gap-3 p-2 hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] cursor-pointer transition-colors">
@@ -106,6 +112,33 @@ const LeftSidebar = () => {
                             <p className="text-xs text-[var(--text-primary)]"><span className="font-semibold">Giulia</span> ti ha menzionato.</p>
                             <p className="text-[10px] text-[var(--text-muted)] mt-0.5">1 ora fa</p>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] p-4 hidden lg:block border border-[var(--border-subtle)]">
+                <h3 className="font-bold text-[var(--text-primary)] mb-4">Chi seguire</h3>
+                {/* Placeholder for suggestions */}
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                            <div className="h-8 w-8 rounded-[var(--radius-full)] bg-[var(--bg-base)]"></div>
+                            <div>
+                                <p className="text-sm font-semibold text-[var(--text-primary)]">Mario Rossi</p>
+                                <p className="text-xs text-[var(--text-muted)]">@mariorossi</p>
+                            </div>
+                        </div>
+                        <button className="text-xs font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline">Segui</button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                            <div className="h-8 w-8 rounded-[var(--radius-full)] bg-[var(--bg-base)]"></div>
+                            <div>
+                                <p className="text-sm font-semibold text-[var(--text-primary)]">Luca Bianchi</p>
+                                <p className="text-xs text-[var(--text-muted)]">@lucab</p>
+                            </div>
+                        </div>
+                        <button className="text-xs font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline">Segui</button>
                     </div>
                 </div>
             </div>

@@ -11,10 +11,15 @@ import './styles/tokens.css';
 
 // Components
 import MainLayout from './components/Layout/MainLayout';
+import PublicLayout from './components/Layout/PublicLayout';
+import SimpleLayout from './components/Layout/SimpleLayout';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Profile from './pages/Profile';
+import Privacy from './pages/Privacy';
+import Terms from './pages/Terms';
+import Contact from './pages/Contact';
 
 // --- Components Helpers ---
 
@@ -91,13 +96,34 @@ const App = () => {
         {/* Public Routes */}
         <Route path="/login" element={
           <PublicRoute>
-            <Login />
+            <PublicLayout>
+              <Login />
+            </PublicLayout>
           </PublicRoute>
         } />
         <Route path="/signup" element={
           <PublicRoute>
-            <Signup />
+            <PublicLayout>
+              <Signup />
+            </PublicLayout>
           </PublicRoute>
+        } />
+        
+        {/* Static Pages */}
+        <Route path="/privacy" element={
+            <SimpleLayout>
+                <Privacy />
+            </SimpleLayout>
+        } />
+        <Route path="/terms" element={
+            <SimpleLayout>
+                <Terms />
+            </SimpleLayout>
+        } />
+        <Route path="/contact" element={
+            <SimpleLayout>
+                <Contact />
+            </SimpleLayout>
         } />
 
         {/* Protected Routes */}
