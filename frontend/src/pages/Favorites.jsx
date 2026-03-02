@@ -69,6 +69,15 @@ const Favorites = () => {
                 valA = a.savedAt;
                 valB = b.savedAt;
             }
+            
+            // Per i campi testuali (tutti tranne 'data'), usiamo localeCompare per ordinamento alfabetico corretto
+            if (sortBy !== 'data') {
+                return sortDir === 'asc' 
+                    ? valA.localeCompare(valB)
+                    : valB.localeCompare(valA);
+            }
+            
+            // Per le date manteniamo la logica di confronto diretto
             if (valA < valB) return sortDir === 'asc' ? -1 : 1;
             if (valA > valB) return sortDir === 'asc' ? 1 : -1;
             return 0;

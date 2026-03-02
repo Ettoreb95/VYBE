@@ -25,6 +25,8 @@ import Terms from './pages/Terms';
 import Contact from './pages/Contact';
 import Messages from './pages/Messages';
 import Favorites from './pages/Favorites';
+import TopicDetail from './pages/TopicDetail';
+import Topics from './pages/Topics';
 
 // --- Components Helpers ---
 
@@ -160,6 +162,8 @@ const App = () => {
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/favorites" element={<Favorites />} />
+          <Route path="/topics" element={<Topics />} />
+          <Route path="/topics/:topicId" element={<TopicDetail />} />
           <Route path="/profile/:username" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/feed/following" element={<FollowingFeedPage />} />

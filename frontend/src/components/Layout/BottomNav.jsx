@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Compass, MessageCircle, User, Menu, Bookmark } from 'lucide-react';
+import { Home, Compass, MessageCircle, User, Menu, Bookmark, Hash } from 'lucide-react';
 import useCurrentUser from '../../hooks/useCurrentUser';
 
 const BottomNav = () => {
@@ -16,6 +16,7 @@ const BottomNav = () => {
         { label: 'Esplora', path: '/explore', icon: Compass },
         { label: 'Messaggi', path: '/messages', icon: MessageCircle },
         { label: 'Preferiti', path: '/favorites', icon: Bookmark },
+        { label: 'Topic', path: '/topics', icon: Hash },
         { label: 'Profilo', path: `/profile/${currentUser.username}`, icon: User },
         // Menu item could open a drawer or navigate to a menu page. For now let's link to settings or just show the icon.
         // In a real app, this might open a sheet. I'll link to Settings for now.
@@ -34,7 +35,7 @@ const BottomNav = () => {
                             to={item.path}
                             className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 ${
                                 active 
-                                    ? 'text-[var(--accent)]' 
+                                    ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm' 
                                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                             }`}
                         >
