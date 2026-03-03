@@ -62,6 +62,42 @@ export const updateUserSettings = createAsyncThunk(
     }
 );
 
+export const changePassword = createAsyncThunk(
+    'user/changePassword',
+    async (passwordData, { rejectWithValue }) => {
+        try {
+            const data = await userApi.changePassword(passwordData);
+            return data;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const deleteAccount = createAsyncThunk(
+    'user/deleteAccount',
+    async (_, { rejectWithValue }) => {
+        try {
+            await userApi.deleteAccount();
+            return null;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const logoutAllDevices = createAsyncThunk(
+    'user/logoutAllDevices',
+    async (_, { rejectWithValue }) => {
+        try {
+            const data = await authApi.logoutAllDevices();
+            return data;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
 const userSlice = createSlice({
     name: 'user',
     initialState: {
@@ -73,6 +109,8 @@ const userSlice = createSlice({
         isInitialized: false, // Tracks if initial user check is complete
         updateStatus: 'idle', // idle, loading, succeeded, failed
         updateError: null,
+        settingsUpdateStatus: 'idle',
+        settingsUpdateError: null,
         authStatus: 'idle', // idle, loading, succeeded, failed
         authError: null,
     },
@@ -89,6 +127,10 @@ const userSlice = createSlice({
         resetUpdateStatus: (state) => {
             state.updateStatus = 'idle';
             state.updateError = null;
+        },
+        resetSettingsUpdateStatus: (state) => {
+            state.settingsUpdateStatus = 'idle';
+            state.settingsUpdateError = null;
         },
         resetAuthStatus: (state) => {
             state.authStatus = 'idle';
@@ -149,11 +191,11 @@ const userSlice = createSlice({
             })
             // Update Settings
             .addCase(updateUserSettings.pending, (state) => {
-                state.updateStatus = 'loading';
-                state.updateError = null;
+                state.settingsUpdateStatus = 'loading';
+                state.settingsUpdateError = null;
             })
             .addCase(updateUserSettings.fulfilled, (state, action) => {
-                state.updateStatus = 'succeeded';
+                state.settingsUpdateStatus = 'succeeded';
                 // Merge settings into currentUser
                 state.currentUser = { 
                     ...state.currentUser, 
@@ -163,11 +205,33 @@ const userSlice = createSlice({
                 };
             })
             .addCase(updateUserSettings.rejected, (state, action) => {
+                state.settingsUpdateStatus = 'failed';
+                state.settingsUpdateError = action.payload;
+            })
+            // Change Password
+            .addCase(changePassword.pending, (state) => {
+                state.updateStatus = 'loading';
+                state.updateError = null;
+            })
+            .addCase(changePassword.fulfilled, (state) => {
+                state.updateStatus = 'succeeded';
+            })
+            .addCase(changePassword.rejected, (state, action) => {
                 state.updateStatus = 'failed';
                 state.updateError = action.payload;
+            })
+            // Delete Account
+            .addCase(deleteAccount.fulfilled, (state) => {
+                state.currentUser = null;
+                state.authStatus = 'idle';
+            })
+            // Logout All Devices
+            .addCase(logoutAllDevices.fulfilled, (state) => {
+                state.currentUser = null;
+                state.authStatus = 'idle';
             });
     },
 });
 
-export const { setCurrentUser, setNotificationCount, incrementNotificationCount, resetUpdateStatus, resetAuthStatus } = userSlice.actions;
+export const { setCurrentUser, setNotificationCount, incrementNotificationCount, resetUpdateStatus, resetSettingsUpdateStatus, resetAuthStatus } = userSlice.actions;
 export default userSlice.reducer;

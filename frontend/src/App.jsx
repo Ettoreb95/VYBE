@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { Helmet } from 'react-helmet-async';
 import { fetchCurrentUser } from './redux/userSlice';
 import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
@@ -27,6 +28,7 @@ import Messages from './pages/Messages';
 import Favorites from './pages/Favorites';
 import TopicDetail from './pages/TopicDetail';
 import Topics from './pages/Topics';
+import ThreadDetail from './pages/ThreadDetail';
 
 // --- Components Helpers ---
 
@@ -101,8 +103,12 @@ const App = () => {
 
   return (
     <ThemeProvider>
+      <Helmet>
+        <title>VYBE - Your Professional Network</title>
+        <meta name="description" content="Connect, share, and grow with VYBE - The professional network for the modern era." />
+      </Helmet>
       <Routes>
-        {/* Public Routes */}
+        {/* --- Public Routes --- */}
         <Route path="/login" element={
           <PublicRoute>
             <PublicLayout>
@@ -150,6 +156,20 @@ const App = () => {
                 </MainLayout>
             </SocketProvider>
         } />
+        <Route path="/preview-thread" element={
+            <SocketProvider>
+                <MainLayout>
+                    <ThreadDetail />
+                </MainLayout>
+            </SocketProvider>
+        } />
+        <Route path="/preview-thread/:postId" element={
+            <SocketProvider>
+                <MainLayout>
+                    <ThreadDetail />
+                </MainLayout>
+            </SocketProvider>
+        } />
 
         {/* Protected Routes */}
         <Route element={
@@ -164,6 +184,7 @@ const App = () => {
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/topics" element={<Topics />} />
           <Route path="/topics/:topicId" element={<TopicDetail />} />
+          <Route path="/thread/:postId" element={<ThreadDetail />} />
           <Route path="/profile/:username" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/feed/following" element={<FollowingFeedPage />} />

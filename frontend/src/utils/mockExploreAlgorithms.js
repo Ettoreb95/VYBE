@@ -1,3 +1,4 @@
+import { MOCK_THREADS as TOPIC_THREADS } from '../data/mockTopics';
 
 // Mock Data Pool
 const TOPICS = ['tech', 'ai', 'art', 'music', 'gaming', 'crypto', 'startups', 'design', 'politics', 'science'];
@@ -30,12 +31,16 @@ const generateMockThreadPool = (count = 100) => {
         const uniqueTags = [...new Set(tags)];
 
         return {
-            id: `thread-${i}`,
+            _id: `thread-${i}`, // Changed to _id to match MongoDB/ThreadDetail expectation
+            id: `thread-${i}`, // Keep id for backward compatibility if needed
             author: {
                 username: author,
-                avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${author}`
+                name: author, // Added name
+                profileImage: `https://api.dicebear.com/7.x/avataaars/svg?seed=${author}`,
+                avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${author}` // Keep avatar for compatibility
             },
             title: `Discussione su ${uniqueTags.join(' e ')} #${i}`,
+            content: `Questo è un thread molto interessante che parla di ${uniqueTags[0]} e come sta cambiando il mondo. Spero che questa discussione porti a spunti interessanti su come ${uniqueTags[1]} possa influenzare il futuro.`, // Added content
             excerpt: `Questo è un thread molto interessante che parla di ${uniqueTags[0]} e come sta cambiando il mondo.`,
             tags: uniqueTags,
             metrics: {
@@ -44,6 +49,8 @@ const generateMockThreadPool = (count = 100) => {
                 likes: Math.floor(Math.random() * 1000) + 10,
                 shares: Math.floor(Math.random() * 100)
             },
+            likesCount: Math.floor(Math.random() * 1000) + 10, // Added for ThreadDetail
+            commentsCount: Math.floor(Math.random() * 200) + 5, // Added for ThreadDetail
             createdAt: getRandomDate(30), // Last 30 days
             timestamp: '2h fa' // Display string
         };
@@ -138,6 +145,77 @@ export const getTrendingThreads = (page = 1, limit = 20, timeRange = 'all') => {
         data: filteredPool.slice(start, end),
         hasMore: end < filteredPool.length
     };
+};
+
+export const getThreadById = (id) => {
+    // 1. Try Local Pool
+    let thread = MOCK_THREAD_POOL.find(t => t.id === id || t._id === id);
+    if (thread) return thread;
+
+    // 2. Try Topic Threads Pool (normalized)
+    const safeTopicThreads = Array.isArray(TOPIC_THREADS) ? TOPIC_THREADS : [];
+    const topicThread = safeTopicThreads.find(t => t.id === id);
+    if (topicThread) {
+        return {
+            ...topicThread,
+            _id: topicThread.id,
+            author: {
+                ...topicThread.author,
+                profileImage: topicThread.author.avatar // Normalize avatar
+            },
+            content: topicThread.excerpt + "\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.", // Expanded content
+            likesCount: topicThread.metrics.likes,
+            commentsCount: topicThread.metrics.replies,
+            poll: null
+        };
+    }
+
+    // 3. Last Resort: Generate on-the-fly for ANY ID
+    // This ensures we never crash on a valid-looking ID, even if it's just "1"
+    if (id) {
+        const idStr = String(id);
+        return {
+            _id: idStr,
+            id: idStr,
+            author: {
+                username: 'User_' + idStr.slice(-4),
+                name: 'User ' + idStr,
+                profileImage: `https://api.dicebear.com/7.x/avataaars/svg?seed=${idStr}`
+            },
+            title: `Thread ${idStr}`,
+            content: `Questo è un contenuto generato automaticamente per il thread ${idStr} che non è stato trovato nel pool statico.`,
+            tags: ['general'],
+            metrics: {
+                views: 100,
+                replies: 0,
+                likes: 0,
+                shares: 0
+            },
+            likesCount: 0,
+            commentsCount: 0,
+            createdAt: new Date().toISOString(),
+            timestamp: 'Just now',
+            poll: null
+        };
+    }
+
+    return null;
+};
+
+export const getThreadComments = (threadId) => {
+    // Generate deterministic mock comments based on threadId
+    const count = 5 + (threadId.charCodeAt(threadId.length - 1) % 5); // 5-10 comments
+    return Array.from({ length: count }, (_, i) => ({
+        _id: `comment-${threadId}-${i}`,
+        content: `Questa è una risposta di prova #${i + 1} per il thread. Molto interessante!`,
+        author: {
+            username: `user_${i}`,
+            profileImage: `https://api.dicebear.com/7.x/avataaars/svg?seed=user_${i}`
+        },
+        createdAt: new Date(Date.now() - (i * 3600000)).toISOString(), // 1 hour apart
+        likesCount: Math.floor(Math.random() * 50),
+        isLikedByMe: false
+    }));
 };
 
 // Simple Cache implementation

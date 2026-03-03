@@ -50,3 +50,8 @@ export const getCurrentUser = async () => {
     const response = await client.get('/auth/me');
     return response.data;
 };
+
+export const logoutAllDevices = async () => {
+    const response = await client.post('/auth/logout-all');
+    return response.data;
+};

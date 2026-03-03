@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useDispatch } from 'react-redux';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { setNotificationCount } from '../redux/userSlice';
 
 const Notifications = () => {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const location = useLocation();
     const [notifications, setNotifications] = useState([
-        { id: 1, user: 'Marco', text: 'ha commentato il tuo post.', time: '2 min fa', type: 'info' },
-        { id: 2, user: 'Giulia', text: 'ti ha menzionato.', time: '1 ora fa', type: 'success' },
-        { id: 3, user: 'Davide', text: 'ha messo mi piace al tuo post.', time: '3 ore fa', type: 'info' },
-        { id: 4, user: 'Sara', text: 'ha iniziato a seguirti.', time: '5 ore fa', type: 'success' }
+        { id: 1, user: 'Marco', text: 'ha commentato il tuo post.', time: '2 min fa', type: 'info', targetType: 'post', targetId: '101' },
+        { id: 2, user: 'Giulia', text: 'ti ha menzionato.', time: '1 ora fa', type: 'success', targetType: 'post', targetId: '102' },
+        { id: 3, user: 'Davide', text: 'ha messo mi piace al tuo post.', time: '3 ore fa', type: 'info', targetType: 'post', targetId: '103' },
+        { id: 4, user: 'Sara', text: 'ha iniziato a seguirti.', time: '5 ore fa', type: 'success', targetType: 'user', targetId: 'Sara' }
     ]);
     const [isDeleting, setIsDeleting] = useState(null);
 
@@ -32,6 +35,18 @@ const Notifications = () => {
         }
     };
 
+    const handleNavigate = (notification) => {
+        if (notification.targetType === 'post') {
+            if (location.pathname.startsWith('/preview-')) {
+                navigate(`/preview-thread/${notification.targetId}`);
+            } else {
+                navigate(`/thread/${notification.targetId}`);
+            }
+        } else if (notification.targetType === 'user') {
+            navigate(`/profile/${notification.user}`);
+        }
+    };
+
     return (
         <div className="max-w-2xl mx-auto">
             <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">Notifiche</h1>
@@ -51,7 +66,8 @@ const Notifications = () => {
                         {notifications.map((notification) => (
                             <div 
                                 key={notification.id}
-                                className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 ${isDeleting === notification.id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
+                                onClick={() => handleNavigate(notification)}
+                                className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer ${isDeleting === notification.id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
                             >
                                 <div className={`h-10 w-10 rounded-full ${notification.type === 'info' ? 'bg-[var(--info-soft)] text-[var(--info)]' : 'bg-[var(--success-soft)] text-[var(--success)]'} flex items-center justify-center flex-shrink-0 border border-[var(--border-subtle)]`}>
                                     {notification.type === 'info' ? (

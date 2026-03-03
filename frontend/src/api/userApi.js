@@ -54,3 +54,13 @@ export const searchUsers = async (query) => {
     const response = await client.get(`/user/search?q=${query}`);
     return response.data;
 };
+
+export const changePassword = async (passwordData) => {
+    const response = await client.put('/users/change-password', passwordData);
+    return response.data;
+};
+
+export const deleteAccount = async () => {
+    const response = await client.delete('/users/me');
+    return response.data;
+};

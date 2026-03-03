@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { createComment, getComments } from '../../api/commentApi';
 import { votePoll, exportPollToCSV } from '../../api/postApi'; // Import new API functions
 import { useSelector, useDispatch } from 'react-redux';
@@ -12,6 +12,8 @@ const PostItem = ({ post }) => {
     const { author, content, mediaUrl, mediaType, createdAt, likes, topic, _id, title, likesCount, commentsCount, interactionScore, engagementScore, isLikedByMe, poll, link } = post;
     const { currentUser } = useSelector((state) => state.user);
     const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const location = useLocation();
     
     const [showComments, setShowComments] = useState(false);
     const [comments, setComments] = useState(post.comments || []);
@@ -50,26 +52,32 @@ const PostItem = ({ post }) => {
         }).format(date);
     };
 
-    const handleLike = () => {
+    const handleNavigateToThread = (e) => {
+        // Prevent navigation if selecting text
+        if (window.getSelection().toString().length > 0) return;
+        
+        // Handle Preview Mode
+        if (location.pathname.startsWith('/preview-')) {
+            navigate(`/preview-thread/${_id}`);
+        } else {
+            navigate(`/thread/${_id}`);
+        }
+    };
+
+    const handleLike = (e) => {
+        e.stopPropagation();
         if (currentUser) {
             dispatch(toggleLike(_id));
         }
     };
 
-    const handleToggleComments = async () => {
-        if (!showComments) {
-            setLoadingComments(true);
-            try {
-                // Fetch comments with default pagination (limit 10)
-                const data = await getComments(_id);
-                setComments(data.comments);
-            } catch (error) {
-                console.error("Failed to fetch comments", error);
-            } finally {
-                setLoadingComments(false);
-            }
-        }
-        setShowComments(!showComments);
+    const handleCommentClick = (e) => {
+        e.stopPropagation();
+        handleNavigateToThread(e);
+    };
+
+    const handleProfileClick = (e) => {
+        e.stopPropagation();
     };
 
     const handleSubmitComment = async (e) => {
@@ -146,12 +154,19 @@ const PostItem = ({ post }) => {
 
     // Minimal Card Style Implementation
     return (
-        <article className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] flex flex-col h-full overflow-hidden transition-shadow duration-300 hover:shadow-[var(--shadow-hover)] group">
+        <article 
+            onClick={handleNavigateToThread}
+            className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] flex flex-col h-full overflow-hidden transition-shadow duration-300 hover:shadow-[var(--shadow-hover)] group cursor-pointer"
+        >
             
             {/* Header (Author) moved to top for better flow with title/content */}
             <div className="px-4 pt-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <Link to={`/profile/${author.username}`} className="flex-shrink-0 relative group/avatar focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] rounded-full">
+                    <Link 
+                        to={`/profile/${author.username}`} 
+                        onClick={handleProfileClick}
+                        className="flex-shrink-0 relative group/avatar focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] rounded-full"
+                    >
                         <div className="h-10 w-10 rounded-full border border-[var(--border-medium)] bg-[var(--bg-elevated)] overflow-hidden">
                             {author.profileImage ? (
                                 <img src={author.profileImage} alt={author.username} className="h-full w-full object-cover" />
@@ -163,7 +178,11 @@ const PostItem = ({ post }) => {
                         </div>
                     </Link>
                     <div className="flex flex-col leading-tight">
-                        <Link to={`/profile/${author.username}`} className="text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:underline">
+                        <Link 
+                            to={`/profile/${author.username}`} 
+                            onClick={handleProfileClick}
+                            className="text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:underline"
+                        >
                             {author.username}
                         </Link>
                         <span className="text-xs text-[var(--text-muted)]">
@@ -202,19 +221,21 @@ const PostItem = ({ post }) => {
 
                 {/* Poll Section */}
                 {pollData && (
-                    <PollDisplay 
-                        poll={pollData} 
-                        postId={_id} 
-                        currentUser={currentUser} 
-                        onVote={handleVote} 
-                        onExport={handleExportCSV}
-                        isAuthor={currentUser?._id === author._id}
-                    />
+                    <div onClick={(e) => e.stopPropagation()}>
+                        <PollDisplay 
+                            poll={pollData} 
+                            postId={_id} 
+                            currentUser={currentUser} 
+                            onVote={handleVote} 
+                            onExport={handleExportCSV}
+                            isAuthor={currentUser?._id === author._id}
+                        />
+                    </div>
                 )}
 
                 {/* Media Section */}
                 {(mediaUrl || link) && (
-                    <div className="mt-3">
+                    <div className="mt-3" onClick={(e) => e.stopPropagation()}>
                         <MediaDisplay 
                             mediaUrl={mediaUrl} 
                             mediaType={mediaType} 
@@ -244,13 +265,9 @@ const PostItem = ({ post }) => {
                     </button>
                     
                     <button 
-                        onClick={handleToggleComments}
-                        aria-label={showComments ? "Nascondi commenti" : "Mostra commenti"}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${
-                            showComments
-                                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                        }`}
+                        onClick={handleCommentClick}
+                        aria-label="Apri discussione"
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]`}
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
@@ -260,6 +277,7 @@ const PostItem = ({ post }) => {
                 </div>
 
                 <button 
+                    onClick={(e) => { e.stopPropagation(); /* Options logic */ }}
                     className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1.5 rounded-full hover:bg-[var(--bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
                     aria-label="Opzioni post"
                 >
