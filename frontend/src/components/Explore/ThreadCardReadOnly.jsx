@@ -1,14 +1,20 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, MessageCircle } from 'lucide-react';
 
 const ThreadCardReadOnly = ({ thread }) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { id, author, title, excerpt, tags, metrics, timestamp } = thread;
 
     const handleClick = () => {
-        navigate(`/thread/${id}`);
+        // If we are in a preview route, navigate to preview thread detail
+        if (location.pathname.startsWith('/preview-')) {
+            navigate(`/preview-thread/${id}`);
+        } else {
+            navigate(`/thread/${id}`);
+        }
     };
 
     return (

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { updateUserSettings, resetUpdateStatus } from '../../redux/userSlice';
+import { updateUserSettings, resetSettingsUpdateStatus } from '../../redux/userSlice';
 
 const SelectSetting = ({ label, description, value, options, onChange }) => (
   <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] last:border-0 pb-4 mb-4 last:mb-0">
@@ -41,7 +41,7 @@ const PrivacySettings = () => {
 
   useEffect(() => {
     return () => {
-      dispatch(resetUpdateStatus());
+      dispatch(resetSettingsUpdateStatus());
     };
   }, [dispatch]);
 

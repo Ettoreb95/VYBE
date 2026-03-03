@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useSelector } from 'react-redux';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Bookmark, Heart, MessageCircle, ArrowUpDown, ChevronUp, ChevronDown } from 'lucide-react';
 
 // --- STEP 2: HELPER formatTimeAgo ---
@@ -44,6 +45,8 @@ const MOCK_FAVORITES = [
 
 // --- STEP 4: COMPONENT STATE ---
 const Favorites = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
     const currentUser = useSelector((state) => state.user.currentUser);
     const [favorites, setFavorites] = useState(MOCK_FAVORITES);
     const [sortBy, setSortBy] = useState('data');     // 'titolo' | 'topic' | 'data' | 'autore'
@@ -91,6 +94,14 @@ const Favorites = () => {
             setFavorites(prev => prev.filter(f => f._id !== favId));
             setIsRemoving(null);
         }, 300);
+    };
+
+    const handleNavigate = (post) => {
+        if (location.pathname.startsWith('/preview-')) {
+            navigate(`/preview-thread/${post._id}`);
+        } else {
+            navigate(`/thread/${post._id}`);
+        }
     };
 
     return (
@@ -157,7 +168,8 @@ const Favorites = () => {
                         {sorted.map((fav) => (
                             <div
                                 key={fav._id}
-                                className={`flex items-start gap-3 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300
+                                onClick={() => handleNavigate(fav.post)}
+                                className={`flex items-start gap-3 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer
                                     ${isRemoving === fav._id ? 'opacity-0 -translate-x-4' : 'opacity-100 translate-x-0'}`}
                             >
                                 {/* 【C1】AVATAR */}
@@ -209,7 +221,10 @@ const Favorites = () => {
 
                                 {/* 【C3】BOTTONE RIMUOVI */}
                                 <button
-                                    onClick={() => handleRemove(fav._id)}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleRemove(fav._id);
+                                    }}
                                     className="flex-shrink-0 self-start p-1.5 rounded-full text-[var(--accent)] hover:text-[var(--error)] hover:bg-[var(--bg-hover)] transition-colors"
                                     title="Rimuovi dai preferiti"
                                 >
