@@ -42,7 +42,7 @@ const Profile = () => {
                   username: 'DemoUser',
                   name: 'Utente Demo',
                   bio: 'Questo è un profilo demo per testare l\'interfaccia.',
-                  profileImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DemoUser',
+                  profileImage: null,
                   coverImage: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
                   followers: [],
                   following: [],
@@ -57,7 +57,7 @@ const Profile = () => {
                       author: {
                           _id: 'mock-user-1',
                           username: 'DemoUser',
-                          profileImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DemoUser'
+                          profileImage: null
                       },
                       createdAt: new Date().toISOString(),
                       likes: [],
