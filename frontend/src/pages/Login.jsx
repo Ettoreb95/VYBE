@@ -35,7 +35,7 @@ const Login = () => {
             _id: 'mock-user-1',
             username: 'DemoUser',
             email: 'demo@vybe.com',
-            profileImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DemoUser',
+            profileImage: null,
             createdAt: new Date().toISOString()
         }));
     };
