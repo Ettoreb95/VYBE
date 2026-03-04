@@ -49,3 +49,8 @@ export const getFriendsContent = async (page = 1, limit = 100, timeRange = 'all'
         return response.data;
     });
 };
+
+export const searchThreads = async (query) => {
+    const response = await client.get(`/threads/search?q=${encodeURIComponent(query)}`);
+    return response.data;
+};
