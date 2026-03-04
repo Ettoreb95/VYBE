@@ -310,3 +310,57 @@ export const getFriendsContent = async (req, res, next) => {
         next(error);
     }
 };
+
+// Search threads
+export const searchThreads = async (req, res, next) => {
+    try {
+        const { q } = req.query;
+        
+        if (!q) {
+            return res.status(200).json({ threads: [], total: 0 });
+        }
+
+        const limit = parseInt(req.query.limit) || 20;
+        const regex = new RegExp(q, 'i');
+
+        // Query: title OR content matches regex
+        const query = {
+            $or: [
+                { title: { $regex: regex } },
+                { content: { $regex: regex } }
+            ]
+        };
+
+        const threads = await Post.find(query)
+            .sort({ createdAt: -1 })
+            .limit(limit)
+            .populate('author', 'username profileImage')
+            .select('title content author likes createdAt')
+            .lean();
+
+        const total = await Post.countDocuments(query);
+
+        const processedThreads = threads.map(thread => {
+            // Extract hashtags from content (simple regex)
+            const hashtags = (thread.content.match(/#[a-z0-9_]+/gi) || []);
+            
+            return {
+                _id: thread._id,
+                title: thread.title,
+                content: thread.content,
+                author: thread.author,
+                hashtags: hashtags,
+                likesCount: thread.likes ? thread.likes.length : 0,
+                createdAt: thread.createdAt
+            };
+        });
+
+        res.status(200).json({
+            threads: processedThreads,
+            total
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};

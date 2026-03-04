@@ -23,6 +23,7 @@ const Explore = () => {
     // Thread List filters: 'forYou' | 'trending'
     const [listFilter, setListFilter] = useState('forYou');
     const [timeRange, setTimeRange] = useState('all'); // 'week' | 'month' | 'all'
+    const [searchQuery, setSearchQuery] = useState('');
 
     // Data states
     const [threads, setThreads] = useState([]);
@@ -160,6 +161,14 @@ const Explore = () => {
         console.log('Filter clicked');
     };
 
+    // Local filtering
+    const displayedThreads = searchQuery 
+        ? threads.filter(t => 
+            t.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+            t.content?.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+        : threads;
+
     return (
         <div className="relative min-h-screen bg-[var(--bg-base)]">
             {/* Explore Header - Sticky */}
@@ -167,6 +176,7 @@ const Explore = () => {
                 activeTab={headerTab} 
                 onTabChange={handleHeaderTabChange} 
                 onFilterClick={handleFilterClick} 
+                onSearch={setSearchQuery}
             />
             
             {/* Main Content Area */}
@@ -176,8 +186,15 @@ const Explore = () => {
                     
                     {/* Left Column: Threads Feed */}
                     <div className="flex flex-col min-w-0">
+                        {/* Search Results Message */}
+                        {searchQuery && (
+                            <div className="mb-4 text-[var(--text-secondary)]">
+                                Risultati per <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
+                            </div>
+                        )}
+
                         {/* Time Range Filter for Trending */}
-                        {listFilter === 'trending' && (
+                        {listFilter === 'trending' && !searchQuery && (
                             <div className="flex items-center gap-2 mb-4 px-1">
                                 <Clock size={16} className="text-[var(--text-secondary)]" />
                                 <select 
@@ -201,11 +218,11 @@ const Explore = () => {
                             </div>
                         ) : (
                             <ExploreThreadList 
-                                threads={threads} 
+                                threads={displayedThreads} 
                                 activeFilter={listFilter}
                                 onFilterChange={handleListFilterChange}
-                                onLoadMore={handleLoadMore}
-                                hasMore={hasMore}
+                                onLoadMore={searchQuery ? null : handleLoadMore} // Disable load more during local search
+                                hasMore={searchQuery ? false : hasMore} // Disable infinite scroll during local search
                                 isExternalLoading={isLoadMoreLoading}
                             />
                         )}

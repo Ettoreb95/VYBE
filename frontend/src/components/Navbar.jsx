@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { logoutUser } from '../redux/userSlice';
@@ -10,6 +10,8 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef(null);
 
   const isActive = (path) => location.pathname === path;
 
@@ -24,8 +26,15 @@ const Navbar = () => {
     if (searchTerm.trim()) {
       navigate(`/search?q=${encodeURIComponent(searchTerm)}`);
       setSearchTerm('');
+      setSearchOpen(false);
     }
   };
+
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+        searchInputRef.current.focus();
+    }
+  }, [searchOpen]);
 
   return (
     <nav className="bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] mb-6 sticky top-0 z-50 border-b border-[var(--border-subtle)]">
@@ -63,19 +72,46 @@ const Navbar = () => {
           
           <div className="flex items-center space-x-4">
             {currentUser && (
-                <form onSubmit={handleSearch} className="relative hidden md:block">
-                    <input 
-                        type="text" 
-                        placeholder="Cerca utenti..." 
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-48 pl-3 pr-3 py-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] focus:border-[var(--accent)] transition-all"
-                    />
-                </form>
+                <div className="relative flex items-center">
+                    {/* Mobile Search Toggle */}
+                    <button 
+                        className={`md:hidden p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] ${searchOpen ? 'hidden' : 'block'}`}
+                        onClick={() => setSearchOpen(true)}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                        </svg>
+                    </button>
+
+                    {/* Search Form */}
+                    <form 
+                        onSubmit={handleSearch} 
+                        className={`${searchOpen ? 'flex' : 'hidden'} md:flex relative items-center transition-all`}
+                    >
+                        <input 
+                            ref={searchInputRef}
+                            type="text" 
+                            placeholder="Cerca utenti..." 
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onBlur={() => !searchTerm && setSearchOpen(false)} // Close on blur if empty (mobile UX)
+                            className="w-full md:w-48 pl-3 pr-8 py-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] focus:border-[var(--accent)] transition-all"
+                        />
+                        <button 
+                            type="submit" 
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" 
+                                viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}> 
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/> 
+                            </svg> 
+                        </button>
+                    </form>
+                </div>
             )}
             
             {currentUser ? (
-              <div className="flex items-center space-x-4">
+              <div className={`flex items-center space-x-4 ${searchOpen ? 'hidden md:flex' : 'flex'}`}>
                 <span className="text-sm text-[var(--text-secondary)] hidden sm:block">
                   Welcome, <span className="text-[var(--text-primary)] font-medium">{currentUser.username}</span>
                 </span>
@@ -100,20 +136,8 @@ const Navbar = () => {
                 </button>
               </div>
             ) : (
-              <div className="flex space-x-4">
-                <Link 
-                  to="/login" 
-                  className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-                >
-                  Log in
-                </Link>
-                <Link 
-                  to="/signup" 
-                  className="text-sm font-medium text-[var(--accent)] hover:text-[var(--accent)]/80 transition-colors"
-                >
-                  Sign up
-                </Link>
-              </div>
+                // Guest items if needed, though usually covered by login redirect
+                null
             )}
           </div>
         </div>
