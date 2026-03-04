@@ -2,30 +2,58 @@ import User from "../models/user.model.js";
 import { genToken } from "../config/token.js";
 import { sanitizeUser } from "../utils/sanitizeUser.js";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import nodemailer from "nodemailer";
 import AppError from "../utils/AppError.js";
-import { validateSignupInput, validateEmail, validatePassword } from "../utils/validators.js";
+import { validateSignupInput, validateEmail, validatePassword, validatePersonalData } from "../utils/validators.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
 import logger from "../utils/logger.js";
 
 export const signUp = async (req, res, next) => {
     try {
-        const { username, email, password } = req.body;
+        const { username, email, password, name, surname, age, country, sex, bio, profession } = req.body;
+        
+        // Debug log per diagnosi errori
+        console.log("Signup Request:", { 
+            username, 
+            email, 
+            name, 
+            surname, 
+            age, 
+            country, 
+            sex, 
+            bio, 
+            profession 
+        });
 
-        // Validazione Input
-        const validation = validateSignupInput({ username, email, password });
-        if (!validation.valid) {
-            return next(new AppError(validation.error, 400, ErrorCodes.VALIDATION_ERROR, validation.field));
+        // Validazione Input Account
+        const accountValidation = validateSignupInput({ username, email, password });
+        if (!accountValidation.valid) {
+            let errorMessage = accountValidation.error;
+            if (accountValidation.field === 'username') errorMessage = "Nome utente non valido (3-30 caratteri alfanumerici).";
+            if (accountValidation.field === 'email') errorMessage = "Formato email non valido.";
+            if (accountValidation.field === 'password') errorMessage = "La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.";
+
+            return next(new AppError(errorMessage, 400, ErrorCodes.VALIDATION_ERROR, accountValidation.field));
+        }
+
+        // Validazione Dati Personali
+        const personalDataValidation = validatePersonalData({ name, surname, age, country, sex });
+        if (!personalDataValidation.valid) {
+            const firstErrorField = Object.keys(personalDataValidation.errors)[0];
+            const errorMessage = personalDataValidation.errors[firstErrorField];
+            return next(new AppError(errorMessage, 400, ErrorCodes.VALIDATION_ERROR, firstErrorField));
         }
 
         const existingUser = await User.findOne({ $or: [{ email }, { username }] });
         if (existingUser) {
             if (existingUser.email === email) {
-                return next(new AppError("Email already in use", 400, ErrorCodes.VALIDATION_ERROR, "email"));
+                return next(new AppError("Email già registrata. Prova ad accedere.", 400, ErrorCodes.VALIDATION_ERROR, "email"));
             }
             if (existingUser.username === username) {
-                return next(new AppError("Username already taken", 400, ErrorCodes.VALIDATION_ERROR, "username"));
+                return next(new AppError("Nome utente già in uso. Scegli un altro.", 400, ErrorCodes.VALIDATION_ERROR, "username"));
             }
-            return next(new AppError("User already exists", 400, ErrorCodes.USER_EXISTS));
+            return next(new AppError("Utente già registrato.", 400, ErrorCodes.USER_EXISTS));
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -33,6 +61,13 @@ export const signUp = async (req, res, next) => {
             username,
             email,
             password: hashedPassword,
+            name,
+            surname,
+            age,
+            country,
+            sex,
+            bio: bio || "",
+            profession: profession || ""
         });
 
         await newUser.save();
@@ -42,7 +77,7 @@ export const signUp = async (req, res, next) => {
             token = genToken(newUser._id);
         } catch (tokenError) {
             logger.error("Token generation failed:", { error: tokenError.message });
-            return next(new AppError("Error generating authentication token", 500, ErrorCodes.INTERNAL_ERROR));
+            return next(new AppError("Errore del server. Riprova tra qualche istante.", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
         res.cookie("token", token, {
@@ -136,6 +171,84 @@ export const getMe = async (req, res, next) => {
             return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
         }
         return res.status(200).json({ success: true, user: sanitizeUser(user) });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const forgotPassword = async (req, res, next) => {
+    try {
+        const { email } = req.body;
+        
+        // Validation
+        if (!email) {
+             return next(new AppError("Email is required", 400, ErrorCodes.VALIDATION_ERROR, "email"));
+        }
+
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            // No user enumeration
+            return res.status(200).json({
+                success: true,
+                message: "If an account with that email exists, a reset link has been sent."
+            });
+        }
+
+        // Generate token
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        
+        // Hash token and save to DB
+        user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+        user.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+
+        await user.save({ validateBeforeSave: false });
+
+        // Create reset URL
+        const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
+
+        // Send email
+        const transporter = nodemailer.createTransport({
+            host: process.env.SMTP_HOST,
+            port: process.env.SMTP_PORT,
+            auth: {
+                user: process.env.SMTP_USER,
+                pass: process.env.SMTP_PASS
+            }
+        });
+
+        const message = {
+            from: `"VYBE Support" <${process.env.SMTP_USER}>`,
+            to: user.email,
+            subject: 'Password Reset Request',
+            text: `You requested a password reset. Please go to this link to reset your password: \n\n ${resetUrl} \n\n If you did not request this, please ignore this email.`,
+            html: `
+                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+                    <h2>Reset Your Password</h2>
+                    <p>You requested a password reset for your VYBE account.</p>
+                    <p>Please click the button below to reset your password. This link is valid for 1 hour.</p>
+                    <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background-color: #6366f1; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">Reset Password</a>
+                    <p style="margin-top: 24px; font-size: 12px; color: #6b7280;">If you did not request this, please ignore this email.</p>
+                </div>
+            `
+        };
+
+        try {
+            await transporter.sendMail(message);
+            
+            res.status(200).json({
+                success: true,
+                message: "If an account with that email exists, a reset link has been sent."
+            });
+        } catch (emailError) {
+            user.resetPasswordToken = undefined;
+            user.resetPasswordExpires = undefined;
+            await user.save({ validateBeforeSave: false });
+            
+            logger.error("Email send failed:", emailError);
+            return next(new AppError("Email could not be sent", 500, ErrorCodes.INTERNAL_ERROR));
+        }
+
     } catch (error) {
         next(error);
     }

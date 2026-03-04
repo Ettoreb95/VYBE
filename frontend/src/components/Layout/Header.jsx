@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
-import { incrementNotificationCount } from '../../redux/userSlice';
-import { SearchIcon, NotificationsIcon } from '../icons/VybeIcons';
+import { incrementNotificationCount, logoutUser } from '../../redux/userSlice';
+import { SearchIcon, NotificationsIcon, LogoutIcon, ProfileIcon, SettingsIcon } from '../icons/VybeIcons';
 import ThemeToggle from './ThemeToggle';
 
 const Header = () => {
@@ -13,6 +13,28 @@ const Header = () => {
     const dispatch = useDispatch();
     const notificationCount = useSelector(state => state.user.notificationCount);
     const [searchTerm, setSearchTerm] = useState('');
+    
+    // Stati per il dropdown menu
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    // Chiudi dropdown quando si clicca fuori
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
+    const handleLogout = async () => {
+        await dispatch(logoutUser());
+        navigate('/login');
+    };
     
     // Stati per la simulazione real-time
     const [userStatus, setUserStatus] = useState('online'); // 'online', 'away', 'offline'
@@ -122,33 +144,71 @@ const Header = () => {
                                 </span>
                             </Link>
 
-                            {/* User Avatar with Status Indicator */}
-                            <Link 
-                                to={`/profile/${currentUser.username}`} 
-                                className="flex items-center gap-2 pl-1 pr-1 py-1 rounded-full hover:bg-[var(--bg-hover)] transition-colors"
-                                aria-label={`Profilo utente - Stato: ${userStatus}`}
-                            >
-                                <div className="relative h-9 w-9">
-                                    <div className="h-full w-full rounded-full ring-1 ring-[var(--border-medium)] p-[1px] overflow-hidden bg-[var(--bg-elevated)]">
-                                        {currentUser.profileImage ? (
-                                            <img 
-                                                src={currentUser.profileImage} 
-                                                alt={currentUser.username} 
-                                                className="h-full w-full rounded-full object-cover" 
-                                            />
-                                        ) : (
-                                            <div className="h-full w-full rounded-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-sm font-semibold">
-                                                {currentUser.username?.[0]?.toUpperCase() || 'U'}
-                                            </div>
-                                        )}
+                            {/* User Avatar with Dropdown */}
+                            <div className="relative" ref={dropdownRef}>
+                                <button 
+                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                                    className="flex items-center gap-2 pl-1 pr-1 py-1 rounded-full hover:bg-[var(--bg-hover)] transition-colors focus:outline-none"
+                                    aria-label={`Menu utente - Stato: ${userStatus}`}
+                                    aria-expanded={isDropdownOpen}
+                                >
+                                    <div className="relative h-9 w-9">
+                                        <div className="h-full w-full rounded-full ring-1 ring-[var(--border-medium)] p-[1px] overflow-hidden bg-[var(--bg-elevated)]">
+                                            {currentUser.profileImage ? (
+                                                <img 
+                                                    src={currentUser.profileImage} 
+                                                    alt={currentUser.username} 
+                                                    className="h-full w-full rounded-full object-cover" 
+                                                />
+                                            ) : (
+                                                <div className="h-full w-full rounded-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-sm font-semibold">
+                                                    {currentUser.username?.[0]?.toUpperCase() || 'U'}
+                                                </div>
+                                            )}
+                                        </div>
+                                        {/* Status Indicator */}
+                                        <span 
+                                            className={`absolute top-0 right-0 block h-3 w-3 rounded-full border-2 border-[var(--bg-surface)] transition-colors duration-300 ${getStatusColor(userStatus)}`}
+                                            title={`Stato: ${userStatus}`}
+                                        ></span>
                                     </div>
-                                    {/* Status Indicator */}
-                                    <span 
-                                        className={`absolute top-0 right-0 block h-3 w-3 rounded-full border-2 border-[var(--bg-surface)] transition-colors duration-300 ${getStatusColor(userStatus)}`}
-                                        title={`Stato: ${userStatus}`}
-                                    ></span>
-                                </div>
-                            </Link>
+                                </button>
+
+                                {/* Dropdown Menu */}
+                                {isDropdownOpen && (
+                                    <div className="absolute right-0 mt-2 w-48 bg-[var(--bg-surface)] rounded-[var(--radius-md)] shadow-[var(--shadow-dropdown)] border border-[var(--border-subtle)] py-1 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
+                                        <div className="px-4 py-2 border-b border-[var(--border-subtle)] mb-1">
+                                            <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{currentUser.username}</p>
+                                            <p className="text-xs text-[var(--text-muted)] truncate">{currentUser.email}</p>
+                                        </div>
+                                        
+                                        <Link 
+                                            to={`/profile/${currentUser.username}`}
+                                            className="flex items-center gap-3 px-4 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                                            onClick={() => setIsDropdownOpen(false)}
+                                        >
+                                            <ProfileIcon size={18} />
+                                            <span>Profilo</span>
+                                        </Link>
+                                        <Link 
+                                            to="/settings"
+                                            className="flex items-center gap-3 px-4 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                                            onClick={() => setIsDropdownOpen(false)}
+                                        >
+                                            <SettingsIcon size={18} />
+                                            <span>Impostazioni</span>
+                                        </Link>
+                                        <div className="h-px bg-[var(--border-subtle)] my-1"></div>
+                                        <button
+                                            onClick={handleLogout}
+                                            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-[var(--error)] hover:bg-[var(--bg-hover)] transition-colors text-left"
+                                        >
+                                            <LogoutIcon size={18} />
+                                            <span>Esci</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </>
                     ) : (
                         <div className="flex items-center gap-3">

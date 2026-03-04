@@ -5,33 +5,25 @@ const Footer = () => {
     const currentYear = new Date().getFullYear();
 
     return (
-        <footer className="w-full py-6 mt-auto border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-300">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm">
-                <div className="text-center md:text-left font-medium">
-                    &copy; {currentYear} VYBE. Tutti i diritti riservati.
-                </div>
-                <div className="flex flex-wrap justify-center space-x-6">
-                    <Link 
-                        to="/privacy" 
-                        className="hover:text-[var(--accent)] transition-colors duration-200"
-                        aria-label="Privacy Policy"
-                    >
-                        Privacy
-                    </Link>
-                    <Link 
-                        to="/terms" 
-                        className="hover:text-[var(--accent)] transition-colors duration-200"
-                        aria-label="Termini di Servizio"
-                    >
-                        Termini
-                    </Link>
-                    <Link 
-                        to="/contact" 
-                        className="hover:text-[var(--accent)] transition-colors duration-200"
-                        aria-label="Contatti"
-                    >
-                        Contatti
-                    </Link>
+        <footer className="w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] py-8 mt-auto transition-colors duration-300">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+                    <div className="flex items-center space-x-2">
+                        <span className="text-xl font-bold text-[var(--accent)] tracking-tight" style={{ fontFamily: 'Inter, sans-serif' }}>VYBE</span>
+                        <span className="text-[var(--text-secondary)] text-sm ml-2">&copy; {currentYear}</span>
+                    </div>
+                    
+                    <div className="flex flex-wrap justify-center gap-6">
+                        <Link to="/privacy" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">
+                            Privacy Policy
+                        </Link>
+                        <Link to="/terms" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">
+                            Termini di Servizio
+                        </Link>
+                        <Link to="/contact" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">
+                            Contatti
+                        </Link>
+                    </div>
                 </div>
             </div>
         </footer>

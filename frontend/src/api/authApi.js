@@ -55,3 +55,8 @@ export const logoutAllDevices = async () => {
     const response = await client.post('/auth/logout-all');
     return response.data;
 };
+
+export const forgotPassword = async (email) => {
+    const response = await client.post('/auth/forgot-password', { email });
+    return response.data;
+};
