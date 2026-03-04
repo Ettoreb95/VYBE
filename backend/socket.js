@@ -21,6 +21,7 @@ import postRoutes from "./routes/post.routes.js";
 import commentRoutes from "./routes/comment.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import threadRoutes from "./routes/thread.routes.js";
+import searchRoutes from "./routes/search.routes.js";
 
 dotenv.config();
 
@@ -83,6 +84,7 @@ app.use("/api/user", userRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/threads", threadRoutes);
+app.use("/api/search", searchRoutes);
 app.use("/api/health", healthRoutes);
 
 // 7. Global Error Handler

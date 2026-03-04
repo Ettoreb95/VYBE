@@ -6,7 +6,7 @@ import useCurrentUser from '../../hooks/useCurrentUser';
 import PostItem from './PostItem';
 import PostSkeleton from './PostSkeleton';
 
-const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
+const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', onResetFilter }) => {
     const dispatch = useDispatch();
     const location = useLocation();
     const { currentUser } = useCurrentUser();
@@ -16,6 +16,19 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
     
     // Sentinel ref for infinite scroll
     const sentinelRef = useRef(null);
+
+    // Client-side filtering
+    const filteredPosts = React.useMemo(() => {
+        if (!filterText) return posts;
+        const lowerFilter = filterText.toLowerCase();
+        return posts.filter(post => {
+            const contentMatch = post.content?.toLowerCase().includes(lowerFilter);
+            const authorMatch = post.author?.username?.toLowerCase().includes(lowerFilter);
+            // Also check title if it exists (for threads)
+            const titleMatch = post.title?.toLowerCase().includes(lowerFilter);
+            return contentMatch || authorMatch || titleMatch;
+        });
+    }, [posts, filterText]);
 
     // Initial fetch on feed type change
     useEffect(() => {
@@ -118,7 +131,7 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
                 </div>
             )}
 
-            {/* Empty State */}
+            {/* Empty State (No posts at all) */}
             {!loading && posts.length === 0 && !error && (
                 <div className="text-center py-12 bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)]">
                     <div className="h-12 w-12 mx-auto mb-3 text-[var(--text-muted)] opacity-50">
@@ -135,9 +148,32 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement' }) => {
                 </div>
             )}
 
+            {/* No Search Results State */}
+            {!loading && posts.length > 0 && filteredPosts.length === 0 && (
+                <div className="text-center py-12 bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)]">
+                    <div className="h-12 w-12 mx-auto mb-3 text-[var(--text-muted)] opacity-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <p className="text-[var(--text-secondary)] font-medium">Nessun risultato trovato</p>
+                    <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
+                        Nessun thread corrisponde alla tua ricerca.
+                    </p>
+                    {onResetFilter && (
+                        <button
+                            onClick={onResetFilter}
+                            className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                        >
+                            Reset filtri
+                        </button>
+                    )}
+                </div>
+            )}
+
             {/* Posts List */}
             <div className="space-y-6">
-                {posts.map((post) => (
+                {filteredPosts.map((post) => (
                     <PostItem key={post._id} post={post} />
                 ))}
             </div>

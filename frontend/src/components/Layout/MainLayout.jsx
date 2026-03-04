@@ -4,6 +4,7 @@ import Footer from './Footer';
 import LeftSidebar from './LeftSidebar';
 import BackToTop from './BackToTop';
 import BottomNav from './BottomNav';
+import PageAnalyzer from '../Dev/PageAnalyzer';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import useSocket from '../../hooks/useSocket';
 
@@ -38,6 +39,9 @@ const MainLayout = ({ children }) => {
 
             {/* Back to Top Button */}
             <BackToTop />
+
+            {/* Page Analyzer (Dev Tool) */}
+            <PageAnalyzer />
 
             {/* Mobile Bottom Navigation */}
             <div className="md:hidden">
