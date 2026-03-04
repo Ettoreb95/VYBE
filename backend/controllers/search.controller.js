@@ -21,12 +21,23 @@ export const searchAll = async (req, res) => {
         let total = { users: 0, threads: 0, topics: 0 };
 
         if (type === 'all') {
+            // Find authors first for thread filtering
+            const matchingAuthors = await User.find({ 
+                $or: [{ username: regex }, { name: regex }] 
+            }).select('_id');
+            const authorIds = matchingAuthors.map(u => u._id);
+
             const [foundUsers, foundThreads, foundTopics] = await Promise.all([
                 User.find({ $or: [{ username: regex }, { name: regex }] })
                     .select('username name profession profileImage _id')
                     .limit(limitNum),
-                Post.find({ $or: [{ content: regex }, { title: regex }] })
-                    .populate('author', 'username profileImage')
+                Post.find({ 
+                    $or: [
+                        { title: regex },
+                        { author: { $in: authorIds } }
+                    ]
+                })
+                    .populate('author', 'username name profileImage')
                     .select('content title topic createdAt likes comments engagementScore')
                     .sort({ engagementScore: -1 })
                     .limit(limitNum),
@@ -51,8 +62,19 @@ export const searchAll = async (req, res) => {
             total.users = users.length;
 
         } else if (type === 'threads') {
-            threads = await Post.find({ $or: [{ content: regex }, { title: regex }] })
-                .populate('author', 'username profileImage')
+            // Find authors first for thread filtering
+            const matchingAuthors = await User.find({ 
+                $or: [{ username: regex }, { name: regex }] 
+            }).select('_id');
+            const authorIds = matchingAuthors.map(u => u._id);
+
+            threads = await Post.find({ 
+                $or: [
+                    { title: regex },
+                    { author: { $in: authorIds } }
+                ]
+            })
+                .populate('author', 'username name profileImage')
                 .select('content title topic createdAt likes comments engagementScore')
                 .sort({ engagementScore: -1 })
                 .limit(limitNum)

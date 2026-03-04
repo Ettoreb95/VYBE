@@ -165,7 +165,8 @@ const Explore = () => {
     const displayedThreads = searchQuery 
         ? threads.filter(t => 
             t.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-            t.content?.toLowerCase().includes(searchQuery.toLowerCase())
+            t.content?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            t.author?.username?.toLowerCase().includes(searchQuery.toLowerCase())
           )
         : threads;
 
@@ -177,6 +178,7 @@ const Explore = () => {
                 onTabChange={handleHeaderTabChange} 
                 onFilterClick={handleFilterClick} 
                 onSearch={setSearchQuery}
+                searchValue={searchQuery}
             />
             
             {/* Main Content Area */}
@@ -187,9 +189,30 @@ const Explore = () => {
                     {/* Left Column: Threads Feed */}
                     <div className="flex flex-col min-w-0">
                         {/* Search Results Message */}
-                        {searchQuery && (
+                        {searchQuery && displayedThreads.length > 0 && (
                             <div className="mb-4 text-[var(--text-secondary)]">
                                 Risultati per <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
+                            </div>
+                        )}
+
+                        {/* No Results State */}
+                        {searchQuery && displayedThreads.length === 0 && !isLoadingThreads && (
+                            <div className="text-center py-12 bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)]">
+                                <div className="h-12 w-12 mx-auto mb-3 text-[var(--text-muted)] opacity-50">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </div>
+                                <p className="text-[var(--text-secondary)] font-medium">Nessun risultato trovato</p>
+                                <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
+                                    Nessun thread corrisponde a "{searchQuery}"
+                                </p>
+                                <button
+                                    onClick={() => setSearchQuery('')}
+                                    className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                                >
+                                    Reset filtri
+                                </button>
                             </div>
                         )}
 

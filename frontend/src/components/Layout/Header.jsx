@@ -5,6 +5,7 @@ import useCurrentUser from '../../hooks/useCurrentUser';
 import { incrementNotificationCount, logoutUser } from '../../redux/userSlice';
 import { SearchIcon, NotificationsIcon, LogoutIcon, ProfileIcon, SettingsIcon } from '../icons/VybeIcons';
 import ThemeToggle from './ThemeToggle';
+import { MOCK_TOPICS } from '../../data/mockTopics';
 
 const Header = () => {
     const { currentUser } = useCurrentUser();
@@ -12,8 +13,168 @@ const Header = () => {
     const location = useLocation();
     const dispatch = useDispatch();
     const notificationCount = useSelector(state => state.user.notificationCount);
+    const posts = useSelector(state => state.posts.posts); // Access posts from Redux
     const [searchTerm, setSearchTerm] = useState('');
     
+    // Autocomplete State
+    const [suggestions, setSuggestions] = useState([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [activeSuggestion, setActiveSuggestion] = useState(-1);
+    const [pageWords, setPageWords] = useState([]);
+    const searchContainerRef = useRef(null);
+
+    // Extract unique words from page content
+    const extractPageWords = () => {
+        try {
+            // Use innerText to get only visible text
+            const text = document.body.innerText;
+            // Match words with 4+ characters, allowing Italian letters
+            const words = text.match(/[a-zA-ZÀ-ÿ]{4,}/g) || [];
+            // Create unique set, lowercase
+            const uniqueWords = [...new Set(words.map(w => w.toLowerCase()))];
+            setPageWords(uniqueWords);
+        } catch (err) {
+            console.error('Error analyzing page content:', err);
+        }
+    };
+
+    // Filter suggestions with debounce
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (searchTerm.trim().length >= 2) {
+                const lowerTerm = searchTerm.toLowerCase();
+                const searchWords = lowerTerm.split(/\s+/).filter(Boolean);
+
+                // Helper for multi-word matching
+                const matchesAllWords = (text) => {
+                    if (!text) return false;
+                    const lowerText = text.toLowerCase();
+                    return searchWords.every(word => lowerText.includes(word));
+                };
+                
+                // 1. Topics from Mock Data
+                const topicSuggestions = MOCK_TOPICS
+                    .map(t => t.name)
+                    .filter(name => matchesAllWords(name));
+
+                // 2. Authors and Titles from Redux Posts
+                const postSuggestions = posts.flatMap(post => {
+                    const candidates = [];
+                    // Add Author
+                    if (post.author?.username) candidates.push(post.author.username);
+                    // Add Title (if exists)
+                    if (post.title) candidates.push(post.title);
+                    // Add Content excerpt (if short enough to be a title-like or topic-like)
+                    // or if it's the only "title" available. Limit length for suggestion UI.
+                    if (post.content && post.content.length < 80) candidates.push(post.content);
+                    
+                    return candidates;
+                }).filter(item => matchesAllWords(item));
+
+                // 3. Words from current page (fallback - simple includes for single words)
+                const pageSuggestions = pageWords
+                    .filter(word => word.includes(lowerTerm));
+
+                // Combine and Deduplicate
+                const allSuggestions = [...new Set([
+                    ...topicSuggestions, 
+                    ...postSuggestions, 
+                    ...pageSuggestions
+                ])].slice(0, 8); // Limit to 8 suggestions
+
+                setSuggestions(allSuggestions);
+                setShowSuggestions(allSuggestions.length > 0);
+            } else {
+                setSuggestions([]);
+                setShowSuggestions(false);
+            }
+        }, 300); // 300ms debounce
+
+        return () => clearTimeout(timer);
+    }, [searchTerm, pageWords, posts]);
+
+    // Handle outside click for search suggestions
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
+                setShowSuggestions(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    // Sync search term with URL
+    useEffect(() => {
+        if (location.pathname === '/search' || location.pathname === '/topics' || location.pathname === '/favorites') {
+            const params = new URLSearchParams(location.search);
+            const q = params.get('q');
+            if (q) {
+                setSearchTerm(q);
+            }
+        } else {
+            setSearchTerm('');
+        }
+    }, [location.pathname, location.search]);
+
+    // Update URL when search term changes (for Topics and Favorites page filtering)
+    useEffect(() => {
+        if (location.pathname === '/topics' || location.pathname === '/favorites') {
+            const timer = setTimeout(() => {
+                const params = new URLSearchParams(location.search);
+                const currentQ = params.get('q') || '';
+                // Only navigate if query changed to avoid redundant history entries
+                // We use replace: true to update filter in place
+                if (searchTerm !== currentQ) {
+                    if (searchTerm) {
+                        navigate(`${location.pathname}?q=${encodeURIComponent(searchTerm)}`, { replace: true });
+                    } else {
+                        // Remove query param if empty
+                        navigate(location.pathname, { replace: true });
+                    }
+                }
+            }, 300);
+            return () => clearTimeout(timer);
+        }
+    }, [searchTerm, location.pathname, navigate]);
+
+    const handleSearch = (e) => {
+        if (e) e.preventDefault();
+        if (searchTerm.trim()) {
+            navigate(`/search?q=${encodeURIComponent(searchTerm)}`);
+            setShowSuggestions(false);
+            // Blur input to hide mobile keyboard if needed
+            document.getElementById('header-search')?.blur();
+        }
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActiveSuggestion(prev => (prev < suggestions.length - 1 ? prev + 1 : prev));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActiveSuggestion(prev => (prev > 0 ? prev - 1 : -1));
+        } else if (e.key === 'Enter') {
+            if (activeSuggestion >= 0 && suggestions[activeSuggestion]) {
+                e.preventDefault();
+                setSearchTerm(suggestions[activeSuggestion]);
+                // Submit will happen on next render or we can trigger it manually
+                // But better to just select it first
+                setShowSuggestions(false);
+                navigate(`/search?q=${encodeURIComponent(suggestions[activeSuggestion])}`);
+            }
+        } else if (e.key === 'Escape') {
+            setShowSuggestions(false);
+        }
+    };
+
+    const handleSuggestionClick = (word) => {
+        setSearchTerm(word);
+        setShowSuggestions(false);
+        navigate(`/search?q=${encodeURIComponent(word)}`);
+    };
+
     // Stati per il dropdown menu
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const dropdownRef = useRef(null);
@@ -61,14 +222,6 @@ const Header = () => {
         };
     }, [dispatch]);
 
-    const handleSearch = (e) => {
-        e.preventDefault();
-        if (searchTerm.trim()) {
-            navigate(`/search?q=${encodeURIComponent(searchTerm)}`);
-            setSearchTerm('');
-        }
-    };
-
     // Mappa colori stato per classi Tailwind
     const getStatusColor = (status) => {
         switch(status) {
@@ -94,7 +247,7 @@ const Header = () => {
 
                 {/* Search Section - Integrated & Subtle */}
                 <div className="flex-1 max-w-md mx-4 hidden md:block">
-                    <form onSubmit={handleSearch} className="relative group">
+                    <form onSubmit={handleSearch} className="relative group" ref={searchContainerRef}>
                         <label htmlFor="header-search" className="sr-only">Cerca in VYBE</label>
                         <div className="relative">
                             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
@@ -108,10 +261,38 @@ const Header = () => {
                                 type="search"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
+                                onFocus={extractPageWords}
+                                onKeyDown={handleKeyDown}
+                                autoComplete="off"
                                 className="block w-full pl-10 pr-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-full text-[var(--text-primary)] placeholder-[var(--text-muted)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent-soft)] transition-all duration-200"
                                 placeholder="Cerca..."
                             />
                         </div>
+
+                        {/* Autocomplete Dropdown */}
+                        {showSuggestions && suggestions.length > 0 && (
+                            <ul className="absolute top-full left-0 right-0 mt-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-[var(--shadow-dropdown)] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
+                                {suggestions.map((suggestion, index) => (
+                                    <li key={index}>
+                                        <button
+                                            type="button"
+                                            onMouseDown={(e) => {
+                                                e.preventDefault(); // Prevent focus loss on input
+                                                handleSuggestionClick(suggestion);
+                                            }}
+                                            className={`w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-2 ${
+                                                index === activeSuggestion 
+                                                    ? 'bg-[var(--bg-hover)] text-[var(--accent)]' 
+                                                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                                            }`}
+                                        >
+                                            <SearchIcon size={14} className="opacity-50" />
+                                            {suggestion}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </form>
                 </div>
 

@@ -127,7 +127,10 @@ const ThreadCard = ({ thread }) => (
                                 </div>
                             )}
                         </div>
-                        <span className="text-xs text-[var(--text-muted)] font-medium">@{thread.author.username}</span>
+                        <span className="text-xs text-[var(--text-muted)] font-medium">
+                            @{thread.author.username}
+                            {thread.author.name && ` • ${thread.author.name}`}
+                        </span>
                     </div>
                 )}
             </div>

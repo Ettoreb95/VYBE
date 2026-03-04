@@ -1,6 +1,7 @@
 import React from 'react';
 import BackToTop from './BackToTop';
 import Footer from './Footer';
+import PageAnalyzer from '../Dev/PageAnalyzer';
 
 const PublicLayout = ({ children }) => {
     return (
@@ -45,6 +46,7 @@ const PublicLayout = ({ children }) => {
             </div>
             
             <BackToTop />
+            <PageAnalyzer />
         </div>
     );
 };

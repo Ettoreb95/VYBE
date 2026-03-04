@@ -1,10 +1,15 @@
  
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Users, TrendingUp, Check } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Users, TrendingUp, Check, Search } from 'lucide-react';
 import { MOCK_TOPICS } from '../data/mockTopics';
 
 const Topics = () => {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const searchParams = new URLSearchParams(location.search);
+    const searchQuery = searchParams.get('q') || '';
+    
     const [topics, setTopics] = useState(MOCK_TOPICS);
     const [filter, setFilter] = useState('all'); // 'all', 'trending', 'followed'
 
@@ -16,13 +21,28 @@ const Topics = () => {
         ));
     };
 
-    const filteredTopics = topics.filter(t => {
-        if (filter === 'trending') return t.trending;
-        if (filter === 'followed') return t.isFollowed;
-        return true;
-    });
+    const applyTextFilter = (list) => {
+        if (!searchQuery) return list;
+        const lowerQ = searchQuery.toLowerCase().trim();
+        if (!lowerQ) return list;
+        return list.filter(t => t.name.toLowerCase().includes(lowerQ));
+    };
 
-    const trendingTopics = topics.filter(t => t.trending);
+    const trendingTopics = applyTextFilter(topics.filter(t => t.trending));
+    
+    // Determine the base list based on the active tab
+    const getBaseList = () => {
+        if (filter === 'all') return topics;
+        if (filter === 'trending') return topics.filter(t => t.trending);
+        if (filter === 'followed') return topics.filter(t => t.isFollowed);
+        return topics;
+    };
+
+    // Apply text filter to the base list
+    const displayedTopics = applyTextFilter(getBaseList());
+
+    const hasResults = displayedTopics.length > 0;
+    const hasTrendingResults = trendingTopics.length > 0;
 
     return (
         <div className="min-h-screen bg-[var(--bg-app)] pb-20 md:pb-0">
@@ -60,7 +80,7 @@ const Topics = () => {
                 </div>
 
                 {/* Trending Section (only shown when filter is 'all' or 'trending') */}
-                {(filter === 'all' || filter === 'trending') && (
+                {(filter === 'all' || filter === 'trending') && hasTrendingResults && (
                     <div className="mb-10">
                         <div className="flex items-center gap-2 mb-4">
                             <TrendingUp className="text-[var(--accent)]" size={20} />
@@ -116,19 +136,39 @@ const Topics = () => {
                         {filter === 'followed' ? 'Topic che segui' : 'Tutte le Categorie'}
                     </h2>
                     
-                    {filter === 'followed' && filteredTopics.length === 0 ? (
+                    {!hasResults ? (
                         <div className="text-center py-12 text-[var(--text-secondary)] bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)]">
-                            <p>Non segui ancora nessun topic.</p>
-                            <button 
-                                onClick={() => setFilter('all')}
-                                className="mt-2 text-[var(--accent)] hover:underline font-medium"
-                            >
-                                Esplora i topic
-                            </button>
+                            {searchQuery ? (
+                                <>
+                                    <Search className="mx-auto w-12 h-12 text-[var(--text-muted)] mb-3" />
+                                    <p className="text-lg font-medium text-[var(--text-primary)]">Nessun topic trovato</p>
+                                    <p className="mt-1 text-sm">Non ci sono topic che corrispondono a "{searchQuery}"</p>
+                                    <button 
+                                         onClick={() => {
+                                             navigate('/topics', { replace: true });
+                                         }}
+                                         className="mt-4 text-[var(--accent)] hover:underline font-medium"
+                                     >
+                                         Cancella ricerca
+                                     </button>
+                                </>
+                            ) : filter === 'followed' ? (
+                                <>
+                                    <p>Non segui ancora nessun topic.</p>
+                                    <button 
+                                        onClick={() => setFilter('all')}
+                                        className="mt-2 text-[var(--accent)] hover:underline font-medium"
+                                    >
+                                        Esplora i topic
+                                    </button>
+                                </>
+                            ) : (
+                                <p>Nessun topic disponibile.</p>
+                            )}
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {(filter === 'all' ? topics : filteredTopics).map(topic => (
+                            {displayedTopics.map(topic => (
                                 <Link 
                                     key={topic.id} 
                                     to={`/topics/${topic.id}`}

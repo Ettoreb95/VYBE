@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Bookmark, Heart, MessageCircle, ArrowUpDown, ChevronUp, ChevronDown } from 'lucide-react';
+import { Bookmark, Heart, MessageCircle, ArrowUpDown, ChevronUp, ChevronDown, Search } from 'lucide-react';
+import ThreadFilter from '../components/Shared/ThreadFilter';
 
 // --- STEP 2: HELPER formatTimeAgo ---
 const formatTimeAgo = (date) => {
@@ -51,12 +52,58 @@ const Favorites = () => {
     const [favorites, setFavorites] = useState(MOCK_FAVORITES);
     const [sortBy, setSortBy] = useState('data');     // 'titolo' | 'topic' | 'data' | 'autore'
     const [sortDir, setSortDir] = useState('desc');   // 'asc' | 'desc'
+    
+    // Get search query from URL
+    const searchParams = new URLSearchParams(location.search);
+    const searchQuery = searchParams.get('q') || '';
+    
+    // Initialize filterText with URL query or default empty string
+    const [filterText, setFilterText] = useState(searchQuery);
+    
     const [isRemoving, setIsRemoving] = useState(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+    // Sync URL search param with filterText state
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const q = params.get('q') || '';
+        if (q !== filterText) {
+            setFilterText(q);
+        }
+    }, [location.search]);
+
+    // Handle filter change: update URL which will trigger the effect above
+    const handleFilterChange = (value) => {
+        setFilterText(value); // Optimistic update
+        
+        const params = new URLSearchParams(location.search);
+        if (value) {
+            params.set('q', value);
+        } else {
+            params.delete('q');
+        }
+        
+        // Use replace to avoid polluting history for every keystroke if typing fast
+        // But for consistency with other pages, maybe push? 
+        // Let's use replace for filtering as per standard practice here
+        navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+    };
+
     // --- STEP 5: SORT LOGIC (useMemo) ---
     const sorted = useMemo(() => {
-        return [...favorites].sort((a, b) => {
+        let filtered = [...favorites];
+        
+        // Filtro client-side
+        if (filterText) {
+            const lowerFilter = filterText.toLowerCase();
+            filtered = filtered.filter(f => 
+                f.post.content.toLowerCase().includes(lowerFilter) ||
+                (f.post.author?.username || '').toLowerCase().includes(lowerFilter) ||
+                (f.post.topic || '').toLowerCase().includes(lowerFilter)
+            );
+        }
+
+        return filtered.sort((a, b) => {
             let valA, valB;
             if (sortBy === 'titolo') {
                 valA = a.post.content.slice(0, 60).toLowerCase();
@@ -115,6 +162,13 @@ const Favorites = () => {
             </p>
 
             {/* 【B】SORT BAR */}
+            <ThreadFilter 
+                onFilterChange={handleFilterChange} 
+                currentFilter={filterText}
+                placeholder="Cerca per autore, titolo o topic..." 
+                className="mb-4 px-4 md:px-0"
+            />
+
             <div className="flex items-center justify-between mb-4 px-4 md:px-0">
                 <div className="relative">
                     <button
@@ -157,12 +211,30 @@ const Favorites = () => {
             {/* 【C】CARD LISTA */}
             <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
                 {sorted.length === 0 ? (
-                    <div className="p-8 text-center">
-                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
-                            <Bookmark className="w-8 h-8 text-[var(--text-muted)]" />
+                    filterText ? (
+                        <div className="p-8 text-center">
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
+                                <Search className="w-8 h-8 text-[var(--text-muted)] opacity-50" />
+                            </div>
+                            <p className="text-[var(--text-secondary)] font-medium">Nessun risultato trovato</p>
+                            <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
+                                Nessun thread corrisponde alla tua ricerca "{filterText}".
+                            </p>
+                            <button
+                                onClick={() => handleFilterChange('')}
+                                className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                            >
+                                Reset filtri
+                            </button>
                         </div>
-                        <p className="text-[var(--text-secondary)]">Nessun thread salvato.</p>
-                    </div>
+                    ) : (
+                        <div className="p-8 text-center">
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
+                                <Bookmark className="w-8 h-8 text-[var(--text-muted)]" />
+                            </div>
+                            <p className="text-[var(--text-secondary)]">Nessun thread salvato.</p>
+                        </div>
+                    )
                 ) : (
                     <div className="divide-y divide-[var(--border-subtle)]">
                         {sorted.map((fav) => (

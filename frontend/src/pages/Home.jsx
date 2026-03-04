@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import useCurrentUser from '../hooks/useCurrentUser';
 import CreatePost from '../components/Feed/CreatePost';
 import PostFeed from '../components/Feed/PostFeed';
+import ThreadFilter from '../components/Shared/ThreadFilter';
 import { useDispatch } from 'react-redux';
 import { setPosts } from '../redux/postSlice';
 import { setCurrentUser } from '../redux/userSlice';
@@ -11,6 +12,7 @@ const Home = ({ initialFeedType = 'subscribed_engagement' }) => {
   const { currentUser } = useCurrentUser();
   const dispatch = useDispatch();
   const location = useLocation();
+  const [filterText, setFilterText] = useState('');
 
   useEffect(() => {
     // Check if we are in preview mode or logged in as demo user
@@ -71,7 +73,17 @@ const Home = ({ initialFeedType = 'subscribed_engagement' }) => {
         <CreatePost />
       )}
 
-      <PostFeed initialFeedType={initialFeedType} />
+      <ThreadFilter 
+        onFilterChange={setFilterText} 
+        currentFilter={filterText}
+        placeholder="Cerca per autore o titolo..." 
+      />
+
+      <PostFeed 
+        initialFeedType={initialFeedType} 
+        filterText={filterText}
+        onResetFilter={() => setFilterText('')}
+      />
     </div>
   );
 };
