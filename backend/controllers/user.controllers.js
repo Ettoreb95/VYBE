@@ -51,12 +51,44 @@ export const updateSettings = async (req, res, next) => {
     }
 };
 
+import { validatePersonalData } from "../utils/validators.js";
+
 export const updateProfile = async (req, res, next) => {
     try {
-        const { name, bio, profession, gender, username } = req.body;
+        const { name, bio, profession, gender, username, surname, age, country, sex } = req.body;
         const user = await User.findById(req.userId);
         if (!user) {
             return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        // Validazione Dati Personali
+        // Se uno qualsiasi dei nuovi campi è presente, esegui la validazione completa dei dati personali
+        if (name || surname || age || country || sex) {
+            const dataToValidate = {
+                name: name || user.name,
+                surname: surname || user.surname,
+                age: age || user.age,
+                country: country || user.country,
+                sex: sex || user.sex
+            };
+
+            // Solo se stiamo provando a salvare/aggiornare questi campi specifici
+            // Se l'utente sta aggiornando solo "bio" o "profession", potremmo saltare questa validazione rigida
+            // Ma la richiesta implica "Implementare un modulo... che verifichi... campi obbligatori".
+            // Assumiamo che se invii dati al profilo, devono essere validi.
+            
+            // Tuttavia, per non rompere update parziali legacy (solo bio), 
+            // controlliamo se stiamo effettivamente toccando i dati personali.
+            const isPersonalDataUpdate = name !== undefined || surname !== undefined || age !== undefined || country !== undefined || sex !== undefined;
+            
+            if (isPersonalDataUpdate) {
+                const validation = validatePersonalData(dataToValidate);
+                if (!validation.valid) {
+                    // Restituisce il primo errore trovato mappato al campo corretto
+                    const firstField = Object.keys(validation.errors)[0];
+                    return next(new AppError(validation.errors[firstField], 400, ErrorCodes.VALIDATION_ERROR, firstField));
+                }
+            }
         }
 
         if (username && username !== user.username) {
@@ -68,9 +100,14 @@ export const updateProfile = async (req, res, next) => {
         }
 
         if (name !== undefined) user.name = name;
+        if (surname !== undefined) user.surname = surname;
+        if (age !== undefined) user.age = age;
+        if (country !== undefined) user.country = country;
+        if (sex !== undefined) user.sex = sex;
+        
         if (bio !== undefined) user.bio = bio;
         if (profession !== undefined) user.profession = profession;
-        if (gender !== undefined) user.gender = gender;
+        if (gender !== undefined) user.gender = gender; // Legacy support
         
         if (req.body.profileImage) user.profileImage = req.body.profileImage;
 

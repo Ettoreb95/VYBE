@@ -6,6 +6,7 @@ import PrivacySettings from '../components/Settings/PrivacySettings';
 import NotificationSettings from '../components/Settings/NotificationSettings';
 import UiPreferences from '../components/Settings/UiPreferences';
 import AccountSecurity from '../components/Settings/AccountSecurity';
+import LanguageSettings from '../components/Settings/LanguageSettings';
 
 const Settings = () => {
   const { currentUser, loading } = useCurrentUser();
@@ -34,7 +35,7 @@ const Settings = () => {
     </div>
   );
 
-  if (!currentUser) return <div className="p-8 text-center">Please log in to access settings.</div>;
+  if (!currentUser) return <div className="p-8 text-center">Accedi per visualizzare le impostazioni.</div>;
 
   const tabs = [
     { 
@@ -85,8 +86,19 @@ const Settings = () => {
       )
     },
     { 
+      id: 'language', 
+      label: 'Lingua',
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+      )
+    },
+    { 
       id: 'account', 
-      label: 'Account & Sicurezza', 
+      label: 'Account e Sicurezza', 
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
@@ -102,6 +114,7 @@ const Settings = () => {
       case 'privacy': return <PrivacySettings />;
       case 'notifications': return <NotificationSettings />;
       case 'preferences': return <UiPreferences />;
+      case 'language': return <LanguageSettings />;
       case 'account': return <AccountSecurity />;
       default: return <ProfileForm />;
     }

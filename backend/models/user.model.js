@@ -20,6 +20,24 @@ const userSchema = new mongoose.Schema({
         type: String,
         default: ""
     },
+    surname: {
+        type: String,
+        default: ""
+    },
+    age: {
+        type: Number,
+        min: 16,
+        max: 120
+    },
+    country: {
+        type: String,
+        uppercase: true,
+        match: /^[A-Z]{2}$/
+    },
+    sex: {
+        type: String,
+        enum: ["M", "F", "O"],
+    },
     bio: {
         type: String,
         maxLength: 150,
@@ -69,6 +87,12 @@ const userSchema = new mongoose.Schema({
         type: String
     },
     resetOtpExpires: {
+        type: Date
+    },
+    resetPasswordToken: {
+        type: String
+    },
+    resetPasswordExpires: {
         type: Date
     },
     followers: [{

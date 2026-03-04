@@ -1,7 +1,7 @@
 import React from 'react';
 import Header from './Header';
-import LeftSidebar from './LeftSidebar';
 import Footer from './Footer';
+import LeftSidebar from './LeftSidebar';
 import BackToTop from './BackToTop';
 import BottomNav from './BottomNav';
 import useCurrentUser from '../../hooks/useCurrentUser';
@@ -14,7 +14,7 @@ const MainLayout = ({ children }) => {
     const { onlineUsers } = useSocket();
 
     // Layout Principale (Home/Profile/etc) - 2 Colonne (Left Sidebar + Main Content)
-    // Header Sticky Top + 2 Colonne + Footer
+    // Header Sticky Top + 2 Colonne
     return (
         <div className="min-h-screen bg-[var(--bg-base)] flex flex-col transition-colors duration-300">
             <Header />
@@ -35,7 +35,7 @@ const MainLayout = ({ children }) => {
             </div>
             
             <Footer />
-            
+
             {/* Back to Top Button */}
             <BackToTop />
 
