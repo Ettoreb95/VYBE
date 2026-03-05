@@ -68,8 +68,18 @@ export const getTrendingTopics = () => {
     return MOCK_TOPICS.filter(t => t.trending);
 };
 
-export const getThreadsByTopic = (topicId, page = 1, limit = 10, sortBy = 'recent') => {
+export const getThreadsByTopic = (topicId, page = 1, limit = 10, sortBy = 'recent', query = '') => {
     let filtered = MOCK_THREADS.filter(t => t.tags.includes(topicId));
+
+    // Filter by query if present
+    if (query) {
+        const lowerQuery = query.toLowerCase();
+        filtered = filtered.filter(t => 
+            t.title.toLowerCase().includes(lowerQuery) || 
+            t.author.username.toLowerCase().includes(lowerQuery) ||
+            t.excerpt.toLowerCase().includes(lowerQuery)
+        );
+    }
 
     // Sort logic
     if (sortBy === 'recent') {

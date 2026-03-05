@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
-import { Filter } from 'lucide-react';
-import ThreadFilter from '../Shared/ThreadFilter';
 
 const ExploreHeader = ({ 
     activeTab = 'trend', 
     onTabChange, 
-    onFilterClick,
-    onSearch,
-    searchValue
+    onFilterClick
 }) => {
     // Internal state if no onTabChange is provided (uncontrolled mode fallback)
     const [internalTab, setInternalTab] = useState(activeTab);
@@ -34,16 +30,6 @@ const ExploreHeader = ({
                     <p className="text-[14px] text-[var(--text-secondary)] font-medium">
                         Scopri nuovi thread e persone affini
                     </p>
-                </div>
-
-                {/* Right Side: Controls */}
-                <div className="flex items-center gap-4 w-full md:w-auto justify-center md:justify-end">
-                    <ThreadFilter 
-                        onFilterChange={onSearch} 
-                        currentFilter={searchValue}
-                        placeholder="Cerca per autore o titolo..." 
-                        className="w-full md:w-64"
-                    />
                 </div>
             </div>
         </header>

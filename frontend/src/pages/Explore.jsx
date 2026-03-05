@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useDispatch } from 'react-redux';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { setCurrentUser } from '../redux/userSlice';
 import ExploreHeader from '../components/Explore/ExploreHeader';
 import ExploreThreadList from '../components/Explore/ExploreThreadList';
@@ -16,6 +16,7 @@ import {
 const Explore = () => {
     const dispatch = useDispatch();
     const location = useLocation();
+    const navigate = useNavigate();
 
     // Header tabs: 'trend' | 'recent'
     const [headerTab, setHeaderTab] = useState('trend');
@@ -24,6 +25,13 @@ const Explore = () => {
     const [listFilter, setListFilter] = useState('forYou');
     const [timeRange, setTimeRange] = useState('all'); // 'week' | 'month' | 'all'
     const [searchQuery, setSearchQuery] = useState('');
+
+    // Sync with URL search params
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const q = params.get('q') || '';
+        setSearchQuery(q);
+    }, [location.search]);
 
     // Data states
     const [threads, setThreads] = useState([]);
@@ -177,8 +185,6 @@ const Explore = () => {
                 activeTab={headerTab} 
                 onTabChange={handleHeaderTabChange} 
                 onFilterClick={handleFilterClick} 
-                onSearch={setSearchQuery}
-                searchValue={searchQuery}
             />
             
             {/* Main Content Area */}
@@ -208,7 +214,10 @@ const Explore = () => {
                                     Nessun thread corrisponde a "{searchQuery}"
                                 </p>
                                 <button
-                                    onClick={() => setSearchQuery('')}
+                                    onClick={() => {
+                                        setSearchQuery('');
+                                        navigate(location.pathname, { replace: true });
+                                    }}
                                     className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
                                 >
                                     Reset filtri

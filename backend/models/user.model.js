@@ -95,6 +95,16 @@ const userSchema = new mongoose.Schema({
     resetPasswordExpires: {
         type: Date
     },
+    favorites: [{
+        post: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Post"
+        },
+        savedAt: {
+            type: Date,
+            default: Date.now
+        }
+    }],
     followers: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
