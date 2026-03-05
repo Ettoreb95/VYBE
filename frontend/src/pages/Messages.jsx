@@ -1,11 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 import { Search, Send, MessageCircle } from 'lucide-react';
 
 const Messages = () => {
   const { currentUser } = useSelector((state) => state.user);
+  const location = useLocation();
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [messageInput, setMessageInput] = useState('');
+  
+  // Get search query from URL
+  const searchParams = new URLSearchParams(location.search);
+  const searchQuery = searchParams.get('q') || '';
+  const [filterText, setFilterText] = useState(searchQuery);
+
+  // Sync URL -> State
+  useEffect(() => {
+    setFilterText(searchQuery);
+  }, [searchQuery]);
 
   // Dati mock per le conversazioni
   const [conversations] = useState([
@@ -73,6 +85,16 @@ const Messages = () => {
   const activeConversation = conversations.find(c => c.id === activeConversationId);
   const currentMessages = activeConversationId ? messages[activeConversationId] : [];
 
+  // Filtro conversazioni
+  const filteredConversations = conversations.filter(conv => {
+    if (!filterText) return true;
+    const lowerFilter = filterText.toLowerCase();
+    return (
+      conv.user.name.toLowerCase().includes(lowerFilter) ||
+      conv.lastMessage.toLowerCase().includes(lowerFilter)
+    );
+  });
+
   const handleSendMessage = (e) => {
     e.preventDefault();
     if (!messageInput.trim()) return;
@@ -91,21 +113,16 @@ const Messages = () => {
         
         {/* Colonna sinistra: Lista Conversazioni */}
         <div className={`flex flex-col border-r border-[var(--border-subtle)] h-full ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
-          {/* Search Bar */}
-          <div className="p-4 border-b border-[var(--border-subtle)]">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-muted)] w-4 h-4" />
-              <input 
-                type="text" 
-                placeholder="Cerca conversazioni..." 
-                className="w-full pl-9 pr-4 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] transition-colors"
-              />
-            </div>
-          </div>
+          {/* Search Bar Removed - handled by Header */}
 
           {/* Lista Utenti */}
           <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]">
-            {conversations.map((conv) => (
+            {filteredConversations.length === 0 && (
+                <div className="p-4 text-center text-[var(--text-muted)] text-sm">
+                    {filterText ? 'Nessuna conversazione trovata.' : 'Nessuna conversazione recente.'}
+                </div>
+            )}
+            {filteredConversations.map((conv) => (
               <div 
                 key={conv.id}
                 onClick={() => setActiveConversationId(conv.id)}

@@ -2,17 +2,26 @@ import React, { useEffect, useState } from 'react';
 import useCurrentUser from '../hooks/useCurrentUser';
 import CreatePost from '../components/Feed/CreatePost';
 import PostFeed from '../components/Feed/PostFeed';
-import ThreadFilter from '../components/Shared/ThreadFilter';
 import { useDispatch } from 'react-redux';
 import { setPosts } from '../redux/postSlice';
 import { setCurrentUser } from '../redux/userSlice';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const Home = ({ initialFeedType = 'subscribed_engagement' }) => {
   const { currentUser } = useCurrentUser();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const location = useLocation();
-  const [filterText, setFilterText] = useState('');
+  
+  // Get search query from URL
+  const searchParams = new URLSearchParams(location.search);
+  const searchQuery = searchParams.get('q') || '';
+  const [filterText, setFilterText] = useState(searchQuery);
+
+  // Sync URL -> State
+  useEffect(() => {
+    setFilterText(searchQuery);
+  }, [searchQuery]);
 
   useEffect(() => {
     // Check if we are in preview mode or logged in as demo user
@@ -73,16 +82,15 @@ const Home = ({ initialFeedType = 'subscribed_engagement' }) => {
         <CreatePost />
       )}
 
-      <ThreadFilter 
-        onFilterChange={setFilterText} 
-        currentFilter={filterText}
-        placeholder="Cerca per autore o titolo..." 
-      />
+      {/* ThreadFilter removed - handled by Header */}
 
       <PostFeed 
         initialFeedType={initialFeedType} 
         filterText={filterText}
-        onResetFilter={() => setFilterText('')}
+        onResetFilter={() => {
+            setFilterText('');
+            navigate(location.pathname, { replace: true });
+        }}
       />
     </div>
   );

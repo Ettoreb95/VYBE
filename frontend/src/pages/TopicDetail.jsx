@@ -1,13 +1,15 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Users, ChevronDown, Check } from 'lucide-react';
 import { getTopicById, getThreadsByTopic } from '../data/mockTopics';
 import ThreadCardReadOnly from '../components/Explore/ThreadCardReadOnly';
+import TopicQuickNav from '../components/Explore/TopicQuickNav';
 
 const TopicDetail = () => {
     const { topicId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
     
     // State
     const [topic, setTopic] = useState(null);
@@ -17,6 +19,31 @@ const TopicDetail = () => {
     const [sortBy, setSortBy] = useState('recent');
     const [isFollowing, setIsFollowing] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    
+    // Get search query from URL
+    const searchParams = new URLSearchParams(location.search);
+    const searchQuery = searchParams.get('q') || '';
+    const [filterText, setFilterText] = useState(searchQuery);
+
+    // Refs
+    const lastRequestId = useRef(0);
+
+    // Sync URL -> State
+    useEffect(() => {
+        setFilterText(searchQuery);
+    }, [searchQuery]);
+
+    // Handle filter change
+    const handleFilterChange = (value) => {
+        setFilterText(value);
+        const params = new URLSearchParams(location.search);
+        if (value) params.set('q', value);
+        else params.delete('q');
+        navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+    };
+
+    // Filter threads - now handled by "server" (mock)
+    const filteredThreads = threads;
 
     // Fetch Topic Info
     useEffect(() => {
@@ -31,12 +58,23 @@ const TopicDetail = () => {
         }
     }, [topicId, navigate]);
 
+    // Reset page and threads when filter/sort/topic changes
+    useEffect(() => {
+        setPage(1);
+        setThreads([]);
+    }, [topicId, sortBy, filterText]);
+
     // Fetch Threads
     useEffect(() => {
         setIsLoading(true);
+        const currentRequestId = Date.now();
+        lastRequestId.current = currentRequestId;
+
         // Simulate network delay
-        setTimeout(() => {
-            const result = getThreadsByTopic(topicId, page, 10, sortBy);
+        const timer = setTimeout(() => {
+            if (currentRequestId !== lastRequestId.current) return;
+
+            const result = getThreadsByTopic(topicId, page, 10, sortBy, filterText);
             
             if (page === 1) {
                 setThreads(result.data);
@@ -47,7 +85,9 @@ const TopicDetail = () => {
             setHasMore(result.hasMore);
             setIsLoading(false);
         }, 500);
-    }, [topicId, page, sortBy]);
+
+        return () => clearTimeout(timer);
+    }, [topicId, page, sortBy, filterText]);
 
     // Handlers
     const handleSortChange = (newSort) => {
@@ -72,14 +112,24 @@ const TopicDetail = () => {
 
     return (
         <div className="min-h-screen bg-[var(--bg-app)] pb-20 md:pb-0">
-            {/* Header */}
-            <div className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
-                <div className="max-w-3xl mx-auto px-4 py-6">
-                    <Link to="/topics" className="inline-flex items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] mb-4 transition-colors">
-                        <ArrowLeft size={16} className="mr-1" />
-                        Torna ai Topics
-                    </Link>
-                    
+            {/* Sticky Navigation Bar */}
+            <div className="sticky top-[60px] md:top-0 z-30 bg-[var(--bg-app)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] shadow-sm transition-all duration-300">
+                <div className="max-w-3xl mx-auto px-4 py-2 flex flex-col gap-3">
+                    {/* Unified Navigation & Controls */}
+                    <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
+                        {/* Topic Navigation - Takes available space */}
+                        <div className="flex-1 min-w-0 overflow-hidden">
+                             <TopicQuickNav currentTopicId={topicId} />
+                        </div>
+
+                        {/* Controls Group - Search & Sort (Removed) */}
+                    </div>
+                </div>
+            </div>
+
+            {/* Header Content - Now scrolls under the sticky nav */}
+            <div className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] pt-4 pb-8">
+                <div className="max-w-3xl mx-auto px-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             <div className="w-16 h-16 rounded-[var(--radius-lg)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] text-[var(--accent)]">
@@ -125,34 +175,37 @@ const TopicDetail = () => {
                 </div>
             </div>
 
-            {/* Sticky Sort Bar */}
-            <div className="sticky top-[60px] md:top-0 z-20 bg-[var(--bg-app)]/95 backdrop-blur-sm border-b border-[var(--border-subtle)] shadow-sm">
-                <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-1 overflow-x-auto scrollbar-hide">
-                    {[
-                        { id: 'recent', label: 'Recenti' },
-                        { id: 'discussed', label: 'Più discussi' },
-                        { id: 'trending', label: 'Trending' }
-                    ].map((sortOption) => (
-                        <button
-                            key={sortOption.id}
-                            onClick={() => handleSortChange(sortOption.id)}
-                            className={`
-                                px-4 py-1.5 rounded-[var(--radius-full)] text-sm font-medium whitespace-nowrap transition-colors
-                                ${sortBy === sortOption.id 
-                                    ? 'bg-[var(--text-primary)] text-[var(--bg-app)]' 
-                                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
-                                }
-                            `}
-                        >
-                            {sortOption.label}
-                        </button>
-                    ))}
+            {/* Pill Toggle Filters - Moved here and styled like Explore */}
+            <div className="sticky top-[110px] md:top-[60px] z-20 flex justify-center py-4 pointer-events-none">
+                <div className="flex p-1 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] shadow-sm pointer-events-auto">
+                    <button
+                        onClick={() => handleSortChange('recent')}
+                        className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap
+                            ${sortBy === 'recent' 
+                                ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]' 
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
+                            }
+                        `}
+                    >
+                        Recenti
+                    </button>
+                    <button
+                        onClick={() => handleSortChange('discussed')}
+                        className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap
+                            ${sortBy === 'discussed' 
+                                ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]' 
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
+                            }
+                        `}
+                    >
+                        Popolari
+                    </button>
                 </div>
             </div>
 
             {/* Thread List */}
-            <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
-                {threads.map((thread) => (
+            <div className="max-w-3xl mx-auto px-4 pb-6 space-y-4">
+                {filteredThreads.map((thread) => (
                     <ThreadCardReadOnly key={thread.id} thread={thread} />
                 ))}
 
@@ -162,13 +215,26 @@ const TopicDetail = () => {
                     </div>
                 )}
 
-                {!isLoading && threads.length === 0 && (
+                {!isLoading && filteredThreads.length === 0 && (
                     <div className="text-center py-12 text-[var(--text-secondary)]">
-                        Nessun thread trovato in questo topic.
+                        {filterText ? (
+                            <>
+                                <p className="font-medium text-[var(--text-primary)]">Nessun risultato trovato</p>
+                                <p className="mt-1">Nessun thread corrisponde a "{filterText}"</p>
+                                <button 
+                                     onClick={() => handleFilterChange('')}
+                                     className="mt-4 text-[var(--accent)] hover:underline font-medium"
+                                 >
+                                     Cancella ricerca
+                                 </button>
+                            </>
+                        ) : (
+                            'Nessun thread trovato in questo topic.'
+                        )}
                     </div>
                 )}
 
-                {!isLoading && hasMore && (
+                {!isLoading && hasMore && !filterText && (
                     <div className="flex justify-center pt-4 pb-8">
                         <button 
                             onClick={handleLoadMore}
@@ -179,7 +245,7 @@ const TopicDetail = () => {
                     </div>
                 )}
                 
-                {!isLoading && !hasMore && threads.length > 0 && (
+                {!isLoading && !hasMore && filteredThreads.length > 0 && (
                     <div className="text-center py-8 text-[var(--text-disabled)] text-sm">
                         Hai visto tutti i thread.
                     </div>

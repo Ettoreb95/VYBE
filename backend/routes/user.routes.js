@@ -1,6 +1,6 @@
 import express from "express";
 import { isAuth } from "../middlewares/isAuth.js";
-import { getSettings, updateSettings, updateProfile, checkUsername, getUserProfile, followUser, unfollowUser, getFollowers, getFollowing, searchUsers } from "../controllers/user.controllers.js";
+import { getSettings, updateSettings, updateProfile, checkUsername, getUserProfile, followUser, unfollowUser, getFollowers, getFollowing, searchUsers, getFavorites, addFavorite, removeFavorite } from "../controllers/user.controllers.js";
 import { writeLimiter } from "../middlewares/rateLimit.js";
 
 const router = express.Router();
@@ -16,6 +16,9 @@ router.post("/unfollow/:id", writeLimiter, unfollowUser);
 router.get("/followers/:id", getFollowers);
 router.get("/following/:id", getFollowing);
 router.get("/search", searchUsers);
+router.get("/favorites", getFavorites);
+router.post("/favorites", addFavorite);
+router.delete("/favorites/:postId", removeFavorite);
 router.get("/:username", getUserProfile);
 
 export default router;

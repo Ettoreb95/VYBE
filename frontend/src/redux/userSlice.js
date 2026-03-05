@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import * as userApi from '../api/userApi';
 import * as authApi from '../api/authApi';
+import * as favoritesApi from '../api/favoritesApi';
 
 export const loginUser = createAsyncThunk(
     'user/loginUser',
@@ -92,6 +93,30 @@ export const logoutAllDevices = createAsyncThunk(
         try {
             const data = await authApi.logoutAllDevices();
             return data;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const addPostToFavorites = createAsyncThunk(
+    'user/addFavorite',
+    async (postId, { rejectWithValue }) => {
+        try {
+            await favoritesApi.addFavorite(postId);
+            return postId;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const removePostFromFavorites = createAsyncThunk(
+    'user/removeFavorite',
+    async (postId, { rejectWithValue }) => {
+        try {
+            await favoritesApi.removeFavorite(postId);
+            return postId;
         } catch (error) {
             return rejectWithValue(error.response?.data || error.message);
         }
@@ -229,6 +254,30 @@ const userSlice = createSlice({
             .addCase(logoutAllDevices.fulfilled, (state) => {
                 state.currentUser = null;
                 state.authStatus = 'idle';
+            })
+            // Favorites
+            .addCase(addPostToFavorites.fulfilled, (state, action) => {
+                if (state.currentUser) {
+                    if (!state.currentUser.favorites) {
+                        state.currentUser.favorites = [];
+                    }
+                    const exists = state.currentUser.favorites.some(fav => 
+                        (fav.post?._id === action.payload) || (fav.post === action.payload)
+                    );
+                    if (!exists) {
+                        state.currentUser.favorites.push({ 
+                            post: action.payload, 
+                            savedAt: new Date().toISOString() 
+                        });
+                    }
+                }
+            })
+            .addCase(removePostFromFavorites.fulfilled, (state, action) => {
+                if (state.currentUser && state.currentUser.favorites) {
+                    state.currentUser.favorites = state.currentUser.favorites.filter(fav => 
+                        (fav.post?._id !== action.payload) && (fav.post !== action.payload)
+                    );
+                }
             });
     },
 });

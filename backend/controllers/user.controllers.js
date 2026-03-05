@@ -1,4 +1,5 @@
 import User from "../models/user.model.js";
+import Post from "../models/post.model.js";
 import { sanitizeUser } from "../utils/sanitizeUser.js";
 import logger from "../utils/logger.js";
 import AppError from "../utils/AppError.js";
@@ -282,5 +283,82 @@ export const searchUsers = async (req, res) => {
     } catch (error) {
         console.error("Search Users Error:", error.message);
         res.status(500).json({ success: false, message: "Internal Server Error" });
+    }
+};
+
+export const getFavorites = async (req, res, next) => {
+    try {
+        const user = await User.findById(req.userId).populate({
+            path: 'favorites.post',
+            populate: {
+                path: 'author',
+                select: 'username profileImage'
+            }
+        });
+
+        if (!user) {
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        // Filter out favorites where the post might have been deleted
+        const validFavorites = user.favorites.filter(fav => fav.post !== null);
+
+        res.status(200).json({ 
+            success: true, 
+            favorites: validFavorites 
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const addFavorite = async (req, res, next) => {
+    try {
+        const { postId } = req.body;
+        
+        if (!postId) {
+            return next(new AppError("Post ID is required", 400, ErrorCodes.VALIDATION_ERROR));
+        }
+
+        const post = await Post.findById(postId);
+        if (!post) {
+            return next(new AppError("Post not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        const user = await User.findById(req.userId);
+        if (!user) {
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        // Check if already favorited
+        const isFavorited = user.favorites.some(fav => fav.post && fav.post.toString() === postId);
+        if (isFavorited) {
+            return res.status(200).json({ success: true, message: "Post already in favorites" });
+        }
+
+        user.favorites.push({ post: postId, savedAt: new Date() });
+        await user.save();
+
+        res.status(200).json({ success: true, message: "Post added to favorites" });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const removeFavorite = async (req, res, next) => {
+    try {
+        const { postId } = req.params;
+
+        const user = await User.findById(req.userId);
+        if (!user) {
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        user.favorites = user.favorites.filter(fav => fav.post && fav.post.toString() !== postId);
+        await user.save();
+
+        res.status(200).json({ success: true, message: "Post removed from favorites" });
+    } catch (error) {
+        next(error);
     }
 };

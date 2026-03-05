@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { createComment, getComments } from '../../api/commentApi';
 import { votePoll, exportPollToCSV } from '../../api/postApi'; // Import new API functions
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleLike } from '../../redux/postSlice';
+import { addPostToFavorites, removePostFromFavorites } from '../../redux/userSlice';
 import CommentItem from './CommentItem';
 import MediaDisplay from './MediaDisplay'; // Import MediaDisplay
 import PollDisplay from './PollDisplay'; // Import PollDisplay
@@ -22,6 +23,30 @@ const PostItem = ({ post }) => {
     const [loadingComments, setLoadingComments] = useState(false);
     const [submitError, setSubmitError] = useState(null);
     const [pollData, setPollData] = useState(poll);
+
+    // Check if post is favorited
+    const isFavorited = useMemo(() => {
+        if (!currentUser || !currentUser.favorites) return false;
+        return currentUser.favorites.some(fav => {
+            const favPostId = typeof fav.post === 'object' ? fav.post?._id : fav.post;
+            return favPostId === _id;
+        });
+    }, [currentUser, _id]);
+
+    const handleToggleFavorite = async (e) => {
+        e.stopPropagation();
+        if (!currentUser) return;
+
+        try {
+            if (isFavorited) {
+                await dispatch(removePostFromFavorites(_id)).unwrap();
+            } else {
+                await dispatch(addPostToFavorites(_id)).unwrap();
+            }
+        } catch (error) {
+            console.error("Failed to toggle favorite", error);
+        }
+    };
 
     // Robust like check supporting both full post objects and optimized feed objects
     const isLiked = isLikedByMe !== undefined 
@@ -273,6 +298,20 @@ const PostItem = ({ post }) => {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                         </svg>
                         <span>{displayCommentsCount}</span>
+                    </button>
+
+                    <button 
+                        onClick={handleToggleFavorite}
+                        aria-label={isFavorited ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${
+                            isFavorited 
+                                ? 'bg-[var(--accent-soft)] text-[var(--accent)]' 
+                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                        }`}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isFavorited ? 'fill-current' : 'fill-none'}`} viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                        </svg>
                     </button>
                 </div>
 

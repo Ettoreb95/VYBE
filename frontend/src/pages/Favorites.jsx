@@ -1,10 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSelector } from 'react-redux';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Bookmark, Heart, MessageCircle, ArrowUpDown, ChevronUp, ChevronDown, Search } from 'lucide-react';
-import ThreadFilter from '../components/Shared/ThreadFilter';
+import { useSelector, useDispatch } from 'react-redux';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Bookmark, Heart, MessageCircle, ChevronUp, ChevronDown, Search, ArrowRight } from 'lucide-react';
+import { getFavorites } from '../api/favoritesApi';
+import { removePostFromFavorites } from '../redux/userSlice';
+import { useToast } from '../components/ToastProvider';
 
-// --- STEP 2: HELPER formatTimeAgo ---
+// --- HELPER formatTimeAgo ---
 const formatTimeAgo = (date) => {
     const seconds = Math.floor((new Date() - new Date(date)) / 1000);
     let interval = seconds / 31536000;
@@ -20,38 +22,38 @@ const formatTimeAgo = (date) => {
     return Math.floor(seconds) + " sec fa";
 };
 
-// --- STEP 3: MOCK DATA ---
-const MOCK_FAVORITES = [
-    {
-        _id: 'fav1', savedAt: '2026-03-02T20:00:00Z',
-        post: { _id: 'p1', content: 'Come ottimizzare le query MongoDB per applicazioni ad alta concorrenza', topic: 'Tech', author: { username: 'marco_dev', profileImage: null }, createdAt: '2026-02-28T08:30:00Z', likesCount: 24, commentsCount: 7 }
-    },
-    {
-        _id: 'fav2', savedAt: '2026-03-01T15:30:00Z',
-        post: { _id: 'p2', content: 'Strategie di recupero mentale post-allenamento: sleep, nutrizione e HRV', topic: 'Fitness', author: { username: 'giulia_fit', profileImage: null }, createdAt: '2026-02-27T10:00:00Z', likesCount: 41, commentsCount: 12 }
-    },
-    {
-        _id: 'fav3', savedAt: '2026-02-28T09:15:00Z',
-        post: { _id: 'p3', content: 'Il mercato obbligazionario nel 2026: opportunità nei BTP e bond europei', topic: 'Finance', author: { username: 'davide_m', profileImage: null }, createdAt: '2026-02-20T14:00:00Z', likesCount: 18, commentsCount: 5 }
-    },
-    {
-        _id: 'fav4', savedAt: '2026-02-25T11:00:00Z',
-        post: { _id: 'p4', content: 'Architetture event-driven con Redis Streams e Node.js', topic: 'Tech', author: { username: 'anna_k', profileImage: null }, createdAt: '2026-02-15T09:00:00Z', likesCount: 33, commentsCount: 9 }
-    },
-    {
-        _id: 'fav5', savedAt: '2026-02-20T08:00:00Z',
-        post: { _id: 'p5', content: "Periodizzazione dell'allenamento: blocchi di forza, ipertrofia e deload", topic: 'Fitness', author: { username: 'luca_s', profileImage: null }, createdAt: '2026-02-10T07:00:00Z', likesCount: 55, commentsCount: 21 }
-    }
-];
-
-// --- STEP 4: COMPONENT STATE ---
+// --- COMPONENT STATE ---
 const Favorites = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const dispatch = useDispatch();
+    const { addToast } = useToast();
     const currentUser = useSelector((state) => state.user.currentUser);
-    const [favorites, setFavorites] = useState(MOCK_FAVORITES);
+    const [favorites, setFavorites] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState(null);
     const [sortBy, setSortBy] = useState('data');     // 'titolo' | 'topic' | 'data' | 'autore'
     const [sortDir, setSortDir] = useState('desc');   // 'asc' | 'desc'
+    
+    // Fetch Favorites
+    useEffect(() => {
+        const fetchFavorites = async () => {
+            setIsLoading(true);
+            try {
+                const data = await getFavorites();
+                // Filter out null posts (e.g. deleted posts)
+                setFavorites(data.filter(f => f.post));
+                setError(null);
+            } catch (err) {
+                console.error("Failed to fetch favorites", err);
+                setError("Impossibile caricare i preferiti. Riprova più tardi.");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchFavorites();
+    }, []);
     
     // Get search query from URL
     const searchParams = new URLSearchParams(location.search);
@@ -132,18 +134,29 @@ const Favorites = () => {
             if (valA > valB) return sortDir === 'asc' ? 1 : -1;
             return 0;
         });
-    }, [favorites, sortBy, sortDir]);
+    }, [favorites, sortBy, sortDir, filterText]);
 
     // --- STEP 6: REMOVE HANDLER ---
-    const handleRemove = (favId) => {
-        setIsRemoving(favId);
-        setTimeout(() => {
-            setFavorites(prev => prev.filter(f => f._id !== favId));
+    const handleRemove = async (postId) => {
+        setIsRemoving(postId);
+        try {
+            await dispatch(removePostFromFavorites(postId)).unwrap();
+            
+            // Wait for animation
+            setTimeout(() => {
+                setFavorites(prev => prev.filter(f => f.post?._id !== postId));
+                setIsRemoving(null);
+                addToast('Rimosso dai preferiti', 'success');
+            }, 300);
+        } catch (error) {
+            console.error("Failed to remove favorite", error);
             setIsRemoving(null);
-        }, 300);
+            addToast('Errore durante la rimozione', 'error');
+        }
     };
 
     const handleNavigate = (post) => {
+        if (!post) return;
         if (location.pathname.startsWith('/preview-')) {
             navigate(`/preview-thread/${post._id}`);
         } else {
@@ -160,14 +173,6 @@ const Favorites = () => {
             <p className="text-sm text-[var(--text-muted)] mb-4 px-4 md:px-0">
                 {sorted.length} thread salvati
             </p>
-
-            {/* 【B】SORT BAR */}
-            <ThreadFilter 
-                onFilterChange={handleFilterChange} 
-                currentFilter={filterText}
-                placeholder="Cerca per autore, titolo o topic..." 
-                className="mb-4 px-4 md:px-0"
-            />
 
             <div className="flex items-center justify-between mb-4 px-4 md:px-0">
                 <div className="relative">
@@ -208,9 +213,29 @@ const Favorites = () => {
                 </button>
             </div>
 
-            {/* 【C】CARD LISTA */}
             <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
-                {sorted.length === 0 ? (
+                {error ? (
+                    <div className="p-8 text-center">
+                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--error-soft)] mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-[var(--error)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                        </div>
+                        <p className="text-[var(--error)] font-medium">{error}</p>
+                        <button 
+                            onClick={() => window.location.reload()}
+                            className="mt-4 px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                        >
+                            Riprova
+                        </button>
+                    </div>
+                ) : isLoading ? (
+                    <div className="p-8 flex justify-center items-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                ) : sorted.length === 0 ? (
                     filterText ? (
                         <div className="p-8 text-center">
                             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
@@ -242,7 +267,7 @@ const Favorites = () => {
                                 key={fav._id}
                                 onClick={() => handleNavigate(fav.post)}
                                 className={`flex items-start gap-3 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer
-                                    ${isRemoving === fav._id ? 'opacity-0 -translate-x-4' : 'opacity-100 translate-x-0'}`}
+                                    ${isRemoving === fav.post?._id ? 'opacity-0 -translate-x-4' : 'opacity-100 translate-x-0'}`}
                             >
                                 {/* 【C1】AVATAR */}
                                 {fav.post.author?.profileImage ? (
@@ -295,7 +320,7 @@ const Favorites = () => {
                                 <button
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        handleRemove(fav._id);
+                                        handleRemove(fav.post._id);
                                     }}
                                     className="flex-shrink-0 self-start p-1.5 rounded-full text-[var(--accent)] hover:text-[var(--error)] hover:bg-[var(--bg-hover)] transition-colors"
                                     title="Rimuovi dai preferiti"

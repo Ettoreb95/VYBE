@@ -7,6 +7,15 @@ import { SearchIcon, NotificationsIcon, LogoutIcon, ProfileIcon, SettingsIcon } 
 import ThemeToggle from './ThemeToggle';
 import { MOCK_TOPICS } from '../../data/mockTopics';
 
+const NAVIGATION_COMMANDS = [
+    { keywords: ['profilo', 'profile', 'utente', 'user', 'account'], path: '/settings?tab=profile', label: 'Vai a Profilo' },
+    { keywords: ['privacy', 'sicurezza', 'security', 'dati'], path: '/settings?tab=privacy', label: 'Vai a Privacy' },
+    { keywords: ['notifiche', 'notifications', 'avvisi', 'alert'], path: '/settings?tab=notifications', label: 'Vai a Notifiche' },
+    { keywords: ['preferenze', 'impostazioni', 'settings', 'config', 'tema'], path: '/settings?tab=preferences', label: 'Vai a Preferenze' },
+    { keywords: ['lingua', 'language', 'traduzione', 'italiano', 'english'], path: '/settings?tab=language', label: 'Vai a Lingua' },
+    { keywords: ['password', 'protezione', 'accesso'], path: '/settings?tab=account', label: 'Vai a Sicurezza Account' }
+];
+
 const Header = () => {
     const { currentUser } = useCurrentUser();
     const navigate = useNavigate();
@@ -52,10 +61,22 @@ const Header = () => {
                     return searchWords.every(word => lowerText.includes(word));
                 };
                 
+                // 0. Navigation Commands
+                const navSuggestions = NAVIGATION_COMMANDS
+                    .filter(cmd => cmd.keywords.some(k => k.includes(lowerTerm)))
+                    .map(cmd => ({
+                        type: 'navigation',
+                        label: cmd.label,
+                        value: cmd.label,
+                        path: cmd.path,
+                        icon: SettingsIcon
+                    }));
+
                 // 1. Topics from Mock Data
                 const topicSuggestions = MOCK_TOPICS
                     .map(t => t.name)
-                    .filter(name => matchesAllWords(name));
+                    .filter(name => matchesAllWords(name))
+                    .map(name => ({ type: 'search', label: name, value: name, icon: SearchIcon }));
 
                 // 2. Authors and Titles from Redux Posts
                 const postSuggestions = posts.flatMap(post => {
@@ -64,26 +85,25 @@ const Header = () => {
                     if (post.author?.username) candidates.push(post.author.username);
                     // Add Title (if exists)
                     if (post.title) candidates.push(post.title);
-                    // Add Content excerpt (if short enough to be a title-like or topic-like)
-                    // or if it's the only "title" available. Limit length for suggestion UI.
+                    // Add Content excerpt
                     if (post.content && post.content.length < 80) candidates.push(post.content);
                     
                     return candidates;
-                }).filter(item => matchesAllWords(item));
+                }).filter(item => matchesAllWords(item))
+                  .map(item => ({ type: 'search', label: item, value: item, icon: SearchIcon }));
 
-                // 3. Words from current page (fallback - simple includes for single words)
+                // 3. Words from current page
                 const pageSuggestions = pageWords
-                    .filter(word => word.includes(lowerTerm));
+                    .filter(word => word.includes(lowerTerm))
+                    .map(word => ({ type: 'search', label: word, value: word, icon: SearchIcon }));
 
                 // Combine and Deduplicate
-                const allSuggestions = [...new Set([
-                    ...topicSuggestions, 
-                    ...postSuggestions, 
-                    ...pageSuggestions
-                ])].slice(0, 8); // Limit to 8 suggestions
+                const allRaw = [...navSuggestions, ...topicSuggestions, ...postSuggestions, ...pageSuggestions];
+                const uniqueSuggestions = Array.from(new Map(allRaw.map(item => [item.label, item])).values())
+                    .slice(0, 8); // Limit to 8 suggestions
 
-                setSuggestions(allSuggestions);
-                setShowSuggestions(allSuggestions.length > 0);
+                setSuggestions(uniqueSuggestions);
+                setShowSuggestions(uniqueSuggestions.length > 0);
             } else {
                 setSuggestions([]);
                 setShowSuggestions(false);
@@ -106,30 +126,31 @@ const Header = () => {
 
     // Sync search term with URL
     useEffect(() => {
-        if (location.pathname === '/search' || location.pathname === '/topics' || location.pathname === '/favorites') {
+        if (location.pathname === '/' || location.pathname === '/search' || location.pathname.startsWith('/topics') || location.pathname === '/favorites' || location.pathname === '/messages' || location.pathname === '/explore') {
             const params = new URLSearchParams(location.search);
             const q = params.get('q');
             if (q) {
                 setSearchTerm(q);
             }
         } else {
-            setSearchTerm('');
+            // Don't clear search term if we are navigating to settings from search
+            // But usually we want to clear it if we leave search pages
+            if (!location.pathname.startsWith('/settings')) {
+                setSearchTerm('');
+            }
         }
     }, [location.pathname, location.search]);
 
-    // Update URL when search term changes (for Topics and Favorites page filtering)
+    // Update URL when search term changes
     useEffect(() => {
-        if (location.pathname === '/topics' || location.pathname === '/favorites') {
+        if (location.pathname === '/' || location.pathname.startsWith('/topics') || location.pathname === '/favorites' || location.pathname === '/messages' || location.pathname === '/explore') {
             const timer = setTimeout(() => {
                 const params = new URLSearchParams(location.search);
                 const currentQ = params.get('q') || '';
-                // Only navigate if query changed to avoid redundant history entries
-                // We use replace: true to update filter in place
                 if (searchTerm !== currentQ) {
                     if (searchTerm) {
                         navigate(`${location.pathname}?q=${encodeURIComponent(searchTerm)}`, { replace: true });
                     } else {
-                        // Remove query param if empty
                         navigate(location.pathname, { replace: true });
                     }
                 }
@@ -141,9 +162,18 @@ const Header = () => {
     const handleSearch = (e) => {
         if (e) e.preventDefault();
         if (searchTerm.trim()) {
-            navigate(`/search?q=${encodeURIComponent(searchTerm)}`);
+            // Check for direct navigation match
+            const lowerTerm = searchTerm.toLowerCase();
+            const navCommand = NAVIGATION_COMMANDS.find(cmd => 
+                cmd.keywords.some(k => k === lowerTerm)
+            );
+
+            if (navCommand) {
+                navigate(navCommand.path);
+            } else {
+                navigate(`/search?q=${encodeURIComponent(searchTerm)}`);
+            }
             setShowSuggestions(false);
-            // Blur input to hide mobile keyboard if needed
             document.getElementById('header-search')?.blur();
         }
     };
@@ -158,21 +188,30 @@ const Header = () => {
         } else if (e.key === 'Enter') {
             if (activeSuggestion >= 0 && suggestions[activeSuggestion]) {
                 e.preventDefault();
-                setSearchTerm(suggestions[activeSuggestion]);
-                // Submit will happen on next render or we can trigger it manually
-                // But better to just select it first
+                const suggestion = suggestions[activeSuggestion];
+                setSearchTerm(suggestion.value);
                 setShowSuggestions(false);
-                navigate(`/search?q=${encodeURIComponent(suggestions[activeSuggestion])}`);
+                
+                if (suggestion.type === 'navigation') {
+                    navigate(suggestion.path);
+                } else {
+                    navigate(`/search?q=${encodeURIComponent(suggestion.value)}`);
+                }
             }
         } else if (e.key === 'Escape') {
             setShowSuggestions(false);
         }
     };
 
-    const handleSuggestionClick = (word) => {
-        setSearchTerm(word);
+    const handleSuggestionClick = (suggestion) => {
+        setSearchTerm(suggestion.value);
         setShowSuggestions(false);
-        navigate(`/search?q=${encodeURIComponent(word)}`);
+        
+        if (suggestion.type === 'navigation') {
+            navigate(suggestion.path);
+        } else {
+            navigate(`/search?q=${encodeURIComponent(suggestion.value)}`);
+        }
     };
 
     // Stati per il dropdown menu
@@ -286,8 +325,12 @@ const Header = () => {
                                                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                                             }`}
                                         >
-                                            <SearchIcon size={14} className="opacity-50" />
-                                            {suggestion}
+                                            {suggestion.icon ? (
+                                                <suggestion.icon size={14} className={suggestion.type === 'navigation' ? "text-[var(--accent)]" : "opacity-50"} />
+                                            ) : (
+                                                <SearchIcon size={14} className="opacity-50" />
+                                            )}
+                                            {suggestion.label}
                                         </button>
                                     </li>
                                 ))}

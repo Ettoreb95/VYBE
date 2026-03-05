@@ -68,23 +68,23 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
 
     // Tabs Component
     const FeedTabs = () => (
-        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide sticky top-[72px] z-30 bg-[var(--bg-base)]/95 backdrop-blur-sm py-2 -mx-4 px-4 md:static md:bg-transparent md:backdrop-blur-none md:p-0 md:m-0">
+        <div className="flex p-1 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] shadow-sm w-fit mx-auto mb-6">
             <button
                 onClick={() => setFeedType('subscribed_engagement')}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                className={`min-w-[120px] px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap text-center ${
                     feedType === 'subscribed_engagement'
-                        ? 'bg-[var(--accent)] text-white shadow-sm'
-                        : 'bg-transparent border border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] text-[var(--text-secondary)] hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]'
+                        ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
                 }`}
             >
                 Rilevanti
             </button>
             <button
                 onClick={() => setFeedType('friends_content')}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                className={`min-w-[120px] px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap text-center ${
                     feedType === 'friends_content'
-                        ? 'bg-[var(--accent)] text-white shadow-sm'
-                        : 'bg-transparent border border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] text-[var(--text-secondary)] hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]'
+                        ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
                 }`}
             >
                 Amici
