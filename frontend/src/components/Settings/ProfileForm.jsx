@@ -1,9 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useDispatch, useSelector } from 'react-redux';
-import { updateUserProfile } from '../../redux/userSlice';
+import { updateUserProfile, updateProfileImage } from '../../redux/userSlice';
 import { checkUsernameAvailability } from '../../api/userApi';
 import { debounce } from 'lodash';
 import { countries } from '../../data/countries';
@@ -67,6 +67,45 @@ const ProfileForm = () => {
     [currentUser, setError, clearErrors]
   );
 
+  const fileInputRef = useRef(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file type and size
+      const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        alert('Formato non valido. Usa JPG, PNG, GIF o WEBP.');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) { // 5MB
+        alert('File troppo grande. Massimo 5MB.');
+        return;
+      }
+
+      setUploadingImage(true);
+      try {
+        const formData = new FormData();
+        formData.append('profileImage', file);
+        await dispatch(updateProfileImage(formData)).unwrap();
+      } catch (error) {
+        console.error("Error uploading image:", error);
+        alert('Errore durante il caricamento dell\'immagine.');
+      } finally {
+        setUploadingImage(false);
+        // Reset input value to allow re-selecting same file
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+      }
+    }
+  };
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
   const onSubmit = (data) => {
     if (!usernameAvailable) return;
     dispatch(updateUserProfile(data));
@@ -86,15 +125,32 @@ const ProfileForm = () => {
         <div className="mb-4">
           <label className="block text-sm font-medium text-[var(--text-secondary)]">Foto Profilo</label>
           <div className="mt-1 flex items-center space-x-4">
-            <div className="h-16 w-16 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden">
+            <div className="h-16 w-16 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden relative">
               {currentUser?.profileImage ? (
                 <img src={currentUser.profileImage} alt="Profile" className="h-full w-full object-cover" />
               ) : (
                 <span className="text-[var(--text-muted)] text-2xl font-bold">?</span>
               )}
+               {uploadingImage && (
+                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+               )}
             </div>
-            <button type="button" className="px-3 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors">
-              Cambia
+            <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handleFileChange} 
+                className="hidden" 
+                accept="image/jpeg,image/png,image/gif,image/webp"
+            />
+            <button 
+                type="button" 
+                onClick={handleUploadClick}
+                disabled={uploadingImage}
+                className="px-3 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors disabled:opacity-50"
+            >
+              {uploadingImage ? 'Caricamento...' : 'Cambia'}
             </button>
           </div>
         </div>

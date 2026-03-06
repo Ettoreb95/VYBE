@@ -20,6 +20,15 @@ export const updateProfile = async (profileData) => {
     return response.data;
 };
 
+export const uploadProfileImage = async (formData) => {
+    const response = await client.post('/user/profile-image', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
+    });
+    return response.data;
+};
+
 export const checkUsernameAvailability = async (username) => {
     const response = await client.get(`/user/check-username?username=${username}`);
     return response.data;
