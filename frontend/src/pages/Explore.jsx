@@ -1,25 +1,31 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { setCurrentUser } from '../redux/userSlice';
+import { setCurrentUser, updateFollowing } from '../redux/userSlice';
 import ExploreHeader from '../components/Explore/ExploreHeader';
 import ExploreThreadList from '../components/Explore/ExploreThreadList';
 import SimilarPersonCard from '../components/Explore/SimilarPersonCard';
-import { Users, Clock } from 'lucide-react';
+import ExploreUserList from '../components/Explore/ExploreUserList';
+import { Users, Clock, SearchX } from 'lucide-react';
 import { 
     getRecommendedThreads, 
     getTrendingThreads, 
     getCachedData, 
     setCachedData 
 } from '../utils/mockExploreAlgorithms';
+import client from '../api/client';
 
 const Explore = () => {
     const dispatch = useDispatch();
     const location = useLocation();
     const navigate = useNavigate();
+    const { currentUser } = useSelector((state) => state.user);
 
     // Header tabs: 'trend' | 'recent'
     const [headerTab, setHeaderTab] = useState('trend');
+    
+    // Right Column tabs: 'affini' | 'persone'
+    const [rightTab, setRightTab] = useState('affini');
     
     // Thread List filters: 'forYou' | 'trending'
     const [listFilter, setListFilter] = useState('forYou');
@@ -45,11 +51,18 @@ const Explore = () => {
     // People states
     const [similarPeople, setSimilarPeople] = useState([]);
     const [isLoadingPeople, setIsLoadingPeople] = useState(true);
+    
+    // Real Users states
+    const [allUsers, setAllUsers] = useState([]);
+    const [peoplePage, setPeoplePage] = useState(1);
+    const [hasMoreUsers, setHasMoreUsers] = useState(true);
+    const [isLoadingRealUsers, setIsLoadingRealUsers] = useState(false);
+    const [isLoadMorePeopleLoading, setIsLoadMorePeopleLoading] = useState(false);
 
     const handleHeaderTabChange = (tab) => {
         setHeaderTab(tab);
         if (tab === 'trend') setListFilter('trending');
-        if (tab === 'recent') setListFilter('forYou'); // Map recent to forYou or create new logic
+        if (tab === 'recent') setListFilter('forYou');
     };
 
     const handleListFilterChange = (filter) => {
@@ -57,11 +70,10 @@ const Explore = () => {
         setPage(1);
         setThreads([]);
         setHasMore(true);
-        setIsLoadingThreads(true); // Trigger full reload
+        setIsLoadingThreads(true);
         
-        // Sync logic: reverse
         if (filter === 'trending') setHeaderTab('trend');
-        if (filter === 'forYou') setHeaderTab('recent'); // Approximate mapping
+        if (filter === 'forYou') setHeaderTab('recent');
     };
 
     const handleTimeRangeChange = (range) => {
@@ -78,14 +90,45 @@ const Explore = () => {
         }
     }, [isLoadMoreLoading, hasMore]);
 
-    // Mock Fetch Logic
+    const handleLoadMorePeople = useCallback(() => {
+        if (!isLoadMorePeopleLoading && hasMoreUsers) {
+            setPeoplePage(prev => prev + 1);
+        }
+    }, [isLoadMorePeopleLoading, hasMoreUsers]);
+
+    // Follow/Unfollow Logic
+    const handleFollowUser = async (userId) => {
+        try {
+            await client.post(`/user/follow/${userId}`);
+            // Optimistic update in Redux
+            if (currentUser) {
+                dispatch(updateFollowing([...currentUser.following, userId]));
+            }
+        } catch (error) {
+            console.error("Follow failed:", error);
+        }
+    };
+
+    const handleUnfollowUser = async (userId) => {
+        try {
+            await client.post(`/user/unfollow/${userId}`);
+            // Optimistic update in Redux
+            if (currentUser) {
+                dispatch(updateFollowing(currentUser.following.filter(id => id !== userId)));
+            }
+        } catch (error) {
+            console.error("Unfollow failed:", error);
+        }
+    };
+
+    // Fetch Threads Logic (Mock)
     useEffect(() => {
-        // Mock user for preview
         if (location.pathname === '/preview-explore') {
             dispatch(setCurrentUser({
                 _id: 'mock-user-1',
                 username: 'PreviewUser',
                 profileImage: 'https://api.dicebear.com/7.x/avataaars/svg?seed=PreviewUser',
+                following: []
             }));
         }
 
@@ -97,13 +140,11 @@ const Explore = () => {
             }
 
             try {
-                // Simulate API delay
                 await new Promise(resolve => setTimeout(resolve, 800));
                 
                 let result;
                 const cacheKey = `explore-${listFilter}-${timeRange}-${page}`;
 
-                // Try Cache for page 1
                 if (page === 1) {
                     const cached = getCachedData(cacheKey);
                     if (cached) {
@@ -114,7 +155,6 @@ const Explore = () => {
                     }
                 }
 
-                // Fetch Data
                 if (listFilter === 'forYou') {
                     result = getRecommendedThreads(page);
                 } else {
@@ -123,7 +163,6 @@ const Explore = () => {
 
                 if (page === 1) {
                     setThreads(result.data);
-                    // Cache first page results
                     setCachedData(cacheKey, { data: result.data, hasMore: result.hasMore });
                 } else {
                     setThreads(prev => [...prev, ...result.data]);
@@ -141,6 +180,7 @@ const Explore = () => {
         fetchThreads();
     }, [listFilter, timeRange, page, location.pathname, dispatch]);
 
+    // Fetch Similar People (Mock)
     useEffect(() => {
         const fetchPeople = async () => {
             setIsLoadingPeople(true);
@@ -162,14 +202,48 @@ const Explore = () => {
             setIsLoadingPeople(false);
         };
 
-        fetchPeople();
-    }, []);
+        if (rightTab === 'affini') {
+            fetchPeople();
+        }
+    }, [rightTab]);
+
+    // Fetch Real Users
+    useEffect(() => {
+        const fetchRealUsers = async () => {
+            if (peoplePage === 1) {
+                setIsLoadingRealUsers(true);
+            } else {
+                setIsLoadMorePeopleLoading(true);
+            }
+
+            try {
+                const response = await client.get(`/user/discover?page=${peoplePage}&limit=10`);
+                
+                if (response.data.success) {
+                    if (peoplePage === 1) {
+                        setAllUsers(response.data.users);
+                    } else {
+                        setAllUsers(prev => [...prev, ...response.data.users]);
+                    }
+                    setHasMoreUsers(response.data.hasMore);
+                }
+            } catch (error) {
+                console.error("Failed to fetch discover users:", error);
+            } finally {
+                setIsLoadingRealUsers(false);
+                setIsLoadMorePeopleLoading(false);
+            }
+        };
+
+        if (rightTab === 'persone') {
+            fetchRealUsers();
+        }
+    }, [peoplePage, rightTab]);
 
     const handleFilterClick = () => {
         console.log('Filter clicked');
     };
 
-    // Local filtering
     const displayedThreads = searchQuery 
         ? threads.filter(t => 
             t.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -180,34 +254,27 @@ const Explore = () => {
 
     return (
         <div className="relative min-h-screen bg-[var(--bg-base)]">
-            {/* Explore Header - Sticky */}
             <ExploreHeader 
                 activeTab={headerTab} 
                 onTabChange={handleHeaderTabChange} 
                 onFilterClick={handleFilterClick} 
             />
             
-            {/* Main Content Area */}
             <div className="w-full max-w-[1400px] mx-auto px-4 lg:px-6 py-6 lg:py-8">
-                
-                <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
+                <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
                     
                     {/* Left Column: Threads Feed */}
                     <div className="flex flex-col min-w-0">
-                        {/* Search Results Message */}
                         {searchQuery && displayedThreads.length > 0 && (
                             <div className="mb-4 text-[var(--text-secondary)]">
                                 Risultati per <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
                             </div>
                         )}
 
-                        {/* No Results State */}
                         {searchQuery && displayedThreads.length === 0 && !isLoadingThreads && (
                             <div className="text-center py-12 bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)]">
                                 <div className="h-12 w-12 mx-auto mb-3 text-[var(--text-muted)] opacity-50">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                    </svg>
+                                    <SearchX size={48} strokeWidth={1.5} />
                                 </div>
                                 <p className="text-[var(--text-secondary)] font-medium">Nessun risultato trovato</p>
                                 <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
@@ -225,7 +292,6 @@ const Explore = () => {
                             </div>
                         )}
 
-                        {/* Time Range Filter for Trending */}
                         {listFilter === 'trending' && !searchQuery && (
                             <div className="flex items-center gap-2 mb-4 px-1">
                                 <Clock size={16} className="text-[var(--text-secondary)]" />
@@ -242,7 +308,6 @@ const Explore = () => {
                         )}
 
                         {isLoadingThreads ? (
-                            // Skeleton for Thread List
                             <div className="space-y-4">
                                 {[1, 2, 3].map(i => (
                                     <div key={i} className="h-48 bg-[var(--bg-surface)] rounded-xl animate-pulse border border-[var(--border-subtle)]"></div>
@@ -253,51 +318,90 @@ const Explore = () => {
                                 threads={displayedThreads} 
                                 activeFilter={listFilter}
                                 onFilterChange={handleListFilterChange}
-                                onLoadMore={searchQuery ? null : handleLoadMore} // Disable load more during local search
-                                hasMore={searchQuery ? false : hasMore} // Disable infinite scroll during local search
+                                onLoadMore={searchQuery ? null : handleLoadMore}
+                                hasMore={searchQuery ? false : hasMore}
                                 isExternalLoading={isLoadMoreLoading}
                             />
                         )}
                     </div>
 
-                    {/* Right Column: Similar People */}
+                    {/* Right Column: People */}
                     <div className="flex flex-col gap-6">
-                        
-                        {/* Similar People Section */}
-                        <div className="sticky top-[160px]"> 
-                            <h2 className="text-[18px] font-semibold mb-4 text-[var(--text-primary)]">
-                                Persone affini ai tuoi interessi
-                            </h2>
-                            
-                            {isLoadingPeople ? (
-                                // Skeleton for People
-                                <div className="space-y-4">
-                                    {[1, 2, 3].map(i => (
-                                        <div key={i} className="h-[280px] bg-[var(--bg-surface)] rounded-xl animate-pulse border border-[var(--border-subtle)]"></div>
-                                    ))}
-                                </div>
-                            ) : similarPeople.length > 0 ? (
-                                <div className="flex flex-col gap-4">
-                                    {similarPeople.map((person) => (
-                                        <SimilarPersonCard key={person.id} person={person} />
-                                    ))}
-                                </div>
-                            ) : (
-                                // Empty State for People
-                                <div className="flex flex-col items-center justify-center p-8 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] text-center">
-                                    <div className="w-12 h-12 text-[var(--text-secondary)] mb-3 opacity-50">
-                                        <Users size={48} strokeWidth={1.5} />
+                        <div className="sticky top-[100px]"> 
+                            {/* Tabs for Right Column */}
+                            <div className="flex items-center gap-6 mb-4 border-b border-[var(--border-subtle)] pb-1">
+                                <button
+                                    onClick={() => setRightTab('affini')}
+                                    className={`
+                                        text-sm font-medium pb-2 transition-all duration-200 relative
+                                        ${rightTab === 'affini' 
+                                            ? 'text-[var(--text-primary)]' 
+                                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                        }
+                                    `}
+                                >
+                                    Persone affini
+                                    {rightTab === 'affini' && (
+                                        <span className="absolute bottom-[-5px] left-0 w-full h-[2px] bg-[var(--accent)] rounded-t-full" />
+                                    )}
+                                </button>
+                                <button
+                                    onClick={() => setRightTab('persone')}
+                                    className={`
+                                        text-sm font-medium pb-2 transition-all duration-200 relative
+                                        ${rightTab === 'persone' 
+                                            ? 'text-[var(--text-primary)]' 
+                                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                        }
+                                    `}
+                                >
+                                    Scopri persone
+                                    {rightTab === 'persone' && (
+                                        <span className="absolute bottom-[-5px] left-0 w-full h-[2px] bg-[var(--accent)] rounded-t-full" />
+                                    )}
+                                </button>
+                            </div>
+
+                            {/* Content based on Tab */}
+                            {rightTab === 'affini' ? (
+                                isLoadingPeople ? (
+                                    <div className="space-y-4">
+                                        {[1, 2, 3].map(i => (
+                                            <div key={i} className="h-[280px] bg-[var(--bg-surface)] rounded-xl animate-pulse border border-[var(--border-subtle)]"></div>
+                                        ))}
                                     </div>
-                                    <p className="text-[14px] text-[var(--text-secondary)] mb-4">
-                                        Aggiungi interessi al tuo profilo per trovare persone simili a te
-                                    </p>
-                                    <button className="px-4 py-1.5 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent)]/90 transition-colors">
-                                        Modifica interessi
-                                    </button>
-                                </div>
+                                ) : similarPeople.length > 0 ? (
+                                    <div className="flex flex-col gap-4">
+                                        {similarPeople.map((person) => (
+                                            <SimilarPersonCard key={person.id} person={person} />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center p-8 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] text-center">
+                                        <div className="w-12 h-12 text-[var(--text-secondary)] mb-3 opacity-50">
+                                            <Users size={48} strokeWidth={1.5} />
+                                        </div>
+                                        <p className="text-[14px] text-[var(--text-secondary)] mb-4">
+                                            Aggiungi interessi al tuo profilo per trovare persone simili a te
+                                        </p>
+                                        <button className="px-4 py-1.5 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent)]/90 transition-colors">
+                                            Modifica interessi
+                                        </button>
+                                    </div>
+                                )
+                            ) : (
+                                <ExploreUserList 
+                                    users={allUsers}
+                                    isLoading={isLoadingRealUsers && peoplePage === 1}
+                                    hasMore={hasMoreUsers}
+                                    isLoadMoreLoading={isLoadMorePeopleLoading}
+                                    onLoadMore={handleLoadMorePeople}
+                                    onFollow={handleFollowUser}
+                                    onUnfollow={handleUnfollowUser}
+                                    followingIds={currentUser?.following || []}
+                                />
                             )}
                         </div>
-
                     </div>
 
                 </div>

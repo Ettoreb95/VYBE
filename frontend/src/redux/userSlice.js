@@ -51,6 +51,18 @@ export const updateUserProfile = createAsyncThunk(
     }
 );
 
+export const updateProfileImage = createAsyncThunk(
+    'user/updateProfileImage',
+    async (formData, { rejectWithValue }) => {
+        try {
+            const data = await userApi.uploadProfileImage(formData);
+            return data.profileImage;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
 export const updateUserSettings = createAsyncThunk(
     'user/updateSettings',
     async (settingsData, { rejectWithValue }) => {
@@ -160,6 +172,11 @@ const userSlice = createSlice({
         resetAuthStatus: (state) => {
             state.authStatus = 'idle';
             state.authError = null;
+        },
+        updateFollowing: (state, action) => {
+            if (state.currentUser) {
+                state.currentUser.following = action.payload;
+            }
         }
     },
     extraReducers: (builder) => {
@@ -211,6 +228,21 @@ const userSlice = createSlice({
                 state.currentUser = { ...state.currentUser, ...action.payload };
             })
             .addCase(updateUserProfile.rejected, (state, action) => {
+                state.updateStatus = 'failed';
+                state.updateError = action.payload;
+            })
+            // Update Profile Image
+            .addCase(updateProfileImage.pending, (state) => {
+                state.updateStatus = 'loading';
+                state.updateError = null;
+            })
+            .addCase(updateProfileImage.fulfilled, (state, action) => {
+                state.updateStatus = 'succeeded';
+                if (state.currentUser) {
+                    state.currentUser.profileImage = action.payload;
+                }
+            })
+            .addCase(updateProfileImage.rejected, (state, action) => {
                 state.updateStatus = 'failed';
                 state.updateError = action.payload;
             })
@@ -282,5 +314,5 @@ const userSlice = createSlice({
     },
 });
 
-export const { setCurrentUser, setNotificationCount, incrementNotificationCount, resetUpdateStatus, resetSettingsUpdateStatus, resetAuthStatus } = userSlice.actions;
+export const { setCurrentUser, setNotificationCount, incrementNotificationCount, resetUpdateStatus, resetSettingsUpdateStatus, resetAuthStatus, updateFollowing } = userSlice.actions;
 export default userSlice.reducer;

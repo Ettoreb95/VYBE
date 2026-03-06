@@ -5,6 +5,39 @@ import logger from "../utils/logger.js";
 import AppError from "../utils/AppError.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
 
+import { uploadOnCloudinary } from "../config/cloudinary.js";
+
+export const uploadProfileImage = async (req, res, next) => {
+    try {
+        if (!req.file) {
+            return next(new AppError("No file uploaded", 400, ErrorCodes.VALIDATION_ERROR));
+        }
+
+        const localFilePath = req.file.path;
+        const cloudinaryResponse = await uploadOnCloudinary(localFilePath);
+
+        if (!cloudinaryResponse) {
+            return next(new AppError("Error uploading image", 500, ErrorCodes.INTERNAL_ERROR));
+        }
+
+        const user = await User.findById(req.userId);
+        if (!user) {
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        user.profileImage = cloudinaryResponse.secure_url;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Profile image updated successfully",
+            profileImage: user.profileImage
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const getSettings = async (req, res, next) => {
     try {
         const user = await User.findById(req.userId);
@@ -358,6 +391,56 @@ export const removeFavorite = async (req, res, next) => {
         await user.save();
 
         res.status(200).json({ success: true, message: "Post removed from favorites" });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const discoverUsers = async (req, res, next) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const currentUser = await User.findById(req.userId).select('following');
+        if (!currentUser) {
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        const excludeIds = [currentUser._id, ...currentUser.following];
+
+        // Using aggregate to allow sorting by followers array length
+        const users = await User.aggregate([
+            { $match: { _id: { $nin: excludeIds } } },
+            { 
+                $addFields: { 
+                    followersCount: { $size: { $ifNull: ["$followers", []] } } 
+                } 
+            },
+            { $sort: { followersCount: -1 } },
+            { $skip: skip },
+            { $limit: limit },
+            { 
+                $project: { 
+                    _id: 1,
+                    username: 1, 
+                    name: 1, 
+                    profileImage: 1, 
+                    bio: 1, 
+                    profession: 1, 
+                    followersCount: 1 
+                } 
+            }
+        ]);
+
+        const total = await User.countDocuments({ _id: { $nin: excludeIds } });
+
+        res.status(200).json({
+            success: true,
+            users,
+            hasMore: total > skip + users.length,
+            total
+        });
     } catch (error) {
         next(error);
     }

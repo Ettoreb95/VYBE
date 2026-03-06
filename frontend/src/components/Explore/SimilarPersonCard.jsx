@@ -17,7 +17,10 @@ const SimilarPersonCard = ({ person }) => {
     };
 
     return (
-        <div className="group flex flex-col items-center w-full h-[280px] p-4 bg-white dark:bg-[var(--bg-surface)] border border-[rgba(0,0,0,0.06)] dark:border-[var(--border-subtle)] rounded-xl transition-all duration-200 ease-out hover:shadow-lg hover:scale-[1.02]">
+        <div 
+            data-testid={`similar-person-card-${id}`}
+            className="group flex flex-col items-center w-full min-h-[280px] h-auto p-4 bg-white dark:bg-[var(--bg-surface)] border border-[rgba(0,0,0,0.06)] dark:border-[var(--border-subtle)] rounded-xl transition-all duration-200 ease-out hover:shadow-lg hover:scale-[1.02]"
+        >
             
             {/* Top Section: Avatar & Info */}
             <div className="flex flex-col items-center w-full">
@@ -68,6 +71,7 @@ const SimilarPersonCard = ({ person }) => {
                 </button>
                 
                 <button 
+                    data-testid={`similar-follow-button-${id}`}
                     onClick={handleFollowClick}
                     className="w-full py-1.5 bg-transparent border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-[13px] font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--border-subtle)]"
                 >
