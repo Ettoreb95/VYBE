@@ -2,8 +2,10 @@ import React from 'react';
 import BackToTop from './BackToTop';
 import Footer from './Footer';
 import PageAnalyzer from '../Dev/PageAnalyzer';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const PublicLayout = ({ children }) => {
+    const { t } = useLanguage();
     return (
         <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg-base)] transition-colors duration-300 font-sans">
             {/* Left Column - Desktop Only */}
@@ -20,7 +22,7 @@ const PublicLayout = ({ children }) => {
                 <div className="relative z-10 text-center px-12">
                     <h1 className="text-8xl font-extrabold text-white tracking-tighter mb-6">VYBE</h1>
                     <p className="text-3xl text-white/90 font-light tracking-wide">
-                        La tua voce. La tua community.
+                        {t('auth.tagline')}
                     </p>
                 </div>
             </div>

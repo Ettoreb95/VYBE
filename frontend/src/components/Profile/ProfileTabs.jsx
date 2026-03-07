@@ -1,6 +1,9 @@
 import React from 'react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
+  const { t } = useLanguage();
+
   return (
     <div className="flex border-b border-[var(--border-subtle)] mb-6">
       <button 
@@ -11,7 +14,7 @@ const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        Post
+        {t('profile.posts')}
         {tabCounts?.posts > 0 && (
           <span className="ml-1 text-xs bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-full">
             {tabCounts.posts}
@@ -27,7 +30,7 @@ const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        Media
+        {t('profile.media')}
         {tabCounts?.media > 0 && (
           <span className="ml-1 text-xs bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-full">
             {tabCounts.media}
@@ -43,7 +46,7 @@ const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        Mi Piace
+        {t('profile.likes')}
         {tabCounts?.likes > 0 && (
           <span className="ml-1 text-xs bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-full">
             {tabCounts.likes}

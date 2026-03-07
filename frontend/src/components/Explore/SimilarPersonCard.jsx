@@ -1,9 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const SimilarPersonCard = ({ person }) => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const { id, avatar, name, handle, bio, affinity } = person;
 
     const handleProfileClick = () => {
@@ -54,8 +56,8 @@ const SimilarPersonCard = ({ person }) => {
                 <div className="bg-[var(--primary)]/5 dark:bg-[var(--primary)]/10 rounded-lg py-2 px-3 text-center">
                     <p className="text-[12px] font-medium text-[var(--primary)] truncate">
                         {affinity.commonThreads > 0 
-                            ? `${affinity.commonThreads} thread in comune`
-                            : `Interessi: ${affinity.sharedInterests.slice(0, 2).map(i => `#${i}`).join(', ')}`
+                            ? t('explore.affinity.commonThreads', { count: affinity.commonThreads })
+                            : `${t('explore.affinity.interests')}: ${affinity.sharedInterests.slice(0, 2).map(i => `#${i}`).join(', ')}`
                         }
                     </p>
                 </div>
@@ -67,7 +69,7 @@ const SimilarPersonCard = ({ person }) => {
                     onClick={handleProfileClick}
                     className="w-full py-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white text-[14px] font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-1"
                 >
-                    Visita profilo
+                    {t('explore.action.visitProfile')}
                 </button>
                 
                 <button 
@@ -75,7 +77,7 @@ const SimilarPersonCard = ({ person }) => {
                     onClick={handleFollowClick}
                     className="w-full py-1.5 bg-transparent border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-[13px] font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--border-subtle)]"
                 >
-                    Segui
+                    {t('profile.follow')}
                 </button>
             </div>
         </div>

@@ -1,16 +1,18 @@
 import React from 'react';
 import useTheme from '../../hooks/useTheme';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ThemeToggle = () => {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
 
   return (
     <button
       onClick={toggleTheme}
       className="relative p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] overflow-hidden w-11 h-11 flex items-center justify-center"
-      aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+      aria-label={isDark ? t('uiPreferences.switchToLight') : t('uiPreferences.switchToDark')}
+      title={isDark ? t('uiPreferences.switchToLight') : t('uiPreferences.switchToDark')}
     >
       {/* Sun Icon (Visible in Light Mode) */}
       <svg

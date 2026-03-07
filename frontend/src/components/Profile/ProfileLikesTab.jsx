@@ -1,7 +1,10 @@
 import React from 'react';
+import { useLanguage } from '../../contexts/LanguageContext';
 import PostItem from '../Feed/PostItem';
 
 const ProfileLikesTab = ({ likedPosts }) => {
+  const { t } = useLanguage();
+
   if (likedPosts.length > 0) {
     return (
       <div className="space-y-4">
@@ -14,7 +17,7 @@ const ProfileLikesTab = ({ likedPosts }) => {
 
   return (
     <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-card)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-8 text-center text-[var(--text-muted)]">
-      <p>Nessun post nei 'Mi Piace'.</p>
+      <p>{t('profile.noLikes')}</p>
     </div>
   );
 };

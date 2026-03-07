@@ -3,12 +3,15 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { changePassword, deleteAccount, logoutAllDevices } from '../../redux/userSlice';
 import { useToast } from '../../components/ToastProvider';
+import { useLanguage } from '../../contexts/LanguageContext';
+import TwoFactorSetup from './TwoFactorSetup';
 
 const AccountSecurity = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { currentUser } = useSelector(state => state.user);
   const { addToast } = useToast();
+  const { t } = useLanguage();
 
   // Password Change State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -22,21 +25,21 @@ const AccountSecurity = () => {
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      addToast('Le password non coincidono', 'error');
+      addToast(t('accountSecurity.passwordMismatch', 'Le password non coincidono'), 'error');
       return;
     }
     if (newPassword.length < 8) {
-      addToast('La password deve avere almeno 8 caratteri', 'error');
+      addToast(t('accountSecurity.passwordLength', 'La password deve avere almeno 8 caratteri'), 'error');
       return;
     }
     try {
       await dispatch(changePassword({ currentPassword, newPassword })).unwrap();
-      addToast('Password aggiornata con successo!', 'success');
+      addToast(t('common.success'), 'success');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      addToast(err.message || 'Errore nel cambio password', 'error');
+      addToast(err.message || t('common.error'), 'error');
     }
   };
 
@@ -46,35 +49,35 @@ const AccountSecurity = () => {
       await dispatch(deleteAccount()).unwrap();
       navigate('/login');
     } catch (err) {
-      addToast(err.message || 'Errore durante l\'eliminazione dell\'account', 'error');
+      addToast(err.message || t('common.error'), 'error');
     }
   };
 
   const handleLogoutAll = async () => {
     try {
       await dispatch(logoutAllDevices()).unwrap();
-      addToast('Disconnesso da tutti i dispositivi', 'success');
+      addToast(t('common.success'), 'success');
       // Typically logoutAllDevices might invalidate current token too, so navigate to login
       navigate('/login'); 
     } catch (err) {
-      addToast(err.message || 'Errore durante la disconnessione', 'error');
+      addToast(err.message || t('common.error'), 'error');
     }
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">Sicurezza Account</h2>
-        <p className="text-[var(--text-secondary)] mb-6">Gestisci la tua password e l'accesso all'account.</p>
+        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">{t('settings.tabs.account')}</h2>
+        <p className="text-[var(--text-secondary)] mb-6">{t('accountSecurity.subtitle', "Gestisci la tua password e l'accesso all'account.")}</p>
       </div>
 
       <div className="space-y-6">
         {/* Change Password */}
         <div className="border-b border-[var(--border-subtle)] pb-6">
-          <h3 className="font-medium text-[var(--text-primary)] mb-4">Cambia Password</h3>
+          <h3 className="font-medium text-[var(--text-primary)] mb-4">{t('accountSecurity.changePassword', 'Cambia Password')}</h3>
           <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
             <div>
-              <label className="block text-sm font-medium text-[var(--text-secondary)]">Password Attuale</label>
+              <label className="block text-sm font-medium text-[var(--text-secondary)]">{t('accountSecurity.currentPassword', 'Password Attuale')}</label>
               <input 
                 type="password" 
                 value={currentPassword}
@@ -83,7 +86,7 @@ const AccountSecurity = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--text-secondary)]">Nuova Password</label>
+              <label className="block text-sm font-medium text-[var(--text-secondary)]">{t('accountSecurity.newPassword', 'Nuova Password')}</label>
               <input 
                 type="password" 
                 value={newPassword}
@@ -92,7 +95,7 @@ const AccountSecurity = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--text-secondary)]">Conferma Nuova Password</label>
+              <label className="block text-sm font-medium text-[var(--text-secondary)]">{t('accountSecurity.confirmPassword', 'Conferma Nuova Password')}</label>
               <input 
                 type="password" 
                 value={confirmPassword}
@@ -104,43 +107,38 @@ const AccountSecurity = () => {
               type="submit" 
               className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
             >
-              Aggiorna Password
+              {t('common.save')}
             </button>
           </form>
         </div>
 
         {/* 2FA */}
         <div className="border-b border-[var(--border-subtle)] pb-6">
-          <h3 className="font-medium text-[var(--text-primary)] mb-2">Autenticazione a Due Fattori</h3>
-          <p className="text-sm text-[var(--text-secondary)] mb-4">Aggiungi un livello extra di sicurezza al tuo account.</p>
-          <div className="flex items-center gap-3">
-             <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-medium">🔒 Coming Soon</span>
-             <span className="text-sm text-[var(--text-muted)]">Il supporto 2FA via app authenticator sarà disponibile nella versione 1.2</span>
-          </div>
+          <TwoFactorSetup />
         </div>
 
         {/* Active Sessions */}
         <div className="border-b border-[var(--border-subtle)] pb-6">
-          <h3 className="font-medium text-[var(--text-primary)] mb-2">Sessioni attive</h3>
+          <h3 className="font-medium text-[var(--text-primary)] mb-2">{t('accountSecurity.sessions', 'Sessioni attive')}</h3>
           <button 
             type="button" 
             onClick={handleLogoutAll}
             className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
           >
-            Disconnetti tutti i dispositivi
+            {t('accountSecurity.logoutAll', 'Disconnetti tutti i dispositivi')}
           </button>
         </div>
 
         {/* Delete Account */}
         <div>
-          <h3 className="font-medium text-[var(--error)] mb-2">Elimina Account</h3>
-          <p className="text-sm text-[var(--text-secondary)] mb-4">Elimina permanentemente il tuo account e tutti i tuoi contenuti.</p>
+          <h3 className="font-medium text-[var(--error)] mb-2">{t('common.delete')}</h3>
+          <p className="text-sm text-[var(--text-secondary)] mb-4">{t('accountSecurity.deleteAccountDesc', 'Elimina permanentemente il tuo account e tutti i tuoi contenuti.')}</p>
           <button 
             type="button" 
             onClick={() => setShowDeleteModal(true)}
             className="px-4 py-2 border border-[var(--error)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--error)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
           >
-            Elimina Account
+            {t('common.delete')}
           </button>
         </div>
       </div>
@@ -149,13 +147,13 @@ const AccountSecurity = () => {
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
             <div className="bg-[var(--bg-surface)] p-6 rounded-[var(--radius-lg)] shadow-xl max-w-md w-full border border-[var(--border-subtle)]">
-                <h3 className="text-xl font-bold text-[var(--error)] mb-4">⚠️ Elimina Account</h3>
+                <h3 className="text-xl font-bold text-[var(--error)] mb-4">{t('common.delete')}</h3>
                 <p className="text-[var(--text-secondary)] mb-4">
-                    Questa azione è irreversibile. Tutti i tuoi dati, post e follower verranno eliminati permanentemente.
+                    {t('accountSecurity.deleteAccountWarning', 'Questa azione è irreversibile. Tutti i tuoi dati, post e follower verranno eliminati permanentemente.')}
                 </p>
                 <div className="mb-6">
                     <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
-                        Digita il tuo username per confermare
+                        {t('accountSecurity.deleteConfirmation', 'Digita il tuo username per confermare')}
                     </label>
                     <input 
                         type="text" 
@@ -170,14 +168,14 @@ const AccountSecurity = () => {
                         onClick={() => setShowDeleteModal(false)}
                         className="px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium"
                     >
-                        Annulla
+                        {t('common.cancel')}
                     </button>
                     <button 
                         onClick={handleDeleteAccount}
                         disabled={deleteConfirm !== currentUser?.username}
                         className="px-4 py-2 bg-[var(--error)] text-white rounded-[var(--radius-md)] font-bold hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Elimina definitivamente
+                        {t('common.delete')}
                     </button>
                 </div>
             </div>

@@ -2,9 +2,11 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Compass, MessageCircle, User, Menu, Bookmark, Hash } from 'lucide-react';
 import useCurrentUser from '../../hooks/useCurrentUser';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const BottomNav = () => {
     const { currentUser } = useCurrentUser();
+    const { t } = useLanguage();
     const location = useLocation();
 
     const isActive = (path) => location.pathname === path;
@@ -12,15 +14,15 @@ const BottomNav = () => {
     if (!currentUser) return null;
 
     const navItems = [
-        { label: 'Home', path: '/', icon: Home },
-        { label: 'Esplora', path: '/explore', icon: Compass },
-        { label: 'Messaggi', path: '/messages', icon: MessageCircle },
-        { label: 'Preferiti', path: '/favorites', icon: Bookmark },
-        { label: 'Topic', path: '/topics', icon: Hash },
-        { label: 'Profilo', path: `/profile/${currentUser.username}`, icon: User },
+        { label: t('navbar.home'), path: '/', icon: Home },
+        { label: t('navbar.explore'), path: '/explore', icon: Compass },
+        { label: t('navbar.messages'), path: '/messages', icon: MessageCircle },
+        { label: t('navbar.favorites'), path: '/favorites', icon: Bookmark },
+        { label: t('navbar.topics'), path: '/topics', icon: Hash },
+        { label: t('navbar.profile'), path: `/profile/${currentUser.username}`, icon: User },
         // Menu item could open a drawer or navigate to a menu page. For now let's link to settings or just show the icon.
         // In a real app, this might open a sheet. I'll link to Settings for now.
-        { label: 'Menu', path: '/settings', icon: Menu },
+        { label: t('navbar.menu'), path: '/settings', icon: Menu },
     ];
 
     return (

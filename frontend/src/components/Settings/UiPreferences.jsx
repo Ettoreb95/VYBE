@@ -2,11 +2,13 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetSettingsUpdateStatus } from '../../redux/userSlice';
 import ToggleSwitch from './ToggleSwitch';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const UiPreferences = () => {
   const dispatch = useDispatch();
   const { currentUser, settingsUpdateStatus } = useSelector((state) => state.user);
   const prefs = currentUser?.uiPrefs || { darkMode: 'System', vibration: false, linkPreview: true };
+  const { t } = useLanguage();
 
   const applyTheme = (mode) => {
     const root = document.documentElement;
@@ -41,15 +43,15 @@ const UiPreferences = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">Interface Preferences</h2>
-        <p className="text-[var(--text-secondary)] mb-6">Customize your VYBE experience.</p>
+        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">{t('uiPreferences.title')}</h2>
+        <p className="text-[var(--text-secondary)] mb-6">{t('uiPreferences.subtitle')}</p>
       </div>
 
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] pb-4">
           <div className="mb-2 md:mb-0">
-            <h3 className="font-medium text-[var(--text-primary)]">Appearance</h3>
-            <p className="text-sm text-[var(--text-secondary)]">Choose your preferred theme.</p>
+            <h3 className="font-medium text-[var(--text-primary)]">{t('uiPreferences.appearance')}</h3>
+            <p className="text-sm text-[var(--text-secondary)]">{t('uiPreferences.appearanceDesc', 'Choose your preferred theme.')}</p>
           </div>
           <div className="flex items-center space-x-4 text-[var(--text-primary)]">
             <label className="inline-flex items-center cursor-pointer">
@@ -61,7 +63,7 @@ const UiPreferences = () => {
                 checked={prefs.darkMode === 'Off'} 
                 onChange={() => handlePrefChange('darkMode', 'Off')}
               />
-              <span className="ml-2">Light</span>
+              <span className="ml-2">{t('uiPreferences.light')}</span>
             </label>
             <label className="inline-flex items-center cursor-pointer">
               <input 
@@ -72,7 +74,7 @@ const UiPreferences = () => {
                 checked={prefs.darkMode === 'On'} 
                 onChange={() => handlePrefChange('darkMode', 'On')}
               />
-              <span className="ml-2">Dark</span>
+              <span className="ml-2">{t('uiPreferences.dark')}</span>
             </label>
             <label className="inline-flex items-center cursor-pointer">
               <input 
@@ -83,20 +85,20 @@ const UiPreferences = () => {
                 checked={prefs.darkMode === 'System'} 
                 onChange={() => handlePrefChange('darkMode', 'System')}
               />
-              <span className="ml-2">System</span>
+              <span className="ml-2">{t('uiPreferences.system')}</span>
             </label>
           </div>
         </div>
 
         <ToggleSwitch
-          label="Haptic Feedback"
-          description="Vibrate on interactions (mobile only)."
+          label={t('uiPreferences.hapticFeedback')}
+          description={t('uiPreferences.hapticDesc')}
           checked={prefs.vibration}
           onChange={(val) => handlePrefChange('vibration', val)}
         />
         <ToggleSwitch
-          label="Link Previews"
-          description="Automatically fetch metadata for shared links."
+          label={t('uiPreferences.linkPreviews')}
+          description={t('uiPreferences.linkPreviewsDesc')}
           checked={prefs.linkPreview}
           onChange={(val) => handlePrefChange('linkPreview', val)}
         />

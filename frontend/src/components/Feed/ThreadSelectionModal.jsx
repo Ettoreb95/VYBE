@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
-import client from '../../api/client'; // Direct API client or use a thunk
+import client from '../../api/client';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [] }) => {
+    const { t } = useLanguage();
     const [threads, setThreads] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selected, setSelected] = useState(new Set(initialSelection));
@@ -26,7 +28,7 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
                 setThreads(response.data.threads);
             }
         } catch (err) {
-            setError('Impossibile caricare i thread.');
+            setError(t('threadModal.errorLoading'));
             console.error(err);
         } finally {
             setLoading(false);
@@ -55,7 +57,7 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
             <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col border border-[var(--border-subtle)] animate-in fade-in zoom-in duration-200">
                 {/* Header */}
                 <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center">
-                    <h3 className="text-lg font-semibold text-[var(--text-primary)]">Seleziona Thread</h3>
+                    <h3 className="text-lg font-semibold text-[var(--text-primary)]">{t('threadModal.title')}</h3>
                     <button onClick={onClose} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -73,7 +75,7 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
                         <div className="text-center text-red-500 py-4">{error}</div>
                     ) : threads.length === 0 ? (
                         <div className="text-center text-[var(--text-secondary)] py-8">
-                            Non sei iscritto a nessun thread.
+                            {t('threadModal.noSubscriptions')}
                         </div>
                     ) : (
                         threads.map(thread => (
@@ -100,7 +102,7 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-medium text-[var(--text-primary)] truncate">{thread.content}</p>
                                     <p className="text-xs text-[var(--text-secondary)] truncate">
-                                        di {thread.author?.username || 'Utente sconosciuto'}
+                                        {t('common.posted_by')} {thread.author?.username || t('threadModal.unknownUser')}
                                     </p>
                                 </div>
                             </div>
@@ -114,13 +116,13 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
                         onClick={onClose}
                         className="px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                     >
-                        Annulla
+                        {t('common.cancel')}
                     </button>
                     <button 
                         onClick={handleConfirm}
                         className="px-4 py-2 text-sm font-medium bg-[var(--accent)] text-white rounded-[var(--radius-full)] hover:bg-[var(--accent-hover)] transition-colors shadow-sm"
                     >
-                        Conferma ({selected.size})
+                        {t('common.confirm')} ({selected.size})
                     </button>
                 </div>
             </div>

@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Helmet } from 'react-helmet-async';
 import { fetchCurrentUser } from './redux/userSlice';
 import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
+import { useLanguage } from './contexts/LanguageContext';
 
 // Styles
 import './styles/global.css';
@@ -14,6 +15,11 @@ import './styles/tokens.css';
 import MainLayout from './components/Layout/MainLayout';
 import PublicLayout from './components/Layout/PublicLayout';
 import SimpleLayout from './components/Layout/SimpleLayout';
+import ErrorBoundary from './components/ErrorBoundary';
+
+// Lazy Pages
+const TranslationsAdmin = lazy(() => import('./pages/Admin/TranslationsAdmin'));
+
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -49,6 +55,17 @@ const PrivateRoute = ({ children }) => {
   if (!currentUser) {
     // Save the attempted location for redirect after login
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
+// AdminRoute: redirect / se non admin
+const AdminRoute = ({ children }) => {
+  const { currentUser } = useSelector((state) => state.user);
+  
+  if (!currentUser || currentUser.role !== 'admin') {
+    return <Navigate to="/" replace />;
   }
 
   return children;
@@ -93,6 +110,7 @@ const FollowingFeedPage = () => {
 
 const App = () => {
   const dispatch = useDispatch();
+  const { t } = useLanguage();
   
   // 4. useEffect al mount: dispatcha fetchMe()
   useEffect(() => {
@@ -104,11 +122,12 @@ const App = () => {
   return (
     <ThemeProvider>
       <Helmet>
-        <title>VYBE - Your Professional Network</title>
-        <meta name="description" content="Connect, share, and grow with VYBE - The professional network for the modern era." />
+        <title>{t('common.metaTitle') || 'VYBE'}</title>
+        <meta name="description" content={t('common.metaDescription') || 'Connect, share, and grow with VYBE.'} />
       </Helmet>
-      <Routes>
-        {/* --- Public Routes --- */}
+      <ErrorBoundary>
+        <Routes>
+          {/* --- Public Routes --- */}
         <Route path="/login" element={
           <PublicRoute>
             <PublicLayout>
@@ -188,13 +207,21 @@ const App = () => {
           <Route path="/profile/:username" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/feed/following" element={<FollowingFeedPage />} />
+          <Route path="/admin/translations" element={
+            <AdminRoute>
+              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                <TranslationsAdmin />
+              </Suspense>
+            </AdminRoute>
+          } />
           {/* Add more protected routes here as needed */}
         </Route>
 
         {/* Catch-all Redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </ThemeProvider>
+    </ErrorBoundary>
+  </ThemeProvider>
   );
 };
 

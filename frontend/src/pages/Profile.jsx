@@ -5,6 +5,7 @@ import { getUserProfile, followUser, unfollowUser, getFollowers, getFollowing } 
 import { getAllPosts } from '../api/postApi';
 import UserListModal from '../components/UserListModal';
 import { useToast } from '../components/ToastProvider';
+import { useLanguage } from '../contexts/LanguageContext';
 import {
   ProfileHeader,
   ProfileTabs,
@@ -15,6 +16,7 @@ import {
 } from '../components/Profile';
 
 const Profile = () => {
+  const { t } = useLanguage();
   const { currentUser, loading: authLoading } = useCurrentUser();
   const { username } = useParams();
   const { addToast } = useToast();
@@ -105,7 +107,7 @@ const Profile = () => {
 
       } catch (err) {
         console.error("Error fetching profile:", err);
-        setError("Impossibile caricare il profilo.");
+        setError(t('profile.loadError'));
       } finally {
         setLoading(false);
       }
@@ -123,23 +125,23 @@ const Profile = () => {
               await unfollowUser(profileUser._id);
               setIsFollowing(false);
               setStats(prev => ({ ...prev, followersCount: prev.followersCount - 1 }));
-              addToast(`Hai smesso di seguire @${profileUser.username}`, 'success');
+              addToast(t('profile.unfollowed', { username: profileUser.username }), 'success');
           } else {
               await followUser(profileUser._id);
               setIsFollowing(true);
               setStats(prev => ({ ...prev, followersCount: prev.followersCount + 1 }));
-              addToast(`Ora segui @${profileUser.username}`, 'success');
+              addToast(t('profile.followed', { username: profileUser.username }), 'success');
           }
       } catch (error) {
           console.error("Follow/Unfollow error", error);
-          addToast('Errore, riprova', 'error');
+          addToast(t('common.error'), 'error');
       } finally {
           setFollowLoading(false);
       }
   };
 
   const handleShowFollowers = async () => {
-      setModalTitle('Follower');
+      setModalTitle(t('profile.followers'));
       setModalOpen(true);
       setModalLoading(true);
       try {
@@ -153,7 +155,7 @@ const Profile = () => {
   };
   
   const handleShowFollowing = async () => {
-      setModalTitle('Seguiti');
+      setModalTitle(t('profile.following'));
       setModalOpen(true);
       setModalLoading(true);
       try {
@@ -187,9 +189,9 @@ const Profile = () => {
   if (!profileUser) {
     return (
       <div className="flex flex-col items-center justify-center h-screen text-[var(--text-secondary)]">
-        <p className="mb-4">Profilo non trovato o accesso negato.</p>
+        <p className="mb-4">{t('profile.notFound')}</p>
         <Link to="/" className="px-4 py-2 bg-[var(--accent)] text-white rounded-[var(--radius-md)] hover:bg-[var(--accent-hover)] transition-colors">
-          Torna alla Home
+          {t('common.backHome')}
         </Link>
       </div>
     );

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetSettingsUpdateStatus } from '../../redux/userSlice';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const SelectSetting = ({ label, description, value, options, onChange }) => (
   <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] last:border-0 pb-4 mb-4 last:mb-0">
@@ -13,9 +14,13 @@ const SelectSetting = ({ label, description, value, options, onChange }) => (
       onChange={(e) => onChange(e.target.value)}
       className="mt-1 block w-full md:w-48 pl-3 pr-10 py-2 text-base bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm rounded-[var(--radius-md)] shadow-sm transition-all"
     >
-      {options.map(opt => (
-        <option key={opt} value={opt} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">{opt}</option>
-      ))}
+      {options.map(opt => {
+        const optValue = typeof opt === 'object' ? opt.value : opt;
+        const optLabel = typeof opt === 'object' ? opt.label : opt;
+        return (
+          <option key={optValue} value={optValue} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">{optLabel}</option>
+        );
+      })}
     </select>
   </div>
 );
@@ -23,6 +28,7 @@ const SelectSetting = ({ label, description, value, options, onChange }) => (
 const PrivacySettings = () => {
   const dispatch = useDispatch();
   const { currentUser, updateStatus } = useSelector((state) => state.user);
+  const { t } = useLanguage();
   
   // Default values based on model schema
   const privacy = currentUser?.privacySettings || { 
@@ -48,63 +54,85 @@ const PrivacySettings = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">Privacy Settings</h2>
-        <p className="text-[var(--text-secondary)] mb-6">Manage who can see your content and interact with you.</p>
+        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">{t('privacy.title')}</h2>
+        <p className="text-[var(--text-secondary)] mb-6">{t('privacy.subtitle')}</p>
       </div>
 
       <div className="space-y-2">
         <SelectSetting 
-          label="Account Visibility" 
-          description="Who can see your profile?"
+          label={t('privacy.publicProfile')}
+          description={t('privacy.publicProfileDesc')}
           value={privacy.accountVisibility} 
-          options={["Public", "Private"]}
+          options={[
+            { value: "Public", label: t('privacy.options.public', 'Public') },
+            { value: "Private", label: t('privacy.options.private', 'Private') }
+          ]}
           onChange={(val) => handleChange('accountVisibility', val)}
         />
         
         <SelectSetting 
-          label="Post Visibility" 
-          description="Who can see your posts by default?"
+          label={t('privacy.postVisibility', 'Post Visibility')}
+          description={t('privacy.postVisibilityDesc', 'Who can see your posts')}
           value={privacy.postVisibility} 
-          options={["Everyone", "Followers", "Only Me"]}
+          options={[
+            { value: "Everyone", label: t('privacy.options.everyone', 'Everyone') },
+            { value: "Followers", label: t('profile.followers') },
+            { value: "Only Me", label: t('privacy.options.onlyMe', 'Only Me') }
+          ]}
           onChange={(val) => handleChange('postVisibility', val)}
         />
 
         <SelectSetting 
-          label="Comment Visibility" 
-          description="Who can comment on your posts?"
+          label={t('privacy.commentVisibility', 'Comment Visibility')}
+          description={t('privacy.commentVisibilityDesc', 'Who can comment on your posts')}
           value={privacy.commentVisibility} 
-          options={["Everyone", "Followers", "Nobody"]}
+          options={[
+            { value: "Everyone", label: t('privacy.options.everyone', 'Everyone') },
+            { value: "Followers", label: t('profile.followers') },
+            { value: "Nobody", label: t('privacy.options.nobody', 'Nobody') }
+          ]}
           onChange={(val) => handleChange('commentVisibility', val)}
         />
 
         <SelectSetting 
-          label="Direct Messages" 
-          description="Who can send you direct messages?"
+          label={t('privacy.allowMessages')}
+          description={t('privacy.allowMessagesDesc')}
           value={privacy.directMessageVisibility} 
-          options={["Everyone", "Followers", "Nobody"]}
+          options={[
+            { value: "Everyone", label: t('privacy.options.everyone', 'Everyone') },
+            { value: "Followers", label: t('profile.followers') },
+            { value: "Nobody", label: t('privacy.options.nobody', 'Nobody') }
+          ]}
           onChange={(val) => handleChange('directMessageVisibility', val)}
         />
 
         <SelectSetting 
-          label="Follower List" 
-          description="Who can see your followers?"
+          label={t('privacy.allowFollow')}
+          description={t('privacy.allowFollowDesc')}
           value={privacy.followerListVisibility} 
-          options={["Public", "Followers", "Private"]}
+          options={[
+            { value: "Public", label: t('privacy.options.public', 'Public') },
+            { value: "Followers", label: t('profile.followers') },
+            { value: "Private", label: t('privacy.options.private', 'Private') }
+          ]}
           onChange={(val) => handleChange('followerListVisibility', val)}
         />
         
         <SelectSetting 
-          label="Tag Approval" 
-          description="Review posts you're tagged in before they appear on your profile."
+          label={t('privacy.tagApproval', 'Tag Approval')}
+          description={t('privacy.tagApprovalDesc', 'Review tags before they appear on your profile')}
           value={privacy.tagApproval} 
-          options={["Require Approval", "Allow Always"]}
+          options={[
+            { value: "Require Approval", label: t('privacy.options.requireApproval', 'Require Approval') },
+            { value: "Allow Always", label: t('privacy.options.allowAlways', 'Allow Always') }
+          ]}
           onChange={(val) => handleChange('tagApproval', val)}
         />
       </div>
       
-      {updateStatus === 'loading' && <p className="text-[var(--accent)] text-sm mt-4">Saving changes...</p>}
-      {updateStatus === 'succeeded' && <p className="text-[var(--success)] text-sm mt-4">Privacy settings updated.</p>}
-      {updateStatus === 'failed' && <p className="text-[var(--error)] text-sm mt-4">Error updating settings.</p>}
+      {updateStatus === 'loading' && <p className="text-[var(--accent)] text-sm mt-4">{t('common.loading')}</p>}
+      {updateStatus === 'succeeded' && <p className="text-[var(--success)] text-sm mt-4">{t('common.success')}</p>}
+      {updateStatus === 'failed' && <p className="text-[var(--error)] text-sm mt-4">{t('common.error')}</p>}
     </div>
   );
 };

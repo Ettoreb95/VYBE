@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import { fetchMorePosts, changeFeedType } from '../../redux/postSlice';
 import useCurrentUser from '../../hooks/useCurrentUser';
+import { useLanguage } from '../../contexts/LanguageContext';
 import PostItem from './PostItem';
 import PostSkeleton from './PostSkeleton';
 
@@ -10,6 +11,7 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
     const dispatch = useDispatch();
     const location = useLocation();
     const { currentUser } = useCurrentUser();
+    const { t } = useLanguage();
     const { posts, loading, isRefreshing, hasMore, page, error } = useSelector((state) => state.posts);
     const [feedType, setFeedType] = useState(initialFeedType); // 'subscribed_engagement', 'friends_content'
     const [timeRange, setTimeRange] = useState('all'); // 'all', '7d', '30d'
@@ -77,7 +79,7 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
                 }`}
             >
-                Rilevanti
+                {t('feed.relevant')}
             </button>
             <button
                 onClick={() => setFeedType('friends_content')}
@@ -87,7 +89,7 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
                 }`}
             >
-                Amici
+                {t('feed.friends')}
             </button>
         </div>
     );
@@ -139,11 +141,11 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                         </svg>
                     </div>
-                    <p className="text-[var(--text-secondary)] font-medium">Nessun post da mostrare</p>
+                    <p className="text-[var(--text-secondary)] font-medium">{t('common.noResults')}</p>
                     <p className="text-[var(--text-muted)] text-sm mt-1">
                         {feedType === 'friends_content' 
-                            ? 'Nessun contenuto dagli amici trovato.' 
-                            : 'Nessun thread rilevante trovato.'}
+                            ? t('feed.noFriendsContent') 
+                            : t('feed.noRelevantContent')}
                     </p>
                 </div>
             )}
@@ -156,16 +158,16 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <p className="text-[var(--text-secondary)] font-medium">Nessun risultato trovato</p>
+                    <p className="text-[var(--text-secondary)] font-medium">{t('common.noResults')}</p>
                     <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
-                        Nessun thread corrisponde alla tua ricerca.
+                        {t('feed.noRelevantContent')}
                     </p>
                     {onResetFilter && (
                         <button
                             onClick={onResetFilter}
                             className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
                         >
-                            Reset filtri
+                            {t('feed.resetFilters')}
                         </button>
                     )}
                 </div>
@@ -185,7 +187,7 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
                 )}
                 {!hasMore && posts.length > 0 && (
                     <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-medium">
-                        Hai visto tutto
+                        {t('feed.seenAll')}
                     </p>
                 )}
             </div>

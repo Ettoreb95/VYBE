@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
+import { LanguageProvider } from './contexts/LanguageContext'
 import { ToastProvider } from './components/ToastProvider'
 import store from './redux/store'
 import './styles/tokens.css'
@@ -19,9 +20,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <Provider store={store}>
       <HelmetProvider>
         <BrowserRouter>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
+          <LanguageProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </LanguageProvider>
         </BrowserRouter>
       </HelmetProvider>
     </Provider>

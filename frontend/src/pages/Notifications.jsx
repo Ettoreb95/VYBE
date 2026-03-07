@@ -3,16 +3,18 @@ import { X } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { setNotificationCount } from '../redux/userSlice';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Notifications = () => {
+    const { t } = useLanguage();
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
     const [notifications, setNotifications] = useState([
-        { id: 1, user: 'Marco', text: 'ha commentato il tuo post.', time: '2 min fa', type: 'info', targetType: 'post', targetId: '101' },
-        { id: 2, user: 'Giulia', text: 'ti ha menzionato.', time: '1 ora fa', type: 'success', targetType: 'post', targetId: '102' },
-        { id: 3, user: 'Davide', text: 'ha messo mi piace al tuo post.', time: '3 ore fa', type: 'info', targetType: 'post', targetId: '103' },
-        { id: 4, user: 'Sara', text: 'ha iniziato a seguirti.', time: '5 ore fa', type: 'success', targetType: 'user', targetId: 'Sara' }
+        { id: 1, user: 'Marco', typeKey: 'comment', time: '2 min fa', type: 'info', targetType: 'post', targetId: '101' },
+        { id: 2, user: 'Giulia', typeKey: 'mention', time: '1 ora fa', type: 'success', targetType: 'post', targetId: '102' },
+        { id: 3, user: 'Davide', typeKey: 'like', time: '3 ore fa', type: 'info', targetType: 'post', targetId: '103' },
+        { id: 4, user: 'Sara', typeKey: 'follow', time: '5 ore fa', type: 'success', targetType: 'user', targetId: 'Sara' }
     ]);
     const [isDeleting, setIsDeleting] = useState(null);
 
@@ -49,7 +51,7 @@ const Notifications = () => {
 
     return (
         <div className="max-w-2xl mx-auto">
-            <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">Notifiche</h1>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">{t('notifications.title')}</h1>
             
             <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
                 {notifications.length === 0 ? (
@@ -59,7 +61,7 @@ const Notifications = () => {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                             </svg>
                         </div>
-                        <p className="text-[var(--text-secondary)]">Nessuna notifica al momento.</p>
+                        <p className="text-[var(--text-secondary)]">{t('notifications.empty')}</p>
                     </div>
                 ) : (
                     <div className="divide-y divide-[var(--border-subtle)]">
@@ -82,7 +84,7 @@ const Notifications = () => {
                                 </div>
                                 <div className="flex-1 min-w-0 pr-8">
                                     <p className="text-sm text-[var(--text-primary)]">
-                                        <span className="font-semibold hover:underline cursor-pointer">{notification.user}</span> {notification.text}
+                                        <span className="font-semibold hover:underline cursor-pointer">{notification.user}</span> {t(`notifications.types.${notification.typeKey}`)}
                                     </p>
                                     <p className="text-xs text-[var(--text-muted)] mt-1">{notification.time}</p>
                                 </div>
@@ -90,7 +92,7 @@ const Notifications = () => {
                                 <button 
                                     onClick={(e) => deleteNotification(e, notification.id)}
                                     className="absolute top-4 right-4 p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--error)] hover:bg-[var(--bg-base)] transition-colors"
-                                    title="Elimina notifica"
+                                    title={t('common.delete')}
                                 >
                                     <X size={16} />
                                 </button>

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
 import { createPost } from '../../redux/postSlice';
 import { getLinkPreview } from '../../api/postApi';
+import { useLanguage } from '../../contexts/LanguageContext';
 import ThreadSelectionModal from './ThreadSelectionModal';
 import { 
     MessageSquare, 
@@ -27,6 +28,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     const dispatch = useDispatch();
     const { currentUser } = useSelector((state) => state.user);
     const { createStatus } = useSelector((state) => state.posts);
+    const { t, language } = useLanguage();
     
     const [content, setContent] = useState('');
     const [title, setTitle] = useState('');
@@ -50,7 +52,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     const [isMediaExpanded, setIsMediaExpanded] = useState(false);
     const [selectedThreads, setSelectedThreads] = useState([]);
 
-    const [customLabel, setCustomLabel] = useState('Insight');
+    const [customLabel, setCustomLabel] = useState(t('feed.categories.insight'));
     const [isInputActive, setIsInputActive] = useState(false);
 
     const WORD_LIMIT = 50;
@@ -61,12 +63,12 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     const isOverLimit = !isThreadMode && wordCount > WORD_LIMIT;
 
     const topics = [
-        { id: 'insight', label: 'Insight', icon: FileText },
-        { id: 'integrazione', label: 'Integrazione', icon: AlignJustify }, // Corrected Icon import if needed
-        { id: 'visione', label: 'Visione', icon: AlignJustify },
-        { id: 'domanda', label: 'Domanda', icon: BarChart2 },
-        { id: 'fonte', label: 'Fonte', icon: LinkIcon },
-        { id: 'thread', label: 'Nuovo Thread', icon: MessageSquare },
+        { id: 'insight', label: t('feed.categories.insight'), icon: FileText },
+        { id: 'integrazione', label: t('feed.categories.integrazione'), icon: AlignJustify },
+        { id: 'visione', label: t('feed.categories.visione'), icon: AlignJustify },
+        { id: 'domanda', label: t('feed.categories.domanda'), icon: BarChart2 },
+        { id: 'fonte', label: t('feed.categories.fonte'), icon: LinkIcon },
+        { id: 'thread', label: t('feed.categories.thread'), icon: MessageSquare },
     ];
 
     useEffect(() => {
@@ -81,7 +83,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 window.setActivityIndicatorState('active');
             }
         }
-    }, [topic]);
+    }, [topic, language]); // Added language dependency to update label when language changes
 
     // Cleanup activity state when modal closes
     useEffect(() => {
@@ -98,14 +100,14 @@ const CreatePostModal = ({ isOpen, onClose }) => {
         if (selectedFile) {
             // Validation: Max 50MB
             if (selectedFile.size > 50 * 1024 * 1024) {
-                setErrorMsg("Il file è troppo grande. Dimensione massima: 50MB.");
+                setErrorMsg(t('feed.errors.fileTooLarge'));
                 return;
             }
             
             // Validation: Types
             const allowedTypes = ['image/', 'video/', 'audio/'];
             if (!allowedTypes.some(type => selectedFile.type.startsWith(type))) {
-                setErrorMsg("Formato file non supportato. Usa immagini, video o audio.");
+                setErrorMsg(t('feed.errors.unsupportedFormat'));
                 return;
             }
 
@@ -206,11 +208,11 @@ const CreatePostModal = ({ isOpen, onClose }) => {
         if (isPollMode) {
             // Validate poll data
             if (!pollData.question.trim()) {
-                setErrorMsg("Inserisci una domanda per il sondaggio.");
+                setErrorMsg(t('feed.pollQuestionError'));
                 return;
             }
             if (pollData.options.some(opt => !opt.text.trim())) {
-                setErrorMsg("Tutte le opzioni devono avere un testo.");
+                setErrorMsg(t('feed.pollOptionError'));
                 return;
             }
             // Validate deadline
@@ -220,7 +222,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 // Reset time part for accurate date comparison if needed, 
                 // but usually strict future check is better
                 if (deadlineDate <= now) {
-                    setErrorMsg("La data di scadenza deve essere nel futuro.");
+                    setErrorMsg(t('feed.pollDeadlineError'));
                     return;
                 }
             }
@@ -257,7 +259,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
             }
         } catch (error) {
             console.error("Failed to create post", error);
-            setErrorMsg("Errore durante la creazione del post. Riprova.");
+            setErrorMsg(t('feed.createPostError'));
         }
     };
 
@@ -272,7 +274,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
                     <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
                         <CurrentTopicIcon className="w-5 h-5 text-[var(--accent)]" />
-                        Crea un post
+                        {t('feed.createPost')}
                     </h3>
                     <button 
                         onClick={onClose}
@@ -313,8 +315,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                             >
                                 <Globe className="w-3.5 h-3.5" />
                                 {selectedThreads.length > 0 
-                                    ? `Visibile in ${selectedThreads.length} thread` 
-                                    : 'Pubblico / Generale'}
+                                    ? t('feed.visibleInThreads', { count: selectedThreads.length })
+                                    : t('feed.publicGeneral')}
                             </button>
                         </div>
                     </div>
@@ -327,7 +329,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                                     <CurrentTopicIcon className="w-5 h-5 text-[var(--text-secondary)]" />
                                     <input 
                                         type="text" 
-                                        placeholder={`Titolo per ${topics.find(t => t.id === topic)?.label}...`} 
+                                        placeholder={`${t('feed.titleFor')} ${topics.find(t => t.id === topic)?.label}...`} 
                                         value={title}
                                         onChange={handleTitleChange}
                                         className="w-full bg-transparent text-lg font-semibold placeholder-[var(--text-muted)] focus:outline-none border-b border-transparent focus:border-[var(--border-subtle)] transition-colors pb-1"
@@ -338,7 +340,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                             
                             <textarea
                                 className={`w-full bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] text-base resize-none focus:outline-none transition-all duration-300 ease-in-out ${isThreadMode ? 'min-h-[400px]' : 'min-h-[120px]'}`}
-                                placeholder={`A cosa stai pensando, ${currentUser?.username}?`}
+                                placeholder={t('feed.thinking', { username: currentUser?.username })}
                                 value={content}
                                 onChange={(e) => setContent(e.target.value)}
                                 onFocus={() => setIsInputActive(true)}
@@ -351,11 +353,11 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                             <div className="bg-[var(--bg-base)] p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] space-y-3 animate-in fade-in zoom-in-95 duration-200">
                                 <h4 className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-2">
                                     <BarChart2 className="w-4 h-4 text-[var(--accent)]" />
-                                    Crea un sondaggio
+                                    {t('feed.createPoll')}
                                 </h4>
                                 <input 
                                     type="text" 
-                                    placeholder="La tua domanda..." 
+                                    placeholder={t('feed.yourQuestion')}
                                     value={pollData.question}
                                     onChange={(e) => setPollData({...pollData, question: e.target.value})}
                                     className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
@@ -366,7 +368,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                                         <div key={opt.id} className="flex items-center gap-2">
                                             <input 
                                                 type="text" 
-                                                placeholder={`Opzione ${idx + 1}`}
+                                                placeholder={`${t('feed.option')} ${idx + 1}`}
                                                 value={opt.text}
                                                 onChange={(e) => handlePollOptionChange(opt.id, e.target.value)}
                                                 className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
@@ -382,13 +384,13 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                                 
                                 <button type="button" onClick={addPollOption} className="text-sm text-[var(--accent)] font-medium hover:underline flex items-center gap-1">
                                     <Plus className="w-4 h-4" />
-                                    Aggiungi opzione
+                                    {t('feed.addOption')}
                                 </button>
                                 
                                 <div className="flex gap-4 pt-2 border-t border-[var(--border-subtle)]">
                                     <div className="flex-1">
                                         <label className="text-xs text-[var(--text-secondary)] block mb-1 flex items-center gap-1">
-                                            <Calendar className="w-3 h-3" /> Scadenza
+                                            <Calendar className="w-3 h-3" /> {t('feed.deadline')}
                                         </label>
                                         <input 
                                             type="date" 
@@ -399,16 +401,16 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                                     </div>
                                      <div className="flex-1">
                                         <label className="text-xs text-[var(--text-secondary)] block mb-1 flex items-center gap-1">
-                                            <List className="w-3 h-3" /> Tipo Risposta
+                                            <List className="w-3 h-3" /> {t('feed.answerType')}
                                         </label>
                                         <select 
                                             value={pollData.type}
                                             onChange={(e) => setPollData({...pollData, type: e.target.value})}
                                             className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
                                         >
-                                            <option value="text">Testo Libero</option>
-                                            <option value="multiple">Scelta Multipla</option>
-                                            <option value="scale">Scala 1-5</option>
+                                            <option value="text">{t('feed.pollTypes.text')}</option>
+                                            <option value="multiple">{t('feed.pollTypes.multiple')}</option>
+                                            <option value="scale">{t('feed.pollTypes.scale')}</option>
                                         </select>
                                     </div>
                                 </div>
@@ -643,6 +645,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
 
 const CreatePost = () => {
     const { currentUser } = useSelector((state) => state.user);
+    const { t } = useLanguage();
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     if (!currentUser) return null;
@@ -671,22 +674,22 @@ const CreatePost = () => {
                          <button 
                             onClick={() => setIsModalOpen(true)}
                             className="w-full bg-[var(--accent)] text-white rounded-[var(--radius-full)] h-12 px-6 flex items-center justify-between hover:bg-[var(--accent-hover)] transition-all shadow-md group focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label="Create new thread"
+                            aria-label={t('feed.createPost')}
                         >
-                            <span className="font-medium text-lg">New thread</span>
+                            <span className="font-medium text-lg">{t('feed.newThread')}</span>
                             
                             <div className="hidden" aria-hidden="true" tabIndex="-1">
                                 <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20 transition-colors">
                                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                     </svg>
-                                    <span className="text-sm font-medium hidden sm:inline">Media</span>
+                                    <span className="text-sm font-medium hidden sm:inline">{t('feed.media')}</span>
                                 </div>
                                 <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20 transition-colors">
                                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                                     </svg>
-                                    <span className="text-sm font-medium hidden sm:inline">Topic</span>
+                                    <span className="text-sm font-medium hidden sm:inline">{t('feed.topic')}</span>
                                 </div>
                             </div>
                         </button>

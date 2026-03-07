@@ -56,6 +56,24 @@ const userSchema = new mongoose.Schema({
         type: String,
         default: ""
     },
+    // 2FA Fields
+    twoFactorSecret: {
+        type: String,
+        default: null
+        // Secret key for TOTP (Time-Based One-Time Password)
+    },
+    twoFactorEnabled: {
+        type: Boolean,
+        default: false
+        // Flag to enable/disable 2FA for this user
+    },
+    twoFactorMethod: {
+        type: String,
+        enum: ['app', 'email'],
+        default: 'app'
+        // Preferred 2FA method: Authenticator App or Email
+    },
+
     // Settings
     privacySettings: {
         postVisibility: { type: String, enum: ["Everyone", "Followers", "Only Me"], default: "Everyone" },

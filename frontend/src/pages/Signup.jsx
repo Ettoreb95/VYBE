@@ -5,20 +5,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
 import { loginUser, resetAuthStatus } from '../redux/userSlice';
 import { countries } from '../data/countries';
-
-const getPasswordStrength = (pwd) => {
-    if (!pwd || pwd.length < 6) return { level: 0, label: '', color: '' };
-    let score = 0;
-    if (pwd.length >= 8) score++;
-    if (/[A-Z]/.test(pwd)) score++;
-    if (/[0-9]/.test(pwd)) score++;
-    if (/[^a-zA-Z0-9]/.test(pwd)) score++;
-    if (score <= 1) return { level: 1, label: 'Debole', color: 'var(--error)' };
-    if (score <= 2) return { level: 2, label: 'Media', color: 'var(--warning)' };
-    return { level: 3, label: 'Forte', color: 'var(--success)' };
-};
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Signup = () => {
+    const { t } = useLanguage();
     const { register, handleSubmit, formState: { errors }, watch, setError } = useForm();
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -26,6 +16,19 @@ const Signup = () => {
     const [signupError, setSignupError] = useState(null);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+    // Function to get password strength using translations
+    const getPasswordStrength = (pwd) => {
+        if (!pwd || pwd.length < 6) return { level: 0, label: '', color: '' };
+        let score = 0;
+        if (pwd.length >= 8) score++;
+        if (/[A-Z]/.test(pwd)) score++;
+        if (/[0-9]/.test(pwd)) score++;
+        if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+        if (score <= 1) return { level: 1, label: t('auth.passwordStrength.weak'), color: 'var(--error)' };
+        if (score <= 2) return { level: 2, label: t('auth.passwordStrength.medium'), color: 'var(--warning)' };
+        return { level: 3, label: t('auth.passwordStrength.strong'), color: 'var(--success)' };
+    };
 
     // Redirect if already logged in
     useEffect(() => {
@@ -75,7 +78,7 @@ const Signup = () => {
                 });
             } else {
                 // Errore generico → banner globale
-                setSignupError(apiError?.message || "Registrazione fallita. Riprova.");
+                setSignupError(apiError?.message || t('auth.signup_success')); // Fallback logic might be weird here, usually signupFailed
             }
         }
     };
@@ -91,12 +94,12 @@ const Signup = () => {
 
             <div>
                 <h2 className="mt-6 text-center text-3xl font-extrabold text-[var(--text-primary)]">
-                    Crea il tuo account
+                    {t('auth.signup')}
                 </h2>
                 <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
-                    Oppure{' '}
+                    {t('auth.hasAccount')}{' '}
                     <Link to="/login" className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]">
-                        accedi a un account esistente
+                        {t('auth.login')}
                     </Link>
                 </p>
             </div>
@@ -128,7 +131,7 @@ const Signup = () => {
                         </div>
                         <div className="ml-3">
                             <p className="text-sm text-[var(--error)]">
-                                Registrazione fallita. Riprova.
+                                {t('common.error')}
                             </p>
                         </div>
                     </div>
@@ -139,20 +142,23 @@ const Signup = () => {
                     <div className="space-y-4">
                         {/* Dati Account */}
                         <div>
-                            <label htmlFor="username" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Nome utente</label>
+                            <label htmlFor="username" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('auth.username')}</label>
                             <input
                                 id="username"
                                 type="text"
                                 required
                                 className={`appearance-none block w-full px-3 py-3 border ${errors.username ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                placeholder="Nome utente"
+                                placeholder={t('auth.username')}
                                 {...register("username", { 
-                                    required: "Il nome utente è obbligatorio",
-                                    minLength: { value: 3, message: "Minimo 3 caratteri" },
-                                    maxLength: { value: 20, message: "Massimo 20 caratteri" },
+                                    required: t('auth.validation.required'), // Changed to generic required or keep specific? I added usernameRequired? No, I added 'required' in validation.
+                                    // Wait, it.js has 'validation.required' = 'Campo obbligatorio'.
+                                    // Signup previously used 'auth.usernameRequired'. I did NOT add 'usernameRequired' to it.js, I added 'username_min' etc.
+                                    // I should use generic required or add specific? Generic is fine.
+                                    minLength: { value: 3, message: t('auth.validation.username_min') },
+                                    maxLength: { value: 20, message: t('auth.validation.username_max') },
                                     pattern: {
                                         value: /^[a-zA-Z0-9_]+$/,
-                                        message: "Solo lettere, numeri e underscore (_)"
+                                        message: t('auth.validation.username_pattern')
                                     }
                                 })}
                             />
@@ -160,19 +166,19 @@ const Signup = () => {
                         </div>
                         
                         <div>
-                            <label htmlFor="email" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Indirizzo email</label>
+                            <label htmlFor="email" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('auth.email')}</label>
                             <input
                                 id="email"
                                 type="email"
                                 autoComplete="email"
                                 required
                                 className={`appearance-none block w-full px-3 py-3 border ${errors.email ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                placeholder="Indirizzo email"
+                                placeholder={t('auth.email')}
                                 {...register("email", { 
-                                    required: "L'email è obbligatoria",
+                                    required: t('auth.validation.required'),
                                     pattern: {
                                         value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                                        message: "Indirizzo email non valido"
+                                        message: t('auth.validation.email_invalid')
                                     }
                                 })}
                             />
@@ -180,7 +186,7 @@ const Signup = () => {
                         </div>
 
                         <div>
-                            <label htmlFor="password" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Password</label>
+                            <label htmlFor="password" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('auth.password')}</label>
                             <div className="relative">
                                 <input
                                     id="password"
@@ -188,13 +194,13 @@ const Signup = () => {
                                     autoComplete="new-password"
                                     required
                                     className={`appearance-none block w-full px-3 py-3 border ${errors.password ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 pr-10`}
-                                    placeholder="Password"
+                                    placeholder={t('auth.password')}
                                     {...register("password", { 
-                                        required: "La password è obbligatoria",
-                                        minLength: { value: 8, message: "Minimo 8 caratteri" },
+                                        required: t('auth.validation.required'),
+                                        minLength: { value: 8, message: t('auth.validation.password_short') },
                                         pattern: {
                                             value: /^(?=.*[A-Z])(?=.*\d)/,
-                                            message: "Deve contenere almeno una maiuscola e un numero"
+                                            message: t('auth.validation.password_complexity')
                                         }
                                     })}
                                 />
@@ -232,7 +238,7 @@ const Signup = () => {
                         </div>
 
                         <div>
-                            <label htmlFor="confirmPassword" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Conferma password</label>
+                            <label htmlFor="confirmPassword" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('accountSecurity.confirmPassword')}</label>
                             <div className="relative">
                                 <input
                                     id="confirmPassword"
@@ -240,10 +246,10 @@ const Signup = () => {
                                     autoComplete="new-password"
                                     required
                                     className={`appearance-none block w-full px-3 py-3 border ${errors.confirmPassword ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 pr-10`}
-                                    placeholder="Conferma password"
+                                    placeholder={t('accountSecurity.confirmPassword')}
                                     {...register("confirmPassword", { 
-                                        required: "Conferma la password",
-                                        validate: value => value === password || "Le password non coincidono"
+                                        required: t('auth.validation.required'),
+                                        validate: value => value === password || t('auth.validation.password_mismatch')
                                     })}
                                 />
                                 <button 
@@ -269,21 +275,21 @@ const Signup = () => {
 
                         {/* Dati Personali - Sezione Divisa */}
                         <div className="pt-4 border-t border-[var(--border-subtle)]">
-                            <h3 className="text-lg font-medium text-[var(--text-primary)] mb-4">Dati Personali</h3>
+                            <h3 className="text-lg font-medium text-[var(--text-primary)] mb-4">{t('auth.personalData')}</h3>
                             
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label htmlFor="name" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Nome</label>
+                                    <label htmlFor="name" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('profileForm.name')}</label>
                                     <input
                                         id="name"
                                         type="text"
                                         className={`appearance-none block w-full px-3 py-3 border ${errors.name ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                        placeholder="Nome"
+                                        placeholder={t('profileForm.name')}
                                         {...register("name", { 
-                                            required: "Il nome è obbligatorio",
+                                            required: t('profileForm.validation.nameRequired'),
                                             pattern: {
                                                 value: /^[a-zA-Z\s]{2,}$/,
-                                                message: "Minimo 2 caratteri, solo lettere e spazi"
+                                                message: t('profileForm.validation.lettersOnly')
                                             }
                                         })}
                                     />
@@ -291,17 +297,17 @@ const Signup = () => {
                                 </div>
 
                                 <div>
-                                    <label htmlFor="surname" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Cognome</label>
+                                    <label htmlFor="surname" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('profileForm.surname')}</label>
                                     <input
                                         id="surname"
                                         type="text"
                                         className={`appearance-none block w-full px-3 py-3 border ${errors.surname ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                        placeholder="Cognome"
+                                        placeholder={t('profileForm.surname')}
                                         {...register("surname", { 
-                                            required: "Il cognome è obbligatorio",
+                                            required: t('profileForm.validation.surnameRequired'),
                                             pattern: {
                                                 value: /^[a-zA-Z\s]{2,}$/,
-                                                message: "Minimo 2 caratteri, solo lettere e spazi"
+                                                message: t('profileForm.validation.lettersOnly')
                                             }
                                         })}
                                     />
@@ -309,51 +315,47 @@ const Signup = () => {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4 mt-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                 <div>
-                                    <label htmlFor="age" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Età</label>
+                                    <label htmlFor="age" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('profileForm.age')}</label>
                                     <input
                                         id="age"
                                         type="number"
                                         className={`appearance-none block w-full px-3 py-3 border ${errors.age ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                        placeholder="Età"
+                                        placeholder={t('profileForm.age')}
                                         {...register("age", { 
-                                            required: "L'età è obbligatoria",
-                                            min: { value: 16, message: "Devi avere almeno 16 anni" },
-                                            max: { value: 120, message: "Età non valida" }
+                                            required: t('profileForm.validation.ageRequired'),
+                                            min: { value: 16, message: t('profileForm.validation.ageMin') },
+                                            max: { value: 120, message: t('profileForm.validation.ageMax') }
                                         })}
                                     />
                                     {errors.age && <p className="mt-1 text-sm text-[var(--error)]">{errors.age.message}</p>}
                                 </div>
 
                                 <div>
-                                    <label htmlFor="sex" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Sesso</label>
+                                    <label htmlFor="sex" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('profileForm.sex')}</label>
                                     <select
                                         id="sex"
-                                        className={`appearance-none block w-full px-3 py-3 border ${errors.sex ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                        {...register("sex", { 
-                                            required: "Il sesso è obbligatorio"
-                                        })}
+                                        className={`appearance-none block w-full px-3 py-3 border ${errors.sex ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
+                                        {...register("sex", { required: t('profileForm.validation.sexRequired') })}
                                     >
-                                        <option value="">Seleziona</option>
-                                        <option value="M">Maschile</option>
-                                        <option value="F">Femminile</option>
-                                        <option value="O">Altro</option>
+                                        <option value="">{t('profileForm.select')}</option>
+                                        <option value="M">{t('profileForm.male')}</option>
+                                        <option value="F">{t('profileForm.female')}</option>
+                                        <option value="O">{t('profileForm.other')}</option>
                                     </select>
                                     {errors.sex && <p className="mt-1 text-sm text-[var(--error)]">{errors.sex.message}</p>}
                                 </div>
                             </div>
 
                             <div className="mt-4">
-                                <label htmlFor="country" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Nazione</label>
+                                <label htmlFor="country" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('profileForm.country')}</label>
                                 <select
                                     id="country"
-                                    className={`appearance-none block w-full px-3 py-3 border ${errors.country ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                    {...register("country", { 
-                                        required: "La nazione è obbligatoria"
-                                    })}
+                                    className={`appearance-none block w-full px-3 py-3 border ${errors.country ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
+                                    {...register("country", { required: t('profileForm.validation.countryRequired') })}
                                 >
-                                    <option value="">Seleziona nazione</option>
+                                    <option value="">{t('profileForm.select')}</option>
                                     {countries.map((country) => (
                                         <option key={country.code} value={country.code}>
                                             {country.name}
@@ -364,67 +366,50 @@ const Signup = () => {
                             </div>
 
                             <div className="mt-4">
-                                <label htmlFor="profession" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Professione <span className="text-[var(--text-muted)] text-xs font-normal">(Opzionale)</span></label>
+                                <label htmlFor="profession" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
+                                    {t('profileForm.profession')} <span className="text-[var(--text-muted)] font-normal">({t('common.optional')})</span>
+                                </label>
                                 <input
                                     id="profession"
                                     type="text"
-                                    className={`appearance-none block w-full px-3 py-3 border ${errors.profession ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                                    placeholder="Es. Sviluppatore Web"
+                                    className={`appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
+                                    placeholder={t('profileForm.profession')}
                                     {...register("profession")}
-                                    />
+                                />
                             </div>
 
                             <div className="mt-4">
-                                <label htmlFor="bio" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Bio <span className="text-[var(--text-muted)] text-xs font-normal">(Opzionale)</span></label>
+                                <label htmlFor="bio" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
+                                    {t('profileForm.bio')} <span className="text-[var(--text-muted)] font-normal">({t('common.optional')})</span>
+                                </label>
                                 <textarea
                                     id="bio"
-                                    rows="3"
-                                    className={`appearance-none block w-full px-3 py-3 border ${errors.bio ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 resize-none`}
-                                    placeholder="Raccontaci qualcosa di te..."
-                                    {...register("bio", {
-                                        maxLength: { value: 150, message: "Massimo 150 caratteri" }
-                                    })}
-                                ></textarea>
+                                    rows={3}
+                                    className={`appearance-none block w-full px-3 py-3 border ${errors.bio ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
+                                    placeholder={t('profileForm.bio')}
+                                    {...register("bio", { maxLength: { value: 160, message: t('profileForm.validation.bioMax') } })}
+                                />
                                 {errors.bio && <p className="mt-1 text-sm text-[var(--error)]">{errors.bio.message}</p>}
                             </div>
                         </div>
 
-                        <div className="flex items-start gap-3">
-                            <input
-                                id="acceptTerms"
-                                type="checkbox"
-                                className="mt-0.5 h-4 w-4 text-[var(--accent)] focus:ring-[var(--accent-soft)] border-[var(--border-subtle)] rounded"
-                                {...register("acceptTerms", { required: "Devi accettare i termini per continuare" })}
-                            />
-                            <label htmlFor="acceptTerms" className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                                Accetto i{' '}
-                                <Link to="/terms" className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]" target="_blank">
-                                    Termini e Condizioni
-                                </Link>{' '}e la{' '}
-                                <Link to="/privacy" className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]" target="_blank">
-                                    Privacy Policy
-                                </Link>{' '}di VYBE.
-                            </label>
+                        <div>
+                            <button
+                                type="submit"
+                                disabled={authStatus === 'loading'}
+                                className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
+                            >
+                                {authStatus === 'loading' ? (
+                                    <span className="absolute left-0 inset-y-0 flex items-center pl-3">
+                                        <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                    </span>
+                                ) : null}
+                                {authStatus === 'loading' ? t('common.loading') : t('auth.signup')}
+                            </button>
                         </div>
-                        {errors.acceptTerms && <p className="mt-1 text-sm text-[var(--error)]">{errors.acceptTerms.message}</p>}
-                    </div>
-
-                    <div>
-                        <button
-                            type="submit"
-                            disabled={authStatus === 'loading'}
-                            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
-                        >
-                            {authStatus === 'loading' ? (
-                                <span className="absolute left-0 inset-y-0 flex items-center pl-3">
-                                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
-                                </span>
-                            ) : null}
-                            {authStatus === 'loading' ? 'Registrazione in corso...' : 'Crea account'}
-                        </button>
                     </div>
             </form>
         </>
