@@ -1,6 +1,8 @@
 import React from 'react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ProfileMediaTab = ({ posts }) => {
+  const { t } = useLanguage();
   const mediaPosts = posts.filter(post => post.media || post.image);
 
   if (mediaPosts.length > 0) {
@@ -20,7 +22,7 @@ const ProfileMediaTab = ({ posts }) => {
 
   return (
     <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-card)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-8 text-center text-[var(--text-muted)]">
-      <p>Nessun media pubblicato.</p>
+      <p>{t('profile.noMedia')}</p>
     </div>
   );
 };

@@ -60,3 +60,18 @@ export const forgotPassword = async (email) => {
     const response = await client.post('/auth/forgot-password', { email });
     return response.data;
 };
+
+export const setup2FA = async () => {
+    const response = await client.post('/auth/2fa/setup');
+    return response.data;
+};
+
+export const verify2FA = async (token) => {
+    const response = await client.post('/auth/2fa/verify', { token });
+    return response.data;
+};
+
+export const disable2FA = async () => {
+    const response = await client.delete('/auth/2fa/disable');
+    return response.data;
+};

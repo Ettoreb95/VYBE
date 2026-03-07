@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetSettingsUpdateStatus } from '../../redux/userSlice';
 import ToggleSwitch from './ToggleSwitch';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const SectionHeader = ({ title }) => (
   <h3 className="text-md font-semibold text-[var(--text-primary)] mt-6 mb-2">{title}</h3>
@@ -10,6 +11,7 @@ const SectionHeader = ({ title }) => (
 const NotificationSettings = () => {
   const dispatch = useDispatch();
   const { currentUser, settingsUpdateStatus } = useSelector((state) => state.user);
+  const { t } = useLanguage();
   
   const notifications = currentUser?.notificationSettings || { 
     browserPush: true, mobilePush: false,
@@ -56,76 +58,76 @@ const NotificationSettings = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">Notification Preferences</h2>
-        <p className="text-[var(--text-secondary)] mb-6">Choose how you want to be notified.</p>
+        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">{t('notifications.title')}</h2>
+        <p className="text-[var(--text-secondary)] mb-6">{t('notifications.subtitle', 'Choose how you want to be notified.')}</p>
       </div>
 
       <div className="space-y-1">
         <div className="border-2 border-[var(--accent-soft)] rounded-lg p-3 mb-4">
              <ToggleSwitch
-                label="🔕 Muta tutte le notifiche"
-                description="Disattiva istantaneamente tutte le notifiche."
+                label={`🔕 ${t('notifications.muteAll', 'Mute all notifications')}`}
+                description={t('notifications.muteAllDesc', 'Instantly turn off all notifications.')}
                 checked={allMuted}
                 onChange={handleMuteAll}
              />
         </div>
 
-        <SectionHeader title="Push Notifications" />
+        <SectionHeader title={t('notifications.pushTitle', 'Push Notifications')} />
         <ToggleSwitch
-          label="Browser Push Notifications"
-          description="Receive notifications in your browser."
+          label={t('notifications.browserPush', 'Browser Push Notifications')}
+          description={t('notifications.browserPushDesc', 'Receive notifications in your browser.')}
           checked={notifications.browserPush}
           onChange={(val) => handleToggle('browserPush', val)}
         />
         <ToggleSwitch
-          label="Mobile Push Notifications"
-          description="Receive notifications on your mobile device."
+          label={t('notifications.mobilePush', 'Mobile Push Notifications')}
+          description={t('notifications.mobilePushDesc', 'Receive notifications on your mobile device.')}
           checked={notifications.mobilePush}
           onChange={(val) => handleToggle('mobilePush', val)}
         />
 
-        <SectionHeader title="Email Notifications" />
+        <SectionHeader title={t('notifications.emailTitle', 'Email Notifications')} />
         <ToggleSwitch
-          label="Weekly Digest"
-          description="Get a weekly summary of activity."
+          label={t('notifications.weeklyDigest', 'Weekly Digest')}
+          description={t('notifications.weeklyDigestDesc', 'Get a weekly summary of activity.')}
           checked={notifications.emailWeekly}
           onChange={(val) => handleToggle('emailWeekly', val)}
         />
         <ToggleSwitch
-          label="Security Alerts"
-          description="Important updates about your account security."
+          label={t('notifications.securityAlerts', 'Security Alerts')}
+          description={t('notifications.securityAlertsDesc', 'Important updates about your account security.')}
           checked={notifications.emailSecurity}
           onChange={(val) => handleToggle('emailSecurity', val)}
         />
 
-        <SectionHeader title="Activity Notifications" />
+        <SectionHeader title={t('notifications.activityTitle', 'Activity Notifications')} />
         <ToggleSwitch
-          label="Likes"
+          label={t('feed.like')}
           checked={notifications.likes}
           onChange={(val) => handleToggle('likes', val)}
         />
         <ToggleSwitch
-          label="Comments"
+          label={t('feed.comment')}
           checked={notifications.comments}
           onChange={(val) => handleToggle('comments', val)}
         />
         <ToggleSwitch
-          label="Mentions"
+          label={t('notifications.types.mention', 'Mentions')}
           checked={notifications.mentions}
           onChange={(val) => handleToggle('mentions', val)}
         />
         <ToggleSwitch
-          label="New Followers"
+          label={t('profile.followers')}
           checked={notifications.newFollowers}
           onChange={(val) => handleToggle('newFollowers', val)}
         />
         <ToggleSwitch
-          label="Follow Requests"
+          label={t('notifications.followRequests', 'Follow Requests')}
           checked={notifications.followRequests}
           onChange={(val) => handleToggle('followRequests', val)}
         />
          <ToggleSwitch
-          label="Posts from followed users"
+          label={t('notifications.followedPosts', 'Posts from followed users')}
           checked={notifications.followedPosts}
           onChange={(val) => handleToggle('followedPosts', val)}
         />

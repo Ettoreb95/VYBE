@@ -14,8 +14,10 @@ import {
     setCachedData 
 } from '../utils/mockExploreAlgorithms';
 import client from '../api/client';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Explore = () => {
+    const { t } = useLanguage();
     const dispatch = useDispatch();
     const location = useLocation();
     const navigate = useNavigate();
@@ -267,7 +269,7 @@ const Explore = () => {
                     <div className="flex flex-col min-w-0">
                         {searchQuery && displayedThreads.length > 0 && (
                             <div className="mb-4 text-[var(--text-secondary)]">
-                                Risultati per <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
+                                {t('explore.resultsFor')} <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
                             </div>
                         )}
 
@@ -276,9 +278,9 @@ const Explore = () => {
                                 <div className="h-12 w-12 mx-auto mb-3 text-[var(--text-muted)] opacity-50">
                                     <SearchX size={48} strokeWidth={1.5} />
                                 </div>
-                                <p className="text-[var(--text-secondary)] font-medium">Nessun risultato trovato</p>
+                                <p className="text-[var(--text-secondary)] font-medium">{t('common.noResults')}</p>
                                 <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
-                                    Nessun thread corrisponde a "{searchQuery}"
+                                    {t('explore.noResultsDesc', { query: searchQuery })}
                                 </p>
                                 <button
                                     onClick={() => {
@@ -287,7 +289,7 @@ const Explore = () => {
                                     }}
                                     className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
                                 >
-                                    Reset filtri
+                                    {t('explore.resetFilters')}
                                 </button>
                             </div>
                         )}
@@ -300,9 +302,9 @@ const Explore = () => {
                                     onChange={(e) => handleTimeRangeChange(e.target.value)}
                                     className="bg-transparent text-sm font-medium text-[var(--text-secondary)] border-none focus:ring-0 cursor-pointer hover:text-[var(--text-primary)] transition-colors"
                                 >
-                                    <option value="all">Tutto il tempo</option>
-                                    <option value="month">Ultimo mese</option>
-                                    <option value="week">Ultima settimana</option>
+                                    <option value="all">{t('explore.timeRange.all')}</option>
+                                    <option value="month">{t('explore.timeRange.month')}</option>
+                                    <option value="week">{t('explore.timeRange.week')}</option>
                                 </select>
                             </div>
                         )}
@@ -340,7 +342,7 @@ const Explore = () => {
                                         }
                                     `}
                                 >
-                                    Persone affini
+                                    {t('explore.tabs.similarPeople')}
                                     {rightTab === 'affini' && (
                                         <span className="absolute bottom-[-5px] left-0 w-full h-[2px] bg-[var(--accent)] rounded-t-full" />
                                     )}
@@ -355,7 +357,7 @@ const Explore = () => {
                                         }
                                     `}
                                 >
-                                    Scopri persone
+                                    {t('explore.tabs.discoverPeople')}
                                     {rightTab === 'persone' && (
                                         <span className="absolute bottom-[-5px] left-0 w-full h-[2px] bg-[var(--accent)] rounded-t-full" />
                                     )}
@@ -382,10 +384,10 @@ const Explore = () => {
                                             <Users size={48} strokeWidth={1.5} />
                                         </div>
                                         <p className="text-[14px] text-[var(--text-secondary)] mb-4">
-                                            Aggiungi interessi al tuo profilo per trovare persone simili a te
+                                            {t('explore.addInterests')}
                                         </p>
                                         <button className="px-4 py-1.5 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent)]/90 transition-colors">
-                                            Modifica interessi
+                                            {t('explore.editInterests')}
                                         </button>
                                     </div>
                                 )

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
@@ -6,18 +6,11 @@ import { incrementNotificationCount, logoutUser } from '../../redux/userSlice';
 import { SearchIcon, NotificationsIcon, LogoutIcon, ProfileIcon, SettingsIcon } from '../icons/VybeIcons';
 import ThemeToggle from './ThemeToggle';
 import { MOCK_TOPICS } from '../../data/mockTopics';
-
-const NAVIGATION_COMMANDS = [
-    { keywords: ['profilo', 'profile', 'utente', 'user', 'account'], path: '/settings?tab=profile', label: 'Vai a Profilo' },
-    { keywords: ['privacy', 'sicurezza', 'security', 'dati'], path: '/settings?tab=privacy', label: 'Vai a Privacy' },
-    { keywords: ['notifiche', 'notifications', 'avvisi', 'alert'], path: '/settings?tab=notifications', label: 'Vai a Notifiche' },
-    { keywords: ['preferenze', 'impostazioni', 'settings', 'config', 'tema'], path: '/settings?tab=preferences', label: 'Vai a Preferenze' },
-    { keywords: ['lingua', 'language', 'traduzione', 'italiano', 'english'], path: '/settings?tab=language', label: 'Vai a Lingua' },
-    { keywords: ['password', 'protezione', 'accesso'], path: '/settings?tab=account', label: 'Vai a Sicurezza Account' }
-];
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const Header = () => {
     const { currentUser } = useCurrentUser();
+    const { t } = useLanguage();
     const navigate = useNavigate();
     const location = useLocation();
     const dispatch = useDispatch();
@@ -25,6 +18,15 @@ const Header = () => {
     const posts = useSelector(state => state.posts.posts); // Access posts from Redux
     const [searchTerm, setSearchTerm] = useState('');
     
+    const NAVIGATION_COMMANDS = useMemo(() => [
+        { keywords: ['profilo', 'profile', 'utente', 'user', 'account'], path: '/settings?tab=profile', label: t('navbar.profile') },
+        { keywords: ['privacy', 'sicurezza', 'security', 'dati'], path: '/settings?tab=privacy', label: t('privacy.title') },
+        { keywords: ['notifiche', 'notifications', 'avvisi', 'alert'], path: '/settings?tab=notifications', label: t('notifications.title') },
+        { keywords: ['preferenze', 'impostazioni', 'settings', 'config', 'tema'], path: '/settings?tab=preferences', label: t('uiPreferences.title') },
+        { keywords: ['lingua', 'language', 'traduzione', 'italiano', 'english'], path: '/settings?tab=language', label: t('settings.language') },
+        { keywords: ['password', 'protezione', 'accesso'], path: '/settings?tab=account', label: t('settings.accountSecurity', 'Sicurezza Account') }
+    ], [t]);
+
     // Autocomplete State
     const [suggestions, setSuggestions] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
@@ -287,7 +289,7 @@ const Header = () => {
                 {/* Search Section - Integrated & Subtle */}
                 <div className="flex-1 max-w-md mx-4 hidden md:block">
                     <form onSubmit={handleSearch} className="relative group" ref={searchContainerRef}>
-                        <label htmlFor="header-search" className="sr-only">Cerca in VYBE</label>
+                        <label htmlFor="header-search" className="sr-only">{t('common.search')}</label>
                         <div className="relative">
                             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                                 <SearchIcon 
@@ -304,7 +306,7 @@ const Header = () => {
                                 onKeyDown={handleKeyDown}
                                 autoComplete="off"
                                 className="block w-full pl-10 pr-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-full text-[var(--text-primary)] placeholder-[var(--text-muted)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent-soft)] transition-all duration-200"
-                                placeholder="Cerca..."
+                                placeholder={t('common.search') + "..."}
                             />
                         </div>
 
@@ -356,7 +358,7 @@ const Header = () => {
                                     }
                                 }}
                                 className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full transition-all relative group"
-                                aria-label={`Notifiche ${notificationCount > 0 ? `(${notificationCount} non lette)` : ''}`}
+                                aria-label={t('notifications.title') + (notificationCount > 0 ? ' ' + t('notifications.unread', { count: notificationCount }) : '')}
                             >
                                 <NotificationsIcon size={22} />
                                 {/* Unread Badge - Dynamic & Animated */}
@@ -373,7 +375,7 @@ const Header = () => {
                                 <button 
                                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                                     className="flex items-center gap-2 pl-1 pr-1 py-1 rounded-full hover:bg-[var(--bg-hover)] transition-colors focus:outline-none"
-                                    aria-label={`Menu utente - Stato: ${userStatus}`}
+                                    aria-label={`${t('navbar.userMenu')} - ${t('navbar.status')}: ${userStatus}`}
                                     aria-expanded={isDropdownOpen}
                                 >
                                     <div className="relative h-9 w-9">
@@ -393,7 +395,7 @@ const Header = () => {
                                         {/* Status Indicator */}
                                         <span 
                                             className={`absolute top-0 right-0 block h-3 w-3 rounded-full border-2 border-[var(--bg-surface)] transition-colors duration-300 ${getStatusColor(userStatus)}`}
-                                            title={`Stato: ${userStatus}`}
+                                            title={`${t('navbar.status')}: ${userStatus}`}
                                         ></span>
                                     </div>
                                 </button>
@@ -412,7 +414,7 @@ const Header = () => {
                                             onClick={() => setIsDropdownOpen(false)}
                                         >
                                             <ProfileIcon size={18} />
-                                            <span>Profilo</span>
+                                            <span>{t('navbar.profile')}</span>
                                         </Link>
                                         <Link 
                                             to="/settings"
@@ -420,7 +422,7 @@ const Header = () => {
                                             onClick={() => setIsDropdownOpen(false)}
                                         >
                                             <SettingsIcon size={18} />
-                                            <span>Impostazioni</span>
+                                            <span>{t('navbar.settings')}</span>
                                         </Link>
                                         <div className="h-px bg-[var(--border-subtle)] my-1"></div>
                                         <button
@@ -428,7 +430,7 @@ const Header = () => {
                                             className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-[var(--error)] hover:bg-[var(--bg-hover)] transition-colors text-left"
                                         >
                                             <LogoutIcon size={18} />
-                                            <span>Esci</span>
+                                            <span>{t('navbar.logout')}</span>
                                         </button>
                                     </div>
                                 )}
@@ -440,13 +442,13 @@ const Header = () => {
                                 to="/login" 
                                 className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-2 transition-colors"
                             >
-                                Accedi
+                                {t('auth.login')}
                             </Link>
                             <Link 
                                 to="/signup" 
                                 className="text-sm font-medium bg-[var(--text-primary)] text-[var(--bg-base)] px-4 py-2 rounded-full hover:opacity-90 shadow-[var(--shadow-hover)] transition-all"
                             >
-                                Iscriviti
+                                {t('auth.signup')}
                             </Link>
                         </div>
                     )}

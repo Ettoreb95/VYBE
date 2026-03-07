@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Users, Loader } from 'lucide-react';
 import ExploreUserCard from './ExploreUserCard';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ExploreUserList = ({ 
     users = [], 
@@ -13,6 +14,8 @@ const ExploreUserList = ({
     onUnfollow, 
     followingIds = [] 
 }) => {
+    const { t } = useLanguage();
+
     // Skeleton Loader
     if (isLoading && users.length === 0) {
         return (
@@ -35,7 +38,7 @@ const ExploreUserList = ({
                     <Users size={32} strokeWidth={1.5} />
                 </div>
                 <p className="text-[16px] text-[var(--text-secondary)] font-medium">
-                    Nessun utente da scoprire al momento
+                    {t('explore.empty.noUsers')}
                 </p>
             </div>
         );
@@ -71,10 +74,10 @@ const ExploreUserList = ({
                         {isLoadMoreLoading ? (
                             <>
                                 <Loader size={16} className="animate-spin" />
-                                <span>Caricamento...</span>
+                                <span>{t('common.loading')}</span>
                             </>
                         ) : (
-                            <span>Carica altri</span>
+                            <span>{t('explore.action.loadMore')}</span>
                         )}
                     </button>
                 </div>

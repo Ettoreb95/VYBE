@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowUp } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const BackToTop = () => {
+    const { t } = useLanguage();
     const [isVisible, setIsVisible] = useState(false);
 
     // Toggle visibility based on scroll position
@@ -35,8 +37,8 @@ const BackToTop = () => {
             className={`fixed bottom-8 right-8 p-3 rounded-full bg-[var(--accent)] text-white shadow-lg hover:bg-[var(--accent-hover)] transition-all duration-300 z-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] ${
                 isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
             }`}
-            aria-label="Torna su"
-            title="Torna su"
+            aria-label={t('common.backToTop')}
+            title={t('common.backToTop')}
         >
             <ArrowUp size={24} />
         </button>

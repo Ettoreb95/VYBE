@@ -4,8 +4,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { loginUser, resetAuthStatus, setCurrentUser } from '../redux/userSlice';
 import ForgotPasswordModal from '../components/ForgotPasswordModal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Login = () => {
+    const { t } = useLanguage();
     const { register, handleSubmit, formState: { errors } } = useForm();
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -54,12 +56,12 @@ const Login = () => {
         <>
             <div>
                 <h2 className="mt-6 text-center text-3xl font-extrabold text-[var(--text-primary)]">
-                    Accedi al tuo account
+                    {t('auth.login')}
                 </h2>
                 <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
-                    Oppure{' '}
+                    {t('auth.noAccount')}{' '}
                     <Link to="/signup" className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]">
-                        crea un nuovo account
+                        {t('auth.signup')}
                     </Link>
                 </p>
             </div>
@@ -74,7 +76,7 @@ const Login = () => {
                         </div>
                         <div className="ml-3">
                             <p className="text-sm text-[var(--error)]">
-                                {authError?.message || "Login fallito. Controlla le tue credenziali."}
+                                {authError?.message || t('common.error')}
                             </p>
                         </div>
                     </div>
@@ -84,19 +86,19 @@ const Login = () => {
             <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)} noValidate>
                 <div className="space-y-4">
                     <div>
-                        <label htmlFor="email" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Indirizzo email</label>
+                        <label htmlFor="email" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('auth.email')}</label>
                         <input
                             id="email"
                             type="email"
                             autoComplete="email"
                             required
                             className={`appearance-none block w-full px-3 py-3 border ${errors.email ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                            placeholder="tuo@email.com"
+                            placeholder={t('auth.email')}
                             {...register("email", { 
-                                required: "L'email è richiesta",
+                                required: t('auth.emailRequired'),
                                 pattern: {
                                     value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                                    message: "Indirizzo email non valido"
+                                    message: t('auth.emailInvalid')
                                 }
                             })}
                         />
@@ -104,7 +106,7 @@ const Login = () => {
                     </div>
                     
                     <div>
-                        <label htmlFor="password" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Password</label>
+                        <label htmlFor="password" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('auth.password')}</label>
                         <div className="relative">
                             <input
                                 id="password"
@@ -113,7 +115,7 @@ const Login = () => {
                                 required
                                 className={`appearance-none block w-full px-3 py-3 border ${errors.password ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 pr-10`}
                                 placeholder="••••••••"
-                                {...register("password", { required: "La password è richiesta" })}
+                                {...register("password", { required: t('auth.passwordRequired') })}
                             />
                             <button
                                 type="button"
@@ -129,7 +131,8 @@ const Login = () => {
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
-                                )}
+                                )
+                            }
                             </button>
                         </div>
                         {errors.password && <p className="mt-1 text-sm text-[var(--error)]">{errors.password.message}</p>}
@@ -145,7 +148,7 @@ const Login = () => {
                             {...register("rememberMe")}
                         />
                         <label htmlFor="remember-me" className="ml-2 block text-sm text-[var(--text-primary)]">
-                            Ricordami
+                            {t('auth.rememberMe')}
                         </label>
                     </div>
 
@@ -155,7 +158,7 @@ const Login = () => {
                             onClick={() => setShowForgotModal(true)}
                             className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] focus:outline-none"
                         >
-                            Password dimenticata?
+                            {t('auth.forgotPassword')}
                         </button>
                     </div>
                 </div>
@@ -174,7 +177,7 @@ const Login = () => {
                                 </svg>
                             </span>
                         ) : null}
-                        {authStatus === 'loading' ? 'Accesso in corso...' : 'Accedi'}
+                        {authStatus === 'loading' ? t('auth.loggingIn') : t('auth.login')}
                     </button>
 
                     {isDev && (
@@ -185,7 +188,7 @@ const Login = () => {
                                 </div>
                                 <div className="relative flex justify-center text-sm">
                                     <span className="px-2 bg-[var(--bg-surface)] text-[var(--text-secondary)]">
-                                        Sviluppo & Demo
+                                        {t('auth.devMode')}
                                     </span>
                                 </div>
                             </div>
@@ -195,7 +198,7 @@ const Login = () => {
                                 onClick={handleDemoLogin}
                                 className="w-full flex justify-center py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200"
                             >
-                                Accedi come Ospite (Demo)
+                                {t('auth.demoLogin')}
                             </button>
                         </>
                     )}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { SearchX, Loader } from 'lucide-react';
 import ThreadCardReadOnly from './ThreadCardReadOnly';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ExploreThreadList = ({ 
     threads = [], 
@@ -11,6 +12,7 @@ const ExploreThreadList = ({
     hasMore,
     isExternalLoading 
 }) => {
+    const { t } = useLanguage();
     // Internal state for filter if not controlled
     const [internalFilter, setInternalFilter] = useState('forYou');
     const activeFilter = controlledFilter !== undefined ? controlledFilter : internalFilter;
@@ -30,8 +32,8 @@ const ExploreThreadList = ({
     };
 
     const filters = [
-        { id: 'forYou', label: 'Per te' },
-        { id: 'trending', label: 'In trend' }
+        { id: 'forYou', label: t('explore.filters.forYou') },
+        { id: 'trending', label: t('explore.filters.trending') }
     ];
 
     // Infinite scroll logic
@@ -87,13 +89,13 @@ const ExploreThreadList = ({
                         <SearchX size={64} strokeWidth={1.5} />
                     </div>
                     <p className="text-[16px] text-[var(--text-secondary)] font-medium mb-6">
-                        Nessun nuovo thread da esplorare al momento
+                        {t('explore.empty.noNewThreads')}
                     </p>
                     <button 
                         onClick={() => handleFilterClick('forYou')} // Reset to default or just trigger action
                         className="px-6 py-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium hover:bg-[var(--bg-hover)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-1"
                     >
-                        Cambia filtri
+                        {t('explore.empty.changeFilters')}
                     </button>
                 </div>
             </div>

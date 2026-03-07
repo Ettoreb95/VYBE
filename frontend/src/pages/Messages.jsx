@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import { Search, Send, MessageCircle } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Messages = () => {
+  const { t } = useLanguage();
   const { currentUser } = useSelector((state) => state.user);
   const location = useLocation();
   const [activeConversationId, setActiveConversationId] = useState(null);
@@ -106,7 +108,7 @@ const Messages = () => {
   return (
     <div className="max-w-4xl mx-auto h-[calc(100vh-100px)] md:h-[calc(100vh-120px)]">
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">
-        Messaggi
+        {t('messages.title')}
       </h1>
 
       <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0 h-[calc(100%-80px)] md:grid md:grid-cols-[300px_1fr]">
@@ -119,7 +121,7 @@ const Messages = () => {
           <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]">
             {filteredConversations.length === 0 && (
                 <div className="p-4 text-center text-[var(--text-muted)] text-sm">
-                    {filterText ? 'Nessuna conversazione trovata.' : 'Nessuna conversazione recente.'}
+                    {filterText ? t('messages.noConversationsFound') : t('messages.noRecentConversations')}
                 </div>
             )}
             {filteredConversations.map((conv) => (
@@ -191,47 +193,50 @@ const Messages = () => {
                     {activeConversation.user.name}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {activeConversation.user.isOnline ? 'Online' : 'Offline'}
+                    {activeConversation.user.isOnline ? t('common.online') : t('common.offline')}
                   </p>
                 </div>
               </div>
 
               {/* Area Messaggi */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[var(--bg-base)]/30">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {currentMessages.map((msg) => {
-                  const isMe = msg.senderId === 999; // Mock current user ID
+                  const isMe = msg.senderId === 999;
                   return (
-                    <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                      <div className={`max-w-[75%] px-4 py-2 shadow-sm
+                    <div 
+                      key={msg.id}
+                      className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm shadow-sm
                         ${isMe 
-                          ? 'bg-[var(--accent)] text-white rounded-[var(--radius-lg)] rounded-br-sm' 
-                          : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] rounded-bl-sm'
+                          ? 'bg-[var(--accent)] text-white rounded-tr-none' 
+                          : 'bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-tl-none'
                         }
                       `}>
-                        <p className="text-sm">{msg.text}</p>
+                        <p>{msg.text}</p>
+                        <p className={`text-[10px] mt-1 text-right ${isMe ? 'text-white/70' : 'text-[var(--text-muted)]'}`}>
+                          {msg.timestamp}
+                        </p>
                       </div>
-                      <span className="text-[10px] text-[var(--text-muted)] mt-1 px-1">
-                        {msg.timestamp}
-                      </span>
                     </div>
                   );
                 })}
               </div>
 
               {/* Input Area */}
-              <div className="p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0">
-                <form onSubmit={handleSendMessage} className="flex gap-2">
+              <div className="p-4 border-t border-[var(--border-subtle)] shrink-0 bg-[var(--bg-surface)]">
+                <form onSubmit={handleSendMessage} className="flex gap-2 items-center">
                   <input
                     type="text"
                     value={messageInput}
                     onChange={(e) => setMessageInput(e.target.value)}
-                    placeholder="Scrivi un messaggio..."
+                    placeholder={t('messages.typeMessage')}
                     className="flex-1 px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-full)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] transition-colors"
                   />
                   <button 
                     type="submit"
                     disabled={!messageInput.trim()}
-                    className="p-2 rounded-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm flex items-center justify-center w-10 h-10"
+                    className="w-10 h-10 flex items-center justify-center bg-[var(--accent)] text-white rounded-full hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send size={18} />
                   </button>
@@ -239,16 +244,19 @@ const Messages = () => {
               </div>
             </>
           ) : (
-            /* Stato Vuoto */
-            <div className="flex-1 flex flex-col items-center justify-center text-[var(--text-muted)] p-8">
-              <div className="w-16 h-16 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center mb-4">
-                <MessageCircle size={32} className="text-[var(--text-secondary)]" />
+            <div className="flex-1 flex flex-col items-center justify-center text-[var(--text-muted)] p-8 text-center">
+              <div className="w-16 h-16 bg-[var(--bg-base)] rounded-full flex items-center justify-center mb-4 border border-[var(--border-subtle)]">
+                <MessageCircle size={32} className="text-[var(--accent)] opacity-50" />
               </div>
-              <p className="text-sm font-medium">Seleziona una conversazione per iniziare</p>
+              <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">
+                {t('messages.noConversationSelected')}
+              </h3>
+              <p className="text-sm max-w-[250px]">
+                {t('messages.newMessage')}
+              </p>
             </div>
           )}
         </div>
-
       </div>
     </div>
   );

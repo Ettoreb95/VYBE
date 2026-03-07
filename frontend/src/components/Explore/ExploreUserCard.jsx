@@ -2,9 +2,11 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, UserCheck } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const { _id, username, name, profileImage, bio, profession, followersCount } = user;
 
     const handleCardClick = () => {
@@ -67,7 +69,7 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
 
             {/* Bio */}
             <p className="text-sm text-[var(--text-secondary)] line-clamp-2 mb-4 min-h-[2.5em] flex-grow">
-                {bio || "Nessuna biografia disponibile"}
+                {bio || t('profile.noBio')}
             </p>
 
             {/* Footer: Followers & Action Button */}
@@ -77,7 +79,7 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
                         {formatFollowers(followersCount)}
                     </span>
                     <span className="text-xs text-[var(--text-muted)]">
-                        Followers
+                        {t('profile.followers')}
                     </span>
                 </div>
 
@@ -95,12 +97,12 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
                     {isFollowing ? (
                         <>
                             <UserCheck size={16} />
-                            <span>Segui già</span>
+                            <span>{t('profile.followingAction')}</span>
                         </>
                     ) : (
                         <>
                             <UserPlus size={16} />
-                            <span>Segui</span>
+                            <span>{t('profile.followAction')}</span>
                         </>
                     )}
                 </button>

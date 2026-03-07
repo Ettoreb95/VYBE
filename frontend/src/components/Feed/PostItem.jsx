@@ -8,10 +8,12 @@ import { addPostToFavorites, removePostFromFavorites } from '../../redux/userSli
 import CommentItem from './CommentItem';
 import MediaDisplay from './MediaDisplay'; // Import MediaDisplay
 import PollDisplay from './PollDisplay'; // Import PollDisplay
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const PostItem = ({ post }) => {
     const { author, content, mediaUrl, mediaType, createdAt, likes, topic, _id, title, likesCount, commentsCount, interactionScore, engagementScore, isLikedByMe, poll, link } = post;
     const { currentUser } = useSelector((state) => state.user);
+    const { t, language } = useLanguage();
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
@@ -61,15 +63,15 @@ const PostItem = ({ post }) => {
     const displayScore = interactionScore !== undefined ? interactionScore : (typeof engagementScore === 'number' ? parseFloat(engagementScore.toFixed(1)) : null);
 
     const categories = [
-        { id: 'integrazione', label: '🔍 Integrazione' },
-        { id: 'visione', label: '⚖️ Visione' },
-        { id: 'domanda', label: '❓ Domanda' },
-        { id: 'fonte', label: '📎 Fonte' },
+        { id: 'integrazione', label: t('feed.categories.integrazione') },
+        { id: 'visione', label: t('feed.categories.visione') },
+        { id: 'domanda', label: t('feed.categories.domanda') },
+        { id: 'fonte', label: t('feed.categories.fonte') },
     ];
     
     const formatDate = (dateString) => {
         const date = new Date(dateString);
-        return new Intl.DateTimeFormat('it-IT', { 
+        return new Intl.DateTimeFormat(language === 'it' ? 'it-IT' : language, { 
             day: 'numeric', 
             month: 'short', 
             hour: '2-digit', 
@@ -122,7 +124,7 @@ const PostItem = ({ post }) => {
             setCommentCategory('integrazione');
             setShowComments(true); // Ensure comments are shown
         } catch (error) {
-            setSubmitError(error.response?.data?.message || "Errore nell'invio del commento");
+            setSubmitError(error.response?.data?.message || t('feed.errors.commentError'));
         }
     };
 
@@ -152,7 +154,7 @@ const PostItem = ({ post }) => {
         } catch (error) {
             console.error("Failed to vote", error);
             // Revert optimistic update if needed or just alert
-            alert("Errore durante il voto. Riprova.");
+            alert(t('feed.errors.voteError'));
             // Ideally revert state here, but for simplicity:
             setPollData(poll); // Revert to original prop
         }
@@ -164,18 +166,18 @@ const PostItem = ({ post }) => {
             const url = window.URL.createObjectURL(new Blob([blob]));
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `sondaggio_results_${_id}.csv`);
+            link.setAttribute('download', `${t('feed.pollResultsFilename') || 'sondaggio'}_results_${_id}.csv`);
             document.body.appendChild(link);
             link.click();
             link.parentNode.removeChild(link);
         } catch (error) {
             console.error("Failed to export CSV", error);
-            alert("Errore durante l'esportazione del CSV.");
+            alert(t('feed.errors.exportError'));
         }
     };
 
     // Determine Topic Label
-    const displayTopic = topic === 'general' ? 'Insight' : topic;
+    const displayTopic = topic === 'general' ? t('feed.topics.insight') : topic;
 
     // Minimal Card Style Implementation
     return (
@@ -223,7 +225,7 @@ const PostItem = ({ post }) => {
                         </span>
                     )}
                     {displayScore !== null && (
-                        <div className="flex items-center gap-1 bg-[var(--accent-soft)]/50 px-2 py-1 rounded-[var(--radius-md)] border border-[var(--accent-soft)]" title="Punteggio Interazione">
+                        <div className="flex items-center gap-1 bg-[var(--accent-soft)]/50 px-2 py-1 rounded-[var(--radius-md)] border border-[var(--accent-soft)]" title={t('feed.interactionScore')}>
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-[var(--accent)]" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
                             </svg>
@@ -276,7 +278,7 @@ const PostItem = ({ post }) => {
                 <div className="flex gap-2">
                     <button 
                         onClick={handleLike}
-                        aria-label={isLiked ? "Rimuovi mi piace" : "Metti mi piace"}
+                        aria-label={isLiked ? t('feed.unlike') : t('feed.like')}
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${
                             isLiked 
                                 ? 'bg-[var(--accent-soft)] text-[var(--accent)]' 
@@ -291,7 +293,7 @@ const PostItem = ({ post }) => {
                     
                     <button 
                         onClick={handleCommentClick}
-                        aria-label="Apri discussione"
+                        aria-label={t('feed.openDiscussion')}
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]`}
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -302,7 +304,7 @@ const PostItem = ({ post }) => {
 
                     <button 
                         onClick={handleToggleFavorite}
-                        aria-label={isFavorited ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}
+                        aria-label={isFavorited ? t('feed.removeFromFavorites') : t('feed.addToFavorites')}
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${
                             isFavorited 
                                 ? 'bg-[var(--accent-soft)] text-[var(--accent)]' 
@@ -318,7 +320,7 @@ const PostItem = ({ post }) => {
                 <button 
                     onClick={(e) => { e.stopPropagation(); /* Options logic */ }}
                     className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1.5 rounded-full hover:bg-[var(--bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
-                    aria-label="Opzioni post"
+                    aria-label={t('feed.postOptions')}
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -338,7 +340,7 @@ const PostItem = ({ post }) => {
                                         <select 
                                             value={commentCategory}
                                             onChange={(e) => setCommentCategory(e.target.value)}
-                                            aria-label="Categoria commento"
+                                            aria-label={t('feed.commentCategory')}
                                             className="appearance-none text-xs bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] py-1.5 pl-2.5 pr-8 focus:outline-none focus:border-[var(--accent-soft)] focus:ring-1 focus:ring-[var(--accent-soft)] cursor-pointer"
                                         >
                                             {categories.map(c => (
@@ -360,13 +362,13 @@ const PostItem = ({ post }) => {
                                         type="text"
                                         value={commentContent}
                                         onChange={(e) => setCommentContent(e.target.value)}
-                                        placeholder="Scrivi un commento..."
+                                        placeholder={t('feed.commentPlaceholder')}
                                         className="flex-1 text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-muted)] rounded-[var(--radius-full)] px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent-soft)] transition-all"
                                     />
                                     <button 
                                         type="submit" 
                                         disabled={!commentContent.trim()}
-                                        aria-label="Invia commento"
+                                        aria-label={t('feed.sendComment')}
                                         className="p-2 bg-[var(--accent)] text-white rounded-full hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed shadow-[var(--shadow-sm)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-base)]"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -394,7 +396,7 @@ const PostItem = ({ post }) => {
                     ) : (
                         <div className="space-y-3 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
                             {comments.length === 0 ? (
-                                <p className="text-xs text-[var(--text-muted)] text-center py-4">Nessun commento ancora.</p>
+                                <p className="text-xs text-[var(--text-muted)] text-center py-4">{t('feed.noCommentsYet')}</p>
                             ) : (
                                 comments.map(comment => (
                                     <CommentItem 

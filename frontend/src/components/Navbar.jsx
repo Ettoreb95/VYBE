@@ -3,9 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { logoutUser } from '../redux/userSlice';
 import useCurrentUser from '../hooks/useCurrentUser';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Navbar = () => {
   const { currentUser } = useCurrentUser();
+  const { t } = useLanguage();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -53,7 +55,7 @@ const Navbar = () => {
                     : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Home
+                {t('navbar.home')}
               </Link>
               {currentUser && (
                 <Link 
@@ -64,7 +66,7 @@ const Navbar = () => {
                         : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                 >
-                    Profile
+                    {t('navbar.profile')}
                 </Link>
               )}
             </div>
@@ -91,7 +93,7 @@ const Navbar = () => {
                         <input 
                             ref={searchInputRef}
                             type="text" 
-                            placeholder="Cerca utenti..." 
+                            placeholder={t('common.search') + "..."}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             onBlur={() => !searchTerm && setSearchOpen(false)} // Close on blur if empty (mobile UX)
@@ -113,7 +115,7 @@ const Navbar = () => {
             {currentUser ? (
               <div className={`flex items-center space-x-4 ${searchOpen ? 'hidden md:flex' : 'flex'}`}>
                 <span className="text-sm text-[var(--text-secondary)] hidden sm:block">
-                  Welcome, <span className="text-[var(--text-primary)] font-medium">{currentUser.username}</span>
+                  {t('auth.welcomeBack').replace('!', '')}, <span className="text-[var(--text-primary)] font-medium">{currentUser.username}</span>
                 </span>
                 
                 <Link to="/profile" className="group">
@@ -132,7 +134,7 @@ const Navbar = () => {
                     onClick={handleLogout}
                     className="ml-4 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 >
-                    Logout
+                    {t('navbar.logout')}
                 </button>
               </div>
             ) : (

@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const Footer = () => {
+    const { t } = useLanguage();
     const currentYear = new Date().getFullYear();
 
     return (
@@ -15,13 +17,13 @@ const Footer = () => {
                     
                     <div className="flex flex-wrap justify-center gap-6">
                         <Link to="/privacy" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">
-                            Privacy Policy
+                            {t('common.privacyPolicy')}
                         </Link>
                         <Link to="/terms" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">
-                            Termini di Servizio
+                            {t('common.serviceTerms')}
                         </Link>
                         <Link to="/contact" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">
-                            Contatti
+                            {t('common.contact')}
                         </Link>
                     </div>
                 </div>
