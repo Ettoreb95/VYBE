@@ -1,3 +1,5 @@
+import { initSentry, sentryErrorHandler } from "./config/sentry.js";
+initSentry();
 import { Server } from "socket.io";
 import http from "http";
 import express from "express";
@@ -74,18 +76,37 @@ app.use(cookieParser());
 // 4. Body Parser: JSON with size limit
 app.use(express.json({ limit: '1mb' }));
 
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        version: process.env.npm_package_version || "1.0.0",
+        environment: process.env.NODE_ENV || "development"
+    });
+});
+
 // 5. Rate Limiting
-app.use("/api", generalLimiter);
-app.use("/api/auth", authLimiter);
+app.use("/api/v1", generalLimiter);
+app.use("/api/v1/auth", authLimiter);
 
 // 6. Routes
-app.use("/api/auth", authRoutes);
-app.use("/api/user", userRoutes);
-app.use("/api/posts", postRoutes);
-app.use("/api/comments", commentRoutes);
-app.use("/api/threads", threadRoutes);
-app.use("/api/search", searchRoutes);
-app.use("/api/health", healthRoutes);
+app.use("/api", (req, res, next) => {
+    if (!req.path.startsWith("/v1")) {
+        return res.redirect(308, `/api/v1${req.path}`);
+    }
+    next();
+});
+
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/user", userRoutes);
+app.use("/api/v1/posts", postRoutes);
+app.use("/api/v1/comments", commentRoutes);
+app.use("/api/v1/threads", threadRoutes);
+app.use("/api/v1/search", searchRoutes);
+app.use("/api/v1/health", healthRoutes);
+
+// Sentry error handler (deve stare prima del global error handler)
+app.use(sentryErrorHandler());
 
 // 7. Global Error Handler
 app.use((err, req, res, next) => {
