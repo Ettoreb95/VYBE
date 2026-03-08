@@ -1,7 +1,8 @@
 import express from "express";
 import { isAuth } from "../middlewares/isAuth.js";
 import { upload } from "../middlewares/multer.js";
-import { createPost, getPosts, updateProfilePicture, likePost, getFollowingPosts, getPostLikes, getTopInteractionsPosts, exportPollToCSV, votePoll, getLinkPreview } from "../controllers/post.controllers.js";
+import { createPost, getPosts, updateProfilePicture, likePost, getFollowingPosts, getPostLikes, getTopInteractionsPosts, exportPollToCSV, votePoll, getLinkPreview, searchPosts } from "../controllers/post.controllers.js";
+import { createReport } from "../controllers/report.controllers.js";
 import { writeLimiter } from "../middlewares/rateLimit.js";
 
 const router = express.Router();
@@ -16,5 +17,7 @@ router.get("/:id/likes", isAuth, getPostLikes);
 router.get("/:id/poll/export", isAuth, exportPollToCSV);
 router.post("/:id/poll/vote", isAuth, writeLimiter, votePoll);
 router.post("/preview-link", isAuth, getLinkPreview);
+router.post("/report", isAuth, createReport);
+router.get("/search", isAuth, searchPosts);
 
 export default router;

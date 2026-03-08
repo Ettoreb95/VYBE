@@ -623,3 +623,45 @@ export const getLinkPreview = async (req, res, next) => {
         });
     }
 };
+
+export const searchPosts = async (req, res, next) => {
+    try {
+        const { q, cursor } = req.query;
+        const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+
+        if (!q || q.trim().length < 2) {
+            return next(new AppError("Query must be at least 2 characters", 400, ErrorCodes.VALIDATION_ERROR));
+        }
+
+        let filter = {
+            $text: { $search: q.trim() }
+        };
+
+        if (cursor) {
+            filter._id = { $lt: cursor };
+        }
+
+        const posts = await Post.find(
+            filter,
+            { score: { $meta: "textScore" } }
+        )
+            .sort({ score: { $meta: "textScore" }, _id: -1 })
+            .limit(limit + 1)
+            .populate("author", "username profileImage")
+            .lean();
+
+        const hasMore = posts.length > limit;
+        if (hasMore) posts.pop();
+        const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
+
+        return res.status(200).json({
+            success: true,
+            posts,
+            nextCursor,
+            hasMore,
+            query: q
+        });
+    } catch (error) {
+        next(error);
+    }
+};
