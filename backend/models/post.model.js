@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { getEngagementConfig } from "../config/engagement.js";
 
 const postSchema = new mongoose.Schema({
     author: {
@@ -43,7 +44,7 @@ const postSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Post"
     }],
-        poll: {
+    poll: {
         question: { type: String },
         options: [{
             text: { type: String },
@@ -72,22 +73,21 @@ postSchema.index({ createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
 
 postSchema.methods.updateEngagementScore = function() {
-    const likesWeight = 0.4;
-    const commentsWeight = 0.35;
-    const sharesWeight = 0.25;
+    const { weights, decay } = getEngagementConfig();
 
     const likesCount = this.likes ? this.likes.length : 0;
     const commentsCount = this.comments ? this.comments.length : 0;
     const sharesCount = this.shares ? this.shares.length : 0;
 
-    let score = (likesCount * likesWeight) + (commentsCount * commentsWeight) + (sharesCount * sharesWeight);
+    let score =
+        (likesCount * weights.likes) +
+        (commentsCount * weights.comments) +
+        (sharesCount * weights.shares);
 
-    // Time decay: reduce weight if older than 7 days
+    // Time decay: riduci score se post più vecchio di N giorni
     const ageInDays = (Date.now() - this.createdAt) / (1000 * 60 * 60 * 24);
-    if (ageInDays > 7) {
-        // Linear decay or step? "reduce the weight". Let's apply a factor.
-        // E.g. 0.5
-        score = score * 0.5;
+    if (decay.days > 0 && ageInDays > decay.days) {
+        score = score * decay.factor;
     }
 
     this.engagementScore = score;
