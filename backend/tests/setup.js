@@ -1,33 +1,47 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
-import { app } from '../socket.js';
 import { beforeAll, afterAll, afterEach } from '@jest/globals';
-
-// App is already configured in socket.js with routes and middleware
 
 let mongoServer;
 
 beforeAll(async () => {
-    mongoServer = await MongoMemoryServer.create();
-    const uri = mongoServer.getUri();
-    process.env.MONGO_URI = uri; // Expose URI for tests
-    await mongoose.connect(uri);
+    // Only use external MONGO_URI if explicitly in CI environment or forced
+    // This prevents local .env file from breaking tests when local Mongo is not running
+    const useRealMongo = process.env.CI === 'true' || process.env.FORCE_REAL_MONGO === 'true';
+
+    if (useRealMongo && process.env.MONGO_URI) {
+        if (mongoose.connection.readyState === 0) {
+            await mongoose.connect(process.env.MONGO_URI);
+        }
+    } else {
+        // Local testing with MongoMemoryServer
+        // We need to unset MONGO_URI if it was loaded from .env to avoid confusion
+        // But we can just ignore it and use the memory server URI
+        mongoServer = await MongoMemoryServer.create();
+        const uri = mongoServer.getUri();
+        // Override the process.env.MONGO_URI with the memory server URI for the application to use
+        process.env.MONGO_URI = uri; 
+        await mongoose.connect(uri);
+    }
 });
 
 afterAll(async () => {
     await mongoose.disconnect();
-    await mongoServer.stop();
-});
-
-afterEach(async () => {
-    const collections = mongoose.connection.collections;
-    for (const key in collections) {
-        await collections[key].deleteMany({});
+    if (mongoServer) {
+        await mongoServer.stop();
+        // Clean up the overridden env var
+        delete process.env.MONGO_URI;
     }
 });
 
-// Mock environment variables
-process.env.JWT_SECRET = 'test-secret';
-process.env.NODE_ENV = 'test';
+afterEach(async () => {
+    if (mongoose.connection.readyState !== 0) {
+        const collections = mongoose.connection.collections;
+        for (const key in collections) {
+            await collections[key].deleteMany({});
+        }
+    }
+});
 
-export { app };
+if (!process.env.JWT_SECRET) process.env.JWT_SECRET = 'test-secret';
+if (!process.env.NODE_ENV) process.env.NODE_ENV = 'test';

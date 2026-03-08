@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { app } from './setup.js'; // Importiamo app configurata da setup.js
+import { app } from '../socket.js'; // Importiamo app configurata da setup.js
 import { describe, it, expect } from '@jest/globals';
 
 describe('Auth Endpoints', () => {
@@ -7,7 +7,12 @@ describe('Auth Endpoints', () => {
     const validUser = {
         username: 'testuser',
         email: 'test@example.com',
-        password: 'Password123!'
+        password: 'Password123!',
+        name: 'Test',
+        surname: 'User',
+        age: 25,
+        country: 'IT',
+        sex: 'M'
     };
 
     describe('POST /api/auth/signup', () => {
@@ -35,7 +40,7 @@ describe('Auth Endpoints', () => {
 
             expect(res.statusCode).toBe(400);
             expect(res.body.success).toBe(false);
-            expect(res.body.message).toMatch(/already in use/i);
+            expect(res.body.message).toMatch(/Email già registrata/i);
         });
 
         it('should return 400 if password is too short (< 8 chars)', async () => {

@@ -1,7 +1,7 @@
 import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import request from 'supertest';
 import { v2 as cloudinary } from 'cloudinary';
-import { app } from './setup.js';
+import { app } from '../socket.js';
 import { createUserAndLogin } from './helpers.js';
 
 describe('Post Endpoints', () => {
