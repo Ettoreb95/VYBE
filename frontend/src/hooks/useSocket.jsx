@@ -36,7 +36,7 @@ export const SocketProvider = ({ children }) => {
 
         if (socketRef.current) return;
 
-        const socketUrl = config.serverUrl.replace('/api', '');
+        const socketUrl = config.serverUrl.replace(/\/api(\/v\d+)?$/, '');
         
         const socket = io(socketUrl, {
             withCredentials: true,
