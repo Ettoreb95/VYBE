@@ -27,6 +27,7 @@
     "nodemailer": "^8.0.1",
     "pdf-parse": "^2.4.5",
     "qrcode": "^1.5.4",
+    "redis": "^5.11.0",
     "socket.io": "^4.7.2",
     "speakeasy": "^2.0.0",
     "swagger-ui-express": "^5.0.1",
