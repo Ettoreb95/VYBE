@@ -107,6 +107,18 @@ const userSchema = new mongoose.Schema({
     resetOtpExpires: {
         type: Date
     },
+    isVerified: {
+        type: Boolean,
+        default: false
+    },
+    verifyOtp: {
+        type: String,
+        default: null
+    },
+    verifyOtpExpires: {
+        type: Date,
+        default: null
+    },
     resetPasswordToken: {
         type: String
     },
@@ -128,6 +140,14 @@ const userSchema = new mongoose.Schema({
         ref: "User"
     }],
     following: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
+    blockedUsers: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
+    mutedUsers: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
     }]
