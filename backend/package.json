@@ -4,6 +4,9 @@
   "description": "Backend for VYBE social network",
   "main": "index.js",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "node --watch index.js",
     "start": "node index.js",

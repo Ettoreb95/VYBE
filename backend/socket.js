@@ -25,6 +25,8 @@ import healthRoutes from "./routes/health.routes.js";
 import threadRoutes from "./routes/thread.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 
+import { getHealth } from "./controllers/health.controllers.js";
+
 dotenv.config();
 
 const app = express();
@@ -76,14 +78,7 @@ app.use(cookieParser());
 // 4. Body Parser: JSON with size limit
 app.use(express.json({ limit: '1mb' }));
 
-app.get("/health", (req, res) => {
-    res.status(200).json({
-        status: "ok",
-        timestamp: new Date().toISOString(),
-        version: process.env.npm_package_version || "1.0.0",
-        environment: process.env.NODE_ENV || "development"
-    });
-});
+app.get("/health", getHealth);
 
 // 5. Rate Limiting
 app.use("/api/v1", generalLimiter);
