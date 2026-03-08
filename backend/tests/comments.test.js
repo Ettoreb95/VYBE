@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { app } from './setup.js';
+import { app } from '../socket.js';
 import { createUserAndLogin } from './helpers.js';
 import { describe, it, expect, beforeEach } from '@jest/globals';
 
