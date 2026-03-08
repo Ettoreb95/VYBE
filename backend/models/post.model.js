@@ -42,7 +42,7 @@ const postSchema = new mongoose.Schema({
     },
     targetThreads: [{
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Post"
+        ref: "Thread"
     }],
     poll: {
         question: { type: String },
@@ -71,20 +71,20 @@ const postSchema = new mongoose.Schema({
 postSchema.index({ engagementScore: -1 });
 postSchema.index({ createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
+postSchema.index({ targetThreads: 1, createdAt: -1 });
 
-postSchema.methods.updateEngagementScore = function() {
+postSchema.methods.updateEngagementScore = function () {
     const { weights, decay } = getEngagementConfig();
 
-    const likesCount = this.likes ? this.likes.length : 0;
+    const likesCount    = this.likes    ? this.likes.length    : 0;
     const commentsCount = this.comments ? this.comments.length : 0;
-    const sharesCount = this.shares ? this.shares.length : 0;
+    const sharesCount   = this.shares   ? this.shares.length   : 0;
 
     let score =
-        (likesCount * weights.likes) +
+        (likesCount    * weights.likes)    +
         (commentsCount * weights.comments) +
-        (sharesCount * weights.shares);
+        (sharesCount   * weights.shares);
 
-    // Time decay: riduci score se post più vecchio di N giorni
     const ageInDays = (Date.now() - this.createdAt) / (1000 * 60 * 60 * 24);
     if (decay.days > 0 && ageInDays > decay.days) {
         score = score * decay.factor;
