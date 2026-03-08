@@ -157,6 +157,7 @@ export const editComment = async (req, res, next) => {
         }
 
         comment.content = content;
+        comment.isEdited = true;
         comment.editedAt = new Date();
         await comment.save();
 
