@@ -72,6 +72,10 @@ postSchema.index({ engagementScore: -1 });
 postSchema.index({ createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
 postSchema.index({ targetThreads: 1, createdAt: -1 });
+postSchema.index(
+    { content: "text", title: "text", topic: "text" },
+    { weights: { title: 10, content: 5, topic: 1 }, name: "post_text_index" }
+);
 
 postSchema.methods.updateEngagementScore = function () {
     const { weights, decay } = getEngagementConfig();
