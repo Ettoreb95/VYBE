@@ -7,6 +7,8 @@ import { ErrorCodes } from "../utils/errorCodes.js";
 import logger from "../utils/logger.js";
 import UserThreadStatus from "../models/userThreadStatus.model.js";
 import { fetchUrlMetadata } from "../utils/urlMetadata.js";
+import { engagementQueue } from "../queues/engagementQueue.js";
+import { cache } from "../config/redis.js";
 
 /**
  * Crea un nuovo post con immagine o video.
@@ -260,9 +262,8 @@ export const exportPollToCSV = async (req, res, next) => {
  */
 export const getPosts = async (req, res, next) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 20;
-        const skip = (page - 1) * limit;
+        const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+        const cursor = req.query.cursor || null; // ObjectId dell'ultimo post visto
 
         const { username } = req.query;
         let filter = {};
@@ -312,13 +313,14 @@ export const getPosts = async (req, res, next) => {
             filter = visibilityCondition;
         }
 
-        const totalPosts = await Post.countDocuments(filter);
-        const totalPages = Math.ceil(totalPosts / limit);
+        // Cursor-based: aggiungi filtro su _id se cursor presente
+        if (cursor) {
+            filter = { ...filter, _id: { $lt: cursor } };
+        }
 
         const posts = await Post.find(filter)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
+            .sort({ _id: -1 })
+            .limit(limit + 1)
             .populate("author", "username profileImage")
             .populate({
                 path: "comments",
@@ -327,21 +329,25 @@ export const getPosts = async (req, res, next) => {
             })
             .lean();
 
+        const hasMore = posts.length > limit;
+        if (hasMore) posts.pop();
+        const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
+
         const processedPosts = posts.map(post => ({
             ...post,
             likesCount: post.likes ? post.likes.length : 0,
-            isLikedByMe: req.userId && post.likes ? post.likes.some(id => id.toString() === req.userId.toString()) : false,
-            // Restituisco gli ultimi 3 like (ID) per mostrare "piaciuto da X..." senza appesantire troppo
+            isLikedByMe: req.userId && post.likes 
+                ? post.likes.some(id => id.toString() === req.userId.toString()) 
+                : false,
             recentLikes: post.likes ? post.likes.slice(-3) : [],
-            likes: undefined // Rimuovo array completo likes per ottimizzare payload
+            likes: undefined
         }));
 
         res.status(200).json({
             success: true,
             posts: processedPosts,
-            totalPosts,
-            page,
-            totalPages
+            nextCursor,
+            hasMore
         });
 
     } catch (error) {
@@ -357,9 +363,8 @@ export const getPosts = async (req, res, next) => {
  */
 export const getFollowingPosts = async (req, res, next) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 20;
-        const skip = (page - 1) * limit;
+        const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+        const cursor = req.query.cursor || null;
 
         const userId = req.userId;
         const user = await User.findById(userId);
@@ -369,15 +374,15 @@ export const getFollowingPosts = async (req, res, next) => {
         }
 
         const following = user.following;
-        const filter = { author: { $in: following } };
+        let filter = { author: { $in: following } };
 
-        const totalPosts = await Post.countDocuments(filter);
-        const totalPages = Math.ceil(totalPosts / limit);
+        if (cursor) {
+            filter = { ...filter, _id: { $lt: cursor } };
+        }
 
         const posts = await Post.find(filter)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
+            .sort({ _id: -1 })
+            .limit(limit + 1)
             .populate("author", "username profileImage")
             .populate({
                 path: "comments",
@@ -386,11 +391,16 @@ export const getFollowingPosts = async (req, res, next) => {
             })
             .lean();
 
+        const hasMore = posts.length > limit;
+        if (hasMore) posts.pop();
+        const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
+
         const processedPosts = posts.map(post => ({
             ...post,
             likesCount: post.likes ? post.likes.length : 0,
-            isLikedByMe: post.likes ? post.likes.some(id => id.toString() === userId.toString()) : false,
-            // Restituisco gli ultimi 3 like (ID)
+            isLikedByMe: post.likes 
+                ? post.likes.some(id => id.toString() === userId.toString()) 
+                : false,
             recentLikes: post.likes ? post.likes.slice(-3) : [],
             likes: undefined
         }));
@@ -398,9 +408,8 @@ export const getFollowingPosts = async (req, res, next) => {
         res.status(200).json({
             success: true,
             posts: processedPosts,
-            totalPosts,
-            page,
-            totalPages
+            nextCursor,
+            hasMore
         });
 
     } catch (error) {
@@ -468,8 +477,9 @@ export const likePost = async (req, res, next) => {
             post.likes.push(userId);
         }
 
-        await post.updateEngagementScore();
-        
+        // Fire-and-forget: non blocca la response 
+        engagementQueue.add("update", { postId: post._id.toString() }); 
+        await cache.del(`top_posts:${req.userId}`);
         // Popola i likes per restituire i dati aggiornati
         await post.populate("likes", "username profileImage");
 
@@ -518,6 +528,11 @@ export const getPostLikes = async (req, res, next) => {
 export const getTopInteractionsPosts = async (req, res, next) => {
     try {
         const userId = req.userId;
+        const cacheKey = `top_posts:${userId}`;
+        const cached = await cache.get(cacheKey);
+        if (cached) {
+            return res.status(200).json({ success: true, posts: cached, fromCache: true });
+        }
         const user = await User.findById(userId);
         
         if (!user) {
@@ -567,6 +582,7 @@ export const getTopInteractionsPosts = async (req, res, next) => {
             likes: undefined // Ottimizzazione payload
         }));
 
+        await cache.set(cacheKey, processedPosts, 60); // TTL 60s
         res.status(200).json({
             success: true,
             posts: processedPosts
