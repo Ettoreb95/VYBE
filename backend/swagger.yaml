@@ -60,6 +60,57 @@ paths:
           description: Unauthorized
         '500':
           description: Internal Server Error
+ 
+   /messages/conversations/{conversationId}:
+     post:
+       summary: Invia un messaggio in una conversazione
+       tags:
+         - Messages
+       parameters:
+         - in: path
+           name: conversationId
+           required: true
+           schema:
+             type: string
+           description: ID della conversazione
+       requestBody:
+         required: true
+         content:
+           multipart/form-data:
+             schema:
+               type: object
+               properties:
+                 content:
+                   type: string
+                   description: Testo del messaggio (obbligatorio se nessun file)
+                 file:
+                   type: string
+                   format: binary
+                   description: File allegato (immagine, video, audio, PDF, Word — max 25MB)
+                 mediaUrl:
+                   type: string
+                   description: URL media alternativo (fallback se non si carica un file)
+                 mediaType:
+                   type: string
+                   enum: [image, video, audio, file]
+           application/json:
+             schema:
+               type: object
+               properties:
+                 content:
+                   type: string
+                 mediaUrl:
+                   type: string
+                 mediaType:
+                   type: string
+                   enum: [image, video, audio, file]
+       responses:
+         '200':
+           description: Successful response
+         '401':
+           description: Unauthorized
+         '500':
+           description: Internal Server Error
 
   /threads/friends-content:
     get:
@@ -146,3 +197,35 @@ components:
         isUnread:
           type: boolean
           example: true
+    Comment:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 60d21b4667d0d8992e610c86
+        text:
+          type: string
+          example: "Totally agree!"
+        author:
+          type: object
+          properties:
+            _id:
+              type: string
+            username:
+              type: string
+            profileImage:
+              type: string
+        isEdited:
+          type: boolean
+          description: 'true if the comment was edited at least once'
+          default: false
+        editedAt:
+          type: string
+          format: date-time
+          description: 'Timestamp of last edit'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
