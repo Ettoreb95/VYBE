@@ -72,6 +72,18 @@ export const signUp = async (req, res, next) => {
 
         await newUser.save();
 
+        // Genera OTP verifica email (6 cifre) 
+        const verifyOtp = Math.floor(100000 + Math.random() * 900000).toString(); 
+        const hashedVerifyOtp = await bcrypt.hash(verifyOtp, 10); 
+        newUser.verifyOtp = hashedVerifyOtp; 
+        newUser.verifyOtpExpires = Date.now() + 24 * 60 * 60 * 1000; // 24 ore 
+        await newUser.save(); 
+ 
+        // Log OTP in development (da sostituire con SMTP in produzione) 
+        if (process.env.NODE_ENV !== 'production') { 
+          logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`); 
+        } 
+ 
         let token;
         try {
             token = genToken(newUser._id);
@@ -343,6 +355,43 @@ export const confirmReset = async (req, res, next) => {
             message: "Password reset successfully"
         });
 
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const verifyEmail = async (req, res, next) => {
+    try {
+        const { email, otp } = req.body;
+
+        if (!email || !otp) {
+            return next(new AppError("Email and OTP are required", 400, ErrorCodes.VALIDATION_ERROR));
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+        }
+
+        if (user.isVerified) {
+            return res.status(200).json({ success: true, message: "Email already verified" });
+        }
+
+        if (!user.verifyOtpExpires || user.verifyOtpExpires < Date.now()) {
+            return next(new AppError("Verification code expired", 400, "EXPIRED_OTP"));
+        }
+
+        const isMatch = await bcrypt.compare(otp, user.verifyOtp);
+        if (!isMatch) {
+            return next(new AppError("Invalid verification code", 400, "INVALID_OTP"));
+        }
+
+        user.isVerified = true;
+        user.verifyOtp = null;
+        user.verifyOtpExpires = null;
+        await user.save();
+
+        return res.status(200).json({ success: true, message: "Email verified successfully" });
     } catch (error) {
         next(error);
     }

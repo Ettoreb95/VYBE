@@ -2,6 +2,8 @@ import express from "express";
 import { isAuth } from "../middlewares/isAuth.js";
 import { upload } from "../middlewares/multer.js";
 import { getSettings, updateSettings, updateProfile, checkUsername, getUserProfile, followUser, unfollowUser, getFollowers, getFollowing, searchUsers, getFavorites, addFavorite, removeFavorite, discoverUsers, uploadProfileImage } from "../controllers/user.controllers.js";
+import { deleteAccount } from "../controllers/user.delete.controllers.js";
+import { blockUser, unblockUser, muteUser, unmuteUser } from "../controllers/block.controllers.js";
 import { writeLimiter } from "../middlewares/rateLimit.js";
 
 const router = express.Router();
@@ -23,5 +25,11 @@ router.get("/favorites", getFavorites);
 router.post("/favorites", addFavorite);
 router.delete("/favorites/:postId", removeFavorite);
 router.get("/:username", getUserProfile);
+router.delete("/me", isAuth, deleteAccount);
+
+router.post("/block/:targetId",   isAuth, blockUser);
+router.delete("/block/:targetId", isAuth, unblockUser);
+router.post("/mute/:targetId",    isAuth, muteUser);
+router.delete("/mute/:targetId",  isAuth, unmuteUser);
 
 export default router;
