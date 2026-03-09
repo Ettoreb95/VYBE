@@ -1,10 +1,30 @@
 import { rateLimit } from "express-rate-limit";
+import RedisStore from "rate-limit-redis";
+import redisClient from "../config/redis.js";
+
+const makeRedisStore = (prefix = "rl:") =>
+  new RedisStore({
+    prefix,
+    sendCommand: (...args) => redisClient.sendCommand(args),
+  });
+
+const getIp = (req) => req.ip || req.headers["x-forwarded-for"] || "unknown";
+const getEmail = (req) =>
+  typeof req?.body?.email === "string"
+    ? req.body.email.trim().toLowerCase()
+    : "";
+const keyIpAndEmail = (req) => {
+  const ip = getIp(req);
+  const email = getEmail(req) || "no-email";
+  return `${ip}:${email}`;
+};
 
 export const authLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
 	limit: 20, // 20 requests per 15 min
 	standardHeaders: 'draft-7',
 	legacyHeaders: false,
+    store: makeRedisStore("rl:auth:"),
     message: {
         success: false,
         code: "RATE_LIMIT_EXCEEDED",
@@ -17,6 +37,7 @@ export const writeLimiter = rateLimit({
     limit: 50, // 50 requests per 10 min
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    store: makeRedisStore("rl:write:"),
     message: {
         success: false,
         code: "RATE_LIMIT_EXCEEDED",
@@ -29,9 +50,26 @@ export const generalLimiter = rateLimit({
     limit: 300, // 300 requests per 15 min
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    store: makeRedisStore("rl:gen:"),
     message: {
         success: false,
         code: "RATE_LIMIT_EXCEEDED",
         message: "Too many requests, please try again after 15 minutes"
     }
+});
+
+export const emailTargetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 5, // 5 attempts per email in 1 hour
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  store: makeRedisStore("rl:email:"),
+  skipSuccessfulRequests: true, // conta solo i fallimenti (es. 4xx)
+  keyGenerator: keyIpAndEmail, // combina IP + email per doppia protezione
+  message: {
+    success: false,
+    code: "RATE_LIMIT_EMAIL_LOCKED",
+    message:
+      "Troppi tentativi per questa email. Account temporaneamente bloccato per 1 ora.",
+  },
 });

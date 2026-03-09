@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { cache } from "../config/redis.js";
 
 export const isAuth = async (req, res, next) => {
     try {
@@ -12,6 +13,15 @@ export const isAuth = async (req, res, next) => {
         }
 
         try {
+            // Check blacklist in Redis
+            const isBlacklisted = await cache.get(`blacklist:${token}`);
+            if (isBlacklisted) {
+                return res.status(401).json({
+                    message: "Token revoked",
+                    success: false
+                });
+            }
+
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
             
             if (!decoded || !decoded.userId) {
