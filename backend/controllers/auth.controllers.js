@@ -1,4 +1,5 @@
 import User from "../models/user.model.js";
+import RefreshToken from "../models/RefreshToken.js";
 import { genToken } from "../config/token.js";
 import { sanitizeUser } from "../utils/sanitizeUser.js";
 import bcrypt from "bcryptjs";
@@ -8,6 +9,10 @@ import AppError from "../utils/AppError.js";
 import { validateSignupInput, validateEmail, validatePassword, validatePersonalData } from "../utils/validators.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
 import logger from "../utils/logger.js";
+import { setAuthCookies, clearAuthCookies } from "../utils/cookie.helper.js";
+import jwt from "jsonwebtoken";
+import redisClient from "../config/redis.js";
+import { generateCsrfToken, setCsrfCookie } from "../middlewares/csrf.js";
 
 export const signUp = async (req, res, next) => {
     try {
@@ -92,12 +97,18 @@ export const signUp = async (req, res, next) => {
             return next(new AppError("Errore del server. Riprova tra qualche istante.", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+        // Crea refresh token persistente (30 giorni)
+        const refreshToken = crypto.randomBytes(64).toString("hex");
+        await RefreshToken.create({
+            token: refreshToken,
+            userId: newUser._id,
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+            deviceInfo: req.get("user-agent") || "",
         });
+
+        setAuthCookies(res, token, refreshToken);
+        const csrfToken = generateCsrfToken();
+        setCsrfCookie(res, csrfToken);
 
         return res.status(201).json({
             success: true,
@@ -143,12 +154,18 @@ export const signIn = async (req, res, next) => {
             return next(new AppError("Error generating authentication token", 500, ErrorCodes.INTERNAL_ERROR));
         }
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+        // Crea refresh token persistente (30 giorni)
+        const refreshToken = crypto.randomBytes(64).toString("hex");
+        await RefreshToken.create({
+            token: refreshToken,
+            userId: user._id,
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+            deviceInfo: req.get("user-agent") || "",
         });
+
+        setAuthCookies(res, token, refreshToken);
+        const csrfToken = generateCsrfToken();
+        setCsrfCookie(res, csrfToken);
 
         return res.status(200).json({
             success: true,
@@ -161,18 +178,67 @@ export const signIn = async (req, res, next) => {
     }
 };
 
-export const logout = (req, res, next) => {
+export const logout = async (req, res, next) => {
     try {
-        res.cookie("token", "", {
-            maxAge: 0,
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax"
-        });
+        const accessToken = req.cookies?.token;
+        const refreshToken = req.cookies?.refresh_token;
+
+        if (refreshToken) {
+            await RefreshToken.updateOne({ token: refreshToken }, { $set: { revoked: true } });
+        }
+
+        if (accessToken) {
+            let ttl = 15 * 60;
+            try {
+                const decoded = jwt.decode(accessToken);
+                if (decoded?.exp) {
+                    const rem = decoded.exp - Math.floor(Date.now() / 1000);
+                    if (rem > 0) ttl = rem;
+                }
+            } catch {}
+            try {
+                await redisClient.setEx(`blacklist:${accessToken}`, ttl, "1");
+            } catch {}
+        }
+
+        clearAuthCookies(res);
         return res.status(200).json({ success: true, message: "Logged out successfully" });
     } catch (error) {
         console.error("Logout Error:", error.message);
         return next(new AppError("Internal Server Error", 500, ErrorCodes.INTERNAL_ERROR));
+    }
+};
+
+export const refresh = async (req, res, next) => {
+    try {
+        const oldToken = req.cookies?.refresh_token;
+        if (!oldToken) {
+            return next(new AppError("Missing refresh token", 401, ErrorCodes.UNAUTHORIZED));
+        }
+        const tokenDoc = await RefreshToken.findOne({ token: oldToken });
+        if (!tokenDoc || tokenDoc.revoked || tokenDoc.expiresAt < new Date()) {
+            return next(new AppError("Invalid refresh token", 401, ErrorCodes.UNAUTHORIZED));
+        }
+
+        // Rotazione: revoca il vecchio e crea il nuovo
+        tokenDoc.revoked = true;
+        await tokenDoc.save();
+
+        const newRefresh = crypto.randomBytes(64).toString("hex");
+        await RefreshToken.create({
+            token: newRefresh,
+            userId: tokenDoc.userId,
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+            deviceInfo: req.get("user-agent") || "",
+        });
+
+        // Nuovo access token 15m
+        const newAccess = genToken(tokenDoc.userId);
+
+        setAuthCookies(res, newAccess, newRefresh);
+        return res.status(200).json({ success: true, message: "Tokens refreshed" });
+    } catch (error) {
+        next(error);
     }
 };
 

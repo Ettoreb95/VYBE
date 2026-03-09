@@ -7,6 +7,7 @@ import Message from "../models/message.model.js";
 import AppError from "../utils/AppError.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
 import logger from "../utils/logger.js";
+import { clearAuthCookies } from "../utils/cookie.helper.js";
 
 export const deleteAccount = async (req, res, next) => {
   try {
@@ -47,8 +48,7 @@ export const deleteAccount = async (req, res, next) => {
     await User.findByIdAndDelete(userId);
 
     // 9. Pulisci cookie
-    res.cookie("token", "", { maxAge: 0, httpOnly: true });
-    res.cookie("refresh_token", "", { maxAge: 0, httpOnly: true });
+    clearAuthCookies(res);
 
     logger.info(`Account deleted: ${userId}`);
 

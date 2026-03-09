@@ -1,14 +1,20 @@
 import express from "express";
-import { signUp, signIn, logout, getMe, requestReset, confirmReset, forgotPassword, verifyEmail } from "../controllers/auth.controllers.js";
+import { signUp, signIn, logout, getMe, requestReset, confirmReset, forgotPassword, verifyEmail, refresh } from "../controllers/auth.controllers.js";
 import { setup2FA, verify2FA, disable2FA } from "../controllers/twoFactorController.js";
 import { isAuth } from "../middlewares/isAuth.js";
+import { registerValidator, loginValidator } from "../middlewares/validators/auth.validators.js";
+import { validateRequest } from "../middlewares/validators/validateRequest.js";
+import { getCsrfToken } from "../middlewares/csrf.js";
+import { emailTargetLimiter } from "../middlewares/rateLimit.js";
 
 const router = express.Router();
 
-router.post("/signup", signUp);
-router.post("/signin", signIn);
+router.get("/csrf-token", getCsrfToken);
+router.post("/signup", registerValidator, validateRequest, signUp);
+router.post("/signin", emailTargetLimiter, loginValidator, validateRequest, signIn);
 router.post("/logout", logout);
-router.post("/forgot-password", forgotPassword);
+router.post("/refresh", refresh);
+router.post("/forgot-password", emailTargetLimiter, forgotPassword);
 router.post("/request-reset", requestReset);
 router.post("/confirm-reset", confirmReset);
 router.post("/verify-email", verifyEmail);
