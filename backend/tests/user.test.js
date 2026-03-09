@@ -1,6 +1,9 @@
+/**
+ * @jest-environment node
+ */
 import request from 'supertest';
 import { app } from '../socket.js';
-import { createUserAndLogin } from './helpers.js';
+import { createUserAndLogin, getCsrfToken } from './helpers.js';
 import { describe, it, expect, beforeEach } from '@jest/globals';
 
 describe('User Endpoints', () => {
@@ -9,17 +12,16 @@ describe('User Endpoints', () => {
     let csrfToken;
 
     beforeEach(async () => {
-        const csrf = await request(app).get('/api/auth/csrf-token');
-        csrfToken = csrf.body?.data?.token;
+        csrfToken = await getCsrfToken(app);
         const authData = await createUserAndLogin();
         authToken = authData.token;
         userId = authData.userId;
     });
 
-    describe('GET /api/user/settings', () => {
+    describe('GET /api/v1/user/settings', () => {
         it('should return default settings', async () => {
             const res = await request(app)
-                .get('/api/user/settings')
+                .get('/api/v1/user/settings')
                 .set('Cookie', authToken);
 
             expect(res.statusCode).toBe(200);
@@ -27,19 +29,19 @@ describe('User Endpoints', () => {
             expect(res.body.settings).toHaveProperty('notificationSettings');
         });
         it('should reject unauthenticated', async () => {
-            const res = await request(app).get('/api/user/settings');
+            const res = await request(app).get('/api/v1/user/settings');
             expect([401, 308]).toContain(res.statusCode);
         });
     });
 
-    describe('POST /api/user/settings', () => {
+    describe('POST /api/v1/user/settings', () => {
         it('should update user settings', async () => {
             const newSettings = {
                 uiPrefs: { darkMode: 'On' }
             };
 
             const res = await request(app)
-                .post('/api/user/settings')
+                .post('/api/v1/user/settings')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send(newSettings);
@@ -65,7 +67,7 @@ describe('User Endpoints', () => {
 
         it('should follow a user', async () => {
             const res = await request(app)
-                .post(`/api/user/follow/${otherUserId}`)
+                .post(`/api/v1/user/follow/${otherUserId}`)
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
 
@@ -73,7 +75,7 @@ describe('User Endpoints', () => {
             expect(res.body.success).toBe(true);
 
             const profileRes = await request(app)
-                .get(`/api/user/targetuser`)
+                .get(`/api/v1/user/targetuser`)
                 .set('Cookie', authToken);
             
             expect(profileRes.body.isFollowing).toBe(true);
@@ -81,12 +83,12 @@ describe('User Endpoints', () => {
 
         it('should unfollow a user', async () => {
             await request(app)
-                .post(`/api/user/follow/${otherUserId}`)
+                .post(`/api/v1/user/follow/${otherUserId}`)
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
 
             const res = await request(app)
-                .post(`/api/user/unfollow/${otherUserId}`)
+                .post(`/api/v1/user/unfollow/${otherUserId}`)
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
 
@@ -94,7 +96,7 @@ describe('User Endpoints', () => {
             expect(res.body.success).toBe(true);
 
             const profileRes = await request(app)
-                .get(`/api/user/targetuser`)
+                .get(`/api/v1/user/targetuser`)
                 .set('Cookie', authToken);
             
             expect(profileRes.body.isFollowing).toBe(false);
@@ -104,7 +106,7 @@ describe('User Endpoints', () => {
     describe('Profile & Search', () => {
         it('should return user profile', async () => {
             const res = await request(app)
-                .get('/api/user/testuser_helper')
+                .get('/api/v1/user/testuser_helper')
                 .set('Cookie', authToken);
             expect(res.statusCode).toBe(200);
             expect(res.body.success).toBe(true);
@@ -113,7 +115,7 @@ describe('User Endpoints', () => {
 
         it('should search users by query', async () => {
             const res = await request(app)
-                .get('/api/user/search?q=test')
+                .get('/api/v1/user/search?q=test')
                 .set('Cookie', authToken);
             expect(res.statusCode).toBe(200);
             expect(Array.isArray(res.body.users)).toBe(true);
@@ -121,7 +123,7 @@ describe('User Endpoints', () => {
 
         it('should return 400 if query missing', async () => {
             const res = await request(app)
-                .get('/api/user/search')
+                .get('/api/v1/user/search')
                 .set('Cookie', authToken);
             expect(res.statusCode).toBe(400);
         });
@@ -130,13 +132,13 @@ describe('User Endpoints', () => {
     describe('Edge Cases', () => {
         it('private profile still accessible (current behavior)', async () => {
             const update = await request(app)
-                .post('/api/user/settings')
+                .post('/api/v1/user/settings')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ privacySettings: { accountVisibility: 'Private' } });
             expect(update.statusCode).toBe(200);
             const profile = await request(app)
-                .get('/api/user/testuser_helper')
+                .get('/api/v1/user/testuser_helper')
                 .set('Cookie', authToken);
             expect(profile.statusCode).toBe(200);
         });

@@ -1,8 +1,11 @@
+/**
+ * @jest-environment node
+ */
 import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import request from 'supertest';
 import { v2 as cloudinary } from 'cloudinary';
 import { app } from '../socket.js';
-import { createUserAndLogin } from './helpers.js';
+import { createUserAndLogin, getCsrfToken } from './helpers.js';
 
 describe('Post Endpoints', () => {
     let authToken;
@@ -10,8 +13,7 @@ describe('Post Endpoints', () => {
     let csrfToken;
 
     beforeEach(async () => {
-        const csrf = await request(app).get('/api/auth/csrf-token');
-        csrfToken = csrf.body?.data?.token;
+        csrfToken = await getCsrfToken(app);
         const authData = await createUserAndLogin();
         authToken = authData.token;
         userId = authData.userId;
@@ -21,10 +23,10 @@ describe('Post Endpoints', () => {
         jest.restoreAllMocks();
     });
 
-    describe('POST /api/posts/create', () => {
+    describe('POST /api/v1/posts/create', () => {
         it('should create a new post with text content', async () => {
             const res = await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({
@@ -47,7 +49,7 @@ describe('Post Endpoints', () => {
             const buffer = Buffer.from('fake image data');
             
             const res = await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .field('content', 'Post with image')
@@ -66,7 +68,7 @@ describe('Post Endpoints', () => {
 
         it('should return 400 for missing content and media', async () => {
             const res = await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({});
@@ -74,16 +76,16 @@ describe('Post Endpoints', () => {
         });
     });
 
-    describe('GET /api/posts/feed', () => {
+    describe('GET /api/v1/posts/feed', () => {
         it('should return paginated posts', async () => {
             await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ content: 'Feed post 1' });
 
             const res = await request(app)
-                .get('/api/posts/feed')
+                .get('/api/v1/posts/feed')
                 .set('Cookie', authToken);
 
             expect(res.statusCode).toBe(200);
@@ -99,19 +101,19 @@ describe('Post Endpoints', () => {
             });
 
             await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ content: 'Main user post' });
 
             await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${otherUser.token}; csrf-token=${csrfToken}`)
                 .send({ content: 'Other user post' });
 
             const res = await request(app)
-                .get('/api/posts/feed?username=testuser_helper')
+                .get('/api/v1/posts/feed?username=testuser_helper')
                 .set('Cookie', authToken);
 
             expect(res.statusCode).toBe(200);
@@ -120,15 +122,15 @@ describe('Post Endpoints', () => {
         });
 
         it('non-auth should be rejected', async () => {
-            const res = await request(app).get('/api/posts/feed');
+            const res = await request(app).get('/api/v1/posts/feed');
             expect([401, 308]).toContain(res.statusCode);
         });
     });
 
-    describe('PUT /api/posts/:id/like', () => {
+    describe('PUT /api/v1/posts/:id/like', () => {
         it('should toggle like on a post', async () => {
             const createRes = await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ content: 'Likeable post' });
@@ -136,7 +138,7 @@ describe('Post Endpoints', () => {
             const postId = createRes.body.post._id;
 
             const likeRes = await request(app)
-                .put(`/api/posts/${postId}/like`)
+                .put(`/api/v1/posts/${postId}/like`)
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
             
@@ -146,7 +148,7 @@ describe('Post Endpoints', () => {
             expect(likeIds).toContain(userId);
 
             const unlikeRes = await request(app)
-                .put(`/api/posts/${postId}/like`)
+                .put(`/api/v1/posts/${postId}/like`)
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
             
@@ -159,19 +161,19 @@ describe('Post Endpoints', () => {
     describe('Comments', () => {
         it('should create and list comments for a post', async () => {
             const createPost = await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ content: 'Post for comments' });
             const postId = createPost.body.post._id;
             const createComment = await request(app)
-                .post('/api/comments/create')
+                .post('/api/v1/comments/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ content: 'Nice post', postId });
             expect(createComment.statusCode).toBe(201);
             const list = await request(app)
-                .get(`/api/comments/${postId}`)
+                .get(`/api/v1/comments/${postId}`)
                 .set('Cookie', authToken);
             expect(list.statusCode).toBe(200);
             expect(list.body.comments.length).toBe(1);
@@ -182,18 +184,18 @@ describe('Post Endpoints', () => {
     describe('Edge Cases', () => {
         it('private profile still returns feed items (current behavior)', async () => {
             const update = await request(app)
-                .post('/api/user/settings')
+                .post('/api/v1/user/settings')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ privacySettings: { accountVisibility: 'Private' } });
             expect(update.statusCode).toBe(200);
             await request(app)
-                .post('/api/posts/create')
+                .post('/api/v1/posts/create')
                 .set('x-csrf-token', csrfToken)
                 .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
                 .send({ content: 'Private account post' });
             const feed = await request(app)
-                .get('/api/posts/feed')
+                .get('/api/v1/posts/feed')
                 .set('Cookie', authToken);
             expect(feed.statusCode).toBe(200);
             expect(feed.body.posts.length).toBeGreaterThan(0);

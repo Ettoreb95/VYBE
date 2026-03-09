@@ -17,8 +17,9 @@ export const validatePassword = (password) => {
     if (!password || !passwordRegex.test(password)) {
         return {
             valid: false,
-            error: "Password must be at least 8 characters long and contain at least one uppercase letter and one number.",
-            field: "password"
+            error: "La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.",
+            field: "password",
+            code: "VALIDATION_ERROR"
         };
     }
     return { valid: true };
@@ -96,7 +97,8 @@ export const validateSignupInput = ({ username, email, password }) => {
         return { 
             valid: false, 
             error: passwordValidation.error,
-            field: "password"
+            field: "password",
+            code: passwordValidation.code || "VALIDATION_ERROR"
         };
     }
 

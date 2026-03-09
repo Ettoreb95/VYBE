@@ -1,12 +1,15 @@
+/**
+ * @jest-environment node
+ */
 import request from 'supertest';
 import { app } from '../socket.js';
 import mongoose from 'mongoose';
 import { describe, it, expect, jest, afterEach } from '@jest/globals';
 
 describe('Health Check Endpoints', () => {
-    describe('GET /api/health', () => {
+    describe('GET /api/v1/health', () => {
         it('should return 200 and system info', async () => {
-            const res = await request(app).get('/api/health');
+            const res = await request(app).get('/api/v1/health');
             
             expect(res.statusCode).toBe(200);
             expect(res.body.status).toBe('ok');
@@ -16,10 +19,10 @@ describe('Health Check Endpoints', () => {
         });
     });
 
-    describe('GET /api/health/db', () => {
+    describe('GET /api/v1/health/db', () => {
         it('should return 200 when DB is connected', async () => {
             // Ensure DB is connected (setup.js does this)
-            const res = await request(app).get('/api/health/db');
+            const res = await request(app).get('/api/v1/health/db');
             
             expect(res.statusCode).toBe(200);
             expect(res.body.status).toBe('ok');
@@ -31,7 +34,7 @@ describe('Health Check Endpoints', () => {
             await mongoose.disconnect();
             
             try {
-                const res = await request(app).get('/api/health/db');
+                const res = await request(app).get('/api/v1/health/db');
                 
                 expect(res.statusCode).toBe(503);
                 expect(res.body.status).toBe('error');

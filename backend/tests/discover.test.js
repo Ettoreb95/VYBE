@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 import request from 'supertest';
 import { app } from '../socket.js';
 import { createUserAndLogin } from './helpers.js';
@@ -60,13 +63,13 @@ describe('Discover Users Endpoint', () => {
     });
 
     it('should return 401 if not authenticated', async () => {
-        const res = await request(app).get('/api/user/discover');
+        const res = await request(app).get('/api/v1/user/discover');
         expect(res.statusCode).toBe(401);
     });
 
     it('should return users sorted by popularity excluding self and followed users', async () => {
         const res = await request(app)
-            .get('/api/user/discover')
+            .get('/api/v1/user/discover')
             .set('Cookie', authToken);
 
         expect(res.statusCode).toBe(200);
@@ -94,7 +97,7 @@ describe('Discover Users Endpoint', () => {
     it('should support pagination', async () => {
         // limit=2, page=1 -> should get user3, user2
         const res1 = await request(app)
-            .get('/api/user/discover?page=1&limit=2')
+            .get('/api/v1/user/discover?page=1&limit=2')
             .set('Cookie', authToken);
 
         expect(res1.statusCode).toBe(200);
@@ -105,7 +108,7 @@ describe('Discover Users Endpoint', () => {
 
         // limit=2, page=2 -> should get user1
         const res2 = await request(app)
-            .get('/api/user/discover?page=2&limit=2')
+            .get('/api/v1/user/discover?page=2&limit=2')
             .set('Cookie', authToken);
 
         expect(res2.statusCode).toBe(200);

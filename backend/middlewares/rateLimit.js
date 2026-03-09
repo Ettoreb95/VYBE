@@ -1,12 +1,16 @@
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, MemoryStore } from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
 import redisClient from "../config/redis.js";
 
-const makeRedisStore = (prefix = "rl:") =>
-  new RedisStore({
+const makeRedisStore = (prefix = "rl:") => {
+  if (process.env.NODE_ENV === 'test') {
+    return new MemoryStore();
+  }
+  return new RedisStore({
     prefix,
     sendCommand: (...args) => redisClient.sendCommand(args),
   });
+};
 
 const getIp = (req) => req.ip || req.headers["x-forwarded-for"] || "unknown";
 const getEmail = (req) =>
@@ -19,9 +23,11 @@ const keyIpAndEmail = (req) => {
   return `${ip}:${email}`;
 };
 
+const isTest = process.env.NODE_ENV === 'test';
+
 export const authLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
-	limit: 20, // 20 requests per 15 min
+	limit: isTest ? 1000 : 20, // 20 requests per 15 min
 	standardHeaders: 'draft-7',
 	legacyHeaders: false,
     store: makeRedisStore("rl:auth:"),
@@ -34,7 +40,7 @@ export const authLimiter = rateLimit({
 
 export const writeLimiter = rateLimit({
     windowMs: 10 * 60 * 1000, // 10 minutes
-    limit: 50, // 50 requests per 10 min
+    limit: isTest ? 1000 : 50, // 50 requests per 10 min
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     store: makeRedisStore("rl:write:"),
@@ -47,7 +53,7 @@ export const writeLimiter = rateLimit({
 
 export const generalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 300, // 300 requests per 15 min
+    limit: isTest ? 1000 : 300, // 300 requests per 15 min
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     store: makeRedisStore("rl:gen:"),
@@ -60,7 +66,7 @@ export const generalLimiter = rateLimit({
 
 export const emailTargetLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  limit: 5, // 5 attempts per email in 1 hour
+  limit: isTest ? 1000 : 5, // 5 attempts per email in 1 hour
   standardHeaders: "draft-7",
   legacyHeaders: false,
   store: makeRedisStore("rl:email:"),
