@@ -13,7 +13,7 @@ export const genToken = (userId) => {
         }
         
         const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
-            expiresIn: "7d" // Durata ridotta a 7 giorni come richiesto
+            expiresIn: "15m"
         });
         
         return token;
