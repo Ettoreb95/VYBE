@@ -16,6 +16,8 @@ const YAML = require('yamljs');
 const swaggerDocument = YAML.load('./swagger.yaml');
 import logger from "./utils/logger.js";
 import { authLimiter, generalLimiter } from "./middlewares/rateLimit.js";
+import swaggerBasicAuth from "./middlewares/swaggerBasicAuth.js";
+import User from "./models/user.model.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
@@ -26,6 +28,7 @@ import threadRoutes from "./routes/thread.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 
 import { getHealth } from "./controllers/health.controllers.js";
+import { verifyCsrf } from "./middlewares/csrf.js";
 
 dotenv.config();
 
@@ -64,7 +67,17 @@ app.use(helmet());
 app.use(mongoSanitize());
 
 // 1.6 Swagger UI
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+if (process.env.NODE_ENV === 'production') {
+    const su = process.env.SWAGGER_USER;
+    const sp = process.env.SWAGGER_PASS;
+    if (su && sp) {
+        app.use('/api-docs', swaggerBasicAuth(su, sp), swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+    } else {
+        logger.warn('Swagger auth variables missing; /api-docs disabled in production');
+    }
+} else {
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+}
 
 // 2. CORS: Allow requests from frontend
 app.use(cors({
@@ -80,11 +93,23 @@ app.use(express.json({ limit: '1mb' }));
 
 app.get("/health", getHealth);
 
+app.get("/.well-known/security.txt", (req, res) => {
+    const expiration = new Date();
+    expiration.setFullYear(expiration.getFullYear() + 1);
+    res.type('text/plain').send(
+        `Contact: mailto:security@vybe.app\n` +
+        `Expires: ${expiration.toISOString()}\n` +
+        `Preferred-Languages: it, en`
+    );
+});
+
 // 5. Rate Limiting
 app.use("/api/v1", generalLimiter);
 app.use("/api/v1/auth", authLimiter);
 
 // 6. Routes
+// CSRF protection for mutating methods under /api/v1
+app.use("/api/v1", verifyCsrf);
 app.use("/api", (req, res, next) => {
     if (!req.path.startsWith("/v1")) {
         return res.redirect(308, `/api/v1${req.path}`);
@@ -161,6 +186,26 @@ export const getSocketIds = (userId) => {
     return sockets ? Array.from(sockets) : [];
 };
 
+export const getOnlineFollowers = async (userId) => {
+    const me = await User.findById(userId).select("following");
+    if (!me || !me.following || me.following.length === 0) return [];
+
+    const visibleFollowing = await User.find({
+        _id: { $in: me.following },
+        $or: [
+            { "privacySettings.accountVisibility": { $ne: "Private" } },
+            { followers: userId }
+        ]
+    }).select("_id");
+
+    const onlineIds = [];
+    for (const u of visibleFollowing) {
+        const id = u._id.toString();
+        if (userSocketMap.has(id)) onlineIds.push(id);
+    }
+    return onlineIds;
+};
+
 /**
  * Helper per estrarre i cookie dall'header della richiesta socket
  * @param {string} cookieHeader 
@@ -230,8 +275,14 @@ io.on("connection", (socket) => {
     }
     userSocketMap.get(userId).add(socket.id);
 
-    // Emetti lista utenti online (solo gli userId)
-    io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+    (async () => {
+        try {
+            const onlineIds = await getOnlineFollowers(userId);
+            socket.emit("getOnlineUsers", onlineIds);
+        } catch (e) {
+            logger.error("getOnlineUsers emit error", { error: e });
+        }
+    })();
 
     socket.on("disconnect", () => {
         console.log(`User disconnected: ${userId} (Socket ID: ${socket.id})`);
@@ -244,7 +295,6 @@ io.on("connection", (socket) => {
             // Se l'utente non ha più socket attivi, rimuovilo dalla mappa e notifica
             if (userSockets.size === 0) {
                 userSocketMap.delete(userId);
-                io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
             }
         }
     });
