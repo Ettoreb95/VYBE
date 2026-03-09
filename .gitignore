@@ -4,3 +4,7 @@ node_modules
 backend/data/
 data/
 .env.production
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
