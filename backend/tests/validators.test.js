@@ -1,4 +1,6 @@
-
+/**
+ * @jest-environment node
+ */
 import { validatePersonalData, validateSignupInput } from '../utils/validators.js';
 
 describe('validatePersonalData', () => {

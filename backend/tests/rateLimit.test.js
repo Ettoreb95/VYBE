@@ -1,9 +1,12 @@
+/**
+ * @jest-environment node
+ */
 import request from "supertest";
 import { app } from '../socket.js';
 
 describe("Rate Limiting", () => {
     
-    it("should block requests to /api/auth/signin after 20 attempts", async () => {
+    it("should block requests to /api/v1/auth/signin after 20 attempts", async () => {
         // Send 20 requests
         // We use a dummy body; validation might fail (400) or DB error (500), 
         // but rate limiter counts requests based on IP regardless of outcome.
@@ -11,7 +14,7 @@ describe("Rate Limiting", () => {
         
         for (let i = 0; i < 20; i++) {
             const res = await request(app)
-                .post("/api/auth/signin")
+                .post("/api/v1/auth/signin")
                 .send(payload);
             
             // Should not be 429
@@ -20,7 +23,7 @@ describe("Rate Limiting", () => {
 
         // 21st request should be blocked
         const res = await request(app)
-            .post("/api/auth/signin")
+            .post("/api/v1/auth/signin")
             .send(payload);
         
         expect(res.status).toBe(429);

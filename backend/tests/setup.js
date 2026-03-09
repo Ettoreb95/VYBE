@@ -1,6 +1,22 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
-import { beforeAll, afterAll, afterEach } from '@jest/globals';
+import { beforeAll, afterAll, afterEach, jest } from '@jest/globals';
+
+// Mock Redis globally
+jest.mock('../config/redis.js', () => ({
+    __esModule: true,
+    default: {
+        sendCommand: () => Promise.resolve('OK'),
+        connect: () => Promise.resolve(),
+        quit: () => Promise.resolve(),
+        isOpen: true,
+        on: () => {},
+    },
+    cache: {
+        get: () => Promise.resolve(null),
+        set: () => Promise.resolve(),
+    }
+}));
 
 let mongoServer;
 
@@ -45,3 +61,5 @@ afterEach(async () => {
 
 if (!process.env.JWT_SECRET) process.env.JWT_SECRET = 'test-secret';
 if (!process.env.NODE_ENV) process.env.NODE_ENV = 'test';
+
+export {};

@@ -1,8 +1,12 @@
+/**
+ * @jest-environment node
+ */
 import request from 'supertest';
 import { app } from '../socket.js';
 import User from '../models/user.model.js';
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import bcrypt from 'bcryptjs';
+import { getCsrfToken } from './helpers.js';
 
 describe('Password Reset Flow', () => {
     let userEmail = 'reset_test@example.com';
@@ -22,10 +26,13 @@ describe('Password Reset Flow', () => {
         userId = user._id;
     });
 
-    describe('POST /api/auth/request-reset', () => {
+    describe('POST /api/v1/auth/request-reset', () => {
         it('should generate OTP and return it in dev/test env', async () => {
+            const csrf = await getCsrfToken(app);
             const res = await request(app)
-                .post('/api/auth/request-reset')
+                .post('/api/v1/auth/request-reset')
+                .set('x-csrf-token', csrf)
+                .set('Cookie', `csrf-token=${csrf}`)
                 .send({ email: userEmail });
 
             expect(res.statusCode).toBe(200);
@@ -40,8 +47,11 @@ describe('Password Reset Flow', () => {
         });
 
         it('should return 200 even if email not found (security)', async () => {
+            const csrf = await getCsrfToken(app);
             const res = await request(app)
-                .post('/api/auth/request-reset')
+                .post('/api/v1/auth/request-reset')
+                .set('x-csrf-token', csrf)
+                .set('Cookie', `csrf-token=${csrf}`)
                 .send({ email: 'nonexistent@example.com' });
 
             expect(res.statusCode).toBe(200);
@@ -50,19 +60,25 @@ describe('Password Reset Flow', () => {
         });
     });
 
-    describe('POST /api/auth/confirm-reset', () => {
+    describe('POST /api/v1/auth/confirm-reset', () => {
         it('should reset password with valid OTP', async () => {
             // 1. Request Reset
+            const csrf1 = await getCsrfToken(app);
             const reqRes = await request(app)
-                .post('/api/auth/request-reset')
+                .post('/api/v1/auth/request-reset')
+                .set('x-csrf-token', csrf1)
+                .set('Cookie', `csrf-token=${csrf1}`)
                 .send({ email: userEmail });
             
             const otp = reqRes.body.debugOtp;
             const newPassword = 'NewPassword123!';
 
             // 2. Confirm Reset
+            const csrf2 = await getCsrfToken(app);
             const confirmRes = await request(app)
-                .post('/api/auth/confirm-reset')
+                .post('/api/v1/auth/confirm-reset')
+                .set('x-csrf-token', csrf2)
+                .set('Cookie', `csrf-token=${csrf2}`)
                 .send({
                     email: userEmail,
                     otp: otp,
@@ -73,8 +89,11 @@ describe('Password Reset Flow', () => {
             expect(confirmRes.body.success).toBe(true);
 
             // 3. Verify login with new password
+            const csrf3 = await getCsrfToken(app);
             const loginRes = await request(app)
-                .post('/api/auth/signin')
+                .post('/api/v1/auth/signin')
+                .set('x-csrf-token', csrf3)
+                .set('Cookie', `csrf-token=${csrf3}`)
                 .send({
                     email: userEmail,
                     password: newPassword
@@ -91,13 +110,19 @@ describe('Password Reset Flow', () => {
 
         it('should fail with invalid OTP', async () => {
             // 1. Request Reset
+            const csrf1 = await getCsrfToken(app);
             await request(app)
-                .post('/api/auth/request-reset')
+                .post('/api/v1/auth/request-reset')
+                .set('x-csrf-token', csrf1)
+                .set('Cookie', `csrf-token=${csrf1}`)
                 .send({ email: userEmail });
             
             // 2. Confirm with wrong OTP
+            const csrf2 = await getCsrfToken(app);
             const res = await request(app)
-                .post('/api/auth/confirm-reset')
+                .post('/api/v1/auth/confirm-reset')
+                .set('x-csrf-token', csrf2)
+                .set('Cookie', `csrf-token=${csrf2}`)
                 .send({
                     email: userEmail,
                     otp: '000000',
@@ -105,13 +130,16 @@ describe('Password Reset Flow', () => {
                 });
 
             expect(res.statusCode).toBe(400);
-            expect(res.body.message).toMatch(/Invalid reset code/i); // Matches "INVALID_OTP" usually mapped to message
+            expect(res.body.message).toMatch(/Invalid reset code/i); 
         });
 
         it('should fail with expired OTP', async () => {
             // 1. Request Reset
+            const csrf1 = await getCsrfToken(app);
             const reqRes = await request(app)
-                .post('/api/auth/request-reset')
+                .post('/api/v1/auth/request-reset')
+                .set('x-csrf-token', csrf1)
+                .set('Cookie', `csrf-token=${csrf1}`)
                 .send({ email: userEmail });
             
             const otp = reqRes.body.debugOtp;
@@ -122,8 +150,11 @@ describe('Password Reset Flow', () => {
             });
 
             // 3. Confirm
+            const csrf2 = await getCsrfToken(app);
             const res = await request(app)
-                .post('/api/auth/confirm-reset')
+                .post('/api/v1/auth/confirm-reset')
+                .set('x-csrf-token', csrf2)
+                .set('Cookie', `csrf-token=${csrf2}`)
                 .send({
                     email: userEmail,
                     otp: otp,
@@ -135,8 +166,11 @@ describe('Password Reset Flow', () => {
         });
 
         it('should fail if user not found', async () => {
+            const csrf = await getCsrfToken(app);
             const res = await request(app)
-                .post('/api/auth/confirm-reset')
+                .post('/api/v1/auth/confirm-reset')
+                .set('x-csrf-token', csrf)
+                .set('Cookie', `csrf-token=${csrf}`)
                 .send({
                     email: 'nonexistent@example.com',
                     otp: '123456',

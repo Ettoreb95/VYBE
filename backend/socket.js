@@ -140,7 +140,7 @@ app.use((err, req, res, next) => {
     err.statusCode = err.statusCode || 500;
     err.status = err.status || 'error';
 
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
         // In development mostra tutto lo stack
         logger.error('ERROR 💥', { error: err, stack: err.stack });
         res.status(err.statusCode).json({

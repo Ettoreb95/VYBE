@@ -27,9 +27,12 @@ client.on("connect", () => {
 });
 
 // Connessione lazy — non blocca il boot se Redis non è disponibile
-client.connect().catch((err) => {
-  logger.warn(`[Redis] failed to connect at startup: ${err.message}`);
-});
+// Evita connessione automatica durante i test per non lasciare handle aperti
+if (process.env.NODE_ENV !== 'test') {
+  client.connect().catch((err) => {
+    logger.warn(`[Redis] failed to connect at startup: ${err.message}`);
+  });
+}
 
 export const cache = {
   get: async (key) => {

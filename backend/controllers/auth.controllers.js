@@ -35,11 +35,17 @@ export const signUp = async (req, res, next) => {
         const accountValidation = validateSignupInput({ username, email, password });
         if (!accountValidation.valid) {
             let errorMessage = accountValidation.error;
+            let code = accountValidation.code || ErrorCodes.VALIDATION_ERROR; // Use code from validator if present
+
             if (accountValidation.field === 'username') errorMessage = "Nome utente non valido (3-30 caratteri alfanumerici).";
             if (accountValidation.field === 'email') errorMessage = "Formato email non valido.";
-            if (accountValidation.field === 'password') errorMessage = "La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.";
+            if (accountValidation.field === 'password') {
+                errorMessage = "La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.";
+                code = ErrorCodes.VALIDATION_ERROR;
+            }
 
-            return next(new AppError(errorMessage, 400, ErrorCodes.VALIDATION_ERROR, accountValidation.field));
+            // Correct order of arguments: message, statusCode, code, field
+            return next(new AppError(errorMessage, 400, code, accountValidation.field));
         }
 
         // Validazione Dati Personali
