@@ -6,6 +6,17 @@ export const getAllPosts = async (username) => {
     return response.data;
 };
 
+export const getFeed = async ({ limit = 10, cursor, username } = {}) => {
+    const params = new URLSearchParams();
+    if (limit) params.set('limit', String(limit));
+    if (cursor) params.set('cursor', cursor);
+    if (username) params.set('username', username);
+    const qs = params.toString();
+    const url = qs ? `/posts/feed?${qs}` : '/posts/feed';
+    const response = await client.get(url);
+    return response.data;
+};
+
 export const getFollowingPosts = async () => {
     const response = await client.get('/posts/feed/following');
     return response.data;

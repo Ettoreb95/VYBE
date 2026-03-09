@@ -26,6 +26,8 @@ import commentRoutes from "./routes/comment.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import threadRoutes from "./routes/thread.routes.js";
 import searchRoutes from "./routes/search.routes.js";
+import messageRoutes from "./routes/message.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
 
 import { getHealth } from "./controllers/health.controllers.js";
 import { verifyCsrf } from "./middlewares/csrf.js";
@@ -48,6 +50,8 @@ const io = new Server(server, {
     },
 });
 
+// Rende io disponibile nei controllers
+app.set("io", io);
 // Middleware Security Stack
 
 // 0. Logging Middleware (for debugging)
@@ -124,6 +128,8 @@ app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/threads", threadRoutes);
 app.use("/api/v1/search", searchRoutes);
 app.use("/api/v1/health", healthRoutes);
+app.use("/api/v1/messages", messageRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 
 // Sentry error handler (deve stare prima del global error handler)
 app.use(sentryErrorHandler());
@@ -275,6 +281,9 @@ io.on("connection", (socket) => {
     }
     userSocketMap.get(userId).add(socket.id);
 
+    // Unisce l'utente a una stanza personale per emissioni mirate
+    socket.join(userId);
+
     (async () => {
         try {
             const onlineIds = await getOnlineFollowers(userId);
@@ -283,6 +292,73 @@ io.on("connection", (socket) => {
             logger.error("getOnlineUsers emit error", { error: e });
         }
     })();
+
+    // Relay eventi DM
+    socket.on("sendMessage", (payload) => {
+        try {
+            const to = payload?.to;
+            if (!to) return;
+            const targets = getSocketIds(to);
+            if (targets.length > 0) {
+                for (const sid of targets) {
+                    io.to(sid).emit("sendMessage", {
+                        ...payload,
+                        from: userId,
+                    });
+                }
+            }
+        } catch (_) {}
+    });
+
+    socket.on("messageRead", (payload) => {
+        try {
+            const to = payload?.to;
+            if (!to) return;
+            const targets = getSocketIds(to);
+            if (targets.length > 0) {
+                for (const sid of targets) {
+                    io.to(sid).emit("messageRead", {
+                        ...payload,
+                        from: userId,
+                    });
+                }
+            }
+        } catch (_) {}
+    });
+
+    socket.on("notificationRead", (payload = {}) => {
+        try {
+            const myTargets = getSocketIds(userId);
+            for (const sid of myTargets) {
+                io.to(sid).emit("notificationRead", {
+                    ...payload,
+                    userId,
+                });
+            }
+        } catch (_) {}
+    });
+
+    socket.on("typing", (payload) => {
+        try {
+            const to = payload?.to;
+            if (!to) return;
+            const targets = getSocketIds(to);
+            for (const sid of targets) {
+                io.to(sid).emit("typing", { ...payload, from: userId });
+            }
+        } catch (_) {}
+    });
+
+    socket.on("stopTyping", (payload) => {
+        try {
+            const to = payload?.to;
+            if (!to) return;
+            const targets = getSocketIds(to);
+            for (const sid of targets) {
+                io.to(sid).emit("stopTyping", { ...payload, from: userId });
+            }
+        } catch (_) {}
+    });
 
     socket.on("disconnect", () => {
         console.log(`User disconnected: ${userId} (Socket ID: ${socket.id})`);

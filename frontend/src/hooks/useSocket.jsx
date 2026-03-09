@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import { config } from '../config';
 import { logoutUser } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
+import { incrementNotificationCount, setNotificationCount } from '../redux/userSlice';
 
 const SocketContext = createContext(null);
 
@@ -56,6 +57,16 @@ export const SocketProvider = ({ children }) => {
 
         socket.on('newNotification', (notification) => {
             addToast(notification.message || 'Nuova notifica', 'info');
+            dispatch(incrementNotificationCount());
+        });
+        
+        socket.on('notificationRead', (payload) => {
+            // payload may contain { count } or just signal to reset
+            if (typeof payload?.count === 'number') {
+                dispatch(setNotificationCount(payload.count));
+            } else {
+                dispatch(setNotificationCount(0));
+            }
         });
         
         socket.on('connect_error', (err) => {

@@ -6,6 +6,7 @@ import AppError from "../utils/AppError.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
 
 import { uploadOnCloudinary } from "../config/cloudinary.js";
+import { createNotification } from "../utils/notificationHelper.js";
 
 export const uploadProfileImage = async (req, res, next) => {
     try {
@@ -234,6 +235,8 @@ export const followUser = async (req, res) => {
         userToFollow.followers.push(currentUserId);
 
         await Promise.all([currentUser.save(), userToFollow.save()]);
+
+        createNotification('follow', currentUserId, userToFollow._id, currentUserId, 'User').catch(() => {});
 
         res.status(200).json({ success: true, message: "User followed successfully" });
 

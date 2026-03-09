@@ -9,6 +9,7 @@ import UserThreadStatus from "../models/userThreadStatus.model.js";
 import { fetchUrlMetadata } from "../utils/urlMetadata.js";
 import { engagementQueue } from "../queues/engagementQueue.js";
 import { cache } from "../config/redis.js";
+import { createNotification } from "../utils/notificationHelper.js";
 
 /**
  * Crea un nuovo post con immagine o video.
@@ -473,8 +474,10 @@ export const likePost = async (req, res, next) => {
             // Unlike
             post.likes = post.likes.filter((id) => id.toString() !== userId);
         } else {
-            // Like
             post.likes.push(userId);
+            if (post.author.toString() !== userId.toString()) {
+                createNotification('like', userId, post.author, post._id, 'Post').catch(() => {});
+            }
         }
 
         // Fire-and-forget: non blocca la response 

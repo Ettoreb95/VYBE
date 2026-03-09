@@ -9,6 +9,32 @@ const isCacheValid = (timestamp) => {
     return timestamp && (Date.now() - timestamp < CACHE_DURATION);
 };
 
+export const fetchMainFeedInitial = createAsyncThunk(
+    'posts/fetchMainFeedInitial',
+    async ({ limit = 10, username } = {}, { rejectWithValue }) => {
+        try {
+            const data = await postApi.getFeed({ limit, username });
+            return { posts: data.posts, nextCursor: data.nextCursor, hasMore: data.hasMore };
+        } catch (error) {
+            monitoring.captureException(error, { context: 'fetchMainFeedInitial' });
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const fetchMainFeedMore = createAsyncThunk(
+    'posts/fetchMainFeedMore',
+    async ({ limit = 10, cursor, username } = {}, { rejectWithValue }) => {
+        try {
+            const data = await postApi.getFeed({ limit, cursor, username });
+            return { posts: data.posts, nextCursor: data.nextCursor, hasMore: data.hasMore };
+        } catch (error) {
+            monitoring.captureException(error, { context: 'fetchMainFeedMore' });
+            return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
 export const fetchSubscribedByEngagement = createAsyncThunk(
     'posts/fetchSubscribedByEngagement',
     async ({ page = 1, limit = 50 }, { rejectWithValue }) => {
@@ -136,10 +162,12 @@ const postSlice = createSlice({
     initialState: {
         posts: [],
         loading: false,
+        initialLoading: false,
         isRefreshing: false,
         currentFeed: 'all', // 'all' | 'following' | 'top'
         page: 1,
         hasMore: true,
+        nextCursor: null,
         error: null,
         createStatus: 'idle', // idle, loading, succeeded, failed
         createError: null,
@@ -175,6 +203,47 @@ const postSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            // Main Feed (cursor-based)
+            .addCase(fetchMainFeedInitial.pending, (state) => {
+                state.initialLoading = true;
+                state.loading = true;
+                state.isRefreshing = false;
+                state.error = null;
+                state.posts = [];
+                state.hasMore = true;
+                state.nextCursor = null;
+                state.currentFeed = 'all';
+            })
+            .addCase(fetchMainFeedInitial.fulfilled, (state, action) => {
+                state.initialLoading = false;
+                state.loading = false;
+                state.posts = action.payload.posts || [];
+                state.nextCursor = action.payload.nextCursor || null;
+                state.hasMore = !!action.payload.hasMore;
+                state.error = null;
+            })
+            .addCase(fetchMainFeedInitial.rejected, (state, action) => {
+                state.initialLoading = false;
+                state.loading = false;
+                state.error = action.payload;
+            })
+            .addCase(fetchMainFeedMore.pending, (state) => {
+                state.isRefreshing = true;
+            })
+            .addCase(fetchMainFeedMore.fulfilled, (state, action) => {
+                state.isRefreshing = false;
+                const incoming = action.payload.posts || [];
+                const newPosts = incoming.filter(
+                    p => !state.posts.some(existing => existing._id === p._id)
+                );
+                state.posts = [...state.posts, ...newPosts];
+                state.nextCursor = action.payload.nextCursor || null;
+                state.hasMore = !!action.payload.hasMore && newPosts.length > 0;
+            })
+            .addCase(fetchMainFeedMore.rejected, (state, action) => {
+                state.isRefreshing = false;
+                state.error = action.payload;
+            })
             // Fetch All Posts
             .addCase(fetchAllPosts.pending, (state) => {
                 if (state.posts.length > 0 && state.currentFeed === 'all') {
@@ -397,10 +466,6 @@ const postSlice = createSlice({
                         ...post,
                         likes,
                         likesCount: likes.length,
-                        // If we have the likes array, we can let the component derive isLiked.
-                        // However, to be safe, we can update isLikedByMe if we knew the userId.
-                        // Since we don't, we'll rely on likes array being present now.
-                        // Setting likesCount ensures display is correct.
                     };
                 };
 

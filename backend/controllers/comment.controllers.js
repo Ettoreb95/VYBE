@@ -7,6 +7,7 @@ import { ErrorCodes } from "../utils/errorCodes.js";
 import UserThreadStatus from "../models/userThreadStatus.model.js";
 
 import { io, getSocketIds } from "../socket.js";
+import { createNotification } from "../utils/notificationHelper.js";
 
 export const createComment = async (req, res, next) => {
     try {
@@ -88,6 +89,10 @@ export const createComment = async (req, res, next) => {
                 });
             }
         }));
+
+        if (post.author.toString() !== userId.toString()) {
+            createNotification('comment', userId, post.author, newComment._id, 'Comment').catch(() => {});
+        }
 
         res.status(201).json({
             success: true,

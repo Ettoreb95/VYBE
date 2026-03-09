@@ -1,17 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import useCurrentUser from '../hooks/useCurrentUser';
-import ProfileForm from '../components/Settings/ProfileForm';
 import PrivacySettings from '../components/Settings/PrivacySettings';
 import NotificationSettings from '../components/Settings/NotificationSettings';
 import UiPreferences from '../components/Settings/UiPreferences';
-import AccountSecurity from '../components/Settings/AccountSecurity';
-import LanguageSettings from '../components/Settings/LanguageSettings';
+import TwoFactorSetup from '../components/Settings/TwoFactorSetup';
+import { changePassword, deleteAccount, logoutAllDevices, updateUserProfile } from '../redux/userSlice';
+import { checkUsernameAvailability } from '../api/userApi';
+import client from '../api/client';
 
 const Settings = () => {
-  const { currentUser, loading } = useCurrentUser();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { currentUser } = useSelector((s) => s.user);
+  const { loading } = useCurrentUser();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'profile');
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'account');
+
+  const [email, setEmail] = useState(currentUser?.email || '');
+  const [username, setUsername] = useState(currentUser?.username || '');
+  const [usernameAvailable, setUsernameAvailable] = useState(true);
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [accessLogs, setAccessLogs] = useState([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+
+  const [deleteConfirm, setDeleteConfirm] = useState('');
 
   useEffect(() => {
     const tab = searchParams.get('tab');
@@ -19,6 +39,48 @@ const Settings = () => {
       setActiveTab(tab);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    setEmail(currentUser?.email || '');
+    setUsername(currentUser?.username || '');
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (activeTab === 'security') {
+      const loadSessions = async () => {
+        try {
+          setSessionsLoading(true);
+          const res = await client.get('/auth/sessions');
+          setSessions(res.data?.sessions || []);
+        } catch (e) {
+          setSessions([]);
+        } finally {
+          setSessionsLoading(false);
+        }
+      };
+      const loadLogs = async () => {
+        try {
+          setLogsLoading(true);
+          const res = await client.get('/auth/access-logs');
+          setAccessLogs(res.data?.logs || []);
+        } catch (e) {
+          setAccessLogs([]);
+        } finally {
+          setLogsLoading(false);
+        }
+      };
+      loadSessions();
+      loadLogs();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (currentUser?.uiPrefs?.darkMode) {
+      try {
+        localStorage.setItem('theme', currentUser.uiPrefs.darkMode);
+      } catch {}
+    }
+  }, [currentUser?.uiPrefs?.darkMode]);
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
@@ -37,10 +99,10 @@ const Settings = () => {
 
   if (!currentUser) return <div className="p-8 text-center">Accedi per visualizzare le impostazioni.</div>;
 
-  const tabs = [
-    { 
-      id: 'profile', 
-      label: 'Profilo', 
+  const tabs = useMemo(() => ([
+    {
+      id: 'account',
+      label: 'Account',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -48,9 +110,9 @@ const Settings = () => {
         </svg>
       )
     },
-    { 
-      id: 'privacy', 
-      label: 'Privacy', 
+    {
+      id: 'privacy',
+      label: 'Privacy',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -58,9 +120,19 @@ const Settings = () => {
         </svg>
       )
     },
-    { 
-      id: 'notifications', 
-      label: 'Notifiche', 
+    {
+      id: 'security',
+      label: 'Sicurezza',
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      )
+    },
+    {
+      id: 'notifications',
+      label: 'Notifiche',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -68,9 +140,9 @@ const Settings = () => {
         </svg>
       )
     },
-    { 
-      id: 'preferences', 
-      label: 'Preferenze', 
+    {
+      id: 'appearance',
+      label: 'Aspetto',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="4" y1="21" x2="4" y2="14"></line>
@@ -85,38 +157,276 @@ const Settings = () => {
         </svg>
       )
     },
-    { 
-      id: 'language', 
-      label: 'Lingua',
+    {
+      id: 'danger',
+      label: 'Danger Zone',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="2" y1="12" x2="22" y2="12"></line>
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
         </svg>
       )
-    },
-    { 
-      id: 'account', 
-      label: 'Account e Sicurezza', 
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          <path d="m9 12 2 2 4-4"></path>
-        </svg>
-      )
-    },
-  ];
+    }
+  ]), []);
+
+  const handleChangeEmail = async (e) => {
+    e.preventDefault();
+    if (!email) return;
+    try {
+      await dispatch(updateUserProfile({ email })).unwrap();
+    } catch {}
+  };
+
+  const handleChangeUsername = async (e) => {
+    e.preventDefault();
+    if (!username || !usernameAvailable) return;
+    try {
+      await dispatch(updateUserProfile({ username })).unwrap();
+    } catch {}
+  };
+
+  const onUsernameInput = async (val) => {
+    setUsername(val);
+    if (!val || val === currentUser?.username) {
+      setUsernameAvailable(true);
+      return;
+    }
+    setCheckingUsername(true);
+    try {
+      const result = await checkUsernameAvailability(val);
+      setUsernameAvailable(result.available);
+    } catch {
+      setUsernameAvailable(true);
+    } finally {
+      setCheckingUsername(false);
+    }
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) return;
+    if (!currentPassword || !newPassword) return;
+    try {
+      await dispatch(changePassword({ currentPassword, newPassword })).unwrap();
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch {}
+  };
+
+  const handleRevokeSession = async (sessionId) => {
+    try {
+      await client.post('/auth/logout-session', { sessionId });
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    } catch {}
+  };
+
+  const handleLogoutAll = async () => {
+    try {
+      await dispatch(logoutAllDevices()).unwrap();
+      navigate('/login');
+    } catch {}
+  };
+
+  const handleDeleteAccount = async () => {
+    try {
+      await dispatch(deleteAccount()).unwrap();
+      navigate('/login');
+    } catch {}
+  };
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'profile': return <ProfileForm />;
-      case 'privacy': return <PrivacySettings />;
-      case 'notifications': return <NotificationSettings />;
-      case 'preferences': return <UiPreferences />;
-      case 'language': return <LanguageSettings />;
-      case 'account': return <AccountSecurity />;
-      default: return <ProfileForm />;
+      case 'account':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">Account</h2>
+              <p className="text-[var(--text-secondary)] mb-6">Cambia email, username e password.</p>
+            </div>
+
+            <div className="border-b border-[var(--border-subtle)] pb-6">
+              <h3 className="font-medium text-[var(--text-primary)] mb-4">Cambia Email</h3>
+              <form onSubmit={handleChangeEmail} className="space-y-4 max-w-md">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nuova@email.com"
+                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
+                >
+                  Salva
+                </button>
+              </form>
+            </div>
+
+            <div className="border-b border-[var(--border-subtle)] pb-6">
+              <h3 className="font-medium text-[var(--text-primary)] mb-4">Cambia Username</h3>
+              <form onSubmit={handleChangeUsername} className="space-y-2 max-w-md">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => onUsernameInput(e.target.value)}
+                    className={`mt-1 block w-full bg-[var(--bg-elevated)] border ${usernameAvailable ? 'border-[var(--border-subtle)]' : 'border-[var(--error)]'} rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all`}
+                  />
+                  {checkingUsername && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      <div className="w-4 h-4 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                  )}
+                </div>
+                {!usernameAvailable && <p className="text-[var(--error)] text-xs">Username non disponibile</p>}
+                <button
+                  type="submit"
+                  disabled={!usernameAvailable || !username}
+                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)] disabled:opacity-50"
+                >
+                  Salva
+                </button>
+              </form>
+            </div>
+
+            <div>
+              <h3 className="font-medium text-[var(--text-primary)] mb-4">Cambia Password</h3>
+              <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
+                <input
+                  type="password"
+                  placeholder="Password attuale"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                />
+                <input
+                  type="password"
+                  placeholder="Nuova password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                />
+                <input
+                  type="password"
+                  placeholder="Conferma nuova password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                />
+                <button
+                  type="submit"
+                  disabled={!currentPassword || !newPassword || newPassword !== confirmPassword}
+                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)] disabled:opacity-50"
+                >
+                  Salva
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      case 'privacy':
+        return <PrivacySettings />;
+      case 'security':
+        return (
+          <div className="space-y-8">
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">Sicurezza</h2>
+              <TwoFactorSetup />
+              <div className="mt-4">
+                <button
+                  onClick={async () => { try { await client.delete('/auth/2fa/disable'); } catch {} }}
+                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
+                >
+                  Disabilita 2FA
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--border-subtle)] pt-6">
+              <h3 className="font-medium text-[var(--text-primary)] mb-2">Sessioni attive</h3>
+              {sessionsLoading ? (
+                <div className="text-[var(--text-secondary)]">Caricamento…</div>
+              ) : sessions.length === 0 ? (
+                <div className="text-[var(--text-secondary)]">Nessuna sessione attiva trovata.</div>
+              ) : (
+                <ul className="divide-y divide-[var(--border-subtle)]">
+                  {sessions.map((s) => (
+                    <li key={s.id} className="py-3 flex items-center justify-between">
+                      <div className="text-[var(--text-primary)]">
+                        <div className="font-medium">{s.device || 'Dispositivo'}</div>
+                        <div className="text-sm text-[var(--text-secondary)]">{s.ip} • {s.lastActive}</div>
+                      </div>
+                      <button
+                        onClick={() => handleRevokeSession(s.id)}
+                        className="px-3 py-1.5 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
+                      >
+                        Revoca
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-4">
+                <button
+                  onClick={handleLogoutAll}
+                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
+                >
+                  Disconnetti tutti i dispositivi
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--border-subtle)] pt-6">
+              <h3 className="font-medium text-[var(--text-primary)] mb-2">Storico accessi</h3>
+              {logsLoading ? (
+                <div className="text-[var(--text-secondary)]">Caricamento…</div>
+              ) : accessLogs.length === 0 ? (
+                <div className="text-[var(--text-secondary)]">Nessun accesso recente.</div>
+              ) : (
+                <ul className="divide-y divide-[var(--border-subtle)]">
+                  {accessLogs.map((l) => (
+                    <li key={l.id} className="py-3">
+                      <div className="text-[var(--text-primary)]">{l.date} • {l.ip}</div>
+                      <div className="text-sm text-[var(--text-secondary)]">{l.userAgent}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        );
+      case 'notifications':
+        return <NotificationSettings />;
+      case 'appearance':
+        return <UiPreferences />;
+      case 'danger':
+        return (
+          <div className="space-y-4">
+            <h2 className="text-xl font-bold text-[var(--error)]">Danger Zone</h2>
+            <p className="text-[var(--text-secondary)]">Elimina definitivamente il tuo account e tutti i dati.</p>
+            <div className="max-w-md space-y-3">
+              <input
+                type="text"
+                placeholder={currentUser?.username}
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] p-2 text-[var(--text-primary)] focus:outline-none"
+              />
+              <button
+                onClick={handleDeleteAccount}
+                disabled={deleteConfirm !== currentUser?.username}
+                className="px-4 py-2 bg-[var(--error)] text-white rounded-[var(--radius-md)] font-bold hover:bg-red-700 disabled:opacity-50"
+              >
+                Elimina Account
+              </button>
+            </div>
+          </div>
+        );
+      default:
+        return null;
     }
   };
 

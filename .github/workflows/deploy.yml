@@ -1,0 +1,113 @@
+name: Deploy
+
+on:
+  push:
+    branches: [ main ]
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub (optional)
+        if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build & Push Backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile.backend
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/vybe-backend:latest
+            ghcr.io/${{ github.repository_owner }}/vybe-backend:sha-${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-backend:latest', secrets.DOCKERHUB_USERNAME) || '' }}
+            ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-backend:sha-{1}', secrets.DOCKERHUB_USERNAME, github.sha) || '' }}
+
+      - name: Build & Push Frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile.frontend
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/vybe-frontend:latest
+            ghcr.io/${{ github.repository_owner }}/vybe-frontend:sha-${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-frontend:latest', secrets.DOCKERHUB_USERNAME) || '' }}
+            ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-frontend:sha-{1}', secrets.DOCKERHUB_USERNAME, github.sha) || '' }}
+
+  deploy:
+    name: Deploy to VPS (SSH)
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          script_stop: true
+          script: |
+            set -e
+            if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+            fi
+            if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+              echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            fi
+            BACKEND_GHCR="ghcr.io/${REPO_OWNER}/vybe-backend:latest"
+            FRONTEND_GHCR="ghcr.io/${REPO_OWNER}/vybe-frontend:latest"
+            if [ -n "${DOCKERHUB_USERNAME:-}" ]; then
+              BACKEND_DH="${DOCKERHUB_USERNAME}/vybe-backend:latest"
+              FRONTEND_DH="${DOCKERHUB_USERNAME}/vybe-frontend:latest"
+            fi
+            docker pull "$BACKEND_GHCR" || true
+            docker pull "$FRONTEND_GHCR" || true
+            if [ -n "${BACKEND_DH:-}" ]; then docker pull "$BACKEND_DH" || true; fi
+            if [ -n "${FRONTEND_DH:-}" ]; then docker pull "$FRONTEND_DH" || true; fi
+            if [ -n "${COMPOSE_FILE_PATH:-}" ]; then
+              cd "$(dirname "$COMPOSE_FILE_PATH")"
+              docker compose -f "$COMPOSE_FILE_PATH" up -d
+            else
+              echo "COMPOSE_FILE_PATH non settato: salto docker compose"
+            fi
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          COMPOSE_FILE_PATH: ${{ secrets.VYBE_DOCKER_COMPOSE_PATH }}
+
