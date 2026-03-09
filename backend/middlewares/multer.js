@@ -1,45 +1,72 @@
 import multer from "multer";
-import path from "path";
+import sanitize from "sanitize-filename";
+import { fileTypeFromBuffer } from "file-type";
+import AppError from "../utils/AppError.js";
+import { ErrorCodes } from "../utils/errorCodes.js";
 
-// Configura lo storage su disco
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        // Usa una cartella temporanea sicura, idealmente 'public/temp' o '/tmp'
-        cb(null, "public/temp"); 
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        const ext = path.extname(file.originalname).toLowerCase();
-        
-        // Usa req.userId se disponibile per tracciare meglio i file
-        const prefix = req.userId ? `user-${req.userId}-` : 'guest-';
-        
-        cb(null, prefix + uniqueSuffix + ext);
-    }
-});
+const storage = multer.memoryStorage();
 
-// Filtra i file per MIME type
-const fileFilter = (req, file, cb) => {
-    const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "video/mp4"
-    ];
-    
-    if (allowedTypes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        // Rifiuta il file
-        cb(new Error("File type not supported. Only images (jpeg, png, webp) and videos (mp4) are allowed."), false);
+const preliminaryFilter = (req, file, cb) => {
+    const original = typeof file.originalname === "string" ? file.originalname : "";
+    const sanitized = sanitize(original).toLowerCase();
+    file.originalname = sanitized;
+    const doubleExt = /\.[^.]+\.[^.]+$/.test(sanitized);
+    if (doubleExt) {
+        cb(new AppError("Double extension not allowed", 400, ErrorCodes.VALIDATION_ERROR), false);
+        return;
     }
+    cb(null, true);
 };
 
-// Middleware di upload
-export const upload = multer({
-    storage: storage,
-    fileFilter: fileFilter,
+const baseMulter = multer({
+    storage,
+    fileFilter: preliminaryFilter,
     limits: {
-        fileSize: 10 * 1024 * 1024 // 10MB
+        fileSize: 50 * 1024 * 1024
     }
 });
+
+const validateBuffer = async (req) => {
+    if (!req.file) return;
+    const { buffer, originalname } = req.file;
+    if (!buffer || !Buffer.isBuffer(buffer)) {
+        throw new AppError("Invalid file buffer", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    const detected = await fileTypeFromBuffer(buffer);
+    if (!detected) {
+        throw new AppError("Unknown or unsupported file type", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    const { mime, ext } = detected;
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp", "video/mp4"]);
+    if (!allowed.has(mime)) {
+        throw new AppError("File type not supported. Only images (jpeg, png, webp) and videos (mp4) are allowed.", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    const size = buffer.length;
+    const IMAGE_MAX = 5 * 1024 * 1024;
+    const VIDEO_MAX = 50 * 1024 * 1024;
+    const isImage = mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
+    const max = isImage ? IMAGE_MAX : VIDEO_MAX;
+    if (size > max) {
+        throw new AppError(isImage ? "Image exceeds 5MB limit" : "Video exceeds 50MB limit", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    req.file.detectedMime = mime;
+    req.file.detectedExt = ext;
+    req.file.sanitizedOriginalName = originalname;
+};
+
+export const upload = {
+    single(fieldName) {
+        const m = baseMulter.single(fieldName);
+        return (req, res, next) => {
+            m(req, res, async (err) => {
+                if (err) return next(err);
+                try {
+                    await validateBuffer(req);
+                    next();
+                } catch (e) {
+                    next(e);
+                }
+            });
+        };
+    }
+};
