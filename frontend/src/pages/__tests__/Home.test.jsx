@@ -34,4 +34,11 @@ describe('Home Page', () => {
         render(<Home />);
         expect(screen.getByTestId('post-feed')).toBeInTheDocument();
     });
+
+    it('renders both CreatePost and PostFeed when logged in', () => {
+        useCurrentUser.mockReturnValue({ currentUser: { id: '1', username: 'testuser' } });
+        render(<Home />);
+        expect(screen.getByTestId('create-post')).toBeInTheDocument();
+        expect(screen.getByTestId('post-feed')).toBeInTheDocument();
+    });
 });

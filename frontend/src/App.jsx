@@ -19,22 +19,27 @@ import ErrorBoundary from './components/ErrorBoundary';
 
 // Lazy Pages
 const TranslationsAdmin = lazy(() => import('./pages/Admin/TranslationsAdmin'));
+const AdminLayout = lazy(() => import('./pages/Admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'));
+const AdminUsers = lazy(() => import('./pages/Admin/AdminUsers'));
+const AdminReports = lazy(() => import('./pages/Admin/AdminReports'));
+const AdminPosts = lazy(() => import('./pages/Admin/AdminPosts'));
 
-import Home from './pages/Home';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Profile from './pages/Profile';
-import Explore from './pages/Explore';
-import Notifications from './pages/Notifications';
-import Settings from './pages/Settings';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
-import Contact from './pages/Contact';
-import Messages from './pages/Messages';
-import Favorites from './pages/Favorites';
-import TopicDetail from './pages/TopicDetail';
-import Topics from './pages/Topics';
-import ThreadDetail from './pages/ThreadDetail';
+const Home = lazy(() => import('./pages/Home'));
+const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Explore = lazy(() => import('./pages/Explore'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Messages = lazy(() => import('./pages/Messages'));
+const Favorites = lazy(() => import('./pages/Favorites'));
+const TopicDetail = lazy(() => import('./pages/TopicDetail'));
+const Topics = lazy(() => import('./pages/Topics'));
+const ThreadDetail = lazy(() => import('./pages/ThreadDetail'));
 
 // --- Components Helpers ---
 
@@ -103,7 +108,11 @@ const ProtectedLayout = () => {
 
 // Placeholder for FollowingFeedPage until dedicated component is built or Home/PostFeed updated
 const FollowingFeedPage = () => {
-  return <Home initialFeedType="following" />;
+  return (
+    <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+      <Home initialFeedType="following" />
+    </Suspense>
+  );
 };
 
 // --- Main App Component ---
@@ -131,14 +140,18 @@ const App = () => {
         <Route path="/login" element={
           <PublicRoute>
             <PublicLayout>
-              <Login />
+              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                <Login />
+              </Suspense>
             </PublicLayout>
           </PublicRoute>
         } />
         <Route path="/signup" element={
           <PublicRoute>
             <PublicLayout>
-              <Signup />
+              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                <Signup />
+              </Suspense>
             </PublicLayout>
           </PublicRoute>
         } />
@@ -146,17 +159,23 @@ const App = () => {
         {/* Static Pages */}
         <Route path="/privacy" element={
             <SimpleLayout>
+              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
                 <Privacy />
+              </Suspense>
             </SimpleLayout>
         } />
         <Route path="/terms" element={
             <SimpleLayout>
+              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
                 <Terms />
+              </Suspense>
             </SimpleLayout>
         } />
         <Route path="/contact" element={
             <SimpleLayout>
+              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
                 <Contact />
+              </Suspense>
             </SimpleLayout>
         } />
         
@@ -164,56 +183,78 @@ const App = () => {
         <Route path="/preview-explore" element={
             <SocketProvider>
                 <MainLayout>
-                    <Explore />
+                    <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                      <Explore />
+                    </Suspense>
                 </MainLayout>
             </SocketProvider>
         } />
         <Route path="/preview-home" element={
             <SocketProvider>
                 <MainLayout>
-                    <Home />
+                    <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                      <Home />
+                    </Suspense>
                 </MainLayout>
             </SocketProvider>
         } />
         <Route path="/preview-thread" element={
             <SocketProvider>
                 <MainLayout>
-                    <ThreadDetail />
+                    <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                      <ThreadDetail />
+                    </Suspense>
                 </MainLayout>
             </SocketProvider>
         } />
         <Route path="/preview-thread/:postId" element={
             <SocketProvider>
                 <MainLayout>
-                    <ThreadDetail />
+                    <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                      <ThreadDetail />
+                    </Suspense>
                 </MainLayout>
             </SocketProvider>
         } />
 
-        {/* Protected Routes */}
+        {/* Admin Routes (separate layout) */}
+        <Route path="/admin/*" element={
+          <PrivateRoute>
+            <AdminRoute>
+              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+                <AdminLayout />
+              </Suspense>
+            </AdminRoute>
+          </PrivateRoute>
+        }>
+          <Route index element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><AdminDashboard /></Suspense>} />
+          <Route path="users" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><AdminUsers /></Suspense>} />
+          <Route path="posts" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><AdminPosts /></Suspense>} />
+          <Route path="reports" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><AdminReports /></Suspense>} />
+          <Route path="translations" element={
+            <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
+              <TranslationsAdmin />
+            </Suspense>
+          } />
+        </Route>
+
+        {/* Protected Routes (Main app) */}
         <Route element={
           <PrivateRoute>
             <ProtectedLayout />
           </PrivateRoute>
         }>
-          <Route path="/" element={<Home />} />
-          <Route path="/explore" element={<Explore />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/messages" element={<Messages />} />
-          <Route path="/favorites" element={<Favorites />} />
-          <Route path="/topics" element={<Topics />} />
-          <Route path="/topics/:topicId" element={<TopicDetail />} />
-          <Route path="/thread/:postId" element={<ThreadDetail />} />
-          <Route path="/profile/:username" element={<Profile />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Home /></Suspense>} />
+          <Route path="/explore" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Explore /></Suspense>} />
+          <Route path="/notifications" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Notifications /></Suspense>} />
+          <Route path="/messages" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Messages /></Suspense>} />
+          <Route path="/favorites" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Favorites /></Suspense>} />
+          <Route path="/topics" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Topics /></Suspense>} />
+          <Route path="/topics/:topicId" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><TopicDetail /></Suspense>} />
+          <Route path="/thread/:postId" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><ThreadDetail /></Suspense>} />
+          <Route path="/profile/:username" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Profile /></Suspense>} />
+          <Route path="/settings" element={<Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}><Settings /></Suspense>} />
           <Route path="/feed/following" element={<FollowingFeedPage />} />
-          <Route path="/admin/translations" element={
-            <AdminRoute>
-              <Suspense fallback={<div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div></div>}>
-                <TranslationsAdmin />
-              </Suspense>
-            </AdminRoute>
-          } />
           {/* Add more protected routes here as needed */}
         </Route>
 

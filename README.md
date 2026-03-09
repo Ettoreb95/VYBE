@@ -1,7 +1,9 @@
 # VYBE - Social Network
 
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
+[![CI](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?branch=main&label=CI)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/OWNER/REPO?label=coverage)](https://app.codecov.io/gh/OWNER/REPO)
+[![Security Scan](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?branch=main&label=Security%20Scan)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 
 VYBE è una piattaforma social moderna e reattiva che permette agli utenti di condividere post, interagire tramite like e commenti, e seguire altri profili in tempo reale. Costruita con focus su scalabilità, sicurezza e user experience fluida.
 

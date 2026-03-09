@@ -12,8 +12,11 @@ import {
   ProfilePostsTab,
   ProfileMediaTab,
   ProfileLikesTab,
-  ProfileSkeleton
+  ProfileSkeleton,
+  ProfileThreadsTab
 } from '../components/Profile';
+import EditProfileModal from '../components/Profile/EditProfileModal';
+import { blockUser as apiBlockUser } from '../api/userApi';
 
 const Profile = () => {
   const { t } = useLanguage();
@@ -140,6 +143,23 @@ const Profile = () => {
       }
   };
 
+  const [editOpen, setEditOpen] = useState(false);
+  const handleEditUpdated = async () => {
+    try {
+      const data = await getUserProfile(targetUsername);
+      setProfileUser(data.user);
+    } catch {}
+  };
+
+  const handleBlock = async (targetId) => {
+    try {
+      await apiBlockUser(targetId);
+      addToast(t('profile.userBlocked') || 'Utente bloccato', 'success');
+    } catch {
+      addToast(t('common.error'), 'error');
+    }
+  };
+
   const handleShowFollowers = async () => {
       setModalTitle(t('profile.followers'));
       setModalOpen(true);
@@ -197,6 +217,11 @@ const Profile = () => {
     );
   }
 
+  const isPrivate = profileUser?.privacySettings?.accountVisibility === 'Private' && !isOwnProfile && !isFollowing;
+  const threadsCount = userPosts.filter(p => Array.isArray(p.targetThreads) && p.targetThreads.length > 0).length;
+  const mediaCount = userPosts.filter(p => (p.mediaType === 'image' || p.mediaType === 'video') && p.mediaUrl).length;
+  const likedPosts = [];
+
   return (
     <div className="space-y-6">
       <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-card)] rounded-[var(--radius-lg)] overflow-hidden border border-[var(--border-subtle)]">
@@ -210,22 +235,37 @@ const Profile = () => {
           onShowFollowers={handleShowFollowers}
           onShowFollowing={handleShowFollowing}
           onShowPosts={handleShowPosts}
+          onEditProfile={() => setEditOpen(true)}
+          onBlock={handleBlock}
         />
       </div>
 
-      <ProfileTabs 
-        activeTab={activeTab} 
-        onTabChange={setActiveTab} 
-        tabCounts={{ 
-          posts: userPosts.length, 
-          media: userPosts.filter(p => p.media || p.image).length, 
-          likes: 0 
-        }} 
-      />
+      {!isPrivate && (
+        <>
+          <ProfileTabs 
+            activeTab={activeTab} 
+            onTabChange={setActiveTab} 
+            tabCounts={{ 
+              posts: userPosts.length, 
+              threads: threadsCount,
+              likes: likedPosts.length,
+              media: mediaCount
+            }} 
+          />
 
-      {activeTab === 'posts' && <ProfilePostsTab posts={userPosts} isOwnProfile={isOwnProfile} />}
-      {activeTab === 'media' && <ProfileMediaTab posts={userPosts} />}
-      {activeTab === 'likes' && <ProfileLikesTab />}
+          {activeTab === 'posts' && <ProfilePostsTab posts={userPosts} isOwnProfile={isOwnProfile} />}
+          {activeTab === 'threads' && <ProfileThreadsTab posts={userPosts} />}
+          {activeTab === 'likes' && <ProfileLikesTab likedPosts={likedPosts} />}
+          {activeTab === 'media' && <ProfileMediaTab posts={userPosts} />}
+        </>
+      )}
+
+      {isPrivate && (
+        <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-card)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-8 text-center">
+          <p className="text-[var(--text-primary)] font-semibold">Profilo privato</p>
+          <p className="text-[var(--text-secondary)] mt-1">Segui @{profileUser.username} per vedere i contenuti.</p>
+        </div>
+      )}
 
       <UserListModal 
         isOpen={modalOpen} 
@@ -233,6 +273,13 @@ const Profile = () => {
         title={modalTitle} 
         users={modalUsers} 
         loading={modalLoading} 
+      />
+
+      <EditProfileModal
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        initialUser={profileUser}
+        onUpdated={handleEditUpdated}
       />
     </div>
   );

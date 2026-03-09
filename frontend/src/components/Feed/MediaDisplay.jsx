@@ -61,6 +61,7 @@ const MediaDisplay = ({ mediaUrl, mediaType, link, title }) => {
                                 src={link.preview.image} 
                                 alt={link.preview.title || "Link preview"} 
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                loading="lazy"
                             />
                         </div>
                     ) : (
@@ -198,6 +199,7 @@ const MediaDisplay = ({ mediaUrl, mediaType, link, title }) => {
                 src={mediaUrl} 
                 alt="Post content" 
                 className="w-full h-auto max-h-[600px] object-cover" 
+                loading="lazy"
             />
         </div>
     );

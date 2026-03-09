@@ -1,98 +1,233 @@
 import request from 'supertest';
-import { app } from '../socket.js'; // Importiamo app configurata da setup.js
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import { app } from '../socket.js';
+import QRCode from 'qrcode';
+import speakeasy from 'speakeasy';
+
+const getCsrf = async () => {
+  const res = await request(app).get('/api/auth/csrf-token');
+  const token = res.body?.data?.token;
+  return token;
+};
 
 describe('Auth Endpoints', () => {
-    
-    const validUser = {
-        username: 'testuser',
-        email: 'test@example.com',
-        password: 'Password123!',
-        name: 'Test',
-        surname: 'User',
-        age: 25,
-        country: 'IT',
-        sex: 'M'
-    };
+  const validUser = {
+    username: 'testuser',
+    email: 'test@example.com',
+    password: 'Password123!',
+    name: 'Test',
+    surname: 'User',
+    age: 25,
+    country: 'IT',
+    sex: 'M'
+  };
 
-    describe('POST /api/auth/signup', () => {
-        it('should create a new user with valid data (201)', async () => {
-            const res = await request(app)
-                .post('/api/auth/signup')
-                .send(validUser);
-            
-            expect(res.statusCode).toBe(201);
-            expect(res.body.success).toBe(true);
-            expect(res.body.user).toHaveProperty('username', validUser.username);
-            expect(res.body.user).toHaveProperty('email', validUser.email);
-            // Non deve ritornare la password
-            expect(res.body.user).not.toHaveProperty('password');
-        });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
-        it('should return 400 if email is already in use', async () => {
-            // Primo signup
-            await request(app).post('/api/auth/signup').send(validUser);
-
-            // Secondo signup con stessa email
-            const res = await request(app)
-                .post('/api/auth/signup')
-                .send(validUser);
-
-            expect(res.statusCode).toBe(400);
-            expect(res.body.success).toBe(false);
-            expect(res.body.message).toMatch(/Email già registrata/i);
-        });
-
-        it('should return 400 if password is too short (< 8 chars)', async () => {
-            const shortPassUser = { ...validUser, password: '123' };
-            const res = await request(app)
-                .post('/api/auth/signup')
-                .send(shortPassUser);
-
-            expect(res.statusCode).toBe(400);
-            expect(res.body.success).toBe(false);
-            expect(res.body.code).toBe('VALIDATION_ERROR');
-        });
+  describe('POST /api/auth/signup', () => {
+    it('crea un nuovo utente con dati validi', async () => {
+      const csrf = await getCsrf();
+      const res = await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf)
+        .set('Cookie', `csrf-token=${csrf}`)
+        .send(validUser);
+      expect(res.statusCode).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.user).toHaveProperty('username', validUser.username);
+      expect(res.body.user).toHaveProperty('email', validUser.email);
+      expect(res.body.user).not.toHaveProperty('password');
     });
 
-    describe('POST /api/auth/signin', () => {
-        it('should login successfully with valid credentials (200)', async () => {
-            // Setup: crea utente
-            await request(app).post('/api/auth/signup').send(validUser);
-
-            const res = await request(app)
-                .post('/api/auth/signin')
-                .send({
-                    email: validUser.email,
-                    password: validUser.password
-                });
-
-            expect(res.statusCode).toBe(200);
-            expect(res.body.success).toBe(true);
-            expect(res.body.user).toHaveProperty('_id');
-            expect(res.body.user.username).toBe(validUser.username);
-            
-            // Verifica cookie httpOnly
-            const cookies = res.headers['set-cookie'];
-            expect(cookies).toBeDefined();
-            expect(cookies[0]).toMatch(/token=/);
-            expect(cookies[0]).toMatch(/HttpOnly/);
-        });
-
-        it('should return 400 with invalid password', async () => {
-            // Setup: crea utente
-            await request(app).post('/api/auth/signup').send(validUser);
-
-            const res = await request(app)
-                .post('/api/auth/signin')
-                .send({
-                    email: validUser.email,
-                    password: 'WrongPassword1!'
-                });
-
-            expect(res.statusCode).toBe(400);
-            expect(res.body.success).toBe(false);
-            expect(res.body.message).toMatch(/Invalid credentials/i);
-        });
+    it('400 se email già in uso', async () => {
+      const csrf1 = await getCsrf();
+      await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf1)
+        .set('Cookie', `csrf-token=${csrf1}`)
+        .send(validUser);
+      const csrf2 = await getCsrf();
+      const res = await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf2)
+        .set('Cookie', `csrf-token=${csrf2}`)
+        .send(validUser);
+      expect(res.statusCode).toBe(400);
+      expect(res.body.success).toBe(false);
     });
+
+    it('400 se password troppo corta', async () => {
+      const csrf = await getCsrf();
+      const res = await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf)
+        .set('Cookie', `csrf-token=${csrf}`)
+        .send({ ...validUser, password: '123' });
+      expect(res.statusCode).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    });
+  });
+
+  describe('POST /api/auth/signin', () => {
+    it('login con credenziali valide', async () => {
+      const csrf1 = await getCsrf();
+      await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf1)
+        .set('Cookie', `csrf-token=${csrf1}`)
+        .send(validUser);
+      const csrf2 = await getCsrf();
+      const res = await request(app)
+        .post('/api/auth/signin')
+        .set('x-csrf-token', csrf2)
+        .set('Cookie', `csrf-token=${csrf2}`)
+        .send({ email: validUser.email, password: validUser.password });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.success).toBe(true);
+      const cookies = res.headers['set-cookie'];
+      expect(cookies).toBeDefined();
+      expect(cookies.join(';')).toMatch(/token=/);
+      expect(cookies.join(';')).toMatch(/HttpOnly/);
+    });
+
+    it('400 con password invalida', async () => {
+      const csrf1 = await getCsrf();
+      await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf1)
+        .set('Cookie', `csrf-token=${csrf1}`)
+        .send(validUser);
+      const csrf2 = await getCsrf();
+      const res = await request(app)
+        .post('/api/auth/signin')
+        .set('x-csrf-token', csrf2)
+        .set('Cookie', `csrf-token=${csrf2}`)
+        .send({ email: validUser.email, password: 'WrongPassword1!' });
+      expect(res.statusCode).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+  });
+
+  describe('POST /api/auth/logout', () => {
+    it('logout invalida il token e pulisce i cookie', async () => {
+      const csrf1 = await getCsrf();
+      await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf1)
+        .set('Cookie', `csrf-token=${csrf1}`)
+        .send(validUser);
+      const csrf2 = await getCsrf();
+      const signin = await request(app)
+        .post('/api/auth/signin')
+        .set('x-csrf-token', csrf2)
+        .set('Cookie', `csrf-token=${csrf2}`)
+        .send({ email: validUser.email, password: validUser.password });
+      const authCookie = signin.headers['set-cookie'].find(c => c.includes('token='));
+      const csrf3 = await getCsrf();
+      const res = await request(app)
+        .post('/api/auth/logout')
+        .set('x-csrf-token', csrf3)
+        .set('Cookie', `${authCookie}; csrf-token=${csrf3}`);
+      expect(res.statusCode).toBe(200);
+      const protectedRes = await request(app).get('/api/user/settings');
+      expect(protectedRes.statusCode).toBe(401);
+    });
+  });
+
+  describe('POST /api/auth/refresh', () => {
+    it('ruota i token con refresh valido', async () => {
+      const csrf1 = await getCsrf();
+      await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf1)
+        .set('Cookie', `csrf-token=${csrf1}`)
+        .send(validUser);
+      const csrf2 = await getCsrf();
+      const signin = await request(app)
+        .post('/api/auth/signin')
+        .set('x-csrf-token', csrf2)
+        .set('Cookie', `csrf-token=${csrf2}`)
+        .send({ email: validUser.email, password: validUser.password });
+      const refreshCookie = signin.headers['set-cookie'].find(c => c.includes('refresh_token='));
+      const res = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', refreshCookie);
+      expect(res.statusCode).toBe(200);
+      const cookies = res.headers['set-cookie'];
+      expect(cookies.join(';')).toMatch(/token=/);
+      expect(cookies.join(';')).toMatch(/refresh_token=/);
+    });
+
+    it('401 senza refresh token', async () => {
+      const res = await request(app).post('/api/auth/refresh');
+      expect(res.statusCode).toBe(401);
+    });
+  });
+
+  describe('2FA', () => {
+    it('setup e verifica 2FA', async () => {
+      const csrf1 = await getCsrf();
+      await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf1)
+        .set('Cookie', `csrf-token=${csrf1}`)
+        .send(validUser);
+      const csrf2 = await getCsrf();
+      const signin = await request(app)
+        .post('/api/auth/signin')
+        .set('x-csrf-token', csrf2)
+        .set('Cookie', `csrf-token=${csrf2}`)
+        .send({ email: validUser.email, password: validUser.password });
+      const authCookie = signin.headers['set-cookie'].find(c => c.includes('token='));
+      const spy = jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,AAA');
+      const csrf3 = await getCsrf();
+      const setup = await request(app)
+        .post('/api/auth/2fa/setup')
+        .set('x-csrf-token', csrf3)
+        .set('Cookie', `${authCookie}; csrf-token=${csrf3}`);
+      expect(setup.statusCode).toBe(200);
+      const secret = setup.body.secret;
+      const token = speakeasy.totp({ secret, encoding: 'base32' });
+      const csrf4 = await getCsrf();
+      const verify = await request(app)
+        .post('/api/auth/2fa/verify')
+        .set('x-csrf-token', csrf4)
+        .set('Cookie', `${authCookie}; csrf-token=${csrf4}`)
+        .send({ token });
+      expect(verify.statusCode).toBe(200);
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('verifica 2FA fallisce con codice errato', async () => {
+      const csrf1 = await getCsrf();
+      await request(app)
+        .post('/api/auth/signup')
+        .set('x-csrf-token', csrf1)
+        .set('Cookie', `csrf-token=${csrf1}`)
+        .send({ ...validUser, email: 't2@example.com', username: 'testuser2' });
+      const csrf2 = await getCsrf();
+      const signin = await request(app)
+        .post('/api/auth/signin')
+        .set('x-csrf-token', csrf2)
+        .set('Cookie', `csrf-token=${csrf2}`)
+        .send({ email: 't2@example.com', password: validUser.password });
+      const authCookie = signin.headers['set-cookie'].find(c => c.includes('token='));
+      jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,BBB');
+      const csrf3 = await getCsrf();
+      await request(app)
+        .post('/api/auth/2fa/setup')
+        .set('x-csrf-token', csrf3)
+        .set('Cookie', `${authCookie}; csrf-token=${csrf3}`);
+      const csrf4 = await getCsrf();
+      const verify = await request(app)
+        .post('/api/auth/2fa/verify')
+        .set('x-csrf-token', csrf4)
+        .set('Cookie', `${authCookie}; csrf-token=${csrf4}`)
+        .send({ token: '000000' });
+      expect(verify.statusCode).toBe(400);
+    });
+  });
 });

@@ -23,17 +23,17 @@ const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
       </button>
       
       <button 
-        onClick={() => onTabChange('media')} 
+        onClick={() => onTabChange('threads')} 
         className={`flex-1 py-3 text-center font-medium transition-colors ${
-          activeTab === 'media' 
+          activeTab === 'threads' 
             ? 'text-[var(--text-primary)] border-b-2 border-[var(--accent)] font-bold' 
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        {t('profile.media')}
-        {tabCounts?.media > 0 && (
+        {t('profile.threads') || 'Threads'}
+        {tabCounts?.threads > 0 && (
           <span className="ml-1 text-xs bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-full">
-            {tabCounts.media}
+            {tabCounts.threads}
           </span>
         )}
       </button>
@@ -50,6 +50,22 @@ const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
         {tabCounts?.likes > 0 && (
           <span className="ml-1 text-xs bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-full">
             {tabCounts.likes}
+          </span>
+        )}
+      </button>
+      
+      <button 
+        onClick={() => onTabChange('media')} 
+        className={`flex-1 py-3 text-center font-medium transition-colors ${
+          activeTab === 'media' 
+            ? 'text-[var(--text-primary)] border-b-2 border-[var(--accent)] font-bold' 
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        }`}
+      >
+        {t('profile.media')}
+        {tabCounts?.media > 0 && (
+          <span className="ml-1 text-xs bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-full">
+            {tabCounts.media}
           </span>
         )}
       </button>

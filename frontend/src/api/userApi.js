@@ -64,6 +64,16 @@ export const searchUsers = async (query) => {
     return response.data;
 };
 
+export const blockUser = async (targetId) => {
+    const response = await client.post(`/user/block/${targetId}`);
+    return response.data;
+};
+
+export const unblockUser = async (targetId) => {
+    const response = await client.delete(`/user/block/${targetId}`);
+    return response.data;
+};
+
 export const changePassword = async (passwordData) => {
     const response = await client.put('/users/change-password', passwordData);
     return response.data;
