@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Bookmark, Heart, MessageCircle, ChevronUp, ChevronDown, Search, ArrowRight } from 'lucide-react';
+import { useDispatch } from 'react-redux';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Bookmark, Heart, MessageCircle, ChevronUp, ChevronDown, Search } from 'lucide-react';
 import { getFavorites } from '../api/favoritesApi';
 import { removePostFromFavorites } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
@@ -28,7 +28,6 @@ const Favorites = () => {
     const location = useLocation();
     const dispatch = useDispatch();
     const { addToast } = useToast();
-    const currentUser = useSelector((state) => state.user.currentUser);
     const [favorites, setFavorites] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -72,7 +71,7 @@ const Favorites = () => {
         if (q !== filterText) {
             setFilterText(q);
         }
-    }, [location.search]);
+    }, [location.search, filterText]);
 
     // Handle filter change: update URL which will trigger the effect above
     const handleFilterChange = (value) => {

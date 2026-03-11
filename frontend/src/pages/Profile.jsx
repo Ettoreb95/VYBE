@@ -117,7 +117,7 @@ const Profile = () => {
     };
 
     fetchProfileData();
-  }, [targetUsername, authLoading]);
+  }, [targetUsername, authLoading, t]);
 
   const handleFollow = async () => {
       if (!currentUser || followLoading) return;
@@ -148,14 +148,17 @@ const Profile = () => {
     try {
       const data = await getUserProfile(targetUsername);
       setProfileUser(data.user);
-    } catch {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   const handleBlock = async (targetId) => {
     try {
       await apiBlockUser(targetId);
       addToast(t('profile.userBlocked') || 'Utente bloccato', 'success');
-    } catch {
+    } catch (_err) {
+      void _err;
       addToast(t('common.error'), 'error');
     }
   };

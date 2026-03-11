@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useRef, useMemo } from 'react';
 import { i18nCache } from '../utils/i18nCache';
+import PropTypes from 'prop-types';
 
 // Configuration
 const SUPPORTED_LANGUAGES = ['it', 'en', 'es', 'fr'];
@@ -33,15 +34,15 @@ export const LanguageProvider = ({ children }) => {
   // Ref to store loaded locales to avoid re-parsing/re-fetching
   const loadedLocalesRef = useRef({});
 
-  const LOCALE_IMPORTS = {
+  const LOCALE_IMPORTS = useMemo(() => ({
     it: () => import('../locales/it.js'),
     en: () => import('../locales/en.js'),
     es: () => import('../locales/es.js'),
     fr: () => import('../locales/fr.js'),
-  };
+  }), []);
 
   // Helper to load locale file
-  const loadLocale = async (lang) => {
+  const loadLocale = useCallback(async (lang) => {
     // Check if already loaded in ref
     if (loadedLocalesRef.current[lang]) {
       return loadedLocalesRef.current[lang];
@@ -65,7 +66,7 @@ export const LanguageProvider = ({ children }) => {
       console.error(`Error loading locale ${lang}:`, error);
       return null;
     }
-  };
+  }, [LOCALE_IMPORTS]);
 
   // Effect to load translations on language change
   useEffect(() => {
@@ -97,7 +98,7 @@ export const LanguageProvider = ({ children }) => {
     return () => {
       isMounted = false;
     };
-  }, [language]);
+  }, [language, loadLocale]);
 
   // Function to change language
   const setLanguage = useCallback((newLang) => {
@@ -121,18 +122,6 @@ export const LanguageProvider = ({ children }) => {
    */
   const t = useCallback((key, vars = {}) => {
     if (!key) return '';
-
-    // 1. Determine candidate keys (Plural and Gender handling)
-    // We compute the suffix to construct the exact key to look up
-    let suffix = '';
-    
-    if (vars.count !== undefined) {
-      if (vars.count === 0) suffix = '.zero';
-      else if (vars.count === 1) suffix = '.one';
-      else suffix = '.other';
-    } else if (vars.gender) {
-      suffix = `.${vars.gender}`;
-    }
 
     // We try specific key first (e.g., 'key.one'), then fallback to base 'key' if gender/plural specific not found?
     // Actually, for plural, usually we *need* the specific key. For gender, we might fallback.
@@ -255,3 +244,7 @@ export const useLanguage = () => {
 };
 
 export default LanguageContext;
+
+LanguageProvider.propTypes = {
+  children: PropTypes.node,
+};

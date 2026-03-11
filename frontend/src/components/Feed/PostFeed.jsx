@@ -6,6 +6,7 @@ import useCurrentUser from '../../hooks/useCurrentUser';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PostItem from './PostItem';
 import PostSkeleton from './PostSkeleton';
+import PropTypes from 'prop-types';
 
 const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', onResetFilter }) => {
     const dispatch = useDispatch();
@@ -14,7 +15,7 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
     const { t } = useLanguage();
     const { posts, loading, isRefreshing, hasMore, page, error } = useSelector((state) => state.posts);
     const [feedType, setFeedType] = useState(initialFeedType); // 'subscribed_engagement', 'friends_content'
-    const [timeRange, setTimeRange] = useState('all'); // 'all', '7d', '30d'
+    const [timeRange, _setTimeRange] = useState('all'); // 'all', '7d', '30d'
     
     // Sentinel ref for infinite scroll
     const sentinelRef = useRef(null);
@@ -61,10 +62,11 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
             threshold: 0
         };
         const observer = new IntersectionObserver(handleObserver, option);
-        if (sentinelRef.current) observer.observe(sentinelRef.current);
+        const sentinel = sentinelRef.current;
+        if (sentinel) observer.observe(sentinel);
         
         return () => {
-            if (sentinelRef.current) observer.unobserve(sentinelRef.current);
+            if (sentinel) observer.unobserve(sentinel);
         }
     }, [handleObserver, feedType]);
 
@@ -196,3 +198,9 @@ const PostFeed = ({ initialFeedType = 'subscribed_engagement', filterText = '', 
 };
 
 export default PostFeed;
+
+PostFeed.propTypes = {
+  filterText: PropTypes.any,
+  initialFeedType: PropTypes.any,
+  onResetFilter: PropTypes.func,
+};

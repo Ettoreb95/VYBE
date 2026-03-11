@@ -53,9 +53,9 @@ const ActivityIndicator = () => {
         return () => {
             delete window.setActivityIndicatorState;
         };
-    }, [updateStatus]);
+    }, [updateStatus, resetIdleTimer]);
 
-    const resetIdleTimer = () => {
+    const resetIdleTimer = useCallback(() => {
         if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
         
         // Auto-revert to idle after 2 seconds of inactivity (if not in DND)
@@ -64,7 +64,7 @@ const ActivityIndicator = () => {
                 updateStatus('idle');
             }
         }, 2000);
-    };
+    }, [updateStatus]);
 
     // Event handler for user activity
     const handleActivity = useCallback(() => {
@@ -77,7 +77,7 @@ const ActivityIndicator = () => {
             updateStatus('active');
             resetIdleTimer();
         }
-    }, [updateStatus]);
+    }, [updateStatus, resetIdleTimer]);
 
     // Setup event listeners
     useEffect(() => {

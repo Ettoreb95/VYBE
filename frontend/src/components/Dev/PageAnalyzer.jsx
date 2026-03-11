@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { analyzePage } from '../../utils/pageAnalysis';
 
@@ -10,7 +10,7 @@ const PageAnalyzer = () => {
 
     const [previousScore, setPreviousScore] = useState(null);
 
-    const runAnalysis = () => {
+    const runAnalysis = useCallback(() => {
         // Wait for DOM to update
         setTimeout(() => {
             const result = analyzePage();
@@ -27,13 +27,13 @@ const PageAnalyzer = () => {
             // For now, let's just save the current one as the latest record
             localStorage.setItem(`vybe_analysis_${location.pathname}`, JSON.stringify(result.score));
         }, 500);
-    };
+    }, [location.pathname]);
 
     useEffect(() => {
         if (isOpen) {
             runAnalysis();
         }
-    }, [isOpen, location.pathname]);
+    }, [isOpen, runAnalysis]);
 
     if (!isOpen) {
         return (
