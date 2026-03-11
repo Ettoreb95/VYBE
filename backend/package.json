@@ -69,9 +69,7 @@
       "controllers/**/*.js",
       "models/**/*.js",
       "middlewares/**/*.js",
-      "utils/**/*.js",
-      "!utils/urlMetadata.js",
-      "!utils/monitoring.js"
+      "utils/**/*.js"
     ],
     "coverageReporters": [
       "text",
