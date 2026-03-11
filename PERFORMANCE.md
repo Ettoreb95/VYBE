@@ -35,3 +35,7 @@ k6 run backend/scripts/load-test.js
 | WebSocket handshake      | 150ms| 500ms| 800ms|
 
 Nota: i target potranno essere raffinati dopo i primi test su ambienti realistici.
+
+## Backend Performance SLA
+Vedi scripts/load-tests/README.md per istruzioni complete.
+Esegui test con: `k6 run scripts/load-tests/auth-load-test.js`

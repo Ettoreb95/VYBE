@@ -12,4 +12,7 @@ data/
 __pycache__/
 *.pyc
 *.pyo
+.venv/
+venv/
 *.docx
+docs/legal/*.docx
