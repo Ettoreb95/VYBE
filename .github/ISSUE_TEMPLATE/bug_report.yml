@@ -1,75 +1,44 @@
-name: Segnalazione Bug
-description: Usa questo template per descrivere un bug rilevato in VYBE
-title: "Bug: "
-labels:
-  - bug
+name: "🐛 Bug Report"
+description: "Segnala un bug"
+labels: ["bug", "needs-triage"]
 body:
+  - type: markdown
+    attributes:
+      value: "Grazie per segnalare il bug. Compila tutti i campi."
   - type: textarea
-    id: descrizione-bug
+    id: description
     attributes:
       label: Descrizione del bug
-      description: Spiega in modo chiaro che cosa non funziona.
-      placeholder: Descrizione sintetica del problema riscontrato
+      placeholder: Cosa succede di sbagliato?
     validations:
       required: true
   - type: textarea
-    id: comportamento-atteso
-    attributes:
-      label: Comportamento atteso
-      description: Descrivi quale comportamento ti aspettavi.
-      placeholder: Cosa dovrebbe succedere
-    validations:
-      required: true
-  - type: textarea
-    id: riproduzione
+    id: steps
     attributes:
       label: Steps to reproduce
-      description: Elenca i passi per riprodurre il problema (lista numerata).
-      placeholder: |
-        1. Vai a '...'
-        2. Clicca su '...'
-        3. Osserva l'errore '...'
-    validations:
-      required: true
-  - type: input
-    id: env-os
-    attributes:
-      label: OS
-      placeholder: macOS 14, Windows 11, Ubuntu 22.04, ecc.
-    validations:
-      required: true
-  - type: input
-    id: env-node
-    attributes:
-      label: Versione Node.js
-      placeholder: v18.19.0
-    validations:
-      required: true
-  - type: input
-    id: env-browser
-    attributes:
-      label: Browser
-      placeholder: Chrome 122, Firefox 123, Safari 17, ecc.
+      placeholder: "1. Vai su...\n2. Clicca su...\n3. Vedi errore..."
     validations:
       required: true
   - type: textarea
-    id: evidence
+    id: expected
     attributes:
-      label: Log/Screenshot
-      description: Incolla log rilevanti o allega screenshot (facoltativo).
-      placeholder: Output console, stack trace, immagini...
-    validations:
-      required: false
-  - type: dropdown
-    id: labels
-    attributes:
-      label: Priorità
-      description: Seleziona la priorità del problema.
-      multiple: false
-      options:
-        - critical
-        - high
-        - medium
-        - low
+      label: Comportamento atteso
     validations:
       required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priorità
+      options: ["critical", "high", "medium", "low"]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Node 20, macOS 14, Chrome 122"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshot
+      description: Opzionale

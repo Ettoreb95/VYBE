@@ -1,32 +1,34 @@
-name: CodeQL
+name: CodeQL Security Analysis
 
 on:
   push:
-    branches: ["main"]
+    branches: [ main ]
   pull_request:
-    branches: ["main"]
+    branches: [ main ]
   schedule:
-    - cron: "0 3 * * 1"
+    - cron: '0 8 * * 1'
 
 permissions:
+  actions: read
   contents: read
   security-events: write
 
 jobs:
   analyze:
-    name: Analyze (JavaScript/TypeScript)
+    name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
-    concurrency:
-      group: codeql-${{ github.ref }}
-      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ 'javascript-typescript' ]
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
-          languages: javascript
+          languages: ${{ matrix.language }}
           queries: security-extended
 
       - name: Autobuild
@@ -35,4 +37,4 @@ jobs:
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
         with:
-          category: "/language:javascript"
+          category: "/language:${{ matrix.language }}"

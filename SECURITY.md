@@ -1,22 +1,23 @@
-# Sicurezza e Segnalazione Vulnerabilità
+# Security Policy
 
-Apprezziamo il contributo della community per mantenere VYBE sicuro.
+## Supported Versions
+| Version | Supported |
+|---------|-----------|
+| latest (main) | ✅ |
 
-## Policy di Disclosure
-- Segnala ogni vulnerabilità tramite GitHub Security Advisories (Private vulnerability reporting) sul repository VYBE.
-- Non aprire issue pubblici né divulgare dettagli prima della nostra conferma e di un fix disponibile.
+## Reporting a Vulnerability
+Segnala vulnerabilità tramite GitHub Security Advisories:
+**NON aprire issue pubbliche per vulnerabilità di sicurezza.**
 
-## Tempi di Risposta
-- Critiche: presa in carico entro 48 ore.
-- High: presa in carico entro 7 giorni.
-- Medium/Low: valutazione secondo priorità e impatto.
+1. Vai su `https://github.com/Ettoreb95/VYBE/security/advisories/new`
+2. Descrivi la vulnerabilità con dettagli tecnici
+3. Includi: versione affetta, steps to reproduce, impatto potenziale
 
-## Ambito
-- Backend API (Express/MongoDB), autenticazione (JWT/cookie httpOnly), gestione dati (upload, storage, access control).
+## Response Time
+- Critical (CVSS 9+): risposta entro 24h, patch entro 72h
+- High (CVSS 7-9): risposta entro 48h, patch entro 7 giorni
+- Medium/Low: risposta entro 7 giorni
 
-## Fuori Ambito
-- Attacchi DDoS o consumo di risorse.
-- Spam, social engineering, o problemi non tecnici.
-- Vulnerabilità di terze parti non controllate da VYBE (salvo misconfigurazione nostra).
-
-Grazie per aiutare a mantenere sicuro VYBE!
+## Scope
+In scope: autenticazione, autorizzazione, gestione dati utente, API endpoints, WebSocket
+Out of scope: DDoS, spam, social engineering
