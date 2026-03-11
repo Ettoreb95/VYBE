@@ -2,10 +2,10 @@ name: Deploy
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, develop ]
 
 concurrency:
-  group: deploy-main
+  group: deploy-${{ github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -13,8 +13,142 @@ permissions:
   packages: write
 
 jobs:
-  build-and-push:
-    name: Build & Push Images
+  # Build images tagged for STAGING (runs on develop and main to gate prod)
+  build-and-push-staging:
+    name: Build & Push Images (staging)
+    if: ${{ github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Bundle size check
+        continue-on-error: true
+        run: |
+          cd frontend
+          npm ci || npm install
+          npm run analyze
+          ls -la stats.html
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub (optional)
+        if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build & Push Backend image (staging tag)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile.backend
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/vybe-backend:staging
+            ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-backend:staging', secrets.DOCKERHUB_USERNAME) || '' }}
+
+      - name: Build & Push Frontend image (staging tag)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile.frontend
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/vybe-frontend:staging
+            ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-frontend:staging', secrets.DOCKERHUB_USERNAME) || '' }}
+
+  staging-deploy:
+    name: Deploy to STAGING (SSH)
+    needs: build-and-push-staging
+    if: ${{ github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH (staging)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.STAGING_VPS_HOST }}
+          username: ${{ secrets.STAGING_VPS_USER }}
+          key: ${{ secrets.STAGING_VPS_SSH_KEY }}
+          port: ${{ secrets.STAGING_VPS_PORT || '22' }}
+          script_stop: true
+          script: |
+            set -e
+            if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+            fi
+            if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+              echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            fi
+            BACKEND_GHCR="ghcr.io/${REPO_OWNER}/vybe-backend:staging"
+            FRONTEND_GHCR="ghcr.io/${REPO_OWNER}/vybe-frontend:staging"
+            if [ -n "${DOCKERHUB_USERNAME:-}" ]; then
+              BACKEND_DH="${DOCKERHUB_USERNAME}/vybe-backend:staging"
+              FRONTEND_DH="${DOCKERHUB_USERNAME}/vybe-frontend:staging"
+            fi
+            docker pull "$BACKEND_GHCR" || true
+            docker pull "$FRONTEND_GHCR" || true
+            if [ -n "${BACKEND_DH:-}" ]; then docker pull "$BACKEND_DH" || true; fi
+            if [ -n "${FRONTEND_DH:-}" ]; then docker pull "$FRONTEND_DH" || true; fi
+            if [ -n "${COMPOSE_FILE_PATH:-}" ]; then
+              cd "$(dirname "$COMPOSE_FILE_PATH")"
+              # Usa override di staging se presente accanto al compose base
+              STAGING_COMPOSE="${COMPOSE_FILE_PATH%.yml}.staging.yml"
+              if [ -f "$STAGING_COMPOSE" ]; then
+                docker compose -f "$COMPOSE_FILE_PATH" -f "$STAGING_COMPOSE" up -d
+              else
+                docker compose -f "$COMPOSE_FILE_PATH" up -d
+              fi
+            else
+              echo "COMPOSE_FILE_PATH non settato: salto docker compose"
+            fi
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          COMPOSE_FILE_PATH: ${{ secrets.STAGING_DOCKER_COMPOSE_PATH }}
+      - name: Smoke test: deep health
+        run: |
+          sleep 10
+          for i in 1 2 3 4 5; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://${{ secrets.STAGING_VPS_HOST }}/health/deep")
+            if [ "$STATUS" = "200" ]; then echo "✅ Staging UP"; exit 0; fi
+            echo "Attempt $i failed (HTTP $STATUS), retrying in 10s..."
+            sleep 10
+          done
+          echo "❌ Staging health check failed" && exit 1
+      - name: Smoke test: login
+        run: |
+          CRED="${{ secrets.STAGING_TEST_USER }}"
+          EMAIL="${CRED%%:*}"
+          PASSWORD="${CRED#*:}"
+          if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ] || [ "$EMAIL" = "$CRED" ]; then
+            echo "Credenziali STAGING_TEST_USER non valide. Atteso formato email:password" && exit 1
+          fi
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "https://${{ secrets.STAGING_VPS_HOST }}/api/auth/login" \
+            -H "Content-Type: application/json" \
+            --data "{\"email\":\"${EMAIL}\",\"password\":\"${PASSWORD}\"}")
+          if [ "$STATUS" = "200" ]; then echo "✅ Login OK"; exit 0; else echo "❌ Login failed ($STATUS)"; exit 1; fi
+
+  # Build images tagged for PRODUCTION
+  build-and-push-prod:
+    name: Build & Push Images (prod)
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -40,7 +174,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build & Push Backend image
+      - name: Build & Push Backend image (latest + sha)
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -53,7 +187,7 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-backend:latest', secrets.DOCKERHUB_USERNAME) || '' }}
             ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-backend:sha-{1}', secrets.DOCKERHUB_USERNAME, github.sha) || '' }}
 
-      - name: Build & Push Frontend image
+      - name: Build & Push Frontend image (latest + sha)
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -66,12 +200,15 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-frontend:latest', secrets.DOCKERHUB_USERNAME) || '' }}
             ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' && format('{0}/vybe-frontend:sha-{1}', secrets.DOCKERHUB_USERNAME, github.sha) || '' }}
 
-  deploy:
-    name: Deploy to VPS (SSH)
-    needs: build-and-push
+  deploy-prod:
+    name: Deploy to PRODUCTION (SSH)
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs: [staging-deploy, build-and-push-prod]
     runs-on: ubuntu-latest
+    environment:
+      name: production
     steps:
-      - name: Deploy via SSH
+      - name: Deploy via SSH (prod)
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -110,4 +247,13 @@ jobs:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           COMPOSE_FILE_PATH: ${{ secrets.VYBE_DOCKER_COMPOSE_PATH }}
-
+      - name: Health check post-deploy
+        run: |
+          sleep 15
+          for i in 1 2 3 4 5; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://${{ secrets.VPS_HOST }}/health")
+            if [ "$STATUS" = "200" ]; then echo "✅ App UP"; exit 0; fi
+            echo "Attempt $i failed (HTTP $STATUS), retrying in 10s..."
+            sleep 10
+          done
+          echo "❌ Deploy failed: app non risponde" && exit 1

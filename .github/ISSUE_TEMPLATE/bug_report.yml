@@ -1,0 +1,75 @@
+name: Segnalazione Bug
+description: Usa questo template per descrivere un bug rilevato in VYBE
+title: "Bug: "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: descrizione-bug
+    attributes:
+      label: Descrizione del bug
+      description: Spiega in modo chiaro che cosa non funziona.
+      placeholder: Descrizione sintetica del problema riscontrato
+    validations:
+      required: true
+  - type: textarea
+    id: comportamento-atteso
+    attributes:
+      label: Comportamento atteso
+      description: Descrivi quale comportamento ti aspettavi.
+      placeholder: Cosa dovrebbe succedere
+    validations:
+      required: true
+  - type: textarea
+    id: riproduzione
+    attributes:
+      label: Steps to reproduce
+      description: Elenca i passi per riprodurre il problema (lista numerata).
+      placeholder: |
+        1. Vai a '...'
+        2. Clicca su '...'
+        3. Osserva l'errore '...'
+    validations:
+      required: true
+  - type: input
+    id: env-os
+    attributes:
+      label: OS
+      placeholder: macOS 14, Windows 11, Ubuntu 22.04, ecc.
+    validations:
+      required: true
+  - type: input
+    id: env-node
+    attributes:
+      label: Versione Node.js
+      placeholder: v18.19.0
+    validations:
+      required: true
+  - type: input
+    id: env-browser
+    attributes:
+      label: Browser
+      placeholder: Chrome 122, Firefox 123, Safari 17, ecc.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Log/Screenshot
+      description: Incolla log rilevanti o allega screenshot (facoltativo).
+      placeholder: Output console, stack trace, immagini...
+    validations:
+      required: false
+  - type: dropdown
+    id: labels
+    attributes:
+      label: Priorità
+      description: Seleziona la priorità del problema.
+      multiple: false
+      options:
+        - critical
+        - high
+        - medium
+        - low
+    validations:
+      required: true

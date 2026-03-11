@@ -1,0 +1,44 @@
+name: Richiesta Feature
+description: Proponi una nuova funzionalità o un miglioramento per VYBE
+title: "Feature: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema che risolve
+      description: Descrivi il problema o la necessità utente che questa feature affronta.
+      placeholder: Utenti non riescono a..., sarebbe utile se...
+    validations:
+      required: true
+  - type: textarea
+    id: soluzione
+    attributes:
+      label: Soluzione proposta
+      description: Spiega in modo chiaro la soluzione che proponi.
+      placeholder: Descrizione della soluzione e del valore atteso
+    validations:
+      required: true
+  - type: textarea
+    id: alternative
+    attributes:
+      label: Alternative considerate
+      description: Indica eventuali approcci alternativi valutati e perché li hai scartati.
+      placeholder: Alternative A/B/C...
+    validations:
+      required: false
+  - type: dropdown
+    id: sprint
+    attributes:
+      label: Sprint suggerito
+      description: Proponi in quale Sprint inserire questa feature.
+      multiple: false
+      options:
+        - Sprint 1
+        - Sprint 2
+        - Sprint 3
+        - Sprint 4
+        - backlog
+    validations:
+      required: true
