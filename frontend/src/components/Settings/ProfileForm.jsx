@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -29,7 +29,7 @@ const ProfileForm = () => {
     gender: yup.string()
   }), [t]);
 
-  const { register, handleSubmit, formState: { errors }, watch, setError, clearErrors } = useForm({
+  const { register, handleSubmit, formState: { errors }, setError, clearErrors } = useForm({
     resolver: yupResolver(profileSchema),
     defaultValues: {
       name: currentUser?.name || '',
@@ -44,29 +44,32 @@ const ProfileForm = () => {
     }
   });
 
-  const checkAvailability = useCallback(
-    debounce(async (username) => {
-      if (!username || username === currentUser?.username) {
-        setUsernameAvailable(true);
-        return;
+  const checkAvailabilityDebounced = useMemo(() => debounce(async (username) => {
+    if (!username || username === currentUser?.username) {
+      setUsernameAvailable(true);
+      return;
+    }
+    setCheckingUsername(true);
+    try {
+      const result = await checkUsernameAvailability(username);
+      setUsernameAvailable(result.available);
+      if (!result.available) {
+        setError('username', { type: 'manual', message: t('profileForm.validation.usernameTaken', 'Username già in uso') });
+      } else {
+        clearErrors('username');
       }
-      setCheckingUsername(true);
-      try {
-        const result = await checkUsernameAvailability(username);
-        setUsernameAvailable(result.available);
-        if (!result.available) {
-          setError('username', { type: 'manual', message: t('profileForm.validation.usernameTaken', 'Username già in uso') });
-        } else {
-          clearErrors('username');
-        }
-      } catch (error) {
-        console.error("Error checking username:", error);
-      } finally {
-        setCheckingUsername(false);
-      }
-    }, 500),
-    [currentUser, setError, clearErrors, t]
-  );
+    } catch (error) {
+      console.error("Error checking username:", error);
+    } finally {
+      setCheckingUsername(false);
+    }
+  }, 500), [currentUser?.username, setError, clearErrors, t]);
+
+  useEffect(() => {
+    return () => {
+      checkAvailabilityDebounced.cancel && checkAvailabilityDebounced.cancel();
+    };
+  }, [checkAvailabilityDebounced]);
 
   const fileInputRef = useRef(null);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -114,7 +117,7 @@ const ProfileForm = () => {
 
   const handleUsernameChange = (e) => {
     const value = e.target.value;
-    checkAvailability(value);
+    checkAvailabilityDebounced(value);
   };
 
   return (

@@ -47,7 +47,7 @@ const Messages = () => {
   }, [conversations, activeConversationId]);
 
   const activeBucket = activeConversationId ? messagesById[activeConversationId] : null;
-  const currentMessages = activeBucket?.items || [];
+  const currentMessages = useMemo(() => activeBucket?.items || [], [activeBucket]);
   const currentPage = activeBucket?.page || 1;
   const hasMore = activeBucket?.hasMore ?? true;
   const isLoadingMore = activeBucket?.loading || false;
@@ -180,7 +180,7 @@ const Messages = () => {
         }
       }
     }
-  }, [activeConversationId]);
+  }, [activeConversationId, socket, otherUser, currentMessages, dispatch]);
 
   const initialsFromName = (name = '') => {
     const parts = name.trim().split(' ').filter(Boolean);

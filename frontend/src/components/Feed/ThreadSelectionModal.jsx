@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import client from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [] }) => {
     const { t } = useLanguage();
@@ -16,9 +16,9 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
             fetchThreads();
             setSelected(new Set(initialSelection));
         }
-    }, [isOpen]);
+    }, [isOpen, fetchThreads, initialSelection]);
 
-    const fetchThreads = async () => {
+    const fetchThreads = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
@@ -33,7 +33,7 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
         } finally {
             setLoading(false);
         }
-    };
+    }, [t]);
 
     const toggleSelection = (threadId) => {
         const newSelected = new Set(selected);
@@ -132,3 +132,10 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
 };
 
 export default ThreadSelectionModal;
+
+ThreadSelectionModal.propTypes = {
+  initialSelection: PropTypes.any,
+  isOpen: PropTypes.bool,
+  onClose: PropTypes.func,
+  onConfirm: PropTypes.func,
+};

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
@@ -7,6 +7,15 @@ import { SearchIcon, NotificationsIcon, LogoutIcon, ProfileIcon, SettingsIcon } 
 import ThemeToggle from './ThemeToggle';
 import { MOCK_TOPICS } from '../../data/mockTopics';
 import { useLanguage } from '../../contexts/LanguageContext';
+
+const NAVIGATION_COMMANDS = [
+    { keywords: ['profilo', 'profile', 'utente', 'user', 'account'], path: '/settings?tab=profile', labelKey: 'navbar.profile' },
+    { keywords: ['privacy', 'sicurezza', 'security', 'dati'], path: '/settings?tab=privacy', labelKey: 'privacy.title' },
+    { keywords: ['notifiche', 'notifications', 'avvisi', 'alert'], path: '/settings?tab=notifications', labelKey: 'notifications.title' },
+    { keywords: ['preferenze', 'impostazioni', 'settings', 'config', 'tema'], path: '/settings?tab=preferences', labelKey: 'uiPreferences.title' },
+    { keywords: ['lingua', 'language', 'traduzione', 'italiano', 'english'], path: '/settings?tab=language', labelKey: 'settings.language' },
+    { keywords: ['password', 'protezione', 'accesso'], path: '/settings?tab=account', labelKey: 'settings.accountSecurity' },
+];
 
 const Header = () => {
     const { currentUser } = useCurrentUser();
@@ -18,14 +27,7 @@ const Header = () => {
     const posts = useSelector(state => state.posts.posts); // Access posts from Redux
     const [searchTerm, setSearchTerm] = useState('');
     
-    const NAVIGATION_COMMANDS = useMemo(() => [
-        { keywords: ['profilo', 'profile', 'utente', 'user', 'account'], path: '/settings?tab=profile', label: t('navbar.profile') },
-        { keywords: ['privacy', 'sicurezza', 'security', 'dati'], path: '/settings?tab=privacy', label: t('privacy.title') },
-        { keywords: ['notifiche', 'notifications', 'avvisi', 'alert'], path: '/settings?tab=notifications', label: t('notifications.title') },
-        { keywords: ['preferenze', 'impostazioni', 'settings', 'config', 'tema'], path: '/settings?tab=preferences', label: t('uiPreferences.title') },
-        { keywords: ['lingua', 'language', 'traduzione', 'italiano', 'english'], path: '/settings?tab=language', label: t('settings.language') },
-        { keywords: ['password', 'protezione', 'accesso'], path: '/settings?tab=account', label: t('settings.accountSecurity', 'Sicurezza Account') }
-    ], [t]);
+    
 
     // Autocomplete State
     const [suggestions, setSuggestions] = useState([]);
@@ -68,8 +70,8 @@ const Header = () => {
                     .filter(cmd => cmd.keywords.some(k => k.includes(lowerTerm)))
                     .map(cmd => ({
                         type: 'navigation',
-                        label: cmd.label,
-                        value: cmd.label,
+                        label: t(cmd.labelKey),
+                        value: t(cmd.labelKey),
                         path: cmd.path,
                         icon: SettingsIcon
                     }));
@@ -113,7 +115,7 @@ const Header = () => {
         }, 300); // 300ms debounce
 
         return () => clearTimeout(timer);
-    }, [searchTerm, pageWords, posts]);
+    }, [searchTerm, pageWords, posts, t]);
 
     // Handle outside click for search suggestions
     useEffect(() => {
@@ -159,7 +161,7 @@ const Header = () => {
             }, 300);
             return () => clearTimeout(timer);
         }
-    }, [searchTerm, location.pathname, navigate]);
+    }, [searchTerm, location.pathname, location.search, navigate]);
 
     const handleSearch = (e) => {
         if (e) e.preventDefault();

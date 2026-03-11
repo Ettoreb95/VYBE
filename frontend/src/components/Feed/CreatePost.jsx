@@ -1,33 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
 import { createPost } from '../../redux/postSlice';
 import { getLinkPreview } from '../../api/postApi';
 import { useLanguage } from '../../contexts/LanguageContext';
 import ThreadSelectionModal from './ThreadSelectionModal';
+import PropTypes from 'prop-types';
 import { 
     MessageSquare, 
     BarChart2, 
-    Video, 
     FileText, 
-    Image as ImageIcon, 
     Mic, 
     Link as LinkIcon, 
     X, 
     Plus, 
     Calendar, 
-    Type, 
     List, 
     AlignJustify,
     Globe,
     UploadCloud,
-    Smile
 } from 'lucide-react';
 
 const CreatePostModal = ({ isOpen, onClose }) => {
     const dispatch = useDispatch();
     const { currentUser } = useSelector((state) => state.user);
-    const { createStatus } = useSelector((state) => state.posts);
     const { t, language } = useLanguage();
     
     const [content, setContent] = useState('');
@@ -62,14 +58,14 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     const isPollMode = topic === 'domanda';
     const isOverLimit = !isThreadMode && wordCount > WORD_LIMIT;
 
-    const topics = [
+    const topics = useMemo(() => ([
         { id: 'insight', label: t('feed.categories.insight'), icon: FileText },
         { id: 'integrazione', label: t('feed.categories.integrazione'), icon: AlignJustify },
         { id: 'visione', label: t('feed.categories.visione'), icon: AlignJustify },
         { id: 'domanda', label: t('feed.categories.domanda'), icon: BarChart2 },
         { id: 'fonte', label: t('feed.categories.fonte'), icon: LinkIcon },
         { id: 'thread', label: t('feed.categories.thread'), icon: MessageSquare },
-    ];
+    ]), [t]);
 
     useEffect(() => {
         const t = topics.find(t => t.id === topic);
@@ -83,7 +79,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 window.setActivityIndicatorState('active');
             }
         }
-    }, [topic, language]); // Added language dependency to update label when language changes
+    }, [topic, topics]); // aggiorna quando cambia topic o etichette localizzate
 
     // Cleanup activity state when modal closes
     useEffect(() => {
@@ -708,3 +704,8 @@ const CreatePost = () => {
 };
 
 export default CreatePost;
+
+CreatePostModal.propTypes = {
+  isOpen: PropTypes.bool,
+  onClose: PropTypes.func,
+};
