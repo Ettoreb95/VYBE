@@ -12,7 +12,7 @@ export const fetchUrlMetadata = (targetUrl) => {
         let parsedUrl;
         try {
             parsedUrl = new URL(targetUrl);
-        } catch (e) {
+        } catch (_e) {
             return reject(new Error('Invalid URL'));
         }
 

@@ -1,6 +1,7 @@
 import { v2 as cloudinary } from 'cloudinary';
 import fs from 'fs';
 import dotenv from 'dotenv';
+import logger from '../utils/logger.js';
 
 dotenv.config();
 
@@ -28,21 +29,21 @@ const uploadOnCloudinary = async (localFilePath) => {
         // Rimuovi il file locale in modo sicuro
         try {
             await fs.promises.unlink(localFilePath);
-            console.log("File removed successfully", localFilePath);
-        } catch (unlinkError) {
-            console.error("Error removing local file:", unlinkError.message);
+            logger.info("File removed successfully", localFilePath);
+        } catch (_unlinkError) {
+            logger.error("Error removing local file:", _unlinkError.message);
             // Non bloccare il flusso se la cancellazione fallisce, ma logga l'errore
         }
 
         return response;
 
     } catch (error) {
-        console.error("Cloudinary Upload Error:", error.message);
+        logger.error("Cloudinary Upload Error:", error.message);
         
         // Tentativo di pulizia anche in caso di errore upload
         try {
             await fs.promises.unlink(localFilePath);
-        } catch (unlinkError) {
+        } catch (_unlinkError) {
             // Ignora errori di cancellazione se il file non esiste o altro
         }
         

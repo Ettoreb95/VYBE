@@ -48,7 +48,7 @@ export const getConversations = async (req, res) => {
       message: "Conversazioni caricate",
       data: filtered,
     });
-  } catch (error) {
+  } catch (_error) {
     return res
       .status(500)
       .json({ success: false, message: "Errore server", data: null });
@@ -93,7 +93,7 @@ export const getOrCreateConversation = async (req, res) => {
       message: "Conversazione pronta",
       data: conversation,
     });
-  } catch (error) {
+  } catch (_error) {
     return res
       .status(500)
       .json({ success: false, message: "Errore server", data: null });
@@ -146,7 +146,7 @@ export const getMessages = async (req, res) => {
       message: "Messaggi caricati",
       data: { messages, nextCursor },
     });
-  } catch (error) {
+  } catch (_error) {
     return res
       .status(500)
       .json({ success: false, message: "Errore server", data: null });
@@ -208,7 +208,7 @@ export const sendMessage = async (req, res) => {
       message: "Messaggio inviato",
       data: msg,
     });
-  } catch (error) {
+  } catch (_error) {
     return res
       .status(500)
       .json({ success: false, message: "Errore server", data: null });
@@ -245,7 +245,7 @@ export const deleteMessage = async (req, res) => {
     return res
       .status(200)
       .json({ success: true, message: "Messaggio eliminato", data: null });
-  } catch (error) {
+  } catch (_error) {
     return res
       .status(500)
       .json({ success: false, message: "Errore server", data: null });
@@ -308,7 +308,7 @@ export const markAsRead = async (req, res) => {
       message: "Messaggi segnati come letti",
       data: { unreadCount },
     });
-  } catch (error) {
+  } catch (_error) {
     return res
       .status(500)
       .json({ success: false, message: "Errore server", data: null });

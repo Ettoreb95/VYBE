@@ -1,8 +1,9 @@
 import * as Sentry from "@sentry/node";
+import logger from "../utils/logger.js";
 
 export const initSentry = () => {
   if (!process.env.SENTRY_DSN) {
-    console.warn("[Sentry] SENTRY_DSN not set, skipping init");
+    logger.warn("[Sentry] SENTRY_DSN not set, skipping init");
     return;
   }
 
@@ -16,9 +17,8 @@ export const initSentry = () => {
     ],
   });
 
-  console.log("[Sentry] initialized");
+  logger.info("[Sentry] initialized");
 };
 
 export const sentryErrorHandler = Sentry.expressErrorHandler;
 export { Sentry };
-

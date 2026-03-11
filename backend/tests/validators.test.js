@@ -41,7 +41,7 @@ describe('validatePersonalData', () => {
   });
 
   it('should validate name with accented characters and apostrophes correctly', () => {
-    let result = validatePersonalData({ name: 'Niccolò', surname: "Dell'Orto", age: 25, country: 'IT', sex: 'M' });
+    const result = validatePersonalData({ name: 'Niccolò', surname: "Dell'Orto", age: 25, country: 'IT', sex: 'M' });
     expect(result.valid).toBe(true);
   });
 
@@ -88,7 +88,7 @@ describe('validatePersonalData', () => {
 
   it('should validate sex correctly', () => {
     // Invalid value
-    let result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 25, country: 'IT', sex: 'X' });
+    const result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 25, country: 'IT', sex: 'X' });
     expect(result.valid).toBe(false);
     expect(result.errors.sex).toBeDefined();
   });

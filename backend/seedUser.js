@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import User from './models/user.model.js';
 import dotenv from 'dotenv';
+import logger from './utils/logger.js';
 
 dotenv.config();
 
@@ -10,7 +11,7 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vybe';
 const seedUser = async () => {
     try {
         await mongoose.connect(MONGO_URI);
-        console.log('Connected to MongoDB');
+        logger.info('Connected to MongoDB');
 
         const email = 'test@vybe.com';
         const password = 'Password123!';
@@ -18,14 +19,14 @@ const seedUser = async () => {
 
         const existingUser = await User.findOne({ email });
         if (existingUser) {
-            console.log('User already exists. Updating password...');
+            logger.info('User already exists. Updating password...');
             const hashedPassword = await bcrypt.hash(password, 10);
             existingUser.password = hashedPassword;
             existingUser.username = username; // Ensure username matches
             await existingUser.save();
-            console.log('User updated successfully.');
+            logger.info('User updated successfully.');
         } else {
-            console.log('User not found. Creating new user...');
+            logger.info('User not found. Creating new user...');
             const hashedPassword = await bcrypt.hash(password, 10);
             const newUser = new User({
                 username,
@@ -36,12 +37,12 @@ const seedUser = async () => {
                 profileImage: `https://ui-avatars.com/api/?name=${username}&background=random`
             });
             await newUser.save();
-            console.log('User created successfully.');
+            logger.info('User created successfully.');
         }
 
         process.exit(0);
     } catch (error) {
-        console.error('Error seeding user:', error);
+        logger.error('Error seeding user:', error);
         process.exit(1);
     }
 };

@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { cache } from "../config/redis.js";
+import logger from "../utils/logger.js";
 
 export const isAuth = async (req, res, next) => {
     try {
@@ -50,7 +51,7 @@ export const isAuth = async (req, res, next) => {
             throw error; // Rilancia per il catch esterno se non è un errore JWT
         }
     } catch (error) {
-        console.error("Auth Middleware Error:", error.message);
+        logger.error("Auth Middleware Error:", error.message);
         return res.status(500).json({
             message: "Internal server error during authentication",
             success: false

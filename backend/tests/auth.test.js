@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import request from 'supertest';
-import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import { describe, it, expect, afterEach, jest } from '@jest/globals';
 import { app } from '../socket.js';
 import QRCode from 'qrcode';
 import speakeasy from 'speakeasy';

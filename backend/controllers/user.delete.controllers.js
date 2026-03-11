@@ -4,8 +4,6 @@ import Comment from "../models/comment.model.js";
 import Notification from "../models/notification.model.js";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
-import AppError from "../utils/AppError.js";
-import { ErrorCodes } from "../utils/errorCodes.js";
 import logger from "../utils/logger.js";
 import { clearAuthCookies } from "../utils/cookie.helper.js";
 

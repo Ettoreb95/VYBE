@@ -7,11 +7,12 @@ import { writeLimiter } from "../middlewares/rateLimit.js";
 import { createPostValidator } from "../middlewares/validators/post.validators.js";
 import { searchQueryValidator } from "../middlewares/validators/search.validators.js";
 import { validateRequest } from "../middlewares/validators/validateRequest.js";
+import cacheRoute from "../middlewares/cacheMiddleware.js";
 
 const router = express.Router();
 
 router.post("/create", isAuth, writeLimiter, upload.single("file"), createPostValidator, validateRequest, createPost);
-router.get("/feed", isAuth, getPosts);
+router.get("/feed", isAuth, cacheRoute(30), getPosts);
 router.get("/feed/following", isAuth, getFollowingPosts);
 router.get("/feed/top", isAuth, getTopInteractionsPosts);
 router.put("/profile-picture", isAuth, upload.single("file"), updateProfilePicture);

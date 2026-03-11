@@ -28,7 +28,7 @@ export const getCsrfToken = async (req, res) => {
       message: "CSRF token issued",
       data: { token },
     });
-  } catch (error) {
+  } catch (_error) {
     return res.status(500).json({
       success: false,
       code: ErrorCodes.INTERNAL_ERROR,
@@ -60,4 +60,3 @@ export const verifyCsrf = (req, res, next) => {
     message: "Invalid CSRF token",
   });
 };
-

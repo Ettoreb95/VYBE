@@ -9,8 +9,8 @@ import bcrypt from 'bcryptjs';
 import { getCsrfToken } from './helpers.js';
 
 describe('Password Reset Flow', () => {
-    let userEmail = 'reset_test@example.com';
-    let userPassword = 'OldPassword123!';
+    const userEmail = 'reset_test@example.com';
+    const userPassword = 'OldPassword123!';
     let userId;
 
     beforeEach(async () => {
