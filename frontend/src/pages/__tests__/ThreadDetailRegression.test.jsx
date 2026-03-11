@@ -12,30 +12,31 @@ jest.mock('../../api/threads', () => ({
   fetchPostById: jest.fn(),
   fetchComments: jest.fn(),
   createComment: jest.fn(),
-  toggleLikePost: jest.fn()
+  toggleLikePost: jest.fn(),
 }));
 
 // Mock Current User Hook
 jest.mock('../../hooks/useCurrentUser', () => ({
   __esModule: true,
-  default: () => ({ currentUser: { _id: 'user1', username: 'testuser' } })
+  default: () => ({ currentUser: { _id: 'user1', username: 'testuser' } }),
 }));
 
 // Create a mock store
-const createMockStore = () => configureStore({
-  reducer: {
-    user: userReducer,
-    post: postReducer
-  },
-  preloadedState: {
-    user: { currentUser: { _id: 'user1', username: 'testuser' }, isInitialized: true }
-  }
+const createMockStore = () =>
+  configureStore({
+    reducer: {
+      user: userReducer,
+      post: postReducer,
+    },
+    preloadedState: {
+      user: { currentUser: { _id: 'user1', username: 'testuser' }, isInitialized: true },
+    },
   });
 
 describe('ThreadDetail ID Handling', () => {
   it('renders mock content for ID "1" instead of error', async () => {
     const store = createMockStore();
-    
+
     // Testing with a simple numeric ID "1" which previously caused network error in fallback
     render(
       <Provider store={store}>
@@ -46,11 +47,12 @@ describe('ThreadDetail ID Handling', () => {
             </Routes>
           </MemoryRouter>
         </HelmetProvider>
-      </Provider>
+      </Provider>,
     );
 
     // Wait for content to load
-    await waitFor(() => {
+    await waitFor(
+      () => {
         // It should NOT show error message
         const errorMsg = screen.queryByText(/Impossibile caricare il thread/i);
         expect(errorMsg).toBeNull();
@@ -58,14 +60,16 @@ describe('ThreadDetail ID Handling', () => {
         // It should show generated title for ID "1"
         // Based on new fallback logic: title is "Thread 1"
         expect(screen.getByText(/Thread 1/i)).toBeDefined();
-    }, { timeout: 2000 });
+      },
+      { timeout: 2000 },
+    );
   });
 });
 
 describe('ThreadDetail Regression Test', () => {
   it('renders without crashing due to ReferenceError', async () => {
     const store = createMockStore();
-    
+
     // Using a mock thread ID to trigger the component
     render(
       <Provider store={store}>
@@ -76,7 +80,7 @@ describe('ThreadDetail Regression Test', () => {
             </Routes>
           </MemoryRouter>
         </HelmetProvider>
-      </Provider>
+      </Provider>,
     );
 
     // It should render loading spinner first
@@ -84,16 +88,19 @@ describe('ThreadDetail Regression Test', () => {
     // We check for spinner to confirm it mounted successfully
     // Note: The mock data flow has a timeout, so spinner is expected.
     // However, if ReferenceError occurred, it would throw immediately.
-    
+
     // We can't easily catch the error here if it bubbles up, but vitest would fail the test.
     // Let's just wait for something to appear.
     // Since we are in preview mode, it uses mock data.
-    
+
     // Wait for content to load (simulating the timeout)
-    await waitFor(() => {
+    await waitFor(
+      () => {
         // Just checking if the component rendered anything meaningful or if it crashed
         // If it crashed, screen.debug() would be empty or error would be thrown
         expect(document.body).toBeDefined();
-    }, { timeout: 2000 });
+      },
+      { timeout: 2000 },
+    );
   });
 });

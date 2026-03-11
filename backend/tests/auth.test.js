@@ -17,7 +17,7 @@ describe('Auth Endpoints', () => {
     surname: 'User',
     age: 25,
     country: 'IT',
-    sex: 'M'
+    sex: 'M',
   };
 
   afterEach(() => {
@@ -123,7 +123,7 @@ describe('Auth Endpoints', () => {
         .set('x-csrf-token', csrf2)
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: validUser.email, password: validUser.password });
-      const authCookie = signin.headers['set-cookie'].find(c => c.includes('token='));
+      const authCookie = signin.headers['set-cookie'].find((c) => c.includes('token='));
       const csrf3 = await getCsrfToken(app);
       const res = await request(app)
         .post('/api/v1/auth/logout')
@@ -149,10 +149,8 @@ describe('Auth Endpoints', () => {
         .set('x-csrf-token', csrf2)
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: validUser.email, password: validUser.password });
-      const refreshCookie = signin.headers['set-cookie'].find(c => c.includes('refresh_token='));
-      const res = await request(app)
-        .post('/api/v1/auth/refresh')
-        .set('Cookie', refreshCookie);
+      const refreshCookie = signin.headers['set-cookie'].find((c) => c.includes('refresh_token='));
+      const res = await request(app).post('/api/v1/auth/refresh').set('Cookie', refreshCookie);
       expect(res.statusCode).toBe(200);
       const cookies = res.headers['set-cookie'];
       expect(cookies.join(';')).toMatch(/token=/);
@@ -179,7 +177,7 @@ describe('Auth Endpoints', () => {
         .set('x-csrf-token', csrf2)
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: validUser.email, password: validUser.password });
-      const authCookie = signin.headers['set-cookie'].find(c => c.includes('token='));
+      const authCookie = signin.headers['set-cookie'].find((c) => c.includes('token='));
       const spy = jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,AAA');
       const csrf3 = await getCsrfToken(app);
       const setup = await request(app)
@@ -212,7 +210,7 @@ describe('Auth Endpoints', () => {
         .set('x-csrf-token', csrf2)
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: 't2@example.com', password: validUser.password });
-      const authCookie = signin.headers['set-cookie'].find(c => c.includes('token='));
+      const authCookie = signin.headers['set-cookie'].find((c) => c.includes('token='));
       jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,BBB');
       const csrf3 = await getCsrfToken(app);
       await request(app)

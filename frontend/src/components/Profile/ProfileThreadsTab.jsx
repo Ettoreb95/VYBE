@@ -5,12 +5,14 @@ import PropTypes from 'prop-types';
 
 const ProfileThreadsTab = ({ posts }) => {
   const { t } = useLanguage();
-  const threadPosts = posts.filter(p => Array.isArray(p.targetThreads) && p.targetThreads.length > 0);
+  const threadPosts = posts.filter(
+    (p) => Array.isArray(p.targetThreads) && p.targetThreads.length > 0,
+  );
 
   if (threadPosts.length > 0) {
     return (
       <div className="space-y-4">
-        {threadPosts.map(post => (
+        {threadPosts.map((post) => (
           <PostItem key={post._id} post={post} />
         ))}
       </div>

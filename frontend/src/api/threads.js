@@ -2,41 +2,53 @@ import client from './client';
 
 // Helper to get auth header
 const getAuthHeader = () => {
-    const token = localStorage.getItem('token');
-    return token ? { Authorization: `Bearer ${token}` } : {};
+  const token = localStorage.getItem('token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 export const fetchPostById = async (postId) => {
-    const response = await client.get(`/posts/${postId}`, {
-        headers: getAuthHeader()
-    });
-    return response.data;
+  const response = await client.get(`/posts/${postId}`, {
+    headers: getAuthHeader(),
+  });
+  return response.data;
 };
 
 export const fetchComments = async (postId) => {
-    const response = await client.get(`/posts/${postId}/comments`, {
-        headers: getAuthHeader()
-    });
-    return response.data;
+  const response = await client.get(`/posts/${postId}/comments`, {
+    headers: getAuthHeader(),
+  });
+  return response.data;
 };
 
 export const createComment = async (postId, content) => {
-    const response = await client.post(`/posts/${postId}/comments`, { content }, {
-        headers: getAuthHeader()
-    });
-    return response.data;
+  const response = await client.post(
+    `/posts/${postId}/comments`,
+    { content },
+    {
+      headers: getAuthHeader(),
+    },
+  );
+  return response.data;
 };
 
 export const toggleLikePost = async (postId) => {
-    const response = await client.post(`/posts/${postId}/like`, {}, {
-        headers: getAuthHeader()
-    });
-    return response.data;
+  const response = await client.post(
+    `/posts/${postId}/like`,
+    {},
+    {
+      headers: getAuthHeader(),
+    },
+  );
+  return response.data;
 };
 
 export const toggleLikeComment = async (postId, commentId) => {
-    const response = await client.post(`/posts/${postId}/comments/${commentId}/like`, {}, {
-        headers: getAuthHeader()
-    });
-    return response.data;
+  const response = await client.post(
+    `/posts/${postId}/comments/${commentId}/like`,
+    {},
+    {
+      headers: getAuthHeader(),
+    },
+  );
+  return response.data;
 };

@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
 const refreshTokenSchema = new mongoose.Schema({
   token: {
@@ -8,7 +8,7 @@ const refreshTokenSchema = new mongoose.Schema({
   },
   userId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
+    ref: 'User',
     required: true,
     index: true,
   },
@@ -23,7 +23,7 @@ const refreshTokenSchema = new mongoose.Schema({
   },
   deviceInfo: {
     type: String,
-    default: "",
+    default: '',
   },
   createdAt: {
     type: Date,
@@ -34,7 +34,6 @@ const refreshTokenSchema = new mongoose.Schema({
 // TTL index on expiresAt (document removed automatically after expiry)
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-const RefreshToken = mongoose.model("RefreshToken", refreshTokenSchema);
+const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
 
 export default RefreshToken;
-

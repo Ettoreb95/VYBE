@@ -4,12 +4,14 @@ import PropTypes from 'prop-types';
 
 const ProfileMediaTab = ({ posts }) => {
   const { t } = useLanguage();
-  const mediaPosts = posts.filter(p => (p.mediaType === 'image' || p.mediaType === 'video') && p.mediaUrl);
+  const mediaPosts = posts.filter(
+    (p) => (p.mediaType === 'image' || p.mediaType === 'video') && p.mediaUrl,
+  );
 
   if (mediaPosts.length > 0) {
     return (
       <div className="grid grid-cols-3 gap-1">
-        {mediaPosts.map(p => (
+        {mediaPosts.map((p) => (
           <img
             key={p._id}
             src={p.mediaUrl}

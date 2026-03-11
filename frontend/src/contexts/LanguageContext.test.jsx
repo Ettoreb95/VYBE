@@ -12,15 +12,15 @@ vi.mock('../locales/it.js', () => ({
     items: {
       zero: 'Nessun oggetto',
       one: 'Un oggetto',
-      other: '{{count}} oggetti'
+      other: '{{count}} oggetti',
     },
     user: {
       role: {
         m: 'Amministratore',
-        f: 'Amministratrice'
-      }
-    }
-  }
+        f: 'Amministratrice',
+      },
+    },
+  },
 }));
 
 vi.mock('../locales/en.js', () => ({
@@ -30,10 +30,10 @@ vi.mock('../locales/en.js', () => ({
     items: {
       zero: 'No items',
       one: 'One item',
-      other: '{{count}} items'
+      other: '{{count}} items',
     },
-    only_en: 'Only in English'
-  }
+    only_en: 'Only in English',
+  },
 }));
 
 vi.mock('../locales/es.js', () => ({ default: {} }));
@@ -44,15 +44,15 @@ vi.mock('../locales/fr.js', () => ({
     items: {
       zero: 'Aucun élément',
       one: 'Un élément',
-      other: '{{count}} éléments'
+      other: '{{count}} éléments',
     },
     user: {
       role: {
         m: 'Administrateur',
-        f: 'Administratrice'
-      }
-    }
-  }
+        f: 'Administratrice',
+      },
+    },
+  },
 }));
 
 // Helper component to test hook
@@ -87,18 +87,18 @@ describe('LanguageContext', () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('simple').textContent).toBe('Ciao');
     });
   });
 
-  it('t(\'chiave.mancante\') → ritorna la chiave stessa', async () => {
+  it("t('chiave.mancante') → ritorna la chiave stessa", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('missing').textContent).toBe('missing.key');
@@ -109,75 +109,75 @@ describe('LanguageContext', () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('fallback').textContent).toBe('Only in English');
     });
   });
 
-  it('t(\'key\', { count: 1 }) → plurale singolare corretto', async () => {
+  it("t('key', { count: 1 }) → plurale singolare corretto", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('plural-1').textContent).toBe('Un oggetto');
     });
   });
 
-  it('t(\'key\', { count: 5 }) → plurale multiplo corretto', async () => {
+  it("t('key', { count: 5 }) → plurale multiplo corretto", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('plural-5').textContent).toBe('5 oggetti');
     });
   });
 
-  it('t(\'key\', { count: 0 }) → plurale zero corretto', async () => {
+  it("t('key', { count: 0 }) → plurale zero corretto", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('plural-0').textContent).toBe('Nessun oggetto');
     });
   });
 
-  it('t(\'key\', { gender: \'m\' }) → genere maschile', async () => {
+  it("t('key', { gender: 'm' }) → genere maschile", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('gender-m').textContent).toBe('Amministratore');
     });
   });
 
-  it('t(\'key\', { gender: \'f\' }) → genere femminile', async () => {
+  it("t('key', { gender: 'f' }) → genere femminile", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('gender-f').textContent).toBe('Amministratrice');
     });
   });
 
-  it('setLanguage(\'en\') → aggiorna localStorage e stato', async () => {
+  it("setLanguage('en') → aggiorna localStorage e stato", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
-    
+
     const button = screen.getByText('Set EN');
     act(() => {
       button.click();
@@ -187,17 +187,17 @@ describe('LanguageContext', () => {
       expect(screen.getByTestId('lang').textContent).toBe('en');
       expect(screen.getByTestId('simple').textContent).toBe('Hello');
     });
-    
+
     expect(localStorage.getItem('vybe_language')).toBe('en');
   });
 
-  it('setLanguage(\'xx\') → non cambia lingua (lingua non supportata)', async () => {
+  it("setLanguage('xx') → non cambia lingua (lingua non supportata)", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
-    
+
     const button = screen.getByText('Set XX');
     act(() => {
       button.click();
@@ -208,12 +208,12 @@ describe('LanguageContext', () => {
     });
   });
 
-  it('mount con localStorage[\'vybe_language\']=\'fr\' → lingua iniziale FR', async () => {
+  it("mount con localStorage['vybe_language']='fr' → lingua iniziale FR", async () => {
     localStorage.setItem('vybe_language', 'fr');
     render(
       <LanguageProvider>
         <TestComponent />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     await waitFor(() => {
       expect(screen.getByTestId('lang').textContent).toBe('fr');

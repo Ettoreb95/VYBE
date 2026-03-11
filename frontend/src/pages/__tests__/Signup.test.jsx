@@ -14,7 +14,10 @@ describe('Signup Page - validation and submission', () => {
     await user.type(screen.getByLabelText(/cognome/i), 'Rossi');
     await user.type(screen.getByLabelText(/età/i), '25');
     await user.selectOptions(screen.getByLabelText(/sesso/i), 'M');
-    await user.selectOptions(screen.getByLabelText(/paese/i), screen.getByLabelText(/paese/i).querySelectorAll('option')[1].value);
+    await user.selectOptions(
+      screen.getByLabelText(/paese/i),
+      screen.getByLabelText(/paese/i).querySelectorAll('option')[1].value,
+    );
   };
 
   test('shows client-side validation errors', async () => {
@@ -65,11 +68,13 @@ describe('Signup Page - validation and submission', () => {
     await user.type(screen.getByLabelText(/cognome/i), 'Rossi');
     await user.type(screen.getByLabelText(/età/i), '25');
     await user.selectOptions(screen.getByLabelText(/sesso/i), 'M');
-    await user.selectOptions(screen.getByLabelText(/paese/i), screen.getByLabelText(/paese/i).querySelectorAll('option')[1].value);
+    await user.selectOptions(
+      screen.getByLabelText(/paese/i),
+      screen.getByLabelText(/paese/i).querySelectorAll('option')[1].value,
+    );
 
     await user.click(screen.getByRole('button', { name: /registrati/i }));
 
     expect(await screen.findByText(/username già in uso/i)).toBeInTheDocument();
   });
 });
-

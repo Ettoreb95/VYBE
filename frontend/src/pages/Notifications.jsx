@@ -5,152 +5,202 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { setNotificationCount } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSocket } from '../hooks/useSocket';
-import { getNotifications, deleteNotification as deleteNotificationApi, markAsRead } from '../api/notificationsApi';
+import {
+  getNotifications,
+  deleteNotification as deleteNotificationApi,
+  markAsRead,
+} from '../api/notificationsApi';
 
 const Notifications = () => {
-    const { t } = useLanguage();
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
-    const location = useLocation();
-    const { socket } = useSocket() || {};
-    const [notifications, setNotifications] = useState([]);
-    const [isDeleting, setIsDeleting] = useState(null);
+  const { t } = useLanguage();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { socket } = useSocket() || {};
+  const [notifications, setNotifications] = useState([]);
+  const [isDeleting, setIsDeleting] = useState(null);
 
-    // Fetch notifications and reset badge on mount
-    React.useEffect(() => {
-        let mounted = true;
-        (async () => {
-            try {
-                const data = await getNotifications();
-                const list = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
-                if (mounted) {
-                    setNotifications(list);
-                }
-            } catch {
-                // silently keep empty list
-            }
-        })();
-        dispatch(setNotificationCount(0));
-        if (socket) {
-            socket.emit('notificationRead', { all: true });
+  // Fetch notifications and reset badge on mount
+  React.useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const data = await getNotifications();
+        const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+        if (mounted) {
+          setNotifications(list);
         }
-        return () => { mounted = false; };
-    }, [dispatch, socket]);
-
-    // Live updates via Socket.IO
-    React.useEffect(() => {
-        if (!socket) return;
-        const handler = (notif) => {
-            setNotifications(prev => [notif, ...prev]);
-        };
-        socket.on('newNotification', handler);
-        return () => {
-            socket.off('newNotification', handler);
-        };
-    }, [socket]);
-
-    const deleteNotification = async (e, id) => {
-        e.stopPropagation();
-        try {
-            setIsDeleting(id);
-            await deleteNotificationApi(id);
-            setTimeout(() => {
-                setNotifications(prev => prev.filter(n => (n._id || n.id) !== id));
-                setIsDeleting(null);
-            }, 300);
-        } catch (error) {
-            console.error("Failed to delete notification:", error);
-            setIsDeleting(null);
-        }
+      } catch {
+        // silently keep empty list
+      }
+    })();
+    dispatch(setNotificationCount(0));
+    if (socket) {
+      socket.emit('notificationRead', { all: true });
+    }
+    return () => {
+      mounted = false;
     };
+  }, [dispatch, socket]);
 
-    const handleNavigate = async (notification) => {
-        // Mark as read if unread
-        try {
-            if (notification && !notification.read && (notification._id || notification.id)) {
-                await markAsRead(notification._id || notification.id);
-                setNotifications(prev =>
-                    prev.map(n => ((n._id || n.id) === (notification._id || notification.id)) ? { ...n, read: true } : n)
-                );
-            }
-        } catch (_err) {
-            void _err;
-        }
-
-        const targetType = notification?.target?.type || notification?.targetType;
-        const targetId = notification?.target?.id || notification?.targetId;
-        if (targetType === 'post' && targetId) {
-            if (location.pathname.startsWith('/preview-')) {
-                navigate(`/preview-thread/${targetId}`);
-            } else {
-                navigate(`/thread/${targetId}`);
-            }
-        } else if (targetType === 'user' && (notification.user || targetId)) {
-            navigate(`/profile/${notification.user || targetId}`);
-        }
+  // Live updates via Socket.IO
+  React.useEffect(() => {
+    if (!socket) return;
+    const handler = (notif) => {
+      setNotifications((prev) => [notif, ...prev]);
     };
+    socket.on('newNotification', handler);
+    return () => {
+      socket.off('newNotification', handler);
+    };
+  }, [socket]);
 
-    return (
-        <div className="max-w-2xl mx-auto">
-            <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">{t('notifications.title')}</h1>
-            
-            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
-                {notifications.length === 0 ? (
-                    <div className="p-8 text-center">
-                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
-                            <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                            </svg>
-                        </div>
-                        <p className="text-[var(--text-secondary)]">{t('notifications.empty')}</p>
-                    </div>
-                ) : (
-                    <div className="divide-y divide-[var(--border-subtle)]">
-                        {notifications.map((notification) => {
-                            const id = notification._id || notification.id;
-                            const typeKey = notification.typeKey || notification.type || 'info';
-                            const isInfo = (notification.type === 'info') || ['comment','mention','like','info'].includes(typeKey);
-                            const time = notification.time || new Date(notification.createdAt || Date.now()).toLocaleString();
-                            const userLabel = notification.user || notification.sender?.username || t('common.user');
-                            return (
-                            <div 
-                                key={id}
-                                onClick={() => handleNavigate(notification)}
-                                className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer ${isDeleting === id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
-                            >
-                                <div className={`h-10 w-10 rounded-full ${isInfo ? 'bg-[var(--info-soft)] text-[var(--info)]' : 'bg-[var(--success-soft)] text-[var(--success)]'} flex items-center justify-center flex-shrink-0 border border-[var(--border-subtle)]`}>
-                                    {isInfo ? (
-                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-                                        </svg>
-                                    ) : (
-                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                        </svg>
-                                    )}
-                                </div>
-                                <div className="flex-1 min-w-0 pr-8">
-                                    <p className="text-sm text-[var(--text-primary)]">
-                                        <span className="font-semibold hover:underline cursor-pointer">{userLabel}</span> {t(`notifications.types.${typeKey}`)}
-                                    </p>
-                                    <p className="text-xs text-[var(--text-muted)] mt-1">{time}</p>
-                                </div>
-                                
-                                <button 
-                                    onClick={(e) => deleteNotification(e, id)}
-                                    className="absolute top-4 right-4 p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--error)] hover:bg-[var(--bg-base)] transition-colors"
-                                    title={t('common.delete')}
-                                >
-                                    <X size={16} />
-                                </button>
-                            </div>
-                            );
-                        })}
-                    </div>
-                )}
+  const deleteNotification = async (e, id) => {
+    e.stopPropagation();
+    try {
+      setIsDeleting(id);
+      await deleteNotificationApi(id);
+      setTimeout(() => {
+        setNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id));
+        setIsDeleting(null);
+      }, 300);
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+      setIsDeleting(null);
+    }
+  };
+
+  const handleNavigate = async (notification) => {
+    // Mark as read if unread
+    try {
+      if (notification && !notification.read && (notification._id || notification.id)) {
+        await markAsRead(notification._id || notification.id);
+        setNotifications((prev) =>
+          prev.map((n) =>
+            (n._id || n.id) === (notification._id || notification.id) ? { ...n, read: true } : n,
+          ),
+        );
+      }
+    } catch (_err) {
+      void _err;
+    }
+
+    const targetType = notification?.target?.type || notification?.targetType;
+    const targetId = notification?.target?.id || notification?.targetId;
+    if (targetType === 'post' && targetId) {
+      if (location.pathname.startsWith('/preview-')) {
+        navigate(`/preview-thread/${targetId}`);
+      } else {
+        navigate(`/thread/${targetId}`);
+      }
+    } else if (targetType === 'user' && (notification.user || targetId)) {
+      navigate(`/profile/${notification.user || targetId}`);
+    }
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto">
+      <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">
+        {t('notifications.title')}
+      </h1>
+
+      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
+        {notifications.length === 0 ? (
+          <div className="p-8 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
+              <svg
+                className="w-8 h-8 text-[var(--text-muted)]"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                />
+              </svg>
             </div>
-        </div>
-    );
+            <p className="text-[var(--text-secondary)]">{t('notifications.empty')}</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--border-subtle)]">
+            {notifications.map((notification) => {
+              const id = notification._id || notification.id;
+              const typeKey = notification.typeKey || notification.type || 'info';
+              const isInfo =
+                notification.type === 'info' ||
+                ['comment', 'mention', 'like', 'info'].includes(typeKey);
+              const time =
+                notification.time ||
+                new Date(notification.createdAt || Date.now()).toLocaleString();
+              const userLabel =
+                notification.user || notification.sender?.username || t('common.user');
+              return (
+                <div
+                  key={id}
+                  onClick={() => handleNavigate(notification)}
+                  className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer ${isDeleting === id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
+                >
+                  <div
+                    className={`h-10 w-10 rounded-full ${isInfo ? 'bg-[var(--info-soft)] text-[var(--info)]' : 'bg-[var(--success-soft)] text-[var(--success)]'} flex items-center justify-center flex-shrink-0 border border-[var(--border-subtle)]`}
+                  >
+                    {isInfo ? (
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                        />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0 pr-8">
+                    <p className="text-sm text-[var(--text-primary)]">
+                      <span className="font-semibold hover:underline cursor-pointer">
+                        {userLabel}
+                      </span>{' '}
+                      {t(`notifications.types.${typeKey}`)}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)] mt-1">{time}</p>
+                  </div>
+
+                  <button
+                    onClick={(e) => deleteNotification(e, id)}
+                    className="absolute top-4 right-4 p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--error)] hover:bg-[var(--bg-base)] transition-colors"
+                    title={t('common.delete')}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 };
 
 export default Notifications;

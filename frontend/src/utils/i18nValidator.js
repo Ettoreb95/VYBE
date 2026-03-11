@@ -1,7 +1,7 @@
 /**
  * Validatore per i file di localizzazione.
  * Confronta un oggetto locale con lo schema di riferimento.
- * 
+ *
  * @param {Object} locale - L'oggetto con le traduzioni da validare
  * @param {Object} schema - Lo schema di riferimento (localeSchema)
  * @param {string} [prefix=''] - Prefisso per la ricorsione (uso interno)
@@ -33,13 +33,17 @@ export const validateLocale = (locale, schema, prefix = '') => {
   // Verifica chiavi mancanti e ricorsione
   for (const key in schema) {
     const currentPath = prefix ? `${prefix}.${key}` : key;
-    
+
     // Caso 1: La chiave manca nel locale
     if (locale[key] === undefined) {
       missing.push(currentPath);
-    } 
+    }
     // Caso 2: La chiave esiste ma è un oggetto nello schema e non nel locale (o viceversa)
-    else if (typeof schema[key] === 'object' && schema[key] !== null && !Array.isArray(schema[key])) {
+    else if (
+      typeof schema[key] === 'object' &&
+      schema[key] !== null &&
+      !Array.isArray(schema[key])
+    ) {
       if (typeof locale[key] !== 'object' || locale[key] === null) {
         missing.push(`${currentPath} (type mismatch: expected object)`);
       } else {
@@ -62,16 +66,17 @@ export const validateLocale = (locale, schema, prefix = '') => {
   // Calcolo coverage solo alla fine della ricorsione principale
   let coverage = '100%';
   if (prefix === '') {
-    const missingCount = missing.length; 
+    const missingCount = missing.length;
     // Calcolo semplificato: percentuale basata sulle chiavi mancanti rispetto al totale
     // Nota: questo è approssimativo se mancano interi oggetti, ma sufficiente per un check rapido
-    const percentage = totalKeys > 0 ? Math.max(0, Math.round(((totalKeys - missingCount) / totalKeys) * 100)) : 100;
+    const percentage =
+      totalKeys > 0 ? Math.max(0, Math.round(((totalKeys - missingCount) / totalKeys) * 100)) : 100;
     coverage = `${percentage}%`;
   }
 
   return {
     missing,
     extra,
-    coverage
+    coverage,
   };
 };

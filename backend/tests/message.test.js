@@ -15,11 +15,11 @@ describe('Message Endpoints', () => {
     csrfToken = await getCsrfToken(app);
     userA = await createUserAndLogin({
       username: 'msg_user_a',
-      email: 'msg_a@example.com'
+      email: 'msg_a@example.com',
     });
     userB = await createUserAndLogin({
       username: 'msg_user_b',
-      email: 'msg_b@example.com'
+      email: 'msg_b@example.com',
     });
   });
 
@@ -29,7 +29,12 @@ describe('Message Endpoints', () => {
       .set('x-csrf-token', csrfToken)
       .set('Cookie', `${userA.token}; csrf-token=${csrfToken}`);
     expect(convRes.statusCode).toBe(200);
-    const conversationId = convRes.body.data._id || convRes.body.data?.data?._id || convRes.body.data?.data || convRes.body.data?.id || convRes.body.data?._id;
+    const conversationId =
+      convRes.body.data._id ||
+      convRes.body.data?.data?._id ||
+      convRes.body.data?.data ||
+      convRes.body.data?.id ||
+      convRes.body.data?._id;
     const sendRes = await request(app)
       .post(`/api/v1/messages/${conversationId}`)
       .set('x-csrf-token', csrfToken)
@@ -55,7 +60,8 @@ describe('Message Endpoints', () => {
       .post(`/api/v1/messages/conversations/${userB.userId}`)
       .set('x-csrf-token', csrfToken)
       .set('Cookie', `${userA.token}; csrf-token=${csrfToken}`);
-    const conversationId = convRes.body.data._id || convRes.body.data?.data?._id || convRes.body.data?._id;
+    const conversationId =
+      convRes.body.data._id || convRes.body.data?.data?._id || convRes.body.data?._id;
     const res = await request(app)
       .post(`/api/v1/messages/${conversationId}`)
       .set('x-csrf-token', csrfToken)

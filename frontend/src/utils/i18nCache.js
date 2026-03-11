@@ -10,7 +10,7 @@ class I18nCache {
     this.stats = {
       hits: 0,
       misses: 0,
-      size: 0
+      size: 0,
     };
   }
 
@@ -46,7 +46,7 @@ class I18nCache {
    */
   set(lang, key, value) {
     const cacheKey = `${lang}:${key}`;
-    
+
     // If exists, delete to update position
     if (this.cache.has(cacheKey)) {
       this.cache.delete(cacheKey);

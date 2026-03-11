@@ -1,243 +1,249 @@
-import Comment from "../models/comment.model.js";
-import Post from "../models/post.model.js";
-import { isValidContrib } from "../utils/moderation.js";
-import AppError from "../utils/AppError.js";
-import { ErrorCodes } from "../utils/errorCodes.js";
+import Comment from '../models/comment.model.js';
+import Post from '../models/post.model.js';
+import { isValidContrib } from '../utils/moderation.js';
+import AppError from '../utils/AppError.js';
+import { ErrorCodes } from '../utils/errorCodes.js';
 
-import UserThreadStatus from "../models/userThreadStatus.model.js";
+import UserThreadStatus from '../models/userThreadStatus.model.js';
 
-import { io, getSocketIds } from "../socket.js";
-import { createNotification } from "../utils/notificationHelper.js";
+import { io, getSocketIds } from '../socket.js';
+import { createNotification } from '../utils/notificationHelper.js';
 
 export const createComment = async (req, res, next) => {
-    try {
-        const { content, postId, category } = req.body;
-        const userId = req.userId;
+  try {
+    const { content, postId, category } = req.body;
+    const userId = req.userId;
 
-        if (!content || !postId) {
-            return next(new AppError("Content and Post ID are required", 400, ErrorCodes.VALIDATION_ERROR));
-        }
-
-        const validation = isValidContrib(content);
-        if (!validation.valid) {
-            return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
-        }
-
-        const newComment = new Comment({
-            content,
-            author: userId,
-            post: postId,
-            category: category || 'integrazione'
-        });
-
-        await newComment.save();
-
-        // Update Post with new comment and timestamp
-        const post = await Post.findById(postId);
-        if (!post) {
-            return next(new AppError("Post not found", 404, ErrorCodes.NOT_FOUND));
-        }
-
-        post.comments.push(newComment._id);
-        post.updatedAt = new Date(); // Force update for thread sorting
-        await post.updateEngagementScore();
-
-        // Update UserThreadStatus for the commenter (subscribe and mark read)
-        await UserThreadStatus.findOneAndUpdate(
-            { user: userId, post: postId },
-            { 
-                isSubscribed: true, 
-                lastReadAt: new Date() 
-            },
-            { upsert: true, new: true }
-        );
-
-        // Update UserThreadStatus for the post author (subscribe if not already, but don't mark read if not them)
-        if (post.author.toString() !== userId) {
-            await UserThreadStatus.findOneAndUpdate(
-                { user: post.author, post: postId },
-                { isSubscribed: true }, // Ensure author is subscribed
-                { upsert: true }
-            );
-        }
-
-        await newComment.populate('author', 'username profileImage');
-
-        // Real-time notification to subscribed users
-        // Find all users subscribed to this post (excluding the commenter)
-        const subscribers = await UserThreadStatus.find({ 
-            post: postId, 
-            isSubscribed: true,
-            user: { $ne: userId } 
-        }).select('user');
-
-        await Promise.all(subscribers.map(async sub => {
-            const socketIds = getSocketIds(sub.user.toString());
-            if (socketIds.length > 0) {
-                io.to(socketIds).emit("thread_updated", {
-                    threadId: postId,
-                    lastActivityAt: post.updatedAt,
-                    lastComment: {
-                        _id: newComment._id,
-                        content: newComment.content,
-                        author: {
-                            username: newComment.author.username,
-                            profileImage: newComment.author.profileImage
-                        },
-                        createdAt: newComment.createdAt
-                    }
-                });
-            }
-        }));
-
-        if (post.author.toString() !== userId.toString()) {
-            createNotification('comment', userId, post.author, newComment._id, 'Comment').catch(() => {});
-        }
-
-        res.status(201).json({
-            success: true,
-            comment: newComment,
-            message: "Comment added successfully"
-        });
-
-    } catch (error) {
-        next(error);
+    if (!content || !postId) {
+      return next(
+        new AppError('Content and Post ID are required', 400, ErrorCodes.VALIDATION_ERROR),
+      );
     }
+
+    const validation = isValidContrib(content);
+    if (!validation.valid) {
+      return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
+    }
+
+    const newComment = new Comment({
+      content,
+      author: userId,
+      post: postId,
+      category: category || 'integrazione',
+    });
+
+    await newComment.save();
+
+    // Update Post with new comment and timestamp
+    const post = await Post.findById(postId);
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    post.comments.push(newComment._id);
+    post.updatedAt = new Date(); // Force update for thread sorting
+    await post.updateEngagementScore();
+
+    // Update UserThreadStatus for the commenter (subscribe and mark read)
+    await UserThreadStatus.findOneAndUpdate(
+      { user: userId, post: postId },
+      {
+        isSubscribed: true,
+        lastReadAt: new Date(),
+      },
+      { upsert: true, new: true },
+    );
+
+    // Update UserThreadStatus for the post author (subscribe if not already, but don't mark read if not them)
+    if (post.author.toString() !== userId) {
+      await UserThreadStatus.findOneAndUpdate(
+        { user: post.author, post: postId },
+        { isSubscribed: true }, // Ensure author is subscribed
+        { upsert: true },
+      );
+    }
+
+    await newComment.populate('author', 'username profileImage');
+
+    // Real-time notification to subscribed users
+    // Find all users subscribed to this post (excluding the commenter)
+    const subscribers = await UserThreadStatus.find({
+      post: postId,
+      isSubscribed: true,
+      user: { $ne: userId },
+    }).select('user');
+
+    await Promise.all(
+      subscribers.map(async (sub) => {
+        const socketIds = getSocketIds(sub.user.toString());
+        if (socketIds.length > 0) {
+          io.to(socketIds).emit('thread_updated', {
+            threadId: postId,
+            lastActivityAt: post.updatedAt,
+            lastComment: {
+              _id: newComment._id,
+              content: newComment.content,
+              author: {
+                username: newComment.author.username,
+                profileImage: newComment.author.profileImage,
+              },
+              createdAt: newComment.createdAt,
+            },
+          });
+        }
+      }),
+    );
+
+    if (post.author.toString() !== userId.toString()) {
+      createNotification('comment', userId, post.author, newComment._id, 'Comment').catch(() => {});
+    }
+
+    res.status(201).json({
+      success: true,
+      comment: newComment,
+      message: 'Comment added successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const deleteComment = async (req, res, next) => {
-    try {
-        const { commentId } = req.params;
-        const userId = req.userId;
+  try {
+    const { commentId } = req.params;
+    const userId = req.userId;
 
-        const comment = await Comment.findById(commentId);
+    const comment = await Comment.findById(commentId);
 
-        if (!comment) {
-            return next(new AppError("Comment not found", 404, ErrorCodes.NOT_FOUND));
-        }
-
-        if (comment.author.toString() !== userId.toString()) {
-            return next(new AppError("You are not authorized to delete this comment", 403, ErrorCodes.FORBIDDEN));
-        }
-
-        await Comment.findByIdAndDelete(commentId);
-
-        // Remove comment reference from Post
-        await Post.findByIdAndUpdate(comment.post, {
-            $pull: { comments: commentId }
-        });
-
-        res.status(200).json({
-            success: true,
-            message: "Comment deleted successfully"
-        });
-    } catch (error) {
-        next(error);
+    if (!comment) {
+      return next(new AppError('Comment not found', 404, ErrorCodes.NOT_FOUND));
     }
+
+    if (comment.author.toString() !== userId.toString()) {
+      return next(
+        new AppError('You are not authorized to delete this comment', 403, ErrorCodes.FORBIDDEN),
+      );
+    }
+
+    await Comment.findByIdAndDelete(commentId);
+
+    // Remove comment reference from Post
+    await Post.findByIdAndUpdate(comment.post, {
+      $pull: { comments: commentId },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Comment deleted successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const editComment = async (req, res, next) => {
-    try {
-        const { commentId } = req.params;
-        const { content } = req.body;
-        const userId = req.userId;
+  try {
+    const { commentId } = req.params;
+    const { content } = req.body;
+    const userId = req.userId;
 
-        if (!content) {
-            return next(new AppError("Content is required", 400, ErrorCodes.VALIDATION_ERROR));
-        }
-
-        const comment = await Comment.findById(commentId);
-
-        if (!comment) {
-            return next(new AppError("Comment not found", 404, ErrorCodes.NOT_FOUND));
-        }
-
-        if (comment.author.toString() !== userId.toString()) {
-            return next(new AppError("You are not authorized to edit this comment", 403, ErrorCodes.FORBIDDEN));
-        }
-
-        const validation = isValidContrib(content);
-        if (!validation.valid) {
-            return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
-        }
-
-        comment.content = content;
-        comment.isEdited = true;
-        comment.editedAt = new Date();
-        await comment.save();
-
-        await comment.populate('author', 'username profileImage');
-
-        res.status(200).json({
-            success: true,
-            comment,
-            message: "Comment updated successfully"
-        });
-    } catch (error) {
-        next(error);
+    if (!content) {
+      return next(new AppError('Content is required', 400, ErrorCodes.VALIDATION_ERROR));
     }
+
+    const comment = await Comment.findById(commentId);
+
+    if (!comment) {
+      return next(new AppError('Comment not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    if (comment.author.toString() !== userId.toString()) {
+      return next(
+        new AppError('You are not authorized to edit this comment', 403, ErrorCodes.FORBIDDEN),
+      );
+    }
+
+    const validation = isValidContrib(content);
+    if (!validation.valid) {
+      return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
+    }
+
+    comment.content = content;
+    comment.isEdited = true;
+    comment.editedAt = new Date();
+    await comment.save();
+
+    await comment.populate('author', 'username profileImage');
+
+    res.status(200).json({
+      success: true,
+      comment,
+      message: 'Comment updated successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const likeComment = async (req, res, next) => {
-    try {
-        const { commentId } = req.params;
-        const userId = req.userId;
+  try {
+    const { commentId } = req.params;
+    const userId = req.userId;
 
-        const comment = await Comment.findById(commentId);
+    const comment = await Comment.findById(commentId);
 
-        if (!comment) {
-            return next(new AppError("Comment not found", 404, ErrorCodes.NOT_FOUND));
-        }
-
-        const isLiked = comment.likes.includes(userId);
-
-        if (isLiked) {
-            // Unlike
-            await Comment.findByIdAndUpdate(commentId, { $pull: { likes: userId } });
-            comment.likes = comment.likes.filter(id => id.toString() !== userId.toString());
-        } else {
-            // Like
-            await Comment.findByIdAndUpdate(commentId, { $push: { likes: userId } });
-            comment.likes.push(userId);
-        }
-
-        res.status(200).json({
-            success: true,
-            likes: comment.likes,
-            likesCount: comment.likes.length,
-            message: isLiked ? "Comment unliked" : "Comment liked"
-        });
-    } catch (error) {
-        next(error);
+    if (!comment) {
+      return next(new AppError('Comment not found', 404, ErrorCodes.NOT_FOUND));
     }
+
+    const isLiked = comment.likes.includes(userId);
+
+    if (isLiked) {
+      // Unlike
+      await Comment.findByIdAndUpdate(commentId, { $pull: { likes: userId } });
+      comment.likes = comment.likes.filter((id) => id.toString() !== userId.toString());
+    } else {
+      // Like
+      await Comment.findByIdAndUpdate(commentId, { $push: { likes: userId } });
+      comment.likes.push(userId);
+    }
+
+    res.status(200).json({
+      success: true,
+      likes: comment.likes,
+      likesCount: comment.likes.length,
+      message: isLiked ? 'Comment unliked' : 'Comment liked',
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const getComments = async (req, res, next) => {
-    try {
-        const { postId } = req.params;
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        const skip = (page - 1) * limit;
+  try {
+    const { postId } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
 
-        const totalComments = await Comment.countDocuments({ post: postId });
-        
-        const comments = await Comment.find({ post: postId })
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .populate('author', 'username profileImage')
-            .lean();
+    const totalComments = await Comment.countDocuments({ post: postId });
 
-        res.status(200).json({
-            success: true,
-            comments,
-            totalComments,
-            hasMore: totalComments > skip + comments.length,
-            page,
-            totalPages: Math.ceil(totalComments / limit)
-        });
+    const comments = await Comment.find({ post: postId })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('author', 'username profileImage')
+      .lean();
 
-    } catch (error) {
-        next(error);
-    }
+    res.status(200).json({
+      success: true,
+      comments,
+      totalComments,
+      hasMore: totalComments > skip + comments.length,
+      page,
+      totalPages: Math.ceil(totalComments / limit),
+    });
+  } catch (error) {
+    next(error);
+  }
 };

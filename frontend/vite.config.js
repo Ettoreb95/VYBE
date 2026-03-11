@@ -24,11 +24,14 @@ export default defineConfig(({ mode }) => {
     })
   ]
 
-  if (mode === 'analyze') {
+  if (process.env.ANALYZE === 'true') {
     plugins.push(
       visualizer({
         open: false,
-        filename: 'stats.html'
+        filename: 'stats.html',
+        gzipSize: true,
+        brotliSize: true,
+        template: 'treemap'
       })
     )
   }

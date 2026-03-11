@@ -1,11 +1,11 @@
-import User from "../models/user.model.js";
-import Post from "../models/post.model.js";
-import Comment from "../models/comment.model.js";
-import Notification from "../models/notification.model.js";
-import Conversation from "../models/conversation.model.js";
-import Message from "../models/message.model.js";
-import logger from "../utils/logger.js";
-import { clearAuthCookies } from "../utils/cookie.helper.js";
+import User from '../models/user.model.js';
+import Post from '../models/post.model.js';
+import Comment from '../models/comment.model.js';
+import Notification from '../models/notification.model.js';
+import Conversation from '../models/conversation.model.js';
+import Message from '../models/message.model.js';
+import logger from '../utils/logger.js';
+import { clearAuthCookies } from '../utils/cookie.helper.js';
 
 export const deleteAccount = async (req, res, next) => {
   try {
@@ -28,19 +28,19 @@ export const deleteAccount = async (req, res, next) => {
     await Message.deleteMany({ sender: userId });
 
     // 6. Rimuovi utente dalle conversazioni (soft: lascia il messaggio ma anonimizza)
-    await Conversation.updateMany(
-      { participants: userId },
-      { $pull: { participants: userId } }
-    );
+    await Conversation.updateMany({ participants: userId }, { $pull: { participants: userId } });
 
     // 7. Rimuovi dai followers/following di altri utenti
-    await User.updateMany({}, {
-      $pull: {
-        followers: userId,
-        following: userId,
-        "pendingFollowRequests": { user: userId }
-      }
-    });
+    await User.updateMany(
+      {},
+      {
+        $pull: {
+          followers: userId,
+          following: userId,
+          pendingFollowRequests: { user: userId },
+        },
+      },
+    );
 
     // 8. Elimina l'utente
     await User.findByIdAndDelete(userId);
@@ -52,7 +52,7 @@ export const deleteAccount = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Account deleted successfully"
+      message: 'Account deleted successfully',
     });
   } catch (error) {
     next(error);

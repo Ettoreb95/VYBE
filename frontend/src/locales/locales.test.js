@@ -9,7 +9,7 @@ const locales = {
   it: itLocale,
   en: enLocale,
   es: esLocale,
-  fr: frLocale
+  fr: frLocale,
 };
 
 const flattenKeys = (obj, prefix = '') => {
@@ -25,12 +25,12 @@ const flattenKeys = (obj, prefix = '') => {
 describe('Locales Integrity', () => {
   it('Tutti e 4 i locale hanno le stesse chiavi (nessuna mancante)', () => {
     const itKeys = flattenKeys(itLocale).sort();
-    
-    ['en', 'es', 'fr'].forEach(lang => {
+
+    ['en', 'es', 'fr'].forEach((lang) => {
       const langKeys = flattenKeys(locales[lang]).sort();
       // We expect keys to match exactly IT locale as reference
       // Or at least, we check if there are differences
-      
+
       // Note: If some locales are partial, this test might fail.
       // Based on prompt "Tutti e 4 i locale hanno le stesse chiavi"
       // we enforce this.
@@ -43,7 +43,7 @@ describe('Locales Integrity', () => {
       for (const key in obj) {
         const currentPath = path ? `${path}.${key}` : key;
         const value = obj[key];
-        
+
         if (typeof value === 'object' && value !== null) {
           checkValues(value, currentPath);
         } else {
@@ -61,17 +61,17 @@ describe('Locales Integrity', () => {
     // If glossary has specific terms that must be present in translations
     // For example, "VYBE" should always be "VYBE"
     // This is a simple check if glossary keys exist in common or somewhere
-    
+
     // Assuming glossary is a flat list of terms to check presence?
     // Or a dict of term -> translation?
     // Let's inspect glossary structure if possible, but for now assuming it's a dict.
-    
+
     if (glossary && Object.keys(glossary).length > 0) {
-        // Implementation depends on glossary structure.
-        // If glossary defines standard terms, we might check if they are used correctly?
-        // Or if the glossary file itself is valid.
-        // Since I don't know glossary content, I'll just check it exports an object.
-        expect(typeof glossary).toBe('object');
+      // Implementation depends on glossary structure.
+      // If glossary defines standard terms, we might check if they are used correctly?
+      // Or if the glossary file itself is valid.
+      // Since I don't know glossary content, I'll just check it exports an object.
+      expect(typeof glossary).toBe('object');
     }
   });
 });

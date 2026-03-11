@@ -14,8 +14,8 @@ export const localeSchema = {
       notifications: '',
       preferences: '',
       account: '',
-      language: ''
-    }
+      language: '',
+    },
   },
   language: {
     title: '',
@@ -28,8 +28,8 @@ export const localeSchema = {
       it: '',
       en: '',
       es: '',
-      fr: ''
-    }
+      fr: '',
+    },
   },
   navbar: {
     home: '',
@@ -41,7 +41,7 @@ export const localeSchema = {
     logout: '',
     create_post: '',
     favorites: '',
-    topics: ''
+    topics: '',
   },
   common: {
     save: '',
@@ -61,7 +61,7 @@ export const localeSchema = {
     optional: '',
     views: '',
     posted_by: '',
-    date_format: ''
+    date_format: '',
   },
   auth: {
     login: '',
@@ -88,7 +88,7 @@ export const localeSchema = {
     passwordStrength: {
       weak: '',
       medium: '',
-      strong: ''
+      strong: '',
     },
     validation: {
       required: '',
@@ -98,14 +98,14 @@ export const localeSchema = {
       username_min: '',
       username_max: '',
       username_pattern: '',
-      password_complexity: ''
-    }
+      password_complexity: '',
+    },
   },
   accountSecurity: {
     subtitle: '',
     passwordMismatch: '',
     passwordLength: '',
-    confirmPassword: ''
+    confirmPassword: '',
   },
   profileForm: {
     name: '',
@@ -130,8 +130,8 @@ export const localeSchema = {
       ageMax: '',
       sexRequired: '',
       countryRequired: '',
-      bioMax: ''
-    }
+      bioMax: '',
+    },
   },
   profile: {
     editProfile: '',
@@ -146,7 +146,7 @@ export const localeSchema = {
     messageButton: '',
     role: {
       m: '',
-      f: ''
+      f: '',
     },
     location: '',
     website: '',
@@ -157,18 +157,18 @@ export const localeSchema = {
     loadError: '',
     followed: '',
     unfollowed: '',
-    notFound: ''
+    notFound: '',
   },
   feed: {
     newPost: '',
     placeholder: '',
     like: {
       one: '',
-      other: ''
+      other: '',
     },
     comment: {
       one: '',
-      other: ''
+      other: '',
     },
     share: '',
     repost: '',
@@ -178,7 +178,7 @@ export const localeSchema = {
       insight: '',
       poll: '',
       link: '',
-      thread: ''
+      thread: '',
     },
     actions: {
       like: '',
@@ -188,7 +188,7 @@ export const localeSchema = {
       save: '',
       unsave: '',
       report: '',
-      delete: ''
+      delete: '',
     },
     create: {
       title: '',
@@ -196,8 +196,8 @@ export const localeSchema = {
       placeholder: '',
       submit: '',
       success: '',
-      cancel: ''
-    }
+      cancel: '',
+    },
   },
   explore: {
     title: '',
@@ -213,14 +213,14 @@ export const localeSchema = {
     timeRange: {
       all: '',
       month: '',
-      week: ''
+      week: '',
     },
     tabs: {
       similarPeople: '',
-      discoverPeople: ''
+      discoverPeople: '',
     },
     addInterests: '',
-    editInterests: ''
+    editInterests: '',
   },
   notifications: {
     title: '',
@@ -231,8 +231,8 @@ export const localeSchema = {
       comment: '',
       follow: '',
       mention: '',
-      repost: ''
-    }
+      repost: '',
+    },
   },
   messages: {
     title: '',
@@ -246,7 +246,7 @@ export const localeSchema = {
     offline: '',
     lastSeen: '',
     noConversationsFound: '',
-    noRecentConversations: ''
+    noRecentConversations: '',
   },
   privacy: {
     title: '',
@@ -258,7 +258,7 @@ export const localeSchema = {
     allowMessages: '',
     allowMessagesDesc: '',
     allowFollow: '',
-    allowFollowDesc: ''
+    allowFollowDesc: '',
   },
   uiPreferences: {
     title: '',
@@ -270,7 +270,7 @@ export const localeSchema = {
     hapticFeedback: '',
     hapticDesc: '',
     linkPreviews: '',
-    linkPreviewsDesc: ''
+    linkPreviewsDesc: '',
   },
   errors: {
     network: '',
@@ -279,7 +279,7 @@ export const localeSchema = {
     notFound: '',
     serverError: '',
     timeout: '',
-    unknown: ''
+    unknown: '',
   },
   post: {
     create: {
@@ -288,13 +288,13 @@ export const localeSchema = {
       placeholder: '',
       submit: '',
       success: '',
-      cancel: ''
+      cancel: '',
     },
     type: {
       insight: '',
       poll: '',
       link: '',
-      thread: ''
+      thread: '',
     },
     actions: {
       like: '',
@@ -304,8 +304,8 @@ export const localeSchema = {
       save: '',
       unsave: '',
       report: '',
-      delete: ''
-    }
+      delete: '',
+    },
   },
   nav: {
     home: '',
@@ -316,6 +316,6 @@ export const localeSchema = {
     settings: '',
     create_post: '',
     favorites: '',
-    topics: ''
-  }
+    topics: '',
+  },
 };

@@ -1,19 +1,22 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
-const notificationSchema = new mongoose.Schema({
-  recipient: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  sender: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  type: { 
-    type: String, 
-    required: true,
-    enum: ['like', 'comment', 'follow', 'mention', 'message', 'reply'] 
+const notificationSchema = new mongoose.Schema(
+  {
+    recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    sender: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    type: {
+      type: String,
+      required: true,
+      enum: ['like', 'comment', 'follow', 'mention', 'message', 'reply'],
+    },
+    message: { type: String },
+    read: { type: Boolean, default: false },
+    // Dynamic reference to the related entity (Post, Comment, User, Message, ...)
+    ref: { type: mongoose.Schema.Types.ObjectId, refPath: 'refModel' },
+    refModel: { type: String, enum: ['Post', 'Comment', 'User', 'Message'] },
   },
-  message: { type: String },
-  read: { type: Boolean, default: false },
-  // Dynamic reference to the related entity (Post, Comment, User, Message, ...)
-  ref: { type: mongoose.Schema.Types.ObjectId, refPath: 'refModel' },
-  refModel: { type: String, enum: ['Post', 'Comment', 'User', 'Message'] }
-}, { timestamps: true });
+  { timestamps: true },
+);
 
-const Notification = mongoose.model("Notification", notificationSchema);
+const Notification = mongoose.model('Notification', notificationSchema);
 export default Notification;

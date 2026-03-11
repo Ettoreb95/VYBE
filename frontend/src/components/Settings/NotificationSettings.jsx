@@ -11,43 +11,67 @@ const SectionHeader = ({ title }) => (
 
 const NotificationSettings = () => {
   const dispatch = useDispatch();
-  const { currentUser, settingsUpdateStatus: _settingsUpdateStatus } = useSelector((state) => state.user);
+  const { currentUser, settingsUpdateStatus: _settingsUpdateStatus } = useSelector(
+    (state) => state.user,
+  );
   const { t } = useLanguage();
-  
-  const notifications = currentUser?.notificationSettings || { 
-    browserPush: true, mobilePush: false,
-    emailWeekly: false, emailSecurity: true,
-    likes: false, comments: false, mentions: true,
-    newFollowers: false, followRequests: true, followedPosts: false
+
+  const notifications = currentUser?.notificationSettings || {
+    browserPush: true,
+    mobilePush: false,
+    emailWeekly: false,
+    emailSecurity: true,
+    likes: false,
+    comments: false,
+    mentions: true,
+    newFollowers: false,
+    followRequests: true,
+    followedPosts: false,
   };
 
-  const allMuted = Object.values(notifications).every(val => val === false);
+  const allMuted = Object.values(notifications).every((val) => val === false);
 
   const handleToggle = (field, value) => {
     dispatch(updateUserSettings({ notificationSettings: { [field]: value } }));
   };
 
   const handleMuteAll = (shouldMute) => {
-      if (shouldMute) {
-          dispatch(updateUserSettings({ 
-              notificationSettings: { 
-                  browserPush: false, mobilePush: false, 
-                  emailWeekly: false, emailSecurity: false, 
-                  likes: false, comments: false, mentions: false, 
-                  newFollowers: false, followRequests: false, followedPosts: false 
-              } 
-          }));
-      } else {
-          // Restore sensible defaults
-           dispatch(updateUserSettings({ 
-              notificationSettings: { 
-                  browserPush: true, mobilePush: true, 
-                  emailWeekly: false, emailSecurity: true, 
-                  likes: true, comments: true, mentions: true, 
-                  newFollowers: true, followRequests: true, followedPosts: true 
-              } 
-          }));
-      }
+    if (shouldMute) {
+      dispatch(
+        updateUserSettings({
+          notificationSettings: {
+            browserPush: false,
+            mobilePush: false,
+            emailWeekly: false,
+            emailSecurity: false,
+            likes: false,
+            comments: false,
+            mentions: false,
+            newFollowers: false,
+            followRequests: false,
+            followedPosts: false,
+          },
+        }),
+      );
+    } else {
+      // Restore sensible defaults
+      dispatch(
+        updateUserSettings({
+          notificationSettings: {
+            browserPush: true,
+            mobilePush: true,
+            emailWeekly: false,
+            emailSecurity: true,
+            likes: true,
+            comments: true,
+            mentions: true,
+            newFollowers: true,
+            followRequests: true,
+            followedPosts: true,
+          },
+        }),
+      );
+    }
   };
 
   useEffect(() => {
@@ -59,18 +83,22 @@ const NotificationSettings = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">{t('notifications.title')}</h2>
-        <p className="text-[var(--text-secondary)] mb-6">{t('notifications.subtitle', 'Choose how you want to be notified.')}</p>
+        <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">
+          {t('notifications.title')}
+        </h2>
+        <p className="text-[var(--text-secondary)] mb-6">
+          {t('notifications.subtitle', 'Choose how you want to be notified.')}
+        </p>
       </div>
 
       <div className="space-y-1">
         <div className="border-2 border-[var(--accent-soft)] rounded-lg p-3 mb-4">
-             <ToggleSwitch
-                label={`🔕 ${t('notifications.muteAll', 'Mute all notifications')}`}
-                description={t('notifications.muteAllDesc', 'Instantly turn off all notifications.')}
-                checked={allMuted}
-                onChange={handleMuteAll}
-             />
+          <ToggleSwitch
+            label={`🔕 ${t('notifications.muteAll', 'Mute all notifications')}`}
+            description={t('notifications.muteAllDesc', 'Instantly turn off all notifications.')}
+            checked={allMuted}
+            onChange={handleMuteAll}
+          />
         </div>
 
         <SectionHeader title={t('notifications.pushTitle', 'Push Notifications')} />
@@ -82,7 +110,10 @@ const NotificationSettings = () => {
         />
         <ToggleSwitch
           label={t('notifications.mobilePush', 'Mobile Push Notifications')}
-          description={t('notifications.mobilePushDesc', 'Receive notifications on your mobile device.')}
+          description={t(
+            'notifications.mobilePushDesc',
+            'Receive notifications on your mobile device.',
+          )}
           checked={notifications.mobilePush}
           onChange={(val) => handleToggle('mobilePush', val)}
         />
@@ -96,7 +127,10 @@ const NotificationSettings = () => {
         />
         <ToggleSwitch
           label={t('notifications.securityAlerts', 'Security Alerts')}
-          description={t('notifications.securityAlertsDesc', 'Important updates about your account security.')}
+          description={t(
+            'notifications.securityAlertsDesc',
+            'Important updates about your account security.',
+          )}
           checked={notifications.emailSecurity}
           onChange={(val) => handleToggle('emailSecurity', val)}
         />
@@ -127,7 +161,7 @@ const NotificationSettings = () => {
           checked={notifications.followRequests}
           onChange={(val) => handleToggle('followRequests', val)}
         />
-         <ToggleSwitch
+        <ToggleSwitch
           label={t('notifications.followedPosts', 'Posts from followed users')}
           checked={notifications.followedPosts}
           onChange={(val) => handleToggle('followedPosts', val)}

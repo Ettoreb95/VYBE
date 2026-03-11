@@ -1,4 +1,3 @@
-
 // Placeholder for Sentry monitoring configuration
 // In a real environment, you would install @sentry/react and @sentry/browser
 
@@ -7,9 +6,9 @@ import * as Sentry from "@sentry/react";
 */
 
 export const initMonitoring = () => {
-    console.log("[Monitoring] Initializing Sentry (Mock mode - no DSN provided)");
-    
-    /*
+  console.log('[Monitoring] Initializing Sentry (Mock mode - no DSN provided)');
+
+  /*
     Sentry.init({
         dsn: import.meta.env.VITE_SENTRY_DSN,
         integrations: [
@@ -28,6 +27,6 @@ export const initMonitoring = () => {
 };
 
 export const captureException = (error) => {
-    console.error("[Monitoring] Captured Exception:", error);
-    /* Sentry.captureException(error); */
+  console.error('[Monitoring] Captured Exception:', error);
+  /* Sentry.captureException(error); */
 };

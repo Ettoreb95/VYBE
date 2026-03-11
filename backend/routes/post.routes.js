@@ -1,27 +1,47 @@
-import express from "express";
-import { isAuth } from "../middlewares/isAuth.js";
-import { upload } from "../middlewares/multer.js";
-import { createPost, getPosts, updateProfilePicture, likePost, getFollowingPosts, getPostLikes, getTopInteractionsPosts, exportPollToCSV, votePoll, getLinkPreview, searchPosts } from "../controllers/post.controllers.js";
-import { createReport } from "../controllers/report.controllers.js";
-import { writeLimiter } from "../middlewares/rateLimit.js";
-import { createPostValidator } from "../middlewares/validators/post.validators.js";
-import { searchQueryValidator } from "../middlewares/validators/search.validators.js";
-import { validateRequest } from "../middlewares/validators/validateRequest.js";
-import cacheRoute from "../middlewares/cacheMiddleware.js";
+import express from 'express';
+import { isAuth } from '../middlewares/isAuth.js';
+import { upload } from '../middlewares/multer.js';
+import {
+  createPost,
+  getPosts,
+  updateProfilePicture,
+  likePost,
+  getFollowingPosts,
+  getPostLikes,
+  getTopInteractionsPosts,
+  exportPollToCSV,
+  votePoll,
+  getLinkPreview,
+  searchPosts,
+} from '../controllers/post.controllers.js';
+import { createReport } from '../controllers/report.controllers.js';
+import { writeLimiter } from '../middlewares/rateLimit.js';
+import { createPostValidator } from '../middlewares/validators/post.validators.js';
+import { searchQueryValidator } from '../middlewares/validators/search.validators.js';
+import { validateRequest } from '../middlewares/validators/validateRequest.js';
+import cacheRoute from '../middlewares/cacheMiddleware.js';
 
 const router = express.Router();
 
-router.post("/create", isAuth, writeLimiter, upload.single("file"), createPostValidator, validateRequest, createPost);
-router.get("/feed", isAuth, cacheRoute(30), getPosts);
-router.get("/feed/following", isAuth, getFollowingPosts);
-router.get("/feed/top", isAuth, getTopInteractionsPosts);
-router.put("/profile-picture", isAuth, upload.single("file"), updateProfilePicture);
-router.put("/:id/like", isAuth, writeLimiter, likePost);
-router.get("/:id/likes", isAuth, getPostLikes);
-router.get("/:id/poll/export", isAuth, exportPollToCSV);
-router.post("/:id/poll/vote", isAuth, writeLimiter, votePoll);
-router.post("/preview-link", isAuth, getLinkPreview);
-router.post("/report", isAuth, createReport);
-router.get("/search", isAuth, searchQueryValidator, validateRequest, searchPosts);
+router.post(
+  '/create',
+  isAuth,
+  writeLimiter,
+  upload.single('file'),
+  createPostValidator,
+  validateRequest,
+  createPost,
+);
+router.get('/feed', isAuth, cacheRoute(30), getPosts);
+router.get('/feed/following', isAuth, getFollowingPosts);
+router.get('/feed/top', isAuth, getTopInteractionsPosts);
+router.put('/profile-picture', isAuth, upload.single('file'), updateProfilePicture);
+router.put('/:id/like', isAuth, writeLimiter, likePost);
+router.get('/:id/likes', isAuth, getPostLikes);
+router.get('/:id/poll/export', isAuth, exportPollToCSV);
+router.post('/:id/poll/vote', isAuth, writeLimiter, votePoll);
+router.post('/preview-link', isAuth, getLinkPreview);
+router.post('/report', isAuth, createReport);
+router.get('/search', isAuth, searchQueryValidator, validateRequest, searchPosts);
 
 export default router;

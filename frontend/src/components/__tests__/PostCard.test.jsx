@@ -14,7 +14,26 @@ describe('PostCard Component - like, share, bookmark', () => {
   };
   const preloaded = {
     user: { currentUser: { _id: 'u1', username: 'DemoUser' } },
-    posts: { posts: [post], loading: false, initialLoading: false, isRefreshing: false, currentFeed: 'all', page: 1, hasMore: false, nextCursor: null, error: null, createStatus: 'idle', createError: null, feedCache: { top: null, following: null, all: null, subscribed_engagement: null, friends_content: null } },
+    posts: {
+      posts: [post],
+      loading: false,
+      initialLoading: false,
+      isRefreshing: false,
+      currentFeed: 'all',
+      page: 1,
+      hasMore: false,
+      nextCursor: null,
+      error: null,
+      createStatus: 'idle',
+      createError: null,
+      feedCache: {
+        top: null,
+        following: null,
+        all: null,
+        subscribed_engagement: null,
+        friends_content: null,
+      },
+    },
   };
 
   test('dispatches like toggle on click', async () => {
@@ -30,13 +49,17 @@ describe('PostCard Component - like, share, bookmark', () => {
 
     expect(spy).toHaveBeenCalled();
     const dispatchedTypes = spy.mock.calls.map(([action]) => action.type || action?.meta?.type);
-    expect(dispatchedTypes.some((t) => typeof t === 'string' && t.includes('posts/toggleLike'))).toBe(true);
+    expect(
+      dispatchedTypes.some((t) => typeof t === 'string' && t.includes('posts/toggleLike')),
+    ).toBe(true);
   });
 
   test('copies share link to clipboard', async () => {
     const user = userEvent.setup();
     const writeSpy = vi.spyOn(navigator.clipboard, 'writeText');
-    const { getByText } = renderWithProviders(<PostCard post={post} />, { preloadedState: preloaded });
+    const { getByText } = renderWithProviders(<PostCard post={post} />, {
+      preloadedState: preloaded,
+    });
 
     await user.click(getByText(/Condividi/i));
     expect(writeSpy).toHaveBeenCalled();

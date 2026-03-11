@@ -1,38 +1,43 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
-const commentSchema = new mongoose.Schema({
+const commentSchema = new mongoose.Schema(
+  {
     content: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     author: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
     },
     post: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Post",
-        required: true
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Post',
+      required: true,
     },
     category: {
-        type: String,
-        enum: ['integrazione', 'visione', 'domanda', 'fonte'],
-        default: 'integrazione'
+      type: String,
+      enum: ['integrazione', 'visione', 'domanda', 'fonte'],
+      default: 'integrazione',
     },
-    likes: [{
+    likes: [
+      {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "User"
-    }],
+        ref: 'User',
+      },
+    ],
     isEdited: {
-        type: Boolean,
-        default: false
+      type: Boolean,
+      default: false,
     },
     editedAt: {
-        type: Date
-    }
-}, { timestamps: true });
+      type: Date,
+    },
+  },
+  { timestamps: true },
+);
 
-const Comment = mongoose.model("Comment", commentSchema);
+const Comment = mongoose.model('Comment', commentSchema);
 
 export default Comment;

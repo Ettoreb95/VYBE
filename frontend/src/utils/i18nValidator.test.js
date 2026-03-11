@@ -4,17 +4,17 @@ import { validateLocale } from './i18nValidator';
 const schema = {
   common: {
     save: '',
-    cancel: ''
+    cancel: '',
   },
   auth: {
     login: '',
-    logout: ''
+    logout: '',
   },
   nested: {
     deep: {
-      key: ''
-    }
-  }
+      key: '',
+    },
+  },
 };
 
 describe('i18nValidator', () => {
@@ -22,17 +22,17 @@ describe('i18nValidator', () => {
     const locale = {
       common: {
         save: 'Salva',
-        cancel: 'Annulla'
+        cancel: 'Annulla',
       },
       auth: {
         login: 'Accedi',
-        logout: 'Esci'
+        logout: 'Esci',
       },
       nested: {
         deep: {
-          key: 'Valore'
-        }
-      }
+          key: 'Valore',
+        },
+      },
     };
 
     const report = validateLocale(locale, schema);
@@ -44,18 +44,18 @@ describe('i18nValidator', () => {
   it('validateLocale(localeIncompleto, schema) → lista chiavi mancanti corretta', () => {
     const locale = {
       common: {
-        save: 'Salva'
+        save: 'Salva',
         // cancel missing
       },
       auth: {
         // login missing
-        logout: 'Esci'
+        logout: 'Esci',
       },
       nested: {
         deep: {
           // key missing
-        }
-      }
+        },
+      },
     };
 
     const report = validateLocale(locale, schema);
@@ -70,18 +70,18 @@ describe('i18nValidator', () => {
       common: {
         save: 'Salva',
         cancel: 'Annulla',
-        extraKey: 'Extra' // extra
+        extraKey: 'Extra', // extra
       },
       auth: {
         login: 'Accedi',
-        logout: 'Esci'
+        logout: 'Esci',
       },
       nested: {
         deep: {
-          key: 'Valore'
-        }
+          key: 'Valore',
+        },
       },
-      rootExtra: 'Root Extra' // extra
+      rootExtra: 'Root Extra', // extra
     };
 
     const report = validateLocale(locale, schema);
@@ -90,11 +90,11 @@ describe('i18nValidator', () => {
     expect(report.coverage).toBe('100%'); // Extra keys don't reduce coverage
   });
 
-  it('report formato: { missing: [], extra: [], coverage: \'100%\' }', () => {
+  it("report formato: { missing: [], extra: [], coverage: '100%' }", () => {
     const locale = {
-        common: { save: '', cancel: '' },
-        auth: { login: '', logout: '' },
-        nested: { deep: { key: '' } }
+      common: { save: '', cancel: '' },
+      auth: { login: '', logout: '' },
+      nested: { deep: { key: '' } },
     };
     const report = validateLocale(locale, schema);
     expect(report).toHaveProperty('missing');

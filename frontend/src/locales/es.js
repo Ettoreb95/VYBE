@@ -9,8 +9,8 @@ export default {
       notifications: 'Notificaciones',
       preferences: 'Preferencias',
       account: 'Cuenta',
-      language: 'Idioma'
-    }
+      language: 'Idioma',
+    },
   },
   language: {
     title: 'Idioma',
@@ -23,8 +23,8 @@ export default {
       it: 'Italiano',
       en: 'English',
       es: 'Español',
-      fr: 'Français'
-    }
+      fr: 'Français',
+    },
   },
   navbar: {
     home: 'Inicio',
@@ -36,7 +36,7 @@ export default {
     logout: 'Cerrar sesión',
     create_post: 'Nueva Publicación',
     favorites: 'Favoritos',
-    topics: 'Temas'
+    topics: 'Temas',
   },
   feed: {
     relevant: 'Relevantes',
@@ -62,11 +62,11 @@ export default {
     pollTypes: {
       text: 'Texto',
       multiple: 'Opción múltiple',
-      scale: 'Escala 1-5'
+      scale: 'Escala 1-5',
     },
     errors: {
       fileTooLarge: 'Archivo demasiado grande (máx 50MB)',
-      unsupportedFormat: 'Formato no soportado'
+      unsupportedFormat: 'Formato no soportado',
     },
     pollQuestionError: 'Introduce una pregunta',
     pollOptionError: 'Las opciones no pueden estar vacías',
@@ -78,17 +78,17 @@ export default {
       visione: 'Visión',
       domanda: 'Pregunta',
       fonte: 'Fuente',
-      thread: 'Hilo'
+      thread: 'Hilo',
     },
     newPost: 'Nueva Publicación',
     placeholder: '¿Qué estás pensando?',
     like: {
       one: '{{count}} me gusta',
-      other: '{{count}} me gusta'
+      other: '{{count}} me gusta',
     },
     comment: {
       one: '{{count}} comentario',
-      other: '{{count}} comentarios'
+      other: '{{count}} comentarios',
     },
     share: 'Compartir',
     repost: 'Republicar',
@@ -98,7 +98,7 @@ export default {
       insight: 'Insight',
       poll: 'Encuesta',
       link: 'Enlace',
-      thread: 'Hilo'
+      thread: 'Hilo',
     },
     actions: {
       like: 'Me gusta',
@@ -108,7 +108,7 @@ export default {
       save: 'Guardar',
       unsave: 'Quitar de guardados',
       report: 'Reportar',
-      delete: 'Eliminar'
+      delete: 'Eliminar',
     },
     create: {
       title: 'Título',
@@ -116,14 +116,14 @@ export default {
       placeholder: 'Escribe algo...',
       submit: 'Publicar',
       success: '¡Publicación realizada!',
-      cancel: 'Cancelar'
-    }
+      cancel: 'Cancelar',
+    },
   },
   threadModal: {
     title: 'Seleccionar Hilo',
     errorLoading: 'No se pueden cargar los hilos.',
     noSubscriptions: 'No estás suscrito a ningún hilo.',
-    unknownUser: 'Usuario desconocido'
+    unknownUser: 'Usuario desconocido',
   },
   common: {
     save: 'Guardar',
@@ -143,7 +143,7 @@ export default {
     optional: 'Opcional',
     views: 'Vistas',
     posted_by: 'Publicado por',
-    date_format: '{{date}} a las {{time}}'
+    date_format: '{{date}} a las {{time}}',
   },
   auth: {
     login: 'Iniciar sesión',
@@ -170,7 +170,7 @@ export default {
     passwordStrength: {
       weak: 'Débil',
       medium: 'Media',
-      strong: 'Fuerte'
+      strong: 'Fuerte',
     },
     validation: {
       required: 'Campo obligatorio',
@@ -180,14 +180,14 @@ export default {
       password_complexity: 'La contraseña debe contener una mayúscula y un número',
       username_min: 'Usuario muy corto (min 3 caracteres)',
       username_max: 'Usuario muy largo (max 20 caracteres)',
-      username_pattern: 'Solo letras, números y guiones bajos'
-    }
+      username_pattern: 'Solo letras, números y guiones bajos',
+    },
   },
   accountSecurity: {
     subtitle: 'Gestiona tu contraseña y acceso a la cuenta.',
     passwordMismatch: 'Las contraseñas no coinciden',
     passwordLength: 'La contraseña debe tener al menos 8 caracteres',
-    confirmPassword: 'Confirmar Contraseña'
+    confirmPassword: 'Confirmar Contraseña',
   },
   profileForm: {
     name: 'Nombre',
@@ -212,8 +212,8 @@ export default {
       ageMax: 'Edad no válida',
       sexRequired: 'Sexo obligatorio',
       countryRequired: 'País obligatorio',
-      bioMax: 'Bio muy larga (max 160 caracteres)'
-    }
+      bioMax: 'Bio muy larga (max 160 caracteres)',
+    },
   },
   profile: {
     editProfile: 'Editar Perfil',
@@ -228,7 +228,7 @@ export default {
     messageButton: 'Mensaje',
     role: {
       m: 'Administrador',
-      f: 'Administradora'
+      f: 'Administradora',
     },
     location: 'Ubicación',
     website: 'Sitio web',
@@ -239,7 +239,7 @@ export default {
     loadError: 'Error al cargar el perfil',
     followed: 'Ahora sigues a {{username}}',
     unfollowed: 'Dejaste de seguir a {{username}}',
-    notFound: 'Perfil no encontrado'
+    notFound: 'Perfil no encontrado',
   },
   explore: {
     title: 'Explorar',
@@ -255,14 +255,14 @@ export default {
     timeRange: {
       all: 'Siempre',
       month: 'Este mes',
-      week: 'Esta semana'
+      week: 'Esta semana',
     },
     tabs: {
       similarPeople: 'Personas similares',
-      discoverPeople: 'Descubrir personas'
+      discoverPeople: 'Descubrir personas',
     },
     addInterests: 'Añade intereses para encontrar personas como tú',
-    editInterests: 'Editar intereses'
+    editInterests: 'Editar intereses',
   },
   notifications: {
     title: 'Notificaciones',
@@ -273,8 +273,8 @@ export default {
       comment: 'comentó en tu publicación',
       follow: 'comenzó a seguirte',
       mention: 'te mencionó',
-      repost: 'republicó tu publicación'
-    }
+      repost: 'republicó tu publicación',
+    },
   },
   messages: {
     title: 'Mensajes',
@@ -288,7 +288,7 @@ export default {
     offline: 'Desconectado',
     lastSeen: 'Visto por última vez {{time}}',
     noConversationsFound: 'No se encontraron conversaciones',
-    noRecentConversations: 'No hay conversaciones recientes'
+    noRecentConversations: 'No hay conversaciones recientes',
   },
   privacy: {
     title: 'Privacidad',
@@ -300,7 +300,7 @@ export default {
     allowMessages: 'Permitir Mensajes',
     allowMessagesDesc: 'Cualquiera puede enviarte mensajes directos',
     allowFollow: 'Permitir Seguir',
-    allowFollowDesc: 'Cualquiera puede seguirte'
+    allowFollowDesc: 'Cualquiera puede seguirte',
   },
   uiPreferences: {
     title: 'Preferencias de Interfaz',
@@ -312,7 +312,7 @@ export default {
     hapticFeedback: 'Respuesta Háptica',
     hapticDesc: 'Vibración al tocar',
     linkPreviews: 'Vistas Previas de Enlaces',
-    linkPreviewsDesc: 'Mostrar vistas previas de enlaces en publicaciones'
+    linkPreviewsDesc: 'Mostrar vistas previas de enlaces en publicaciones',
   },
   errors: {
     network: 'Error de red',
@@ -321,7 +321,7 @@ export default {
     notFound: 'Recurso no encontrado',
     serverError: 'Error del servidor',
     timeout: 'Tiempo de espera agotado',
-    unknown: 'Error desconocido'
+    unknown: 'Error desconocido',
   },
   post: {
     create: {
@@ -330,13 +330,13 @@ export default {
       placeholder: 'Escribe algo...',
       submit: 'Publicar',
       success: '¡Publicación realizada!',
-      cancel: 'Cancelar'
+      cancel: 'Cancelar',
     },
     type: {
       insight: 'Insight',
       poll: 'Encuesta',
       link: 'Enlace',
-      thread: 'Hilo'
+      thread: 'Hilo',
     },
     actions: {
       like: 'Me gusta',
@@ -346,8 +346,8 @@ export default {
       save: 'Guardar',
       unsave: 'Quitar de guardados',
       report: 'Reportar',
-      delete: 'Eliminar'
-    }
+      delete: 'Eliminar',
+    },
   },
   nav: {
     home: 'Inicio',
@@ -358,6 +358,6 @@ export default {
     settings: 'Configuración',
     create_post: 'Nueva Publicación',
     favorites: 'Favoritos',
-    topics: 'Temas'
-  }
+    topics: 'Temas',
+  },
 };

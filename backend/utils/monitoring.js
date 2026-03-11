@@ -1,4 +1,3 @@
-
 import logger from './logger.js';
 
 // Placeholder for Sentry monitoring configuration
@@ -11,9 +10,9 @@ import { nodeProfilingIntegration } from "@sentry/profiling-node";
 */
 
 export const initMonitoring = (_app) => {
-    logger.info("[Monitoring] Initializing Sentry (Mock mode - no DSN provided)");
-    
-    /*
+  logger.info('[Monitoring] Initializing Sentry (Mock mode - no DSN provided)');
+
+  /*
     Sentry.init({
         dsn: process.env.SENTRY_DSN,
         integrations: [
@@ -36,6 +35,6 @@ export const initMonitoring = (_app) => {
 };
 
 export const captureException = (error) => {
-    logger.error("[Monitoring] Captured Exception:", error);
-    /* Sentry.captureException(error); */
+  logger.error('[Monitoring] Captured Exception:', error);
+  /* Sentry.captureException(error); */
 };

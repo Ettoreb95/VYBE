@@ -9,25 +9,25 @@ import client from './client';
  * @returns {Promise<Object>} - Risultati della ricerca
  */
 export const searchAll = async (query, type = 'all', page = 1, limit = 10) => {
-    try {
-        if (!query || query.trim().length < 2) {
-            throw new Error('Query troppo corta');
-        }
-
-        const response = await client.get('/search', {
-            params: {
-                q: query,
-                type,
-                page,
-                limit
-            }
-        });
-
-        return response.data;
-    } catch (error) {
-        console.error('Search API Error:', error);
-        throw error;
+  try {
+    if (!query || query.trim().length < 2) {
+      throw new Error('Query troppo corta');
     }
+
+    const response = await client.get('/search', {
+      params: {
+        q: query,
+        type,
+        page,
+        limit,
+      },
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error('Search API Error:', error);
+    throw error;
+  }
 };
 
 /**
@@ -38,12 +38,12 @@ export const searchAll = async (query, type = 'all', page = 1, limit = 10) => {
  * @returns {Promise<Object>} - Risultati utenti
  */
 export const searchUsers = async (query, page = 1, limit = 10) => {
-    try {
-        return await searchAll(query, 'users', page, limit);
-    } catch (error) {
-        console.error('Search Users API Error:', error);
-        throw error;
-    }
+  try {
+    return await searchAll(query, 'users', page, limit);
+  } catch (error) {
+    console.error('Search Users API Error:', error);
+    throw error;
+  }
 };
 
 /**
@@ -54,12 +54,12 @@ export const searchUsers = async (query, page = 1, limit = 10) => {
  * @returns {Promise<Object>} - Risultati thread
  */
 export const searchThreads = async (query, page = 1, limit = 10) => {
-    try {
-        return await searchAll(query, 'threads', page, limit);
-    } catch (error) {
-        console.error('Search Threads API Error:', error);
-        throw error;
-    }
+  try {
+    return await searchAll(query, 'threads', page, limit);
+  } catch (error) {
+    console.error('Search Threads API Error:', error);
+    throw error;
+  }
 };
 
 /**
@@ -70,10 +70,10 @@ export const searchThreads = async (query, page = 1, limit = 10) => {
  * @returns {Promise<Object>} - Risultati topic
  */
 export const searchTopics = async (query, page = 1, limit = 10) => {
-    try {
-        return await searchAll(query, 'topics', page, limit);
-    } catch (error) {
-        console.error('Search Topics API Error:', error);
-        throw error;
-    }
+  try {
+    return await searchAll(query, 'topics', page, limit);
+  } catch (error) {
+    console.error('Search Topics API Error:', error);
+    throw error;
+  }
 };

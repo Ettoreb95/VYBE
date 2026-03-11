@@ -9,12 +9,12 @@ export default {
       notifications: 'Notifiche',
       preferences: 'Preferenze',
       account: 'Account',
-      language: 'Lingua'
-    }
+      language: 'Lingua',
+    },
   },
   language: {
     title: 'Lingua',
-    subtitle: 'Scegli la lingua dell\'interfaccia',
+    subtitle: "Scegli la lingua dell'interfaccia",
     platformLabel: 'Lingua della Piattaforma',
     saved: 'Lingua salvata correttamente',
     saving: 'Salvataggio in corso...',
@@ -23,8 +23,8 @@ export default {
       it: 'Italiano',
       en: 'English',
       es: 'Español',
-      fr: 'Français'
-    }
+      fr: 'Français',
+    },
   },
   navbar: {
     home: 'Home',
@@ -36,7 +36,7 @@ export default {
     logout: 'Esci',
     create_post: 'Nuovo Post',
     favorites: 'Preferiti',
-    topics: 'Argomenti'
+    topics: 'Argomenti',
   },
   feed: {
     relevant: 'Rilevanti',
@@ -62,11 +62,11 @@ export default {
     pollTypes: {
       text: 'Testo',
       multiple: 'Scelta multipla',
-      scale: 'Scala 1-5'
+      scale: 'Scala 1-5',
     },
     errors: {
       fileTooLarge: 'File troppo grande (max 50MB)',
-      unsupportedFormat: 'Formato non supportato'
+      unsupportedFormat: 'Formato non supportato',
     },
     pollQuestionError: 'Inserisci una domanda',
     pollOptionError: 'Le opzioni non possono essere vuote',
@@ -78,17 +78,17 @@ export default {
       visione: 'Visione',
       domanda: 'Domanda',
       fonte: 'Fonte',
-      thread: 'Thread'
+      thread: 'Thread',
     },
     newPost: 'Nuovo Post',
     placeholder: 'A cosa stai pensando?',
     like: {
       one: '{{count}} like',
-      other: '{{count}} like'
+      other: '{{count}} like',
     },
     comment: {
       one: '{{count}} commento',
-      other: '{{count}} commenti'
+      other: '{{count}} commenti',
     },
     share: 'Condividi',
     repost: 'Repost',
@@ -98,7 +98,7 @@ export default {
       insight: 'Insight',
       poll: 'Sondaggio',
       link: 'Link',
-      thread: 'Thread'
+      thread: 'Thread',
     },
     actions: {
       like: 'Mi piace',
@@ -108,7 +108,7 @@ export default {
       save: 'Salva',
       unsave: 'Rimuovi dai salvati',
       report: 'Segnala',
-      delete: 'Elimina'
+      delete: 'Elimina',
     },
     create: {
       title: 'Titolo',
@@ -116,14 +116,14 @@ export default {
       placeholder: 'Scrivi qualcosa...',
       submit: 'Pubblica',
       success: 'Post pubblicato!',
-      cancel: 'Annulla'
-    }
+      cancel: 'Annulla',
+    },
   },
   threadModal: {
     title: 'Seleziona Thread',
     errorLoading: 'Impossibile caricare i thread.',
     noSubscriptions: 'Non sei iscritto a nessun thread.',
-    unknownUser: 'Utente sconosciuto'
+    unknownUser: 'Utente sconosciuto',
   },
   common: {
     save: 'Salva',
@@ -143,7 +143,7 @@ export default {
     optional: 'Opzionale',
     views: 'Visualizzazioni',
     posted_by: 'Pubblicato da',
-    date_format: '{{date}} alle {{time}}'
+    date_format: '{{date}} alle {{time}}',
   },
   auth: {
     login: 'Accedi',
@@ -170,7 +170,7 @@ export default {
     passwordStrength: {
       weak: 'Debole',
       medium: 'Media',
-      strong: 'Forte'
+      strong: 'Forte',
     },
     validation: {
       required: 'Campo obbligatorio',
@@ -180,23 +180,23 @@ export default {
       username_min: 'Username troppo corto (min 3 caratteri)',
       username_max: 'Username troppo lungo (max 20 caratteri)',
       username_pattern: 'Solo lettere, numeri e underscore',
-      password_complexity: 'La password deve contenere una maiuscola e un numero'
-    }
+      password_complexity: 'La password deve contenere una maiuscola e un numero',
+    },
   },
   accountSecurity: {
-    subtitle: 'Gestisci la tua password e l\'accesso all\'account.',
+    subtitle: "Gestisci la tua password e l'accesso all'account.",
     passwordMismatch: 'Le password non coincidono',
     passwordLength: 'La password deve avere almeno 8 caratteri',
     confirmPassword: 'Conferma Password',
     twoFactor: 'Autenticazione a Due Fattori',
     twoFactorDesc: 'Proteggi il tuo account con un secondo livello di sicurezza',
-    twoFactorNote: 'Usa un\'app come Google Authenticator o Aegis',
+    twoFactorNote: "Usa un'app come Google Authenticator o Aegis",
     comingSoon: null,
     twoFactorTitle: 'Autenticazione a Due Fattori (2FA)',
     enable2FA: 'Attiva Autenticazione 2FA',
     scanQR: 'Scannerizza con Google Authenticator / Aegis / Raivo:',
     enterCode: 'Inserisci il codice a 6 cifre:',
-    '2faSuccess': '2FA attivato con successo!'
+    '2faSuccess': '2FA attivato con successo!',
   },
   profileForm: {
     name: 'Nome',
@@ -221,8 +221,8 @@ export default {
       ageMax: 'Età non valida',
       sexRequired: 'Sesso obbligatorio',
       countryRequired: 'Paese obbligatorio',
-      bioMax: 'Bio troppo lunga (max 160 caratteri)'
-    }
+      bioMax: 'Bio troppo lunga (max 160 caratteri)',
+    },
   },
   profile: {
     editProfile: 'Modifica Profilo',
@@ -237,7 +237,7 @@ export default {
     messageButton: 'Messaggio',
     role: {
       m: 'Amministratore',
-      f: 'Amministratrice'
+      f: 'Amministratrice',
     },
     location: 'Posizione',
     website: 'Sito web',
@@ -248,7 +248,7 @@ export default {
     loadError: 'Errore nel caricamento del profilo',
     followed: 'Hai iniziato a seguire {{username}}',
     unfollowed: 'Non segui più {{username}}',
-    notFound: 'Profilo non trovato'
+    notFound: 'Profilo non trovato',
   },
   explore: {
     title: 'Esplora',
@@ -264,14 +264,14 @@ export default {
     timeRange: {
       all: 'Sempre',
       month: 'Mese',
-      week: 'Settimana'
+      week: 'Settimana',
     },
     tabs: {
       similarPeople: 'Persone simili',
-      discoverPeople: 'Scopri persone'
+      discoverPeople: 'Scopri persone',
     },
     addInterests: 'Aggiungi interessi per trovare persone simili a te',
-    editInterests: 'Modifica interessi'
+    editInterests: 'Modifica interessi',
   },
   notifications: {
     title: 'Notifiche',
@@ -282,8 +282,8 @@ export default {
       comment: 'ha commentato il tuo post',
       follow: 'ha iniziato a seguirti',
       mention: 'ti ha menzionato',
-      repost: 'ha ripubblicato il tuo post'
-    }
+      repost: 'ha ripubblicato il tuo post',
+    },
   },
   messages: {
     title: 'Messaggi',
@@ -297,7 +297,7 @@ export default {
     offline: 'Offline',
     lastSeen: 'Ultimo accesso {{time}}',
     noConversationsFound: 'Nessuna conversazione trovata',
-    noRecentConversations: 'Nessuna conversazione recente'
+    noRecentConversations: 'Nessuna conversazione recente',
   },
   privacy: {
     title: 'Privacy',
@@ -309,11 +309,11 @@ export default {
     allowMessages: 'Consenti Messaggi',
     allowMessagesDesc: 'Chiunque può inviarti messaggi diretti',
     allowFollow: 'Consenti Follow',
-    allowFollowDesc: 'Chiunque può seguirti'
+    allowFollowDesc: 'Chiunque può seguirti',
   },
   uiPreferences: {
     title: 'Preferenze Interfaccia',
-    subtitle: 'Personalizza l\'aspetto di VYBE',
+    subtitle: "Personalizza l'aspetto di VYBE",
     appearance: 'Aspetto',
     light: 'Chiaro',
     dark: 'Scuro',
@@ -321,7 +321,7 @@ export default {
     hapticFeedback: 'Feedback Aptico',
     hapticDesc: 'Vibrazione al tocco',
     linkPreviews: 'Anteprima Link',
-    linkPreviewsDesc: 'Mostra anteprima dei link nei post'
+    linkPreviewsDesc: 'Mostra anteprima dei link nei post',
   },
   errors: {
     network: 'Errore di rete',
@@ -330,22 +330,23 @@ export default {
     notFound: 'Risorsa non trovata',
     serverError: 'Errore del server',
     timeout: 'Timeout della richiesta',
-    unknown: 'Errore sconosciuto'
+    unknown: 'Errore sconosciuto',
   },
-  post: { // Backward compatibility mapping for schema structure
+  post: {
+    // Backward compatibility mapping for schema structure
     create: {
       title: 'Titolo',
       content: 'Contenuto',
       placeholder: 'Scrivi qualcosa...',
       submit: 'Pubblica',
       success: 'Post pubblicato!',
-      cancel: 'Annulla'
+      cancel: 'Annulla',
     },
     type: {
       insight: 'Insight',
       poll: 'Sondaggio',
       link: 'Link',
-      thread: 'Thread'
+      thread: 'Thread',
     },
     actions: {
       like: 'Mi piace',
@@ -355,10 +356,11 @@ export default {
       save: 'Salva',
       unsave: 'Rimuovi dai salvati',
       report: 'Segnala',
-      delete: 'Elimina'
-    }
+      delete: 'Elimina',
+    },
   },
-  nav: { // Backward compatibility
+  nav: {
+    // Backward compatibility
     home: 'Home',
     explore: 'Esplora',
     notifications: 'Notifiche',
@@ -367,6 +369,6 @@ export default {
     settings: 'Impostazioni',
     create_post: 'Nuovo Post',
     favorites: 'Preferiti',
-    topics: 'Argomenti'
-  }
+    topics: 'Argomenti',
+  },
 };

@@ -9,22 +9,22 @@ export default {
       notifications: 'Notifications',
       preferences: 'Préférences',
       account: 'Compte',
-      language: 'Langue'
-    }
+      language: 'Langue',
+    },
   },
   language: {
     title: 'Langue',
-    subtitle: 'Choisir la langue de l\'interface',
+    subtitle: "Choisir la langue de l'interface",
     platformLabel: 'Langue de la plateforme',
     saved: 'Langue enregistrée avec succès',
     saving: 'Enregistrement...',
-    error: 'Erreur lors de l\'enregistrement de la langue',
+    error: "Erreur lors de l'enregistrement de la langue",
     options: {
       it: 'Italiano',
       en: 'English',
       es: 'Español',
-      fr: 'Français'
-    }
+      fr: 'Français',
+    },
   },
   navbar: {
     home: 'Accueil',
@@ -36,7 +36,7 @@ export default {
     logout: 'Déconnexion',
     create_post: 'Nouveau Post',
     favorites: 'Favoris',
-    topics: 'Sujets'
+    topics: 'Sujets',
   },
   feed: {
     relevant: 'Pertinents',
@@ -45,7 +45,7 @@ export default {
     media: 'Média',
     topic: 'Sujet',
     resetFilters: 'Réinitialiser les filtres',
-    noFriendsContent: 'Aucun contenu d\'amis trouvé.',
+    noFriendsContent: "Aucun contenu d'amis trouvé.",
     noRelevantContent: 'Aucun fil pertinent trouvé.',
     seenAll: 'Vous avez tout vu',
     createPost: 'Créer un message',
@@ -62,11 +62,11 @@ export default {
     pollTypes: {
       text: 'Texte',
       multiple: 'Choix multiple',
-      scale: 'Échelle 1-5'
+      scale: 'Échelle 1-5',
     },
     errors: {
       fileTooLarge: 'Fichier trop volumineux (max 50Mo)',
-      unsupportedFormat: 'Format non pris en charge'
+      unsupportedFormat: 'Format non pris en charge',
     },
     pollQuestionError: 'Entrez une question',
     pollOptionError: 'Les options ne peuvent pas être vides',
@@ -78,17 +78,17 @@ export default {
       visione: 'Vision',
       domanda: 'Question',
       fonte: 'Source',
-      thread: 'Fil'
+      thread: 'Fil',
     },
     newPost: 'Nouveau Post',
     placeholder: 'À quoi pensez-vous ?',
     like: {
       one: "{{count}} j'aime",
-      other: "{{count}} j'aime"
+      other: "{{count}} j'aime",
     },
     comment: {
       one: '{{count}} commentaire',
-      other: '{{count}} commentaires'
+      other: '{{count}} commentaires',
     },
     share: 'Partager',
     repost: 'Republier',
@@ -98,7 +98,7 @@ export default {
       insight: 'Insight',
       poll: 'Sondage',
       link: 'Lien',
-      thread: 'Fil'
+      thread: 'Fil',
     },
     actions: {
       like: "J'aime",
@@ -108,7 +108,7 @@ export default {
       save: 'Enregistrer',
       unsave: 'Retirer des enregistrements',
       report: 'Signaler',
-      delete: 'Supprimer'
+      delete: 'Supprimer',
     },
     create: {
       title: 'Titre',
@@ -116,14 +116,14 @@ export default {
       placeholder: 'Écrivez quelque chose...',
       submit: 'Publier',
       success: 'Post publié !',
-      cancel: 'Annuler'
-    }
+      cancel: 'Annuler',
+    },
   },
   threadModal: {
     title: 'Sélectionner un fil',
     errorLoading: 'Impossible de charger les fils.',
-    noSubscriptions: 'Vous n\'êtes abonné à aucun fil.',
-    unknownUser: 'Utilisateur inconnu'
+    noSubscriptions: "Vous n'êtes abonné à aucun fil.",
+    unknownUser: 'Utilisateur inconnu',
   },
   common: {
     save: 'Enregistrer',
@@ -135,7 +135,7 @@ export default {
     success: 'Succès',
     confirm: 'Confirmer',
     back: 'Retour',
-    backHome: 'Retour à l\'accueil',
+    backHome: "Retour à l'accueil",
     search: 'Rechercher',
     noResults: 'Aucun résultat',
     seeAll: 'Voir tout',
@@ -143,7 +143,7 @@ export default {
     optional: 'Optionnel',
     views: 'Vues',
     posted_by: 'Publié par',
-    date_format: '{{date}} à {{time}}'
+    date_format: '{{date}} à {{time}}',
   },
   auth: {
     login: 'Connexion',
@@ -151,7 +151,7 @@ export default {
     logout: 'Déconnexion',
     email: 'Email',
     password: 'Mot de passe',
-    username: 'Nom d\'utilisateur',
+    username: "Nom d'utilisateur",
     forgotPassword: 'Mot de passe oublié ?',
     noAccount: 'Pas de compte ?',
     hasAccount: 'Vous avez déjà un compte ?',
@@ -159,7 +159,7 @@ export default {
     createAccount: 'Créez votre compte',
     invalidEmail: 'Email invalide',
     passwordTooShort: 'Mot de passe trop court',
-    usernameTaken: 'Nom d\'utilisateur déjà pris',
+    usernameTaken: "Nom d'utilisateur déjà pris",
     full_name: 'Nom complet',
     confirm_password: 'Confirmer le mot de passe',
     reset_password: 'Réinitialiser le mot de passe',
@@ -170,7 +170,7 @@ export default {
     passwordStrength: {
       weak: 'Faible',
       medium: 'Moyenne',
-      strong: 'Forte'
+      strong: 'Forte',
     },
     validation: {
       required: 'Champ obligatoire',
@@ -178,16 +178,16 @@ export default {
       password_short: 'Mot de passe trop court (min 8 caractères)',
       password_mismatch: 'Les mots de passe ne correspondent pas',
       password_complexity: 'Le mot de passe doit contenir une majuscule et un chiffre',
-      username_min: 'Nom d\'utilisateur trop court (min 3 caractères)',
-      username_max: 'Nom d\'utilisateur trop long (max 20 caractères)',
-      username_pattern: 'Lettres, chiffres et underscores uniquement'
-    }
+      username_min: "Nom d'utilisateur trop court (min 3 caractères)",
+      username_max: "Nom d'utilisateur trop long (max 20 caractères)",
+      username_pattern: 'Lettres, chiffres et underscores uniquement',
+    },
   },
   accountSecurity: {
-    subtitle: 'Gérez votre mot de passe et l\'accès au compte.',
+    subtitle: "Gérez votre mot de passe et l'accès au compte.",
     passwordMismatch: 'Les mots de passe ne correspondent pas',
     passwordLength: 'Le mot de passe doit contenir au moins 8 caractères',
-    confirmPassword: 'Confirmer le mot de passe'
+    confirmPassword: 'Confirmer le mot de passe',
   },
   profileForm: {
     name: 'Prénom',
@@ -212,8 +212,8 @@ export default {
       ageMax: 'Âge invalide',
       sexRequired: 'Sexe obligatoire',
       countryRequired: 'Pays obligatoire',
-      bioMax: 'Bio trop longue (max 160 caractères)'
-    }
+      bioMax: 'Bio trop longue (max 160 caractères)',
+    },
   },
   profile: {
     editProfile: 'Modifier le profil',
@@ -228,7 +228,7 @@ export default {
     messageButton: 'Message',
     role: {
       m: 'Administrateur',
-      f: 'Administratrice'
+      f: 'Administratrice',
     },
     location: 'Localisation',
     website: 'Site web',
@@ -239,7 +239,7 @@ export default {
     loadError: 'Erreur lors du chargement du profil',
     followed: 'Vous suivez maintenant {{username}}',
     unfollowed: 'Vous ne suivez plus {{username}}',
-    notFound: 'Profil introuvable'
+    notFound: 'Profil introuvable',
   },
   explore: {
     title: 'Explorer',
@@ -255,14 +255,14 @@ export default {
     timeRange: {
       all: 'Tout le temps',
       month: 'Ce mois-ci',
-      week: 'Cette semaine'
+      week: 'Cette semaine',
     },
     tabs: {
       similarPeople: 'Personnes similaires',
-      discoverPeople: 'Découvrir des personnes'
+      discoverPeople: 'Découvrir des personnes',
     },
     addInterests: 'Ajoutez des intérêts pour trouver des personnes comme vous',
-    editInterests: 'Modifier les intérêts'
+    editInterests: 'Modifier les intérêts',
   },
   notifications: {
     title: 'Notifications',
@@ -273,8 +273,8 @@ export default {
       comment: 'a commenté votre publication',
       follow: 'a commencé à vous suivre',
       mention: 'vous a mentionné',
-      repost: 'a republié votre publication'
-    }
+      repost: 'a republié votre publication',
+    },
   },
   messages: {
     title: 'Messages',
@@ -288,23 +288,23 @@ export default {
     offline: 'Hors ligne',
     lastSeen: 'Vu pour la dernière fois {{time}}',
     noConversationsFound: 'Aucune conversation trouvée',
-    noRecentConversations: 'Aucune conversation récente'
+    noRecentConversations: 'Aucune conversation récente',
   },
   privacy: {
     title: 'Confidentialité',
     subtitle: 'Gérer votre confidentialité',
     publicProfile: 'Profil Public',
     publicProfileDesc: 'Tout le monde peut voir vos publications et votre profil',
-    showEmail: 'Afficher l\'email',
+    showEmail: "Afficher l'email",
     showEmailDesc: 'Afficher votre adresse email sur le profil',
     allowMessages: 'Autoriser les messages',
     allowMessagesDesc: 'Tout le monde peut vous envoyer des messages directs',
     allowFollow: 'Autoriser le suivi',
-    allowFollowDesc: 'Tout le monde peut vous suivre'
+    allowFollowDesc: 'Tout le monde peut vous suivre',
   },
   uiPreferences: {
-    title: 'Préférences d\'interface',
-    subtitle: 'Personnaliser l\'apparence de VYBE',
+    title: "Préférences d'interface",
+    subtitle: "Personnaliser l'apparence de VYBE",
     appearance: 'Apparence',
     light: 'Clair',
     dark: 'Sombre',
@@ -312,7 +312,7 @@ export default {
     hapticFeedback: 'Retour haptique',
     hapticDesc: 'Vibration au toucher',
     linkPreviews: 'Aperçus de liens',
-    linkPreviewsDesc: 'Afficher les aperçus des liens dans les publications'
+    linkPreviewsDesc: 'Afficher les aperçus des liens dans les publications',
   },
   errors: {
     network: 'Erreur réseau',
@@ -320,8 +320,8 @@ export default {
     forbidden: 'Accès refusé',
     notFound: 'Ressource non trouvée',
     serverError: 'Erreur serveur',
-    timeout: 'Délai d\'attente dépassé',
-    unknown: 'Erreur inconnue'
+    timeout: "Délai d'attente dépassé",
+    unknown: 'Erreur inconnue',
   },
   post: {
     create: {
@@ -330,24 +330,24 @@ export default {
       placeholder: 'Écrivez quelque chose...',
       submit: 'Publier',
       success: 'Post publié !',
-      cancel: 'Annuler'
+      cancel: 'Annuler',
     },
     type: {
       insight: 'Insight',
       poll: 'Sondage',
       link: 'Lien',
-      thread: 'Fil'
+      thread: 'Fil',
     },
     actions: {
-      like: 'J\'aime',
-      unlike: 'Je n\'aime plus',
+      like: "J'aime",
+      unlike: "Je n'aime plus",
       comment: 'Commenter',
       share: 'Partager',
       save: 'Enregistrer',
       unsave: 'Retirer des enregistrements',
       report: 'Signaler',
-      delete: 'Supprimer'
-    }
+      delete: 'Supprimer',
+    },
   },
   nav: {
     home: 'Accueil',
@@ -358,6 +358,6 @@ export default {
     settings: 'Paramètres',
     create_post: 'Nouveau Post',
     favorites: 'Favoris',
-    topics: 'Sujets'
-  }
+    topics: 'Sujets',
+  },
 };

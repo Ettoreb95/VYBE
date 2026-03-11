@@ -39,12 +39,15 @@ const Home = () => {
   useEffect(() => {
     if (!sentinelRef.current) return;
     const el = sentinelRef.current;
-    const io = new IntersectionObserver((entries) => {
-      const entry = entries[0];
-      if (entry.isIntersecting) {
-        loadMore();
-      }
-    }, { rootMargin: '200px' });
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting) {
+          loadMore();
+        }
+      },
+      { rootMargin: '200px' },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, [loadMore]);
@@ -64,7 +67,9 @@ const Home = () => {
       }
     };
     fetchSuggestions();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -110,8 +115,11 @@ const Home = () => {
 
           {initialLoading ? (
             <div className="space-y-4">
-              {[1,2,3,4].map((i) => (
-                <div key={i} className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-4"
+                >
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-[var(--bg-elevated)] animate-pulse" />
                     <div className="flex-1">
@@ -147,7 +155,7 @@ const Home = () => {
               <div className="font-semibold text-[var(--text-primary)] mb-3">Chi seguire</div>
               {loadingSuggestions ? (
                 <div className="space-y-3">
-                  {[1,2,3,4,5].map(i => (
+                  {[1, 2, 3, 4, 5].map((i) => (
                     <div key={i} className="flex items-center gap-3">
                       <div className="h-8 w-8 rounded-full bg-[var(--bg-elevated)] animate-pulse" />
                       <div className="flex-1 h-3 bg-[var(--bg-elevated)] rounded animate-pulse" />
@@ -156,12 +164,16 @@ const Home = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {suggestedUsers.map(u => (
+                  {suggestedUsers.map((u) => (
                     <div key={u._id} className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="h-8 w-8 rounded-full overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                           {u.profileImage ? (
-                            <img src={u.profileImage} alt={u.username} className="h-full w-full object-cover" />
+                            <img
+                              src={u.profileImage}
+                              alt={u.username}
+                              className="h-full w-full object-cover"
+                            />
                           ) : (
                             <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-xs font-semibold">
                               {u.username?.[0]?.toUpperCase() || 'U'}
@@ -169,8 +181,12 @@ const Home = () => {
                           )}
                         </div>
                         <div>
-                          <div className="text-sm font-medium text-[var(--text-primary)]">{u.username}</div>
-                          {u.profession && <div className="text-xs text-[var(--text-muted)]">{u.profession}</div>}
+                          <div className="text-sm font-medium text-[var(--text-primary)]">
+                            {u.username}
+                          </div>
+                          {u.profession && (
+                            <div className="text-xs text-[var(--text-muted)]">{u.profession}</div>
+                          )}
                         </div>
                       </div>
                       <button
