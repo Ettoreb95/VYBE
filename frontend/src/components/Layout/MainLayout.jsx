@@ -7,12 +7,13 @@ import BottomNav from './BottomNav';
 import PageAnalyzer from '../Dev/PageAnalyzer';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import useSocket from '../../hooks/useSocket';
+import PropTypes from 'prop-types';
 
 const MainLayout = ({ children }) => {
-    const { currentUser } = useCurrentUser();
+    const { currentUser: _currentUser } = useCurrentUser();
     
     // Inizializza socket e ottieni utenti online
-    const { onlineUsers } = useSocket();
+    const { onlineUsers: _onlineUsers } = useSocket();
 
     // Layout Principale (Home/Profile/etc) - 2 Colonne (Left Sidebar + Main Content)
     // Header Sticky Top + 2 Colonne
@@ -52,3 +53,7 @@ const MainLayout = ({ children }) => {
 };
 
 export default MainLayout;
+
+MainLayout.propTypes = {
+  children: PropTypes.node,
+};

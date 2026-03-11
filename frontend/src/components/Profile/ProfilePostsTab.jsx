@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PostItem from '../Feed/PostItem';
+import PropTypes from 'prop-types';
 
 const ProfilePostsTab = ({ posts, isOwnProfile }) => {
   const { t } = useLanguage();
@@ -32,3 +33,8 @@ const ProfilePostsTab = ({ posts, isOwnProfile }) => {
 };
 
 export default ProfilePostsTab;
+
+ProfilePostsTab.propTypes = {
+  isOwnProfile: PropTypes.any,
+  posts: PropTypes.array,
+};

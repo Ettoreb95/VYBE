@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import CreatePost from '../components/Feed/CreatePost';
@@ -57,7 +57,8 @@ const Home = () => {
         const res = await client.get('/user/discover?page=1&limit=5');
         if (!active) return;
         if (res.data?.success) setSuggestedUsers(res.data.users || []);
-      } catch (_) {
+      } catch (_err) {
+        void _err;
       } finally {
         if (active) setLoadingSuggestions(false);
       }

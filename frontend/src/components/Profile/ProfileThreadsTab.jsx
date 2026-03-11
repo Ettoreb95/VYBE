@@ -1,6 +1,7 @@
 import React from 'react';
 import PostItem from '../Feed/PostItem';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const ProfileThreadsTab = ({ posts }) => {
   const { t } = useLanguage();
@@ -25,3 +26,6 @@ const ProfileThreadsTab = ({ posts }) => {
 
 export default ProfileThreadsTab;
 
+ProfileThreadsTab.propTypes = {
+  posts: PropTypes.array,
+};

@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { useDispatch, useSelector } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import Login from '../Login';
-import * as userSlice from '../../redux/userSlice';
 
 // Mock react-redux hooks
 jest.mock('react-redux', () => ({

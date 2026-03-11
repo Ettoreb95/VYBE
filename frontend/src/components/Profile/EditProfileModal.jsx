@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { updateProfile, uploadProfileImage } from '../../api/userApi';
 import { useToast } from '../ToastProvider';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const EditProfileModal = ({ isOpen, onClose, initialUser, onUpdated }) => {
   const { addToast } = useToast();
@@ -50,7 +51,7 @@ const EditProfileModal = ({ isOpen, onClose, initialUser, onUpdated }) => {
       addToast(t('settings.saved'), 'success');
       onUpdated();
       onClose();
-    } catch (e) {
+    } catch {
       addToast(t('common.error'), 'error');
     } finally {
       setSaving(false);
@@ -120,3 +121,9 @@ const EditProfileModal = ({ isOpen, onClose, initialUser, onUpdated }) => {
 
 export default EditProfileModal;
 
+EditProfileModal.propTypes = {
+  initialUser: PropTypes.any,
+  isOpen: PropTypes.bool,
+  onClose: PropTypes.func,
+  onUpdated: PropTypes.func,
+};

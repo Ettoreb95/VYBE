@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetSettingsUpdateStatus } from '../../redux/userSlice';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const SelectSetting = ({ label, description, value, options, onChange }) => (
   <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] last:border-0 pb-4 mb-4 last:mb-0">
@@ -138,3 +139,11 @@ const PrivacySettings = () => {
 };
 
 export default PrivacySettings;
+
+SelectSetting.propTypes = {
+  description: PropTypes.any,
+  label: PropTypes.string,
+  onChange: PropTypes.func,
+  options: PropTypes.array,
+  value: PropTypes.any,
+};

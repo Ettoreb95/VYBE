@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { toggleLike } from '../../redux/postSlice';
 import * as favoritesApi from '../../api/favoritesApi';
 import { Heart, MessageCircle, Share2, Bookmark } from 'lucide-react';
+import PropTypes from 'prop-types';
 
 const timeAgo = (iso) => {
   const d = new Date(iso);
@@ -52,7 +53,9 @@ const PostCard = ({ post }) => {
     try {
       const url = window.location.origin + '/post/' + post._id;
       await navigator.clipboard.writeText(url);
-    } catch (_) {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   return (
@@ -152,3 +155,6 @@ const PostCard = ({ post }) => {
 
 export default PostCard;
 
+PostCard.propTypes = {
+  post: PropTypes.object,
+};

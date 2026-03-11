@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { createComment, getComments } from '../../api/commentApi';
+import { createComment } from '../../api/commentApi';
+import PropTypes from 'prop-types';
 import { votePoll, exportPollToCSV } from '../../api/postApi'; // Import new API functions
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleLike } from '../../redux/postSlice';
@@ -22,7 +23,7 @@ const PostItem = ({ post }) => {
     const [comments, setComments] = useState(post.comments || []);
     const [commentContent, setCommentContent] = useState('');
     const [commentCategory, setCommentCategory] = useState('integrazione');
-    const [loadingComments, setLoadingComments] = useState(false);
+    const [loadingComments] = useState(false);
     const [submitError, setSubmitError] = useState(null);
     const [pollData, setPollData] = useState(poll);
 
@@ -79,7 +80,7 @@ const PostItem = ({ post }) => {
         }).format(date);
     };
 
-    const handleNavigateToThread = (e) => {
+    const handleNavigateToThread = () => {
         // Prevent navigation if selecting text
         if (window.getSelection().toString().length > 0) return;
         
@@ -100,7 +101,7 @@ const PostItem = ({ post }) => {
 
     const handleCommentClick = (e) => {
         e.stopPropagation();
-        handleNavigateToThread(e);
+        handleNavigateToThread();
     };
 
     const handleProfileClick = (e) => {
@@ -417,3 +418,7 @@ const PostItem = ({ post }) => {
 };
 
 export default PostItem;
+
+PostItem.propTypes = {
+  post: PropTypes.object,
+};

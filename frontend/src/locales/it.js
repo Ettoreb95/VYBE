@@ -79,6 +79,44 @@ export default {
       domanda: 'Domanda',
       fonte: 'Fonte',
       thread: 'Thread'
+    },
+    newPost: 'Nuovo Post',
+    placeholder: 'A cosa stai pensando?',
+    like: {
+      one: '{{count}} like',
+      other: '{{count}} like'
+    },
+    comment: {
+      one: '{{count}} commento',
+      other: '{{count}} commenti'
+    },
+    share: 'Condividi',
+    repost: 'Repost',
+    noPostsYet: 'Nessun post nel tuo feed',
+    loadMore: 'Carica altri',
+    type: {
+      insight: 'Insight',
+      poll: 'Sondaggio',
+      link: 'Link',
+      thread: 'Thread'
+    },
+    actions: {
+      like: 'Mi piace',
+      unlike: 'Non mi piace più',
+      comment: 'Commenta',
+      share: 'Condividi',
+      save: 'Salva',
+      unsave: 'Rimuovi dai salvati',
+      report: 'Segnala',
+      delete: 'Elimina'
+    },
+    create: {
+      title: 'Titolo',
+      content: 'Contenuto',
+      placeholder: 'Scrivi qualcosa...',
+      submit: 'Pubblica',
+      success: 'Post pubblicato!',
+      cancel: 'Annulla'
     }
   },
   threadModal: {
@@ -211,46 +249,6 @@ export default {
     followed: 'Hai iniziato a seguire {{username}}',
     unfollowed: 'Non segui più {{username}}',
     notFound: 'Profilo non trovato'
-  },
-  feed: {
-    newPost: 'Nuovo Post',
-    placeholder: 'A cosa stai pensando?',
-    like: {
-      one: '{{count}} like',
-      other: '{{count}} like'
-    },
-    comment: {
-      one: '{{count}} commento',
-      other: '{{count}} commenti'
-    },
-    share: 'Condividi',
-    repost: 'Repost',
-    noPostsYet: 'Nessun post nel tuo feed',
-    loadMore: 'Carica altri',
-    type: {
-      insight: 'Insight',
-      poll: 'Sondaggio',
-      link: 'Link',
-      thread: 'Thread'
-    },
-    actions: {
-      like: 'Mi piace',
-      unlike: 'Non mi piace più',
-      comment: 'Commenta',
-      share: 'Condividi',
-      save: 'Salva',
-      unsave: 'Rimuovi dai salvati',
-      report: 'Segnala',
-      delete: 'Elimina'
-    },
-    create: {
-      title: 'Titolo',
-      content: 'Contenuto',
-      placeholder: 'Scrivi qualcosa...',
-      submit: 'Pubblica',
-      success: 'Post pubblicato!',
-      cancel: 'Annulla'
-    }
   },
   explore: {
     title: 'Esplora',

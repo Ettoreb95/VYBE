@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { useLocation, Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, Link } from 'react-router-dom';
 import { searchAll } from '../api/searchApi';
+import PropTypes from 'prop-types';
 
 // --- Custom Hooks ---
 
@@ -156,7 +157,6 @@ const TopicCard = ({ topic }) => (
 
 const Search = () => {
     const location = useLocation();
-    const navigate = useNavigate();
     const searchParams = new URLSearchParams(location.search);
     const q = searchParams.get('q') || '';
     
@@ -171,7 +171,7 @@ const Search = () => {
     const [total, setTotal] = useState({ users: 0, threads: 0, topics: 0 });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
-    const [searched, setSearched] = useState(false);
+    const [_searched, setSearched] = useState(false);
 
     useEffect(() => {
         const performSearch = async () => {
@@ -373,3 +373,27 @@ const Search = () => {
 };
 
 export default Search;
+
+SearchIcon.propTypes = {
+  className: PropTypes.string,
+};
+
+UserIcon.propTypes = {
+  className: PropTypes.string,
+};
+
+ErrorState.propTypes = {
+  message: PropTypes.any,
+};
+
+UserCard.propTypes = {
+  user: PropTypes.object,
+};
+
+ThreadCard.propTypes = {
+  thread: PropTypes.object,
+};
+
+TopicCard.propTypes = {
+  topic: PropTypes.any,
+};

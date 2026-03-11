@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteComment as deleteCommentApi, editComment as editCommentApi, likeComment } from '../../api/commentApi';
+import PropTypes from 'prop-types';
 
 const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [editContent, setEditContent] = useState(comment.content);
-    const [likes, setLikes] = useState(comment.likes || []);
     const [isLiked, setIsLiked] = useState(currentUser && comment.likes?.includes(currentUser._id));
     const [likesCount, setLikesCount] = useState(comment.likes?.length || 0);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,7 +35,6 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
 
         try {
             const data = await likeComment(comment._id);
-            setLikes(data.likes);
             setLikesCount(data.likesCount);
             setIsLiked(data.likes.includes(currentUser._id));
         } catch (error) {
@@ -196,3 +195,10 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
 };
 
 export default CommentItem;
+
+CommentItem.propTypes = {
+  comment: PropTypes.object,
+  currentUser: PropTypes.any,
+  onDelete: PropTypes.func,
+  onUpdate: PropTypes.func,
+};

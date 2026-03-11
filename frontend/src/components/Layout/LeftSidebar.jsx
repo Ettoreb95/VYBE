@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { X, ChevronDown, ChevronUp, Bell, MessageCircle, Bookmark, Hash } from 'lucide-react';
+import { MessageCircle, Bookmark, Hash } from 'lucide-react';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useLanguage } from '../../contexts/LanguageContext';
 
@@ -10,15 +9,6 @@ const LeftSidebar = () => {
     const { t } = useLanguage();
     const location = useLocation();
     const navigate = useNavigate();
-    const notificationCount = useSelector(state => state.user.notificationCount);
-    
-    // Local state for notifications management
-    const [isNotificationsOpen, setIsNotificationsOpen] = useState(true);
-    const [notifications, setNotifications] = useState([
-        { id: 1, user: 'Marco', text: 'ha commentato il tuo post.', time: '2 min fa', type: 'info' },
-        { id: 2, user: 'Giulia', text: 'ti ha menzionato.', time: '1 ora fa', type: 'success' }
-    ]);
-    const [isDeleting, setIsDeleting] = useState(null); // id of notification being deleted
 
     const isActive = (path) => location.pathname === path;
 
@@ -26,26 +16,6 @@ const LeftSidebar = () => {
         if (path === '/notifications' && location.pathname === '/notifications') {
             e.preventDefault();
             navigate('/');
-        }
-    };
-
-    const toggleNotifications = () => {
-        setIsNotificationsOpen(!isNotificationsOpen);
-    };
-
-    const deleteNotification = (e, id) => {
-        e.stopPropagation();
-        
-        try {
-            setIsDeleting(id);
-            // Simulate API delay/interaction
-            setTimeout(() => {
-                setNotifications(prev => prev.filter(n => n.id !== id));
-                setIsDeleting(null);
-            }, 300); // Wait for animation
-        } catch (error) {
-            console.error("Failed to delete notification:", error);
-            setIsDeleting(null);
         }
     };
 

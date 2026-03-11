@@ -1,5 +1,4 @@
 import React from 'react';
-import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../tests/testUtils.jsx';
 import PostCard from '../Post/PostCard.jsx';
@@ -56,4 +55,3 @@ describe('PostCard Component - like, share, bookmark', () => {
     expect(bookmarkBtn.className).toMatch(/text-\[var\(--accent\)\]/);
   });
 });
-

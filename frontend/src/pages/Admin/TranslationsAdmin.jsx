@@ -14,10 +14,10 @@ const STORAGE_KEY_HISTORY = 'vybe_i18n_history';
 const LANGUAGES = ['it', 'en', 'es', 'fr'];
 
 const TranslationsAdmin = () => {
-  const { t } = useLanguage();
+  const { t: _t } = useLanguage();
   
   // State
-  const [baseLocales, setBaseLocales] = useState({ it, en, es, fr });
+  const [baseLocales, _setBaseLocales] = useState({ it, en, es, fr });
   const [overrides, setOverrides] = useState({});
   const [history, setHistory] = useState({});
   const [filters, setFilters] = useState({

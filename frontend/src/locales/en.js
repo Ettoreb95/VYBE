@@ -79,6 +79,44 @@ export default {
       domanda: 'Question',
       fonte: 'Source',
       thread: 'Thread'
+    },
+    newPost: 'New Post',
+    placeholder: 'What\'s on your mind?',
+    like: {
+      one: '{{count}} like',
+      other: '{{count}} likes'
+    },
+    comment: {
+      one: '{{count}} comment',
+      other: '{{count}} comments'
+    },
+    share: 'Share',
+    repost: 'Repost',
+    noPostsYet: 'No posts in your feed',
+    loadMore: 'Load more',
+    type: {
+      insight: 'Insight',
+      poll: 'Poll',
+      link: 'Link',
+      thread: 'Thread'
+    },
+    actions: {
+      like: 'Like',
+      unlike: 'Unlike',
+      comment: 'Comment',
+      share: 'Share',
+      save: 'Save',
+      unsave: 'Unsave',
+      report: 'Report',
+      delete: 'Delete'
+    },
+    create: {
+      title: 'Title',
+      content: 'Content',
+      placeholder: 'Write something...',
+      submit: 'Post',
+      success: 'Post published!',
+      cancel: 'Cancel'
     }
   },
   threadModal: {
@@ -211,46 +249,6 @@ export default {
     followed: 'You are now following {{username}}',
     unfollowed: 'You unfollowed {{username}}',
     notFound: 'Profile not found'
-  },
-  feed: {
-    newPost: 'New Post',
-    placeholder: 'What\'s on your mind?',
-    like: {
-      one: '{{count}} like',
-      other: '{{count}} likes'
-    },
-    comment: {
-      one: '{{count}} comment',
-      other: '{{count}} comments'
-    },
-    share: 'Share',
-    repost: 'Repost',
-    noPostsYet: 'No posts in your feed',
-    loadMore: 'Load more',
-    type: {
-      insight: 'Insight',
-      poll: 'Poll',
-      link: 'Link',
-      thread: 'Thread'
-    },
-    actions: {
-      like: 'Like',
-      unlike: 'Unlike',
-      comment: 'Comment',
-      share: 'Share',
-      save: 'Save',
-      unsave: 'Unsave',
-      report: 'Report',
-      delete: 'Delete'
-    },
-    create: {
-      title: 'Title',
-      content: 'Content',
-      placeholder: 'Write something...',
-      submit: 'Post',
-      success: 'Post published!',
-      cancel: 'Cancel'
-    }
   },
   explore: {
     title: 'Explore',

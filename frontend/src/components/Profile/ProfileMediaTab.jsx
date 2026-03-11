@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const ProfileMediaTab = ({ posts }) => {
   const { t } = useLanguage();
@@ -28,3 +29,7 @@ const ProfileMediaTab = ({ posts }) => {
 };
 
 export default ProfileMediaTab;
+
+ProfileMediaTab.propTypes = {
+  posts: PropTypes.array,
+};

@@ -1,7 +1,7 @@
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Users, ChevronDown, Check } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Users } from 'lucide-react';
 import { getTopicById, getThreadsByTopic } from '../data/mockTopics';
 import ThreadCardReadOnly from '../components/Explore/ThreadCardReadOnly';
 import TopicQuickNav from '../components/Explore/TopicQuickNav';

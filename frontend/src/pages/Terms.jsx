@@ -1,4 +1,3 @@
-import React from 'react';
 import SimpleLayout from '../components/Layout/SimpleLayout';
 
 const Terms = () => {

@@ -79,6 +79,44 @@ export default {
       domanda: 'Pregunta',
       fonte: 'Fuente',
       thread: 'Hilo'
+    },
+    newPost: 'Nueva Publicación',
+    placeholder: '¿Qué estás pensando?',
+    like: {
+      one: '{{count}} me gusta',
+      other: '{{count}} me gusta'
+    },
+    comment: {
+      one: '{{count}} comentario',
+      other: '{{count}} comentarios'
+    },
+    share: 'Compartir',
+    repost: 'Republicar',
+    noPostsYet: 'No hay publicaciones en tu feed',
+    loadMore: 'Cargar más',
+    type: {
+      insight: 'Insight',
+      poll: 'Encuesta',
+      link: 'Enlace',
+      thread: 'Hilo'
+    },
+    actions: {
+      like: 'Me gusta',
+      unlike: 'Ya no me gusta',
+      comment: 'Comentar',
+      share: 'Compartir',
+      save: 'Guardar',
+      unsave: 'Quitar de guardados',
+      report: 'Reportar',
+      delete: 'Eliminar'
+    },
+    create: {
+      title: 'Título',
+      content: 'Contenido',
+      placeholder: 'Escribe algo...',
+      submit: 'Publicar',
+      success: '¡Publicación realizada!',
+      cancel: 'Cancelar'
     }
   },
   threadModal: {
@@ -202,46 +240,6 @@ export default {
     followed: 'Ahora sigues a {{username}}',
     unfollowed: 'Dejaste de seguir a {{username}}',
     notFound: 'Perfil no encontrado'
-  },
-  feed: {
-    newPost: 'Nueva Publicación',
-    placeholder: '¿Qué estás pensando?',
-    like: {
-      one: '{{count}} me gusta',
-      other: '{{count}} me gusta'
-    },
-    comment: {
-      one: '{{count}} comentario',
-      other: '{{count}} comentarios'
-    },
-    share: 'Compartir',
-    repost: 'Republicar',
-    noPostsYet: 'No hay publicaciones en tu feed',
-    loadMore: 'Cargar más',
-    type: {
-      insight: 'Insight',
-      poll: 'Encuesta',
-      link: 'Enlace',
-      thread: 'Hilo'
-    },
-    actions: {
-      like: 'Me gusta',
-      unlike: 'Ya no me gusta',
-      comment: 'Comentar',
-      share: 'Compartir',
-      save: 'Guardar',
-      unsave: 'Quitar de guardados',
-      report: 'Reportar',
-      delete: 'Eliminar'
-    },
-    create: {
-      title: 'Título',
-      content: 'Contenido',
-      placeholder: 'Escribe algo...',
-      submit: 'Publicar',
-      success: '¡Publicación realizada!',
-      cancel: 'Cancelar'
-    }
   },
   explore: {
     title: 'Explorar',

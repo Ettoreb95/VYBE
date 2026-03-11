@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Favorites from '../Favorites';
 import { Provider } from 'react-redux';
@@ -55,7 +55,7 @@ const mockFavorites = [
 // Helper to setup store
 const createMockStore = () => configureStore({
     reducer: {
-        user: (state = { currentUser: { _id: 'u1', username: 'tester', favorites: [] } }, action) => state,
+        user: (state = { currentUser: { _id: 'u1', username: 'tester', favorites: [] } }, _action) => state,
     }
 });
 

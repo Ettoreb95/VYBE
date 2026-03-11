@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
   const { t } = useLanguage();
@@ -74,3 +75,9 @@ const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
 };
 
 export default ProfileTabs;
+
+ProfileTabs.propTypes = {
+  activeTab: PropTypes.any,
+  onTabChange: PropTypes.func,
+  tabCounts: PropTypes.any,
+};

@@ -1,7 +1,8 @@
 import React, { useRef, useEffect } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { MOCK_TOPICS } from '../../data/mockTopics';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
+import PropTypes from 'prop-types';
 
 const TopicQuickNav = ({ currentTopicId }) => {
     const scrollContainerRef = useRef(null);
@@ -100,3 +101,7 @@ const TopicQuickNav = ({ currentTopicId }) => {
 };
 
 export default TopicQuickNav;
+
+TopicQuickNav.propTypes = {
+  currentTopicId: PropTypes.any,
+};

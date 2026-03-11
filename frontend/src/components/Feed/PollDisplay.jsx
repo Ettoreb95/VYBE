@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { BarChart2, Check, Download, Clock } from 'lucide-react';
+import PropTypes from 'prop-types';
 
-const PollDisplay = ({ poll, postId, currentUser, onVote, onExport, isAuthor }) => {
+const PollDisplay = ({ poll, _postId, currentUser, onVote, onExport, isAuthor }) => {
     const [selectedOptions, setSelectedOptions] = useState([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -161,3 +162,12 @@ const PollDisplay = ({ poll, postId, currentUser, onVote, onExport, isAuthor }) 
 };
 
 export default PollDisplay;
+
+PollDisplay.propTypes = {
+  _postId: PropTypes.any,
+  currentUser: PropTypes.any,
+  isAuthor: PropTypes.any,
+  onExport: PropTypes.func,
+  onVote: PropTypes.func,
+  poll: PropTypes.object,
+};

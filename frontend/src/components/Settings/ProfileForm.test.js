@@ -1,6 +1,5 @@
 
 import { profileSchema } from './ProfileForm';
-import * as yup from 'yup';
 
 describe('ProfileForm Validation Schema', () => {
   it('should validate a valid profile', async () => {

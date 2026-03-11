@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../tests/testUtils.jsx';
 import Notifications from '../../pages/Notifications.jsx';
@@ -23,9 +23,9 @@ describe('Notifications - mark read and delete', () => {
     renderWithProviders(<Notifications />, { preloadedState: preloaded, route: '/notifications' });
 
     // Wait for list items
-    const list = await screen.findByRole('heading', { name: /notifiche/i });
+    await screen.findByRole('heading', { name: /notifiche/i });
     // Click the first notification (like on post -> should navigate to thread)
-    const rows = screen.getAllByRole('button', { hidden: true }); // delete buttons are also buttons; find parent containers instead
+    // const rows = screen.getAllByRole('button', { hidden: true }); // delete buttons are also buttons; find parent containers instead
     // Safer: click by text fragment "ha messo like al tuo post"
     const notif = await screen.findByText(/ha messo like al tuo post/i);
     await user.click(notif);
@@ -52,4 +52,3 @@ describe('Notifications - mark read and delete', () => {
     });
   });
 });
-
