@@ -24,7 +24,7 @@ import {
 const CreatePostModal = ({ isOpen, onClose }) => {
     const dispatch = useDispatch();
     const { currentUser } = useSelector((state) => state.user);
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     
     const [content, setContent] = useState('');
     const [title, setTitle] = useState('');

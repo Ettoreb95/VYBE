@@ -1,4 +1,5 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -11,13 +12,11 @@ import * as threadApi from '../../../api/threadApi';
 jest.mock('../../../api/postApi');
 jest.mock('../../../api/threadApi');
 jest.mock('../PostItem', () => {
-    const React = require('react');
-    const PropTypes = require('prop-types');
     const MockPostItem = ({ post }) => <div data-testid="post-item">{post.content}</div>;
     MockPostItem.propTypes = {
         post: PropTypes.object,
     };
-    return MockPostItem;
+    return { __esModule: true, default: MockPostItem };
 });
 jest.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
 

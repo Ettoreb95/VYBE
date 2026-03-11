@@ -74,6 +74,13 @@ const LanguageSettings = () => {
         </div>
     );
 
+    LanguageCard.propTypes = {
+      disabled: PropTypes.bool,
+      isSelected: PropTypes.bool,
+      language: PropTypes.any,
+      onClick: PropTypes.func,
+    };
+
     return (
         <div className="space-y-6">
             {/* SEZIONE 1: Lingua della piattaforma */}
@@ -121,10 +128,3 @@ const LanguageSettings = () => {
 };
 
 export default LanguageSettings;
-
-LanguageCard.propTypes = {
-  disabled: PropTypes.bool,
-  isSelected: PropTypes.bool,
-  language: PropTypes.any,
-  onClick: PropTypes.func,
-};
