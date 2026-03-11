@@ -1,0 +1,10 @@
+services:
+  backend:
+    environment:
+      - NODE_ENV=staging
+      - LOG_LEVEL=debug
+      # Facoltativo: variabili per rendere i rate limits più permissivi in staging
+      - RATE_LIMIT_MODE=permissive
+      - RATE_LIMIT_AUTH_MAX=200
+      - RATE_LIMIT_WRITE_MAX=500
+      - RATE_LIMIT_GENERAL_MAX=2000

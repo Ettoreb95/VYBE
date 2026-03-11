@@ -120,6 +120,42 @@ vybe/
     │   └── App.jsx         # Routing e Layout principale
 ```
 
+## Load Test con k6
+
+Per eseguire test di carico su API e WebSocket utilizziamo [k6](https://k6.io/). k6 non è una dipendenza npm: installalo globalmente sul tuo sistema.
+
+Installazione:
+- macOS (Homebrew):
+  ```bash
+  brew install k6
+  ```
+- Linux (Debian/Ubuntu):
+  ```bash
+  sudo apt update && sudo apt install -y gnupg2 ca-certificates
+  curl -fsSL https://dl.k6.io/key.gpg | sudo gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+  sudo apt update && sudo apt install -y k6
+  ```
+
+Script:
+- `backend/scripts/load-test.js` definisce 3 scenari:
+  1) 50 VU per 30s → GET `/api/posts/feed` (richiede cookie di sessione)
+  2) 20 VU per 30s → POST `/api/auth/signin`
+  3) 30 connessioni simultanee WebSocket (Socket.IO engine endpoint)
+
+Esecuzione (in due terminali):
+1) Avvia backend su `http://localhost:5001`
+2) Lancia k6 impostando le credenziali di test:
+   ```bash
+   BASE_URL=http://localhost:5001 \
+   K6_EMAIL="<email_di_test>" \
+   K6_PASSWORD="<password_di_test>" \
+   k6 run backend/scripts/load-test.js
+   ```
+
+Soglie:
+- p95 < 500ms, error rate < 1% (HTTP e WS)
+
 ## API Endpoints Principali
 
 ### Auth (`/api/auth`)
@@ -164,6 +200,30 @@ vybe/
 ### 3. Errore connessione MongoDB
 **Sintomo:** "MongoServerError: bad auth : Authentication failed".
 **Soluzione:** Controlla che `MONGO_URI` includa username e password corretti. Se usi caratteri speciali nella password, assicurati che siano URL-encoded. Verifica anche che l'IP sia in whitelist su MongoDB Atlas.
+
+## TODO
+
+- Portare la coverage backend a >=70% linee/global:
+  - backend/controllers/admin.controller.js
+  - backend/controllers/auth.controllers.js
+  - backend/controllers/block.controllers.js
+  - backend/controllers/bookmark.controllers.js
+  - backend/controllers/comment.controllers.js
+  - backend/controllers/message.controllers.js
+  - backend/controllers/notification.controller.js
+  - backend/controllers/post.controllers.js
+  - backend/controllers/report.controllers.js
+  - backend/controllers/search.controller.js
+  - backend/controllers/thread.controllers.js
+  - backend/controllers/user.controllers.js
+  - backend/controllers/user.delete.controllers.js
+  - backend/middlewares/isAdmin.js
+  - backend/middlewares/isAuth.js
+  - backend/middlewares/multer.js
+  - backend/middlewares/swaggerBasicAuth.js
+  - backend/middlewares/validators/search.validators.js
+  - backend/utils/monitoring.js
+  - backend/utils/urlMetadata.js
 
 ## License
 
