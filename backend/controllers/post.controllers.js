@@ -11,6 +11,9 @@ import { engagementQueue } from "../queues/engagementQueue.js";
 import { cache } from "../config/redis.js";
 import { invalidatePattern as invalidateCachePattern } from "../utils/cache.js";
 import { createNotification } from "../utils/notificationHelper.js";
+import os from "os";
+import path from "path";
+import fs from "fs";
 
 /**
  * Crea un nuovo post con immagine o video.
@@ -67,7 +70,12 @@ export const createPost = async (req, res, next) => {
 
         // Gestione upload file se presente
         if (req.file) {
-            const uploadResult = await uploadOnCloudinary(req.file.path);
+            // Scrive il buffer su file temporaneo (multer usa memoryStorage) prima dell'upload
+            const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "vybe-"));
+            const filenameSafe = req.file.sanitizedOriginalName || "upload.bin";
+            const tmpPath = path.join(tmpDir, filenameSafe);
+            await fs.promises.writeFile(tmpPath, req.file.buffer);
+            const uploadResult = await uploadOnCloudinary(tmpPath);
             
             if (!uploadResult) {
                 return next(new AppError("Failed to upload media. Please try again.", 500, ErrorCodes.INTERNAL_ERROR));
@@ -472,7 +480,7 @@ export const likePost = async (req, res, next) => {
             return next(new AppError("Post not found", 404, ErrorCodes.NOT_FOUND));
         }
 
-        const isLiked = post.likes.includes(userId);
+        const isLiked = post.likes.some((id) => id.toString() === userId.toString());
 
         if (isLiked) {
             // Unlike
@@ -484,6 +492,8 @@ export const likePost = async (req, res, next) => {
             }
         }
 
+        // Persisti la modifica ai like
+        await post.save();
         // Fire-and-forget: non blocca la response 
         engagementQueue.add("update", { postId: post._id.toString() }); 
         await cache.del(`top_posts:${req.userId}`);
