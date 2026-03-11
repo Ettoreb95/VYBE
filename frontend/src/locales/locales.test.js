@@ -52,7 +52,7 @@ describe('Locales Integrity', () => {
       }
     };
 
-    Object.entries(locales).forEach(([lang, locale]) => {
+    Object.entries(locales).forEach(([_lang, locale]) => {
       checkValues(locale);
     });
   });

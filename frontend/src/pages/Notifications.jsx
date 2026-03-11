@@ -26,7 +26,7 @@ const Notifications = () => {
                 if (mounted) {
                     setNotifications(list);
                 }
-            } catch (e) {
+            } catch {
                 // silently keep empty list
             }
         })();
@@ -73,7 +73,9 @@ const Notifications = () => {
                     prev.map(n => ((n._id || n.id) === (notification._id || notification.id)) ? { ...n, read: true } : n)
                 );
             }
-        } catch (_) {}
+        } catch (_err) {
+            void _err;
+        }
 
         const targetType = notification?.target?.type || notification?.targetType;
         const targetId = notification?.target?.id || notification?.targetId;

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Users, UserPlus, FileText, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getAdminStats, getRecentReports } from '../../api/adminApi';
+import PropTypes from 'prop-types';
 
 const StatCard = ({ icon: Icon, label, value }) => (
   <div className="p-4 rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
@@ -68,7 +69,7 @@ const AdminDashboard = () => {
         if (!mounted) return;
         setStats(s?.data || s); // support { success, data } or plain
         setRecentReports(rr?.data || rr || []);
-      } catch (e) {
+      } catch {
         setError('Impossibile caricare le statistiche');
       } finally {
         setLoading(false);
@@ -142,3 +143,13 @@ const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
+
+StatCard.propTypes = {
+  icon: PropTypes.any,
+  label: PropTypes.string,
+  value: PropTypes.any,
+};
+
+MiniLineChart.propTypes = {
+  data: PropTypes.any,
+};

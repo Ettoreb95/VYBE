@@ -1,6 +1,7 @@
 import React from 'react';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const RightSidebar = ({ onlineUsers = [] }) => {
     const { currentUser } = useCurrentUser();
@@ -81,3 +82,7 @@ const RightSidebar = ({ onlineUsers = [] }) => {
 };
 
 export default RightSidebar;
+
+RightSidebar.propTypes = {
+  onlineUsers: PropTypes.any,
+};

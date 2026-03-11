@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PostItem from '../Feed/PostItem';
+import PropTypes from 'prop-types';
 
 const ProfileLikesTab = ({ likedPosts }) => {
   const { t } = useLanguage();
@@ -23,3 +24,7 @@ const ProfileLikesTab = ({ likedPosts }) => {
 };
 
 export default ProfileLikesTab;
+
+ProfileLikesTab.propTypes = {
+  likedPosts: PropTypes.array,
+};

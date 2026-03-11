@@ -1,11 +1,8 @@
-import React, { useState, useMemo } from 'react';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { useState, useMemo } from 'react';
 import it from '../../locales/it'; // Import base locale
 import { Save, Download, Upload, Search, Check, AlertCircle } from 'lucide-react';
 
 const TranslationManager = () => {
-  const { t } = useLanguage();
-  const [translations, setTranslations] = useState(it);
   const [filter, setFilter] = useState('');
   const [modifiedKeys, setModifiedKeys] = useState(new Set());
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
@@ -75,7 +72,8 @@ const TranslationManager = () => {
           setFlatTranslations(flat);
           setModifiedKeys(new Set(Object.keys(flat))); // Mark all as modified/loaded
           alert('Traduzioni importate con successo!');
-        } catch (error) {
+        } catch (_error) {
+          void _error;
           alert('Errore nel parsing del file JSON');
         }
       };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { SearchX, Loader } from 'lucide-react';
 import ThreadCardReadOnly from './ThreadCardReadOnly';

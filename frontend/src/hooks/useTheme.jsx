@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
 
 const ThemeContext = createContext();
 
@@ -42,3 +43,7 @@ const useTheme = () => {
 };
 
 export default useTheme;
+
+ThemeProvider.propTypes = {
+  children: PropTypes.node,
+};

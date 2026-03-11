@@ -1,5 +1,6 @@
 import React from 'react';
 import PostItem from '../Feed/PostItem';
+import PropTypes from 'prop-types';
 
 const ThreadReplies = ({ replies }) => {
     if (!replies || replies.length === 0) {
@@ -23,3 +24,7 @@ const ThreadReplies = ({ replies }) => {
 };
 
 export default ThreadReplies;
+
+ThreadReplies.propTypes = {
+  replies: PropTypes.array,
+};

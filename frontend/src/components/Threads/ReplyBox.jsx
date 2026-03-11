@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
+import PropTypes from 'prop-types';
 
 const ReplyBox = ({ onSubmit, loading }) => {
     const [content, setContent] = useState('');
@@ -46,3 +47,8 @@ const ReplyBox = ({ onSubmit, loading }) => {
 };
 
 export default ReplyBox;
+
+ReplyBox.propTypes = {
+  loading: PropTypes.bool,
+  onSubmit: PropTypes.func,
+};

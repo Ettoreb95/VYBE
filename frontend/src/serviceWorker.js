@@ -56,7 +56,8 @@ self.addEventListener('fetch', (event) => {
           const cache = await caches.open(API_CACHE);
           cache.put(request, networkResp.clone());
           return networkResp;
-        } catch (_) {
+        } catch (_err) {
+          void _err;
           const cached = await caches.match(request);
           if (cached) return cached;
           return new Response(JSON.stringify({ success: false, message: 'Offline' }), {
@@ -75,7 +76,8 @@ self.addEventListener('fetch', (event) => {
         try {
           const networkResp = await fetch(request);
           return networkResp;
-        } catch (_) {
+        } catch (_err) {
+          void _err;
           const cachedPage = await caches.match(OFFLINE_URL);
           return cachedPage || new Response('<h1>Offline</h1>', { headers: { 'Content-Type': 'text/html' } });
         }

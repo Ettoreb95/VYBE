@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetSettingsUpdateStatus } from '../../redux/userSlice';
 import ToggleSwitch from './ToggleSwitch';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const SectionHeader = ({ title }) => (
   <h3 className="text-md font-semibold text-[var(--text-primary)] mt-6 mb-2">{title}</h3>
@@ -10,7 +11,7 @@ const SectionHeader = ({ title }) => (
 
 const NotificationSettings = () => {
   const dispatch = useDispatch();
-  const { currentUser, settingsUpdateStatus } = useSelector((state) => state.user);
+  const { currentUser, settingsUpdateStatus: _settingsUpdateStatus } = useSelector((state) => state.user);
   const { t } = useLanguage();
   
   const notifications = currentUser?.notificationSettings || { 
@@ -137,3 +138,7 @@ const NotificationSettings = () => {
 };
 
 export default NotificationSettings;
+
+SectionHeader.propTypes = {
+  title: PropTypes.string,
+};

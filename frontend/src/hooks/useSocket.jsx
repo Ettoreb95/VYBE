@@ -5,6 +5,7 @@ import { config } from '../config';
 import { logoutUser } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
 import { incrementNotificationCount, setNotificationCount } from '../redux/userSlice';
+import PropTypes from 'prop-types';
 
 const SocketContext = createContext(null);
 
@@ -101,3 +102,7 @@ export const useSocket = () => {
 };
 
 export default useSocket;
+
+SocketProvider.propTypes = {
+  children: PropTypes.node,
+};

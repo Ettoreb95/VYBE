@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useCurrentUser from '../hooks/useCurrentUser';
@@ -52,7 +52,8 @@ const Settings = () => {
           setSessionsLoading(true);
           const res = await client.get('/auth/sessions');
           setSessions(res.data?.sessions || []);
-        } catch (e) {
+        } catch (_e) {
+          void _e;
           setSessions([]);
         } finally {
           setSessionsLoading(false);
@@ -63,7 +64,8 @@ const Settings = () => {
           setLogsLoading(true);
           const res = await client.get('/auth/access-logs');
           setAccessLogs(res.data?.logs || []);
-        } catch (e) {
+        } catch (_e) {
+          void _e;
           setAccessLogs([]);
         } finally {
           setLogsLoading(false);
@@ -78,7 +80,9 @@ const Settings = () => {
     if (currentUser?.uiPrefs?.darkMode) {
       try {
         localStorage.setItem('theme', currentUser.uiPrefs.darkMode);
-      } catch {}
+      } catch (_err) {
+        void _err;
+      }
     }
   }, [currentUser?.uiPrefs?.darkMode]);
 
@@ -86,18 +90,6 @@ const Settings = () => {
     setActiveTab(tabId);
     setSearchParams({ tab: tabId });
   };
-
-  if (loading) return (
-    <div className="space-y-6 animate-pulse p-6">
-      <div className="h-8 w-48 bg-[var(--bg-elevated)] rounded" />
-      <div className="flex flex-col md:flex-row gap-6">
-        <div className="w-full md:w-64 h-64 bg-[var(--bg-elevated)] rounded-lg" />
-        <div className="flex-1 h-64 bg-[var(--bg-elevated)] rounded-lg" />
-      </div>
-    </div>
-  );
-
-  if (!currentUser) return <div className="p-8 text-center">Accedi per visualizzare le impostazioni.</div>;
 
   const tabs = useMemo(() => ([
     {
@@ -170,12 +162,26 @@ const Settings = () => {
     }
   ]), []);
 
+  if (loading) return (
+    <div className="space-y-6 animate-pulse p-6">
+      <div className="h-8 w-48 bg-[var(--bg-elevated)] rounded" />
+      <div className="flex flex-col md:flex-row gap-6">
+        <div className="w-full md:w-64 h-64 bg-[var(--bg-elevated)] rounded-lg" />
+        <div className="flex-1 h-64 bg-[var(--bg-elevated)] rounded-lg" />
+      </div>
+    </div>
+  );
+
+  if (!currentUser) return <div className="p-8 text-center">Accedi per visualizzare le impostazioni.</div>;
+
   const handleChangeEmail = async (e) => {
     e.preventDefault();
     if (!email) return;
     try {
       await dispatch(updateUserProfile({ email })).unwrap();
-    } catch {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   const handleChangeUsername = async (e) => {
@@ -183,7 +189,9 @@ const Settings = () => {
     if (!username || !usernameAvailable) return;
     try {
       await dispatch(updateUserProfile({ username })).unwrap();
-    } catch {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   const onUsernameInput = async (val) => {
@@ -196,7 +204,8 @@ const Settings = () => {
     try {
       const result = await checkUsernameAvailability(val);
       setUsernameAvailable(result.available);
-    } catch {
+    } catch (_err) {
+      void _err;
       setUsernameAvailable(true);
     } finally {
       setCheckingUsername(false);
@@ -212,28 +221,36 @@ const Settings = () => {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   const handleRevokeSession = async (sessionId) => {
     try {
       await client.post('/auth/logout-session', { sessionId });
       setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    } catch {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   const handleLogoutAll = async () => {
     try {
       await dispatch(logoutAllDevices()).unwrap();
       navigate('/login');
-    } catch {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   const handleDeleteAccount = async () => {
     try {
       await dispatch(deleteAccount()).unwrap();
       navigate('/login');
-    } catch {}
+    } catch (_err) {
+      void _err;
+    }
   };
 
   const renderContent = () => {
@@ -337,7 +354,7 @@ const Settings = () => {
               <TwoFactorSetup />
               <div className="mt-4">
                 <button
-                  onClick={async () => { try { await client.delete('/auth/2fa/disable'); } catch {} }}
+                  onClick={async () => { try { await client.delete('/auth/2fa/disable'); } catch (_err) { void _err; } }}
                   className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
                 >
                   Disabilita 2FA

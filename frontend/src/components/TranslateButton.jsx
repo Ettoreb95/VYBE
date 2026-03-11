@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import client from '../api/client';
+import PropTypes from 'prop-types';
 
 const LANGUAGE_LABELS = { 
     it: 'Italiano', 
@@ -93,3 +94,8 @@ const TranslateButton = ({ text, className = '' }) => {
 };
 
 export default TranslateButton;
+
+TranslateButton.propTypes = {
+  className: PropTypes.string,
+  text: PropTypes.any,
+};

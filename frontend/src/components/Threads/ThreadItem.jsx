@@ -2,6 +2,7 @@ import React from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { markRead, hideThread } from '../../redux/threadSlice';
+import PropTypes from 'prop-types';
 
 const formatTimeAgo = (date) => {
     const seconds = Math.floor((new Date() - new Date(date)) / 1000);
@@ -138,3 +139,8 @@ const ThreadItem = ({ thread, type }) => {
 };
 
 export default ThreadItem;
+
+ThreadItem.propTypes = {
+  thread: PropTypes.object,
+  type: PropTypes.any,
+};

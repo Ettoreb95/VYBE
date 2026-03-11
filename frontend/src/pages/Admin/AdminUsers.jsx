@@ -23,7 +23,7 @@ const AdminUsers = () => {
         if (!mounted) return;
         const data = res?.data || res;
         setUsers(data?.users || data || []);
-      } catch (e) {
+      } catch {
         setError('Errore nel caricamento degli utenti');
       } finally {
         setLoading(false);
@@ -44,7 +44,7 @@ const AdminUsers = () => {
       } else {
         await banUser(u._id);
       }
-    } catch (e) {
+    } catch {
       setError('Azione fallita');
       // reload list on failure
       const res = await getUsers(debounced, 1, 50);

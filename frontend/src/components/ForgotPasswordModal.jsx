@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { forgotPassword } from '../api/authApi';
+import PropTypes from 'prop-types';
 
 const ForgotPasswordModal = ({ isOpen, onClose }) => {
     const { register, handleSubmit, formState: { errors }, reset } = useForm();
@@ -124,3 +125,8 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
 };
 
 export default ForgotPasswordModal;
+
+ForgotPasswordModal.propTypes = {
+  isOpen: PropTypes.bool,
+  onClose: PropTypes.func,
+};

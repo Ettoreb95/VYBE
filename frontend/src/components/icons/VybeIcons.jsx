@@ -1,4 +1,5 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 
 const iconMap = {
   home: (props) => (
@@ -107,3 +108,10 @@ export const CommunityIcon = (props) => <VybeIcon name="community" {...props} />
 export const SettingsIcon = (props) => <VybeIcon name="settings" {...props} />;
 export const TopicsIcon = (props) => <VybeIcon name="topics" {...props} />;
 export const LogoutIcon = (props) => <VybeIcon name="logout" {...props} />;
+
+VybeIcon.propTypes = {
+  className: PropTypes.string,
+  color: PropTypes.any,
+  name: PropTypes.string,
+  size: PropTypes.any,
+};

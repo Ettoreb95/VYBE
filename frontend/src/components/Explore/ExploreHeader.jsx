@@ -1,24 +1,12 @@
-import React, { useState } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const ExploreHeader = ({ 
-    activeTab = 'trend', 
-    onTabChange, 
-    onFilterClick
+    activeTab: _activeTab = 'trend', 
+    onTabChange: _onTabChange, 
+    onFilterClick: _onFilterClick
 }) => {
     const { t } = useLanguage();
-    // Internal state if no onTabChange is provided (uncontrolled mode fallback)
-    const [internalTab, setInternalTab] = useState(activeTab);
-    
-    const currentTab = onTabChange ? activeTab : internalTab;
-
-    const handleTabClick = (tab) => {
-        if (onTabChange) {
-            onTabChange(tab);
-        } else {
-            setInternalTab(tab);
-        }
-    };
 
     return (
         <header className="sticky top-[72px] z-40 bg-[var(--bg-base)]/95 backdrop-blur-sm border-b border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.08)] px-6 py-5 transition-all duration-300">
@@ -39,3 +27,9 @@ const ExploreHeader = ({
 };
 
 export default ExploreHeader;
+
+ExploreHeader.propTypes = {
+  activeTab: PropTypes.any,
+  onFilterClick: PropTypes.func,
+  onTabChange: PropTypes.func,
+};

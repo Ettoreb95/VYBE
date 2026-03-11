@@ -14,7 +14,7 @@ const AdminReports = () => {
       const res = await getPendingReports(1, 50);
       const data = res?.data || res;
       setReports(data?.reports || data || []);
-    } catch (e) {
+    } catch {
       setError('Errore nel caricamento dei report');
     } finally {
       setLoading(false);
@@ -29,7 +29,7 @@ const AdminReports = () => {
     try {
       await resolveReport(r._id || r.id, action);
       setReports((prev) => prev.filter((x) => (x._id || x.id) !== (r._id || r.id)));
-    } catch (e) {
+    } catch {
       setError('Impossibile risolvere il report');
     }
   };

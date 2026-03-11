@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '../ToastProvider';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const ProfileHeader = ({ 
   profileUser, 
@@ -255,3 +256,17 @@ const ProfileHeader = ({
 };
 
 export default ProfileHeader;
+
+ProfileHeader.propTypes = {
+  followLoading: PropTypes.any,
+  isFollowing: PropTypes.bool,
+  isOwnProfile: PropTypes.any,
+  onBlock: PropTypes.func,
+  onEditProfile: PropTypes.func,
+  onFollow: PropTypes.func,
+  onShowFollowers: PropTypes.func,
+  onShowFollowing: PropTypes.func,
+  onShowPosts: PropTypes.func,
+  profileUser: PropTypes.object,
+  stats: PropTypes.any,
+};

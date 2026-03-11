@@ -3,12 +3,6 @@ import * as postApi from '../api/postApi';
 import * as threadApi from '../api/threadApi';
 import monitoring from '../monitoring';
 
-// Caching helper
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
-const isCacheValid = (timestamp) => {
-    return timestamp && (Date.now() - timestamp < CACHE_DURATION);
-};
-
 export const fetchMainFeedInitial = createAsyncThunk(
     'posts/fetchMainFeedInitial',
     async ({ limit = 10, username } = {}, { rejectWithValue }) => {

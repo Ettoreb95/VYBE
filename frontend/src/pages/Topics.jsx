@@ -1,5 +1,5 @@
  
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Users, TrendingUp, Check, Search } from 'lucide-react';
 import { MOCK_TOPICS } from '../data/mockTopics';

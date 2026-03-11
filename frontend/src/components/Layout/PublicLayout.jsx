@@ -3,6 +3,7 @@ import BackToTop from './BackToTop';
 import Footer from './Footer';
 import PageAnalyzer from '../Dev/PageAnalyzer';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const PublicLayout = ({ children }) => {
     const { t } = useLanguage();
@@ -54,3 +55,7 @@ const PublicLayout = ({ children }) => {
 };
 
 export default PublicLayout;
+
+PublicLayout.propTypes = {
+  children: PropTypes.node,
+};

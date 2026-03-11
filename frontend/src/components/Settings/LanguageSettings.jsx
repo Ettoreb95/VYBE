@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetUpdateStatus } from '../../redux/userSlice';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 // Definizione delle lingue supportate
 const LANGUAGES = [
@@ -120,3 +121,10 @@ const LanguageSettings = () => {
 };
 
 export default LanguageSettings;
+
+LanguageCard.propTypes = {
+  disabled: PropTypes.bool,
+  isSelected: PropTypes.bool,
+  language: PropTypes.any,
+  onClick: PropTypes.func,
+};

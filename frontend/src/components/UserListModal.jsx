@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import PropTypes from 'prop-types';
 
 const UserListModal = ({ isOpen, onClose, title, users, loading }) => {
     // Lock body scroll when modal is open
@@ -87,3 +88,11 @@ const UserListModal = ({ isOpen, onClose, title, users, loading }) => {
 };
 
 export default UserListModal;
+
+UserListModal.propTypes = {
+  isOpen: PropTypes.bool,
+  loading: PropTypes.bool,
+  onClose: PropTypes.func,
+  title: PropTypes.string,
+  users: PropTypes.array,
+};

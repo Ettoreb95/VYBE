@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import PostItem from '../Feed/PostItem';
 import { useLanguage } from '../../contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 const ThreadHeader = ({ post }) => {
     const { t } = useLanguage();
@@ -23,3 +24,7 @@ const ThreadHeader = ({ post }) => {
 };
 
 export default ThreadHeader;
+
+ThreadHeader.propTypes = {
+  post: PropTypes.object,
+};

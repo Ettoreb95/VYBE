@@ -21,7 +21,7 @@ const AdminPosts = () => {
       const res = await getAdminPosts(debounced, 1, 50);
       const data = res?.data || res;
       setPosts(data?.posts || data || []);
-    } catch (e) {
+    } catch {
       setError('Errore nel caricamento dei post');
     } finally {
       setLoading(false);
@@ -38,7 +38,7 @@ const AdminPosts = () => {
     try {
       await deletePost(id);
       setPosts((prev) => prev.filter((p) => (p._id || p.id) !== id));
-    } catch (e) {
+    } catch {
       setError('Impossibile eliminare il post');
     }
   };

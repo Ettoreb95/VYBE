@@ -6,6 +6,7 @@ import { fetchCurrentUser } from './redux/userSlice';
 import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
 import { useLanguage } from './contexts/LanguageContext';
+import PropTypes from 'prop-types';
 
 // Styles
 import './styles/global.css';
@@ -267,3 +268,15 @@ const App = () => {
 };
 
 export default App;
+
+PrivateRoute.propTypes = {
+  children: PropTypes.node,
+};
+
+AdminRoute.propTypes = {
+  children: PropTypes.node,
+};
+
+PublicRoute.propTypes = {
+  children: PropTypes.node,
+};

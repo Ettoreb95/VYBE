@@ -6,7 +6,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 
 const UiPreferences = () => {
   const dispatch = useDispatch();
-  const { currentUser, settingsUpdateStatus } = useSelector((state) => state.user);
+  const { currentUser, settingsUpdateStatus: _settingsUpdateStatus } = useSelector((state) => state.user);
   const prefs = currentUser?.uiPrefs || { darkMode: 'System', vibration: false, linkPreview: true };
   const { t } = useLanguage();
 

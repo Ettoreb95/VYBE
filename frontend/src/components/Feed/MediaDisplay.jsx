@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { Play, Pause, FileAudio, ExternalLink, FileText } from 'lucide-react';
+import { useState } from 'react';
+import { FileAudio, ExternalLink, FileText } from 'lucide-react';
+import PropTypes from 'prop-types';
 
 const MediaDisplay = ({ mediaUrl, mediaType, link, title }) => {
-    const [isPlaying, setIsPlaying] = useState(false);
     const [showTranscription, setShowTranscription] = useState(false);
     const [transcription, setTranscription] = useState(null);
 
@@ -24,7 +24,7 @@ const MediaDisplay = ({ mediaUrl, mediaType, link, title }) => {
         if (!url) return null;
         
         // YouTube
-        const ytMatch = url.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        const ytMatch = url.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
         if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
 
         // Vimeo
@@ -206,3 +206,10 @@ const MediaDisplay = ({ mediaUrl, mediaType, link, title }) => {
 };
 
 export default MediaDisplay;
+
+MediaDisplay.propTypes = {
+  link: PropTypes.object,
+  mediaType: PropTypes.string,
+  mediaUrl: PropTypes.string,
+  title: PropTypes.string,
+};

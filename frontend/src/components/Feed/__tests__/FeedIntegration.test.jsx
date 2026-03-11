@@ -10,7 +10,15 @@ import * as threadApi from '../../../api/threadApi';
 // Mock dependencies
 jest.mock('../../../api/postApi');
 jest.mock('../../../api/threadApi');
-jest.mock('../PostItem', () => ({ post }) => <div data-testid="post-item">{post.content}</div>);
+jest.mock('../PostItem', () => {
+    const React = require('react');
+    const PropTypes = require('prop-types');
+    const MockPostItem = ({ post }) => <div data-testid="post-item">{post.content}</div>;
+    MockPostItem.propTypes = {
+        post: PropTypes.object,
+    };
+    return MockPostItem;
+});
 jest.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
 
 const createTestStore = () => configureStore({

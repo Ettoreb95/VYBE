@@ -2,6 +2,7 @@ import React from 'react';
 import Header from './Header';
 import Footer from './Footer';
 import BackToTop from './BackToTop';
+import PropTypes from 'prop-types';
 
 const SimpleLayout = ({ children }) => {
     return (
@@ -17,3 +18,7 @@ const SimpleLayout = ({ children }) => {
 };
 
 export default SimpleLayout;
+
+SimpleLayout.propTypes = {
+  children: PropTypes.node,
+};

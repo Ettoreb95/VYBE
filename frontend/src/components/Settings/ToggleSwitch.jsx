@@ -1,4 +1,5 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 
 const ToggleSwitch = ({ checked, onChange, label, description }) => (
   <div className="flex items-center justify-between py-4 border-b border-[var(--border-subtle)] last:border-0">
@@ -26,3 +27,10 @@ const ToggleSwitch = ({ checked, onChange, label, description }) => (
 );
 
 export default ToggleSwitch;
+
+ToggleSwitch.propTypes = {
+  checked: PropTypes.bool,
+  description: PropTypes.any,
+  label: PropTypes.string,
+  onChange: PropTypes.func,
+};
