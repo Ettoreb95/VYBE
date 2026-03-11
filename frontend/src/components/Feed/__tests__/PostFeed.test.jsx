@@ -1,4 +1,5 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useDispatch, useSelector } from 'react-redux';
 import PostFeed from '../PostFeed';
@@ -18,13 +19,11 @@ jest.mock('../../../redux/postSlice', () => ({
 
 // Mock child components to simplify testing
 jest.mock('../PostItem', () => {
-    const React = require('react');
-    const PropTypes = require('prop-types');
     const MockPostItem = ({ post }) => <div data-testid="post-item">{post.content}</div>;
     MockPostItem.propTypes = {
         post: PropTypes.object,
     };
-    return MockPostItem;
+    return { __esModule: true, default: MockPostItem };
 });
 jest.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
 
