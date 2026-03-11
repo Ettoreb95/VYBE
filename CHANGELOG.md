@@ -1,32 +1,49 @@
 # Changelog
-
-Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
-
-Il formato si ispira a Keep a Changelog e il progetto aderisce a Semantic Versioning.
+Tutte le modifiche notevoli a questo progetto sono documentate qui.
+Formato: `https://keepachangelog.com/en/1.0.0/`
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-03-11
 ### Added
-- Autenticazione con JWT via cookie httpOnly (signup/signin/logout, me).
-- Feed globale e “seguiti”, like ai post e commenti.
-- Profilo utente pubblico e follow/unfollow.
-- Upload media con Multer + Cloudinary.
-- Realtime con Socket.IO (aggiornamenti e notifiche di interazione).
-- Sondaggi nei post con più tipologie e scadenza.
-- Preferiti: salvataggio/rimozione post e pagina dedicata.
-- Preview link con estrazione metadata (OGP).
-- Ricerca e filtri sincronizzati con URL.
-- Localizzazione UI e struttura i18n (it/en + estendibile).
+- Staging environment con deploy separato (develop → staging, main → production)
+- Health check gates post-deploy con 5 retry
+- Docker healthchecks per backend, MongoDB, Redis
+- Bundle analysis con rollup-plugin-visualizer
+- frontend/PERFORMANCE.md baseline documentata
 
-### Security
-- 2FA TOTP (setup, verifica, disabilitazione) lato backend e flusso UI.
-- Hardening HTTP headers con Helmet.
-- Rate limiting applicato agli endpoint pubblici di autenticazione.
-- Sanitizzazione delle query contro NoSQL injection (express-mongo-sanitize).
-- Regole di complessità password e validazioni input coerenti lato server.
+## [0.3.0] - 2026-03-11
+### Added
+- Dependabot configurato (npm weekly + github-actions monthly)
+- CodeQL SAST workflow (push/PR/weekly schedule)
+- SECURITY.md con vulnerability disclosure policy
+- Issue Templates (bug report, feature request)
+- CONTRIBUTING.md con git flow e conventional commits
 
-<!--
-Link ai confronti di versione da aggiungere al primo rilascio:
-[Unreleased]: https://github.com/tuo-username/vybe/compare/vX.Y.Z...HEAD
--->
+## [0.2.0] - 2026-03-10
+### Added
+- ESLint + Prettier configurati (backend + frontend)
+- Husky pre-commit e pre-push hooks
+- Coverage threshold 45/35/45/45 con test mirati
+- Health check endpoints /health e /health/deep
+- Health check gate nel deploy workflow
+- Redis cache middleware con TTL configurabile
+- Structured logger (backend/utils/logger.js)
+- PropTypes su tutti i componenti React
 
+### Fixed
+- 263 errori ESLint risolti
+- 448 warning ESLint risolti
+
+## [0.1.0] - 2026-02-27
+### Added
+- Setup iniziale progetto VYBE social network
+- Backend Node.js/Express con MongoDB e Redis
+- Frontend React + Vite + Tailwind CSS
+- Socket.io per real-time
+- BullMQ per job queue
+- 2FA con speakeasy
+- Docker + docker-compose
+- CI/CD con GitHub Actions
+- Swagger API documentation
+- Privacy Policy e Termini e Condizioni
