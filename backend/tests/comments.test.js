@@ -8,7 +8,6 @@ import { describe, it, expect, beforeEach } from '@jest/globals';
 
 describe('Comment Endpoints', () => {
     let authToken;
-    let userId;
     let postId;
     let csrfToken;
 
@@ -16,7 +15,6 @@ describe('Comment Endpoints', () => {
         csrfToken = await getCsrfToken(app);
         const authData = await createUserAndLogin();
         authToken = authData.token;
-        userId = authData.userId;
 
         // Create a post to comment on
         const postRes = await request(app)

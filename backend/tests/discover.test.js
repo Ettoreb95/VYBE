@@ -11,7 +11,7 @@ import { describe, it, expect, beforeEach } from '@jest/globals';
 describe('Discover Users Endpoint', () => {
     let authToken;
     let myUserId;
-    let user1, user2, user3, user4;
+    let user4;
 
     beforeEach(async () => {
         // 1. Create logged in user
@@ -24,7 +24,7 @@ describe('Discover Users Endpoint', () => {
         myUserId = authData.userId;
 
         // 2. Create other users
-        user1 = await User.create({
+        await User.create({
             username: 'user1',
             email: 'user1@example.com',
             password: 'Password123!',
@@ -32,7 +32,7 @@ describe('Discover Users Endpoint', () => {
             followers: []
         });
 
-        user2 = await User.create({
+        await User.create({
             username: 'user2',
             email: 'user2@example.com',
             password: 'Password123!',
@@ -40,7 +40,7 @@ describe('Discover Users Endpoint', () => {
             followers: [new mongoose.Types.ObjectId()] // 1 follower
         });
 
-        user3 = await User.create({
+        await User.create({
             username: 'user3',
             email: 'user3@example.com',
             password: 'Password123!',

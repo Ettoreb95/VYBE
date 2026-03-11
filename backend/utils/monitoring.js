@@ -1,4 +1,6 @@
 
+import logger from './logger.js';
+
 // Placeholder for Sentry monitoring configuration
 // In a real environment, you would install @sentry/node and @sentry/profiling-node
 // and uncomment the imports and init call.
@@ -8,8 +10,8 @@ import * as Sentry from "@sentry/node";
 import { nodeProfilingIntegration } from "@sentry/profiling-node";
 */
 
-export const initMonitoring = (app) => {
-    console.log("[Monitoring] Initializing Sentry (Mock mode - no DSN provided)");
+export const initMonitoring = (_app) => {
+    logger.info("[Monitoring] Initializing Sentry (Mock mode - no DSN provided)");
     
     /*
     Sentry.init({
@@ -34,6 +36,6 @@ export const initMonitoring = (app) => {
 };
 
 export const captureException = (error) => {
-    console.error("[Monitoring] Captured Exception:", error);
+    logger.error("[Monitoring] Captured Exception:", error);
     /* Sentry.captureException(error); */
 };

@@ -1,27 +1,11 @@
-const getTimestamp = () => new Date().toISOString();
-
-const formatMessage = (level, message, meta = {}) => {
-    return JSON.stringify({
-        timestamp: getTimestamp(),
-        level,
-        message,
-        ...meta
-    });
-};
+import { createRequire } from 'module';
+const _require = createRequire(import.meta.url);
 
 const logger = {
-    info: (message, meta) => {
-        console.log(formatMessage('INFO', message, meta));
-    },
-    warn: (message, meta) => {
-        console.warn(formatMessage('WARN', message, meta));
-    },
-    error: (message, meta) => {
-        console.error(formatMessage('ERROR', message, meta));
-    },
-    http: (message, meta) => {
-        console.log(formatMessage('HTTP', message, meta));
-    }
+  info: (...args) => console.log('[INFO]', new Date().toISOString(), ...args),
+  warn: (...args) => console.warn('[WARN]', new Date().toISOString(), ...args),
+  error: (...args) => console.error('[ERROR]', new Date().toISOString(), ...args),
+  debug: (...args) => process.env.NODE_ENV !== 'production' && console.log('[DEBUG]', ...args),
 };
 
 export default logger;

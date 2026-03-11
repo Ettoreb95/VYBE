@@ -1,4 +1,5 @@
 
+import logger from './utils/logger.js';
 const API_URL = 'http://localhost:5001/api/auth/signup';
 
 const user = {
@@ -8,7 +9,7 @@ const user = {
 };
 
 async function createUser() {
-  console.log('Attempting to create user:', user.email);
+  logger.info('Attempting to create user:', user.email);
   
   try {
     const response = await fetch(API_URL, {
@@ -22,21 +23,21 @@ async function createUser() {
     const data = await response.json();
 
     if (response.ok) {
-      console.log('User created successfully!');
-      console.log('Username:', user.username);
-      console.log('Email:', user.email);
-      console.log('Password:', user.password);
+      logger.info('User created successfully!');
+      logger.info('Username:', user.username);
+      logger.info('Email:', user.email);
+      logger.info('Password:', user.password);
     } else {
-      console.log('Failed to create user:', data);
+      logger.info('Failed to create user:', data);
       if (data.message && (data.message.includes('already exists') || data.message.includes('Email already in use'))) {
-         console.log('User likely already exists. You can use these credentials:');
-         console.log('Username:', user.username);
-         console.log('Email:', user.email);
-         console.log('Password:', user.password);
+         logger.info('User likely already exists. You can use these credentials:');
+         logger.info('Username:', user.username);
+         logger.info('Email:', user.email);
+         logger.info('Password:', user.password);
       }
     }
   } catch (error) {
-    console.error('Error connecting to API:', error.message);
+    logger.error('Error connecting to API:', error.message);
   }
 }
 

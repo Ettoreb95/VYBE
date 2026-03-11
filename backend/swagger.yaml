@@ -4,8 +4,18 @@ info:
   description: API documentation for VYBE Social Network
   version: 1.0.0
 servers:
-  - url: http://localhost:5000/api
+  - url: http://localhost:5001/api/v1
     description: Local development server
+tags:
+  - name: Auth
+  - name: Users
+  - name: Posts
+  - name: Comments
+  - name: Threads
+  - name: Messages
+  - name: Notifications
+  - name: Health
+  - name: Search
 
 components:
   securitySchemes:
@@ -13,219 +23,1389 @@ components:
       type: apiKey
       in: cookie
       name: token
-
-security:
-  - cookieAuth: []
+    refreshCookieAuth:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+    csrfToken:
+      type: apiKey
+      in: header
+      name: x-csrf-token
+  parameters:
+    PageParam:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit20:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 20, default: 20 }
+    Limit50:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+    Limit100:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+    CursorParam:
+      in: query
+      name: cursor
+      schema: { type: string, description: Cursor (ObjectId or ISO date) }
+    UsernameQuery:
+      in: query
+      name: username
+      schema: { type: string }
+      description: Optional username to filter posts/feed
+    TimeRange:
+      in: query
+      name: timeRange
+      schema: { type: string, enum: [all, 7d, 30d], default: all }
+    SearchQ:
+      in: query
+      name: q
+      schema: { type: string, minLength: 2, maxLength: 100 }
+      description: Search query
+    SearchType:
+      in: query
+      name: type
+      schema: { type: string, enum: [all, users, threads, topics], default: all }
+    ConversationId:
+      in: path
+      name: conversationId
+      required: true
+      schema: { type: string }
+    MessageId:
+      in: path
+      name: messageId
+      required: true
+      schema: { type: string }
+    UserId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string }
+    TargetId:
+      in: path
+      name: targetId
+      required: true
+      schema: { type: string }
+    CommentId:
+      in: path
+      name: commentId
+      required: true
+      schema: { type: string }
+    PostId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string }
+    UsernamePath:
+      in: path
+      name: username
+      required: true
+      schema: { type: string }
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { type: object }
+    ErrorResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        code: { type: string, example: INTERNAL_ERROR }
+        message: { type: string }
+        field: { type: string, nullable: true }
+    UserBasic:
+      type: object
+      properties:
+        _id: { type: string }
+        username: { type: string }
+        name: { type: string }
+        profileImage: { type: string, nullable: true }
+    Thread:
+      type: object
+      properties:
+        _id: { type: string }
+        title: { type: string, nullable: true }
+        content: { type: string, nullable: true }
+        author: { $ref: '#/components/schemas/UserBasic' }
+        topic: { type: string, nullable: true }
+        engagementScore: { type: number, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        isUnread: { type: boolean }
+        lastActivityAt: { type: string, format: date-time, nullable: true }
+    Comment:
+      type: object
+      properties:
+        _id: { type: string }
+        content: { type: string }
+        author: { $ref: '#/components/schemas/UserBasic' }
+        isEdited: { type: boolean }
+        editedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Notification:
+      type: object
+      properties:
+        _id: { type: string }
+        recipient: { type: string }
+        sender: { $ref: '#/components/schemas/UserBasic' }
+        type: { type: string, enum: [like, comment, follow, mention, message, reply] }
+        message: { type: string }
+        read: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    Conversation:
+      type: object
+      properties:
+        _id: { type: string }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/UserBasic' }
+        lastMessage:
+          type: object
+          nullable: true
+          properties:
+            text: { type: string }
+            sender: { type: string }
+            createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        unreadCount: { type: integer }
+    Message:
+      type: object
+      properties:
+        _id: { type: string }
+        conversationId: { type: string }
+        sender: { type: string }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+    PostCreateRequest:
+      type: object
+      properties:
+        content: { type: string, maxLength: 500, nullable: true }
+        title: { type: string, nullable: true }
+        topic: { type: string, nullable: true, example: insight }
+        targetThreads:
+          description: JSON array di ObjectId come stringa o array
+          oneOf:
+            - type: string
+            - type: array
+              items: { type: string }
+        poll:
+          description: Oggetto sondaggio come JSON o stringa JSON
+          oneOf:
+            - type: string
+            - type: object
+        mediaUrl: { type: string, nullable: true }
+        mediaType: { type: string, enum: [image, video, link], nullable: true }
+    AuthSignupRequest:
+      type: object
+      required: [email, password, username]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, description: "Min 8, 1 maiuscola, 1 numero, 1 simbolo" }
+        username: { type: string, minLength: 3, maxLength: 30, pattern: '^[A-Za-z0-9_]+$' }
+        name: { type: string }
+        surname: { type: string }
+        age: { type: integer, minimum: 0 }
+        country: { type: string }
+        sex: { type: string, enum: [M, F, other], nullable: true }
+        bio: { type: string }
+        profession: { type: string }
 
 paths:
-  /threads/subscribed-by-engagement:
+  # ========= Health =========
+  /health:
     get:
-      summary: Get subscribed threads sorted by engagement score
-      description: Returns a list of threads the user is subscribed to, sorted by a weighted engagement score (likes, comments, shares) with time decay.
-      tags:
-        - Threads
-      parameters:
-        - in: query
-          name: page
-          schema:
-            type: integer
-            default: 1
-          description: Page number for pagination
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 50
-            maximum: 50
-          description: Number of items per page (max 50)
+      tags: [Health]
+      summary: Health check (simple)
+      security: []
+      responses:
+        '200': { description: OK }
+  /health/db:
+    get:
+      tags: [Health]
+      summary: Database health
+      security: []
+      responses:
+        '200': { description: DB connected }
+        '503': { description: DB not ready }
+  /health/deep:
+    get:
+      tags: [Health]
+      summary: Deep health (DB, Redis)
+      security: []
+      responses:
+        '200': { description: Status payload }
+
+  # ========= Auth =========
+  /auth/csrf-token:
+    get:
+      tags: [Auth]
+      summary: Ottieni token CSRF
+      description: Restituisce un token CSRF e imposta il cookie csrf-token
+      security: []
       responses:
         '200':
-          description: Successful response
+          description: Token emesso
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  success:
-                    type: boolean
-                    example: true
-                  threads:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Thread'
-                  hasMore:
-                    type: boolean
-                    example: true
-        '401':
-          description: Unauthorized
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
         '500':
-          description: Internal Server Error
- 
-  /messages/conversations/{conversationId}:
+          description: Errore server
+  /auth/signup:
     post:
-      summary: Invia un messaggio in una conversazione
-      tags:
-        - Messages
-      parameters:
-        - in: path
-          name: conversationId
-          required: true
-          schema:
-            type: string
-          description: ID della conversazione
+      tags: [Auth]
+      summary: Registrazione utente
+      description: Crea un nuovo utente. Imposta cookie di sessione e CSRF.
+      security: []  # aperto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthSignupRequest' }
+      responses:
+        '201':
+          description: Utente registrato
+        '400':
+          description: Errore di validazione
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '429':
+          description: Troppe richieste
+        '500':
+          description: Errore server
+      x-examples:
+        request:
+          application/json:
+            email: mario.rossi@example.com
+            password: "Password1!"
+            username: "mariorossi"
+            name: "Mario"
+            surname: "Rossi"
+        response:
+          application/json:
+            success: true
+            message: "User registered successfully"
+  /auth/signin:
+    post:
+      tags: [Auth]
+      summary: Login
+      description: Autentica l'utente. Imposta cookie di sessione e CSRF.
+      security: []  # aperto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Login eseguito }
+        '400': { description: Credenziali non valide }
+        '429': { description: Limite tentativi superato }
+        '500': { description: Errore server }
+      x-examples:
+        request:
+          application/json:
+            email: mario.rossi@example.com
+            password: "Password1!"
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      description: Invalida i cookie di sessione
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      responses:
+        '200': { description: Logout eseguito }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh token
+      description: Emette nuovi access e refresh token (no CSRF)
+      security:
+        - refreshCookieAuth: []
+      responses:
+        '200': { description: Token rinnovati }
+        '401': { description: Refresh token mancante o invalido }
+        '500': { description: Errore server }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Richiedi reset password
+      security: []  # aperto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { description: Messaggio inviato se l'account esiste }
+        '429': { description: Limite tentativi email superato }
+        '500': { description: Errore invio email }
+  /auth/request-reset:
+    post:
+      tags: [Auth]
+      summary: Invia OTP di reset
+      security: []  # aperto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { description: OTP inviato se l'account esiste }
+        '400': { description: Email non valida }
+        '429': { description: Limite tentativi email superato }
+        '500': { description: Errore server }
+  /auth/confirm-reset:
+    post:
+      tags: [Auth]
+      summary: Conferma reset password
+      security: []  # aperto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp, newPassword]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string, minLength: 6, maxLength: 6 }
+                newPassword: { type: string, minLength: 8 }
+      responses:
+        '200': { description: Password aggiornata }
+        '400': { description: Dati non validi o OTP scaduto }
+        '404': { description: Utente non trovato }
+        '500': { description: Errore server }
+  /auth/verify-email:
+    post:
+      tags: [Auth]
+      summary: Verifica email con OTP
+      security: []  # aperto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string }
+      responses:
+        '200': { description: Email verificata }
+        '400': { description: Dati non validi o OTP scaduto }
+        '404': { description: Utente non trovato }
+        '500': { description: Errore server }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Dettagli utente corrente
+      security:
+        - cookieAuth: []
+      responses:
+        '200': { description: Utente corrente }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /auth/2fa/setup:
+    post:
+      tags: [Auth]
+      summary: Avvia configurazione 2FA
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      responses:
+        '200': { description: Secret e QRCode restituiti }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /auth/2fa/verify:
+    post:
+      tags: [Auth]
+      summary: Verifica e abilita 2FA
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        '200': { description: 2FA abilitata }
+        '400': { description: Token non valido }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /auth/2fa/disable:
+    delete:
+      tags: [Auth]
+      summary: Disabilita 2FA
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      responses:
+        '200': { description: 2FA disabilitata }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+
+  # ========= Users =========
+  /user/settings:
+    get:
+      tags: [Users]
+      summary: Ottieni impostazioni utente
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200': { description: Impostazioni correnti }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+    post:
+      tags: [Users]
+      summary: Aggiorna impostazioni utente
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                privacySettings: { type: object, additionalProperties: true }
+                notificationSettings: { type: object, additionalProperties: true }
+                uiPrefs: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: Aggiornate }
+        '400': { description: Errore validazione }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/profile:
+    put:
+      tags: [Users]
+      summary: Aggiorna profilo
+      description: TODO: aggiungere validazione sever-side per tutti i campi personali
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                name: { type: string }
+                surname: { type: string }
+                age: { type: integer }
+                country: { type: string }
+                sex: { type: string }
+                bio: { type: string }
+                profession: { type: string }
+      responses:
+        '200': { description: Profilo aggiornato }
+        '400': { description: Errore validazione }
+        '401': { description: Non autorizzato }
+        '404': { description: Utente non trovato }
+        '500': { description: Errore server }
+  /user/profile-image:
+    post:
+      tags: [Users]
+      summary: Carica immagine profilo
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
+              required: [profileImage]
               properties:
-                content:
-                  type: string
-                  description: Testo del messaggio (obbligatorio se nessun file)
-                file:
+                profileImage:
                   type: string
                   format: binary
-                  description: File allegato (immagine, video, audio, PDF, Word — max 25MB)
-                mediaUrl:
-                  type: string
-                  description: URL media alternativo (fallback se non si carica un file)
-                mediaType:
-                  type: string
-                  enum: [image, video, audio, file]
+      responses:
+        '200': { description: Immagine aggiornata }
+        '400': { description: File mancante }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/check-username:
+    get:
+      tags: [Users]
+      summary: Verifica disponibilità username
+      description: TODO: aggiungere validazione pattern su username in query
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - in: query
+          name: username
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Disponibilità restituita }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/follow/{id}:
+    post:
+      tags: [Users]
+      summary: Segui utente
+      description: TODO: validare ObjectId in path
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      responses:
+        '200': { description: Seguito }
+        '400': { description: Errore logico (già seguito o self) }
+        '401': { description: Non autorizzato }
+        '404': { description: Utente non trovato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+  /user/unfollow/{id}:
+    post:
+      tags: [Users]
+      summary: Smetti di seguire
+      description: TODO: validare ObjectId in path
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      responses:
+        '200': { description: Non segui più }
+        '400': { description: Non seguivi l'utente }
+        '401': { description: Non autorizzato }
+        '404': { description: Utente non trovato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+  /user/followers/{id}:
+    get:
+      tags: [Users]
+      summary: Lista followers
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      responses:
+        '200': { description: OK }
+        '404': { description: Utente non trovato }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/following/{id}:
+    get:
+      tags: [Users]
+      summary: Lista following
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      responses:
+        '200': { description: OK }
+        '404': { description: Utente non trovato }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/search:
+    get:
+      tags: [Users]
+      summary: Cerca utenti
+      description: TODO: validare parametro q
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/SearchQ'
+      responses:
+        '200': { description: Risultati restituiti }
+        '400': { description: Query mancante }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/discover:
+    get:
+      tags: [Users]
+      summary: Scopri utenti popolari
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200': { description: Lista suggerita }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/favorites:
+    get:
+      tags: [Users]
+      summary: Elenco preferiti
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+    post:
+      tags: [Users]
+      summary: Aggiungi preferito
+      description: TODO: validare postId nel body
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
           application/json:
             schema:
               type: object
+              required: [postId]
               properties:
-                content:
-                  type: string
-                mediaUrl:
-                  type: string
-                mediaType:
-                  type: string
-                  enum: [image, video, audio, file]
+                postId: { type: string }
+      responses:
+        '200': { description: Aggiunto o già presente }
+        '401': { description: Non autorizzato }
+        '404': { description: Post non trovato }
+        '500': { description: Errore server }
+  /user/favorites/{postId}:
+    delete:
+      tags: [Users]
+      summary: Rimuovi preferito
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Rimosso }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/{username}:
+    get:
+      tags: [Users]
+      summary: Profilo pubblico utente
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UsernamePath' } ]
+      responses:
+        '200': { description: Profilo restituito }
+        '404': { description: Utente non trovato }
+        '500': { description: Errore server }
+  /user/me:
+    delete:
+      tags: [Users]
+      summary: Elimina account personale
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      responses:
+        '200': { description: Eliminato }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/block/{targetId}:
+    post:
+      tags: [Users]
+      summary: Blocca utente
+      description: TODO: validare ObjectId in path
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      responses:
+        '200': { description: Bloccato }
+        '400': { description: Non puoi bloccare te stesso }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+    delete:
+      tags: [Users]
+      summary: Sblocca utente
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      responses:
+        '200': { description: Sbloccato }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /user/mute/{targetId}:
+    post:
+      tags: [Users]
+      summary: Silenzia utente
+      description: TODO: validare ObjectId in path
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      responses:
+        '200': { description: Silenziato }
+        '400': { description: Non puoi silenziare te stesso }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+    delete:
+      tags: [Users]
+      summary: Riattiva utente
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      responses:
+        '200': { description: Riattivato }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+
+  # ========= Posts =========
+  /posts/create:
+    post:
+      tags: [Posts]
+      summary: Crea nuovo post
+      description: Accetta testo, media (file) o link, e opzionale sondaggio.
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/PostCreateRequest'
+                - type: object
+                  properties:
+                    file:
+                      type: string
+                      format: binary
+          application/json:
+            schema: { $ref: '#/components/schemas/PostCreateRequest' }
+      responses:
+        '201': { description: Creato }
+        '400': { description: Errore validazione/contenuto mancante }
+        '401': { description: Non autorizzato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+      x-examples:
+        application/json:
+          content: "Un insight su JS"
+          title: "Titolo opzionale"
+          topic: "insight"
+  /posts/feed:
+    get:
+      tags: [Posts]
+      summary: Feed principale
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/Limit20'
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/UsernameQuery'
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '404': { description: Utente non trovato (filtri) }
+        '500': { description: Errore server }
+  /posts/feed/following:
+    get:
+      tags: [Posts]
+      summary: Feed seguiti
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/Limit20'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '404': { description: Utente non trovato }
+        '500': { description: Errore server }
+  /posts/feed/top:
+    get:
+      tags: [Posts]
+      summary: Top interazioni dai seguiti
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200': { description: OK (cacheable) }
+        '401': { description: Non autorizzato }
+        '404': { description: Utente non trovato }
+        '500': { description: Errore server }
+  /posts/profile-picture:
+    put:
+      tags: [Posts]
+      summary: Aggiorna foto profilo (alias in /posts)
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200': { description: OK }
+        '400': { description: File mancante }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /posts/{id}/like:
+    put:
+      tags: [Posts]
+      summary: Metti/togli like al post
+      description: TODO: validare ObjectId in path
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/PostId' } ]
+      responses:
+        '200': { description: Stato like aggiornato }
+        '401': { description: Non autorizzato }
+        '404': { description: Post non trovato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+  /posts/{id}/likes:
+    get:
+      tags: [Posts]
+      summary: Lista like del post
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/PostId' } ]
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '404': { description: Post non trovato }
+        '500': { description: Errore server }
+  /posts/{id}/poll/export:
+    get:
+      tags: [Posts]
+      summary: Esporta risultati sondaggio in CSV
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/PostId' } ]
       responses:
         '200':
-          description: Successful response
-        '401':
-          description: Unauthorized
-        '500':
-          description: Internal Server Error
-
-  /threads/friends-content:
+          description: CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401': { description: Non autorizzato }
+        '404': { description: Post/sondaggio non trovato }
+        '500': { description: Errore server }
+  /posts/{id}/poll/vote:
+    post:
+      tags: [Posts]
+      summary: Vota un sondaggio
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/PostId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [optionId]
+              properties:
+                optionId: { type: string }
+      responses:
+        '200': { description: Voto registrato }
+        '400': { description: Doppio voto o opzione non valida }
+        '401': { description: Non autorizzato }
+        '404': { description: Sondaggio/opzione non trovati }
+        '500': { description: Errore server }
+  /posts/preview-link:
+    post:
+      tags: [Posts]
+      summary: Anteprima link (Open Graph)
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri }
+      responses:
+        '200': { description: Metadata restituiti (o messaggio di fallback) }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /posts/report:
+    post:
+      tags: [Posts]
+      summary: Segnala contenuto
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetType, targetId, reason]
+              properties:
+                targetType: { type: string, enum: [post, comment, user] }
+                targetId: { type: string }
+                reason: { type: string }
+                description: { type: string, nullable: true }
+      responses:
+        '201': { description: Report creato }
+        '400': { description: Dati mancanti }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /posts/search:
     get:
-      summary: Get content from friends
-      description: Returns threads created by users the current user follows (friends), sorted by timestamp descending.
-      tags:
-        - Threads
+      tags: [Posts]
+      summary: Cerca post (full-text)
+      security: [ { cookieAuth: [] } ]
       parameters:
         - in: query
-          name: page
-          schema:
-            type: integer
-            default: 1
-          description: Page number
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 100
-            maximum: 100
-          description: Max items per request (max 100)
-        - in: query
-          name: timeRange
-          schema:
-            type: string
-            enum: [all, 7d, 30d]
-            default: all
-          description: Filter by time range
+          name: q
+          required: true
+          schema: { type: string, minLength: 2 }
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200': { description: Risultati }
+        '400': { description: Query troppo corta }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+
+  # ========= Comments =========
+  /comments/create:
+    post:
+      tags: [Comments]
+      summary: Aggiungi commento
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content, postId]
+              properties:
+                content: { type: string, minLength: 1, maxLength: 300 }
+                postId: { type: string }
+                category: { type: string, enum: [integrazione], nullable: true }
+      responses:
+        '201': { description: Creato }
+        '400': { description: Errore validazione }
+        '401': { description: Non autorizzato }
+        '404': { description: Post non trovato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+  /comments/{postId}:
+    get:
+      tags: [Comments]
+      summary: Lista commenti per post
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /comments/{commentId}:
+    delete:
+      tags: [Comments]
+      summary: Elimina commento
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CommentId' } ]
+      responses:
+        '200': { description: Eliminato }
+        '401': { description: Non autorizzato }
+        '403': { description: Non autorizzato a eliminare }
+        '404': { description: Commento non trovato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+    put:
+      tags: [Comments]
+      summary: Modifica commento
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CommentId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        '200': { description: Aggiornato }
+        '400': { description: Errore validazione }
+        '401': { description: Non autorizzato }
+        '403': { description: Non autorizzato a modificare }
+        '404': { description: Commento non trovato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+  /comments/{commentId}/like:
+    put:
+      tags: [Comments]
+      summary: Metti/togli like commento
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CommentId' } ]
+      responses:
+        '200': { description: Stato like aggiornato }
+        '401': { description: Non autorizzato }
+        '404': { description: Commento non trovato }
+        '429': { description: Rate limit write }
+        '500': { description: Errore server }
+
+  # ========= Threads =========
+  /threads/subscribed:
+    get:
+      tags: [Threads]
+      summary: Thread sottoscritti
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /threads/subscribed-by-engagement:
+    get:
+      tags: [Threads]
+      summary: Thread sottoscritti per engagement
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/Limit50'
       responses:
         '200':
-          description: Successful response
+          description: OK
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  success:
-                    type: boolean
-                    example: true
+                  success: { type: boolean }
                   threads:
                     type: array
-                    items:
-                      $ref: '#/components/schemas/Thread'
-                  hasMore:
-                    type: boolean
-                    example: true
-        '401':
-          description: Unauthorized
-        '500':
-          description: Internal Server Error
+                    items: { $ref: '#/components/schemas/Thread' }
+                  hasMore: { type: boolean }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /threads/friends:
+    get:
+      tags: [Threads]
+      summary: Thread dagli utenti seguiti
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /threads/friends-content:
+    get:
+      tags: [Threads]
+      summary: Contenuti amici per data
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/Limit100'
+        - $ref: '#/components/parameters/TimeRange'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  threads:
+                    type: array
+                    items: { $ref: '#/components/schemas/Thread' }
+                  hasMore: { type: boolean }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /threads/search:
+    get:
+      tags: [Threads]
+      summary: Ricerca thread per titolo/contenuto
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/SearchQ'
+        - $ref: '#/components/parameters/Limit20'
+      responses:
+        '200': { description: OK }
+        '500': { description: Errore server }
+  /threads/{threadId}/read:
+    put:
+      tags: [Threads]
+      summary: Segna thread come letto
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - in: path
+          name: threadId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /threads/{threadId}/hide:
+    put:
+      tags: [Threads]
+      summary: Nascondi thread
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - in: path
+          name: threadId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /threads/{threadId}/unhide:
+    put:
+      tags: [Threads]
+      summary: Mostra thread nascosto
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - in: path
+          name: threadId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
 
-components:
-  schemas:
-    Thread:
-      type: object
-      properties:
-        _id:
-          type: string
-          example: 60d21b4667d0d8992e610c85
-        title:
-          type: string
-          example: "Discussion about React"
+  # ========= Messages =========
+  /messages/conversations:
+    get:
+      tags: [Messages]
+      summary: Lista conversazioni dell'utente
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /messages/conversations/{userId}:
+    post:
+      tags: [Messages]
+      summary: Crea/ottieni conversazione con utente
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '400': { description: userId non valido }
+        '401': { description: Non autorizzato }
+        '403': { description: Utente bloccato }
+        '500': { description: Errore server }
+  /messages/{conversationId}:
+    get:
+      tags: [Messages]
+      summary: Messaggi di una conversazione
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '404': { description: Conversazione non trovata }
+        '500': { description: Errore server }
+    post:
+      tags: [Messages]
+      summary: Invia messaggio
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ConversationId' } ]
+      requestBody:
+        required: true
         content:
-          type: string
-          example: "What do you think about the new features?"
-        author:
-          type: object
-          properties:
-            _id:
-              type: string
-            username:
-              type: string
-            profileImage:
-              type: string
-        engagementScore:
-          type: number
-          example: 12.5
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-        isUnread:
-          type: boolean
-          example: true
-    Comment:
-      type: object
-      properties:
-        _id:
-          type: string
-          example: 60d21b4667d0d8992e610c86
-        text:
-          type: string
-          example: "Totally agree!"
-        author:
-          type: object
-          properties:
-            _id:
-              type: string
-            username:
-              type: string
-            profileImage:
-              type: string
-        isEdited:
-          type: boolean
-          description: 'true if the comment was edited at least once'
-          default: false
-        editedAt:
-          type: string
-          format: date-time
-          description: 'Timestamp of last edit'
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string }
+      responses:
+        '201': { description: Messaggio inviato }
+        '400': { description: Testo obbligatorio }
+        '401': { description: Non autorizzato }
+        '404': { description: Conversazione non trovata }
+        '500': { description: Errore server }
+  /messages/{conversationId}/{messageId}:
+    delete:
+      tags: [Messages]
+      summary: Elimina messaggio
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - $ref: '#/components/parameters/MessageId'
+      responses:
+        '200': { description: Eliminato }
+        '401': { description: Non autorizzato }
+        '403': { description: Non autorizzato a eliminare }
+        '404': { description: Messaggio non trovato }
+        '500': { description: Errore server }
+  /messages/{conversationId}/read:
+    put:
+      tags: [Messages]
+      summary: Segna messaggi come letti
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ConversationId' } ]
+      responses:
+        '200': { description: OK (conteggio non letti) }
+        '401': { description: Non autorizzato }
+        '404': { description: Conversazione non trovata }
+        '500': { description: Errore server }
+
+  # ========= Notifications =========
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Lista notifiche (cursor-based)
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+    delete:
+      tags: [Notifications]
+      summary: Cancella tutte le notifiche
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      responses:
+        '200': { description: Eliminato }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Conteggio non lette
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Segna notifica come letta
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '400': { description: ID non valido }
+        '401': { description: Non autorizzato }
+        '404': { description: Notifica non trovata }
+        '500': { description: Errore server }
+  /notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Segna tutte come lette
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      responses:
+        '200': { description: OK }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+  /notifications/{id}:
+    delete:
+      tags: [Notifications]
+      summary: Cancella una notifica
+      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Eliminata }
+        '400': { description: ID non valido }
+        '401': { description: Non autorizzato }
+        '404': { description: Notifica non trovata }
+        '500': { description: Errore server }
+
+  # ========= Search =========
+  /search:
+    get:
+      tags: [Search]
+      summary: Ricerca globale
+      description: Cerca utenti, thread o topic in base a type.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/SearchQ'
+        - $ref: '#/components/parameters/SearchType'
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - $ref: '#/components/parameters/PageParam'
+      responses:
+        '200': { description: OK }
+        '400': { description: Query troppo corta }
+        '401': { description: Non autorizzato }
+        '500': { description: Errore server }
+
+x-websocket-events:
+  auth:
+    description: Connessione via Socket.IO richiede JWT di sessione (query o auth.token)
+    connection:
+      query:
+        - name: token
+          description: JWT access token
+  server-emits:
+    - name: getOnlineUsers
+      payload:
+        type: array
+        items: { type: string }
+      when: On connection
+    - name: sendMessage
+      payload:
+        type: object
+        properties:
+          conversationId: { type: string }
+          from: { type: string }
+          to: { type: string }
+          text: { type: string }
+      when: On new DM
+    - name: messageRead
+      payload:
+        type: object
+        properties:
+          conversationId: { type: string }
+          from: { type: string }
+      when: When receiver reads
+    - name: notificationRead
+      payload:
+        type: object
+        properties:
+          userId: { type: string }
+      when: When user marks notifications read
+    - name: typing
+      payload:
+        type: object
+        properties:
+          to: { type: string }
+          from: { type: string }
+      when: Typing indicator on
+    - name: stopTyping
+      payload:
+        type: object
+        properties:
+          to: { type: string }
+          from: { type: string }
+      when: Typing indicator off
+    - name: thread_updated
+      payload:
+        type: object
+        properties:
+          threadId: { type: string }
+          lastActivityAt: { type: string, format: date-time }
+          lastComment:
+            $ref: '#/components/schemas/Comment'
+      when: New comment in subscribed thread
+    - name: newNotification
+      payload:
+        $ref: '#/components/schemas/Notification'
+      when: New notification created

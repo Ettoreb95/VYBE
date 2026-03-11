@@ -18,7 +18,7 @@ export const searchAll = async (req, res) => {
         let users = [];
         let threads = [];
         let topics = [];
-        let total = { users: 0, threads: 0, topics: 0 };
+        const total = { users: 0, threads: 0, topics: 0 };
 
         if (type === 'all') {
             // Find authors first for thread filtering

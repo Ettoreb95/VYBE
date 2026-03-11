@@ -4,7 +4,7 @@
 import request from 'supertest';
 import { app } from '../socket.js';
 import mongoose from 'mongoose';
-import { describe, it, expect, jest, afterEach } from '@jest/globals';
+import { describe, it, expect } from '@jest/globals';
 
 describe('Health Check Endpoints', () => {
     describe('GET /api/v1/health', () => {

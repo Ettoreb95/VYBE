@@ -251,11 +251,11 @@ export const getFriendsContent = async (req, res, next) => {
 
         const following = user.following;
 
-        let query = { author: { $in: following } };
+        const query = { author: { $in: following } };
 
         if (timeRange) {
             const now = new Date();
-            let startDate = new Date();
+            const startDate = new Date();
             if (timeRange === '7d') startDate.setDate(now.getDate() - 7);
             else if (timeRange === '30d') startDate.setDate(now.getDate() - 30);
             

@@ -8,14 +8,12 @@ import { describe, it, expect, beforeEach } from '@jest/globals';
 
 describe('User Endpoints', () => {
     let authToken;
-    let userId;
     let csrfToken;
 
     beforeEach(async () => {
         csrfToken = await getCsrfToken(app);
         const authData = await createUserAndLogin();
         authToken = authData.token;
-        userId = authData.userId;
     });
 
     describe('GET /api/v1/user/settings', () => {
@@ -53,7 +51,6 @@ describe('User Endpoints', () => {
 
     describe('Follow System', () => {
         let otherUserId;
-        let otherUserToken;
 
         beforeEach(async () => {
             const otherUser = await createUserAndLogin({
@@ -62,7 +59,6 @@ describe('User Endpoints', () => {
                 password: 'Password123!'
             });
             otherUserId = otherUser.userId;
-            otherUserToken = otherUser.token;
         });
 
         it('should follow a user', async () => {

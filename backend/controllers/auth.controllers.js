@@ -19,7 +19,7 @@ export const signUp = async (req, res, next) => {
         const { username, email, password, name, surname, age, country, sex, bio, profession } = req.body;
         
         // Debug log per diagnosi errori
-        console.log("Signup Request:", { 
+        logger.info("Signup Request:", { 
             username, 
             email, 
             name, 
@@ -210,7 +210,7 @@ export const logout = async (req, res, next) => {
         clearAuthCookies(res);
         return res.status(200).json({ success: true, message: "Logged out successfully" });
     } catch (error) {
-        console.error("Logout Error:", error.message);
+        logger.error("Logout Error:", error.message);
         return next(new AppError("Internal Server Error", 500, ErrorCodes.INTERNAL_ERROR));
     }
 };

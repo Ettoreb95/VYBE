@@ -28,14 +28,18 @@ import threadRoutes from "./routes/thread.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 import messageRoutes from "./routes/message.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import internalPythonRoutes from "./routes/internalPython.routes.js";
 
-import { getHealth } from "./controllers/health.controllers.js";
+import { getHealth, getDeepHealth } from "./controllers/health.controllers.js";
 import { verifyCsrf } from "./middlewares/csrf.js";
 
 dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
+
+app.get("/health", getHealth);
+app.get("/health/deep", getDeepHealth);
 
 // Parse CORS_ORIGIN from environment variable
 const corsOrigins = process.env.CORS_ORIGIN 
@@ -95,8 +99,6 @@ app.use(cookieParser());
 // 4. Body Parser: JSON with size limit
 app.use(express.json({ limit: '1mb' }));
 
-app.get("/health", getHealth);
-
 app.get("/.well-known/security.txt", (req, res) => {
     const expiration = new Date();
     expiration.setFullYear(expiration.getFullYear() + 1);
@@ -120,6 +122,8 @@ app.use("/api", (req, res, next) => {
     }
     next();
 });
+
+app.use("/internal/python", internalPythonRoutes);
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/user", userRoutes);
@@ -222,14 +226,14 @@ const parseCookies = (cookieHeader) => {
     if (!cookieHeader) return list;
 
     cookieHeader.split(';').forEach((cookie) => {
-        let [name, ...rest] = cookie.split('=');
-        name = name?.trim();
+        const [rawName, ...rest] = cookie.split('=');
+        const name = rawName?.trim();
         if (!name) return;
         const value = rest.join('=').trim();
         if (!value) return;
         try {
             list[name] = decodeURIComponent(value);
-        } catch (e) {
+        } catch (_e) {
             list[name] = value;
         }
     });
@@ -266,14 +270,14 @@ io.use((socket, next) => {
         next();
 
     } catch (error) {
-        console.error("Socket Auth Error:", error.message);
+        logger.error("Socket Auth Error:", error.message);
         next(new Error("Authentication error: Invalid or expired token"));
     }
 });
 
 io.on("connection", (socket) => {
     const userId = socket.userId;
-    console.log(`User connected: ${userId} (Socket ID: ${socket.id})`);
+    logger.info(`User connected: ${userId} (Socket ID: ${socket.id})`);
 
     // Aggiungi il socket al set dell'utente
     if (!userSocketMap.has(userId)) {
@@ -361,7 +365,7 @@ io.on("connection", (socket) => {
     });
 
     socket.on("disconnect", () => {
-        console.log(`User disconnected: ${userId} (Socket ID: ${socket.id})`);
+        logger.info(`User disconnected: ${userId} (Socket ID: ${socket.id})`);
         
         // Rimuovi il socket specifico dal set
         const userSockets = userSocketMap.get(userId);

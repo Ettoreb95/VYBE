@@ -5,6 +5,7 @@ import { getSettings, updateSettings, updateProfile, checkUsername, getUserProfi
 import { deleteAccount } from "../controllers/user.delete.controllers.js";
 import { blockUser, unblockUser, muteUser, unmuteUser } from "../controllers/block.controllers.js";
 import { writeLimiter } from "../middlewares/rateLimit.js";
+import cacheRoute from "../middlewares/cacheMiddleware.js";
 
 const router = express.Router();
 
@@ -24,7 +25,7 @@ router.get("/discover", discoverUsers);
 router.get("/favorites", getFavorites);
 router.post("/favorites", addFavorite);
 router.delete("/favorites/:postId", removeFavorite);
-router.get("/:username", getUserProfile);
+router.get("/:username", cacheRoute(60), getUserProfile);
 router.delete("/me", isAuth, deleteAccount);
 
 router.post("/block/:targetId",   isAuth, blockUser);

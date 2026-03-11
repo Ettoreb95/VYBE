@@ -18,6 +18,7 @@ export const genToken = (userId) => {
         
         return token;
     } catch (error) {
-        throw new Error(`Errore nella generazione del token: ${error.message}`);
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Errore nella generazione del token: ${message}`, { cause: error });
     }
 };

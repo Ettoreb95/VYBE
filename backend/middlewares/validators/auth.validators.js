@@ -17,7 +17,7 @@ export const registerValidator = [
     .withMessage("La password deve contenere almeno una maiuscola")
     .matches(/\d/)
     .withMessage("La password deve contenere almeno un numero")
-    .matches(/[!@#$%^&*()_\-+\[\]{};:'",.<>/?\\|`~]/)
+    .matches(/[!@#$%^&*()_+[\]{};:'",.<>/?\\|`~-]/)
     .withMessage("La password deve contenere almeno un carattere speciale"),
   body("username")
     .isString()
@@ -38,4 +38,3 @@ export const loginValidator = [
     .notEmpty()
     .withMessage("Password obbligatoria"),
 ];
-

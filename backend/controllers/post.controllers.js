@@ -9,6 +9,7 @@ import UserThreadStatus from "../models/userThreadStatus.model.js";
 import { fetchUrlMetadata } from "../utils/urlMetadata.js";
 import { engagementQueue } from "../queues/engagementQueue.js";
 import { cache } from "../config/redis.js";
+import { invalidatePattern as invalidateCachePattern } from "../utils/cache.js";
 import { createNotification } from "../utils/notificationHelper.js";
 
 /**
@@ -49,7 +50,7 @@ export const createPost = async (req, res, next) => {
                 if (!Array.isArray(parsedTargetThreads)) {
                     parsedTargetThreads = [];
                 }
-            } catch (e) {
+            } catch (_e) {
                 logger.warn(`Invalid targetThreads format: ${targetThreads}`);
                 parsedTargetThreads = [];
             }
@@ -59,7 +60,7 @@ export const createPost = async (req, res, next) => {
         if (poll) {
             try {
                 parsedPoll = typeof poll === 'string' ? JSON.parse(poll) : poll;
-            } catch (e) {
+            } catch (_e) {
                 logger.warn(`Invalid poll format: ${poll}`);
             }
         }
@@ -136,6 +137,9 @@ export const createPost = async (req, res, next) => {
 
         // Populate author info before returning
         await newPost.populate('author', 'username profileImage');
+
+        // Invalida cache feed (tutte le varianti di query)
+        invalidateCachePattern("cache:GET:/feed:*").catch(() => {});
 
         res.status(201).json({
             success: true,
@@ -439,7 +443,7 @@ export const updateProfilePicture = async (req, res, next) => {
         }
 
         // Aggiorna il modello User con il nuovo URL
-        const user = await User.findByIdAndUpdate(userId, { profileImage: uploadResult.secure_url }, { new: true });
+        await User.findByIdAndUpdate(userId, { profileImage: uploadResult.secure_url }, { new: true });
 
         res.status(200).json({
             success: true,
@@ -636,7 +640,7 @@ export const searchPosts = async (req, res, next) => {
             return next(new AppError("Query must be at least 2 characters", 400, ErrorCodes.VALIDATION_ERROR));
         }
 
-        let filter = {
+        const filter = {
             $text: { $search: q.trim() }
         };
 

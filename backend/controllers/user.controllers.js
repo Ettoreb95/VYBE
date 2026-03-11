@@ -1,12 +1,13 @@
 import User from "../models/user.model.js";
 import Post from "../models/post.model.js";
 import { sanitizeUser } from "../utils/sanitizeUser.js";
-import logger from "../utils/logger.js";
 import AppError from "../utils/AppError.js";
 import { ErrorCodes } from "../utils/errorCodes.js";
+import logger from "../utils/logger.js";
 
 import { uploadOnCloudinary } from "../config/cloudinary.js";
 import { createNotification } from "../utils/notificationHelper.js";
+import { invalidatePattern as invalidateCachePattern } from "../utils/cache.js";
 
 export const uploadProfileImage = async (req, res, next) => {
     try {
@@ -28,6 +29,11 @@ export const uploadProfileImage = async (req, res, next) => {
 
         user.profileImage = cloudinaryResponse.secure_url;
         await user.save();
+
+        // Invalida cache profilo utente
+        if (user.username) {
+            invalidateCachePattern(`cache:GET:/${user.username}*`).catch(() => {});
+        }
 
         res.status(200).json({
             success: true,
@@ -148,6 +154,12 @@ export const updateProfile = async (req, res, next) => {
 
         await user.save();
 
+        // Invalida cache profilo utente (usa il nuovo username se aggiornato)
+        const uname = user.username;
+        if (uname) {
+            invalidateCachePattern(`cache:GET:/${uname}*`).catch(() => {});
+        }
+
         res.status(200).json({ 
             success: true, 
             message: "Profile updated successfully", 
@@ -206,7 +218,7 @@ export const getUserProfile = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Get User Profile Error:", error.message);
+        logger.error("Get User Profile Error:", error.message);
         res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 };
@@ -241,7 +253,7 @@ export const followUser = async (req, res) => {
         res.status(200).json({ success: true, message: "User followed successfully" });
 
     } catch (error) {
-         console.error("Follow User Error:", error.message);
+         logger.error("Follow User Error:", error.message);
          res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 };
@@ -270,7 +282,7 @@ export const unfollowUser = async (req, res) => {
         res.status(200).json({ success: true, message: "User unfollowed successfully" });
 
     } catch (error) {
-        console.error("Unfollow User Error:", error.message);
+        logger.error("Unfollow User Error:", error.message);
         res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 };
@@ -284,7 +296,7 @@ export const getFollowers = async (req, res) => {
         }
         res.status(200).json({ success: true, users: user.followers });
     } catch (error) {
-        console.error("Get Followers Error:", error.message);
+        logger.error("Get Followers Error:", error.message);
         res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 };
@@ -298,7 +310,7 @@ export const getFollowing = async (req, res) => {
         }
         res.status(200).json({ success: true, users: user.following });
     } catch (error) {
-        console.error("Get Following Error:", error.message);
+        logger.error("Get Following Error:", error.message);
         res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 };
@@ -317,7 +329,7 @@ export const searchUsers = async (req, res) => {
 
         res.status(200).json({ success: true, users });
     } catch (error) {
-        console.error("Search Users Error:", error.message);
+        logger.error("Search Users Error:", error.message);
         res.status(500).json({ success: false, message: "Internal Server Error" });
     }
 };

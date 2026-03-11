@@ -21,8 +21,7 @@ export const isAdmin = async (req, res, next) => {
     }
 
     next();
-  } catch (error) {
+  } catch (_error) {
     return res.status(500).json({ success: false, message: "Internal server error" });
   }
 };
-
