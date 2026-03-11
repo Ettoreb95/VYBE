@@ -9,7 +9,7 @@ const useCurrentUser = () => {
   useEffect(() => {
     // Only fetch if not initialized and not already loading
     if (!isInitialized && !loading && !currentUser) {
-        dispatch(fetchCurrentUser());
+      dispatch(fetchCurrentUser());
     }
   }, [dispatch, currentUser, loading, isInitialized]);
 

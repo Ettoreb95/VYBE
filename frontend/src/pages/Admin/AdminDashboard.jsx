@@ -34,12 +34,7 @@ const MiniLineChart = ({ data }) => {
 
   return (
     <svg width="100%" height="120" viewBox="0 0 320 120" className="overflow-visible">
-      <polyline
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="2"
-        points={points}
-      />
+      <polyline fill="none" stroke="var(--accent)" strokeWidth="2" points={points} />
       {data?.map((d, i) => {
         const w = 320;
         const h = 120;
@@ -89,7 +84,11 @@ const AdminDashboard = () => {
         <StatCard icon={Users} label="Utenti totali" value={stats?.totals?.usersTotal} />
         <StatCard icon={UserPlus} label="Nuovi oggi" value={stats?.totals?.newUsersToday} />
         <StatCard icon={FileText} label="Post oggi" value={stats?.totals?.postsToday} />
-        <StatCard icon={AlertTriangle} label="Report pendenti" value={stats?.totals?.pendingReports} />
+        <StatCard
+          icon={AlertTriangle}
+          label="Report pendenti"
+          value={stats?.totals?.pendingReports}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -111,10 +110,12 @@ const AdminDashboard = () => {
         <div className="p-4 rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
           <div className="flex items-center justify-between mb-2">
             <h2 className="font-semibold">Report recenti</h2>
-            <Link to="/admin/reports" className="text-[var(--accent)] text-sm">Vedi tutti</Link>
+            <Link to="/admin/reports" className="text-[var(--accent)] text-sm">
+              Vedi tutti
+            </Link>
           </div>
           <div className="divide-y divide-[var(--border)]">
-            {(recentReports || []).slice(0,5).map((r) => (
+            {(recentReports || []).slice(0, 5).map((r) => (
               <Link
                 key={r._id || r.id}
                 to={`/thread/${r?.post?.id || r?.postId || ''}`}

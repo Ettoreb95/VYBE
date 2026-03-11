@@ -10,7 +10,7 @@ describe('validatePersonalData', () => {
       surname: 'Rossi',
       age: 25,
       country: 'IT',
-      sex: 'M'
+      sex: 'M',
     };
     const result = validatePersonalData(data);
     expect(result.valid).toBe(true);
@@ -30,65 +30,131 @@ describe('validatePersonalData', () => {
 
   it('should validate name correctly', () => {
     // Too short
-    let result = validatePersonalData({ name: 'A', surname: 'Rossi', age: 25, country: 'IT', sex: 'M' });
+    let result = validatePersonalData({
+      name: 'A',
+      surname: 'Rossi',
+      age: 25,
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.name).toBeDefined();
 
     // Invalid characters
-    result = validatePersonalData({ name: 'Mario123', surname: 'Rossi', age: 25, country: 'IT', sex: 'M' });
+    result = validatePersonalData({
+      name: 'Mario123',
+      surname: 'Rossi',
+      age: 25,
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.name).toBeDefined();
   });
 
   it('should validate name with accented characters and apostrophes correctly', () => {
-    const result = validatePersonalData({ name: 'Niccolò', surname: "Dell'Orto", age: 25, country: 'IT', sex: 'M' });
+    const result = validatePersonalData({
+      name: 'Niccolò',
+      surname: "Dell'Orto",
+      age: 25,
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(true);
   });
 
   it('should validate surname correctly', () => {
     // Too short
-    let result = validatePersonalData({ name: 'Mario', surname: 'R', age: 25, country: 'IT', sex: 'M' });
+    let result = validatePersonalData({
+      name: 'Mario',
+      surname: 'R',
+      age: 25,
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.surname).toBeDefined();
 
     // Invalid characters
-    result = validatePersonalData({ name: 'Mario', surname: 'Rossi!', age: 25, country: 'IT', sex: 'M' });
+    result = validatePersonalData({
+      name: 'Mario',
+      surname: 'Rossi!',
+      age: 25,
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.surname).toBeDefined();
   });
 
   it('should validate age correctly', () => {
     // Under 16
-    let result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 15, country: 'IT', sex: 'M' });
+    let result = validatePersonalData({
+      name: 'Mario',
+      surname: 'Rossi',
+      age: 15,
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.age).toBeDefined();
 
     // Over 120
-    result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 121, country: 'IT', sex: 'M' });
+    result = validatePersonalData({
+      name: 'Mario',
+      surname: 'Rossi',
+      age: 121,
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.age).toBeDefined();
-    
+
     // Not a number
-    result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 'twenty', country: 'IT', sex: 'M' });
+    result = validatePersonalData({
+      name: 'Mario',
+      surname: 'Rossi',
+      age: 'twenty',
+      country: 'IT',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.age).toBeDefined();
   });
 
   it('should validate country correctly', () => {
     // Invalid code length
-    let result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 25, country: 'ITA', sex: 'M' });
+    let result = validatePersonalData({
+      name: 'Mario',
+      surname: 'Rossi',
+      age: 25,
+      country: 'ITA',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.country).toBeDefined();
 
     // Invalid characters
-    result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 25, country: '12', sex: 'M' });
+    result = validatePersonalData({
+      name: 'Mario',
+      surname: 'Rossi',
+      age: 25,
+      country: '12',
+      sex: 'M',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.country).toBeDefined();
   });
 
   it('should validate sex correctly', () => {
     // Invalid value
-    const result = validatePersonalData({ name: 'Mario', surname: 'Rossi', age: 25, country: 'IT', sex: 'X' });
+    const result = validatePersonalData({
+      name: 'Mario',
+      surname: 'Rossi',
+      age: 25,
+      country: 'IT',
+      sex: 'X',
+    });
     expect(result.valid).toBe(false);
     expect(result.errors.sex).toBeDefined();
   });
@@ -99,7 +165,7 @@ describe('validateSignupInput', () => {
     const data = {
       username: 'mariorossi',
       email: 'mario@example.com',
-      password: 'Password1'
+      password: 'Password1',
     };
     const result = validateSignupInput(data);
     expect(result.valid).toBe(true);
@@ -109,7 +175,7 @@ describe('validateSignupInput', () => {
     const data = {
       username: 'ma', // Too short
       email: 'mario@example.com',
-      password: 'Password1'
+      password: 'Password1',
     };
     const result = validateSignupInput(data);
     expect(result.valid).toBe(false);
@@ -120,7 +186,7 @@ describe('validateSignupInput', () => {
     const data = {
       username: 'mariorossi',
       email: 'invalid-email',
-      password: 'Password1'
+      password: 'Password1',
     };
     const result = validateSignupInput(data);
     expect(result.valid).toBe(false);
@@ -129,17 +195,29 @@ describe('validateSignupInput', () => {
 
   it('should return valid false for weak password', () => {
     // Too short
-    let result = validateSignupInput({ username: 'mariorossi', email: 'mario@example.com', password: 'Pass1' });
+    let result = validateSignupInput({
+      username: 'mariorossi',
+      email: 'mario@example.com',
+      password: 'Pass1',
+    });
     expect(result.valid).toBe(false);
     expect(result.field).toBe('password');
 
     // No uppercase
-    result = validateSignupInput({ username: 'mariorossi', email: 'mario@example.com', password: 'password1' });
+    result = validateSignupInput({
+      username: 'mariorossi',
+      email: 'mario@example.com',
+      password: 'password1',
+    });
     expect(result.valid).toBe(false);
     expect(result.field).toBe('password');
 
     // No number
-    result = validateSignupInput({ username: 'mariorossi', email: 'mario@example.com', password: 'Password' });
+    result = validateSignupInput({
+      username: 'mariorossi',
+      email: 'mario@example.com',
+      password: 'Password',
+    });
     expect(result.valid).toBe(false);
     expect(result.field).toBe('password');
   });
@@ -148,7 +226,7 @@ describe('validateSignupInput', () => {
     const data = {
       username: 'mariorossi',
       email: 'mario@example.com',
-      password: 'Password_123!'
+      password: 'Password_123!',
     };
     const result = validateSignupInput(data);
     expect(result.valid).toBe(true);

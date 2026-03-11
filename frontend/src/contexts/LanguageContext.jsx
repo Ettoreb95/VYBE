@@ -1,4 +1,12 @@
-import React, { createContext, useState, useContext, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo,
+} from 'react';
 import { i18nCache } from '../utils/i18nCache';
 import PropTypes from 'prop-types';
 
@@ -34,39 +42,44 @@ export const LanguageProvider = ({ children }) => {
   // Ref to store loaded locales to avoid re-parsing/re-fetching
   const loadedLocalesRef = useRef({});
 
-  const LOCALE_IMPORTS = useMemo(() => ({
-    it: () => import('../locales/it.js'),
-    en: () => import('../locales/en.js'),
-    es: () => import('../locales/es.js'),
-    fr: () => import('../locales/fr.js'),
-  }), []);
+  const LOCALE_IMPORTS = useMemo(
+    () => ({
+      it: () => import('../locales/it.js'),
+      en: () => import('../locales/en.js'),
+      es: () => import('../locales/es.js'),
+      fr: () => import('../locales/fr.js'),
+    }),
+    [],
+  );
 
   // Helper to load locale file
-  const loadLocale = useCallback(async (lang) => {
-    // Check if already loaded in ref
-    if (loadedLocalesRef.current[lang]) {
-      return loadedLocalesRef.current[lang];
-    }
-
-    try {
-      const importFn = LOCALE_IMPORTS[lang];
-      if (!importFn) {
-        console.warn(`No locale file found for language: ${lang}`);
-        return null;
+  const loadLocale = useCallback(
+    async (lang) => {
+      // Check if already loaded in ref
+      if (loadedLocalesRef.current[lang]) {
+        return loadedLocalesRef.current[lang];
       }
 
-      const module = await importFn();
-      const data = module.default || module;
+      try {
+        const importFn = LOCALE_IMPORTS[lang];
+        if (!importFn) {
+          console.warn(`No locale file found for language: ${lang}`);
+          return null;
+        }
 
-      
-      // Store in ref
-      loadedLocalesRef.current[lang] = data;
-      return data;
-    } catch (error) {
-      console.error(`Error loading locale ${lang}:`, error);
-      return null;
-    }
-  }, [LOCALE_IMPORTS]);
+        const module = await importFn();
+        const data = module.default || module;
+
+        // Store in ref
+        loadedLocalesRef.current[lang] = data;
+        return data;
+      } catch (error) {
+        console.error(`Error loading locale ${lang}:`, error);
+        return null;
+      }
+    },
+    [LOCALE_IMPORTS],
+  );
 
   // Effect to load translations on language change
   useEffect(() => {
@@ -74,10 +87,10 @@ export const LanguageProvider = ({ children }) => {
 
     const loadTranslations = async () => {
       setIsLoading(true);
-      
+
       // Load current language
       const currentLangData = await loadLocale(language);
-      
+
       // Load fallback (EN) if current is not EN
       let fallbackData = {};
       if (language !== FALLBACK_LANGUAGE) {
@@ -101,137 +114,142 @@ export const LanguageProvider = ({ children }) => {
   }, [language, loadLocale]);
 
   // Function to change language
-  const setLanguage = useCallback((newLang) => {
-    if (SUPPORTED_LANGUAGES.includes(newLang)) {
-      if (newLang !== language) {
-        performance.mark('language-changed');
-        setLanguageState(newLang);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(STORAGE_KEY, newLang);
+  const setLanguage = useCallback(
+    (newLang) => {
+      if (SUPPORTED_LANGUAGES.includes(newLang)) {
+        if (newLang !== language) {
+          performance.mark('language-changed');
+          setLanguageState(newLang);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(STORAGE_KEY, newLang);
+          }
         }
+      } else {
+        console.warn(`Language ${newLang} not supported`);
       }
-    } else {
-      console.warn(`Language ${newLang} not supported`);
-    }
-  }, [language]);
+    },
+    [language],
+  );
 
   /**
    * Core translation function
    * Memoized with useCallback to remain stable unless dependencies change.
    * Uses i18nCache to speed up lookups.
    */
-  const t = useCallback((key, vars = {}) => {
-    if (!key) return '';
+  const t = useCallback(
+    (key, vars = {}) => {
+      if (!key) return '';
 
-    // We try specific key first (e.g., 'key.one'), then fallback to base 'key' if gender/plural specific not found?
-    // Actually, for plural, usually we *need* the specific key. For gender, we might fallback.
-    // The previous logic had a list of candidates. 
-    // To use cache effectively, we should probably check cache for the *primary* candidate first.
-    
-    // Replicating previous logic with cache support:
-    let candidateKeys = [];
-    if (vars.count !== undefined) {
-      if (vars.count === 0) candidateKeys.push(`${key}.zero`);
-      if (vars.count === 1) candidateKeys.push(`${key}.one`);
-      candidateKeys.push(`${key}.other`);
-    } else if (vars.gender) {
-      candidateKeys.push(`${key}.${vars.gender}`);
-      candidateKeys.push(key);
-    } else {
-      candidateKeys.push(key);
-    }
+      // We try specific key first (e.g., 'key.one'), then fallback to base 'key' if gender/plural specific not found?
+      // Actually, for plural, usually we *need* the specific key. For gender, we might fallback.
+      // The previous logic had a list of candidates.
+      // To use cache effectively, we should probably check cache for the *primary* candidate first.
 
-    // Helper for interpolation
-    const interpolate = (text, variables) => {
-      if (typeof text !== 'string') return text;
-      return text.replace(/{{(\w+)}}/g, (_, v) => {
-        return variables[v] !== undefined ? variables[v] : `{{${v}}}`;
-      });
-    };
+      // Replicating previous logic with cache support:
+      let candidateKeys = [];
+      if (vars.count !== undefined) {
+        if (vars.count === 0) candidateKeys.push(`${key}.zero`);
+        if (vars.count === 1) candidateKeys.push(`${key}.one`);
+        candidateKeys.push(`${key}.other`);
+      } else if (vars.gender) {
+        candidateKeys.push(`${key}.${vars.gender}`);
+        candidateKeys.push(key);
+      } else {
+        candidateKeys.push(key);
+      }
 
-    // Helper to navigate object
-    const getValue = (obj, path) => {
-      if (!obj) return undefined;
-      return path.split('.').reduce((acc, part) => acc && acc[part], obj);
-    };
+      // Helper for interpolation
+      const interpolate = (text, variables) => {
+        if (typeof text !== 'string') return text;
+        return text.replace(/{{(\w+)}}/g, (_, v) => {
+          return variables[v] !== undefined ? variables[v] : `{{${v}}}`;
+        });
+      };
 
-    // 2. Search for value
-    let value = undefined;
+      // Helper to navigate object
+      const getValue = (obj, path) => {
+        if (!obj) return undefined;
+        return path.split('.').reduce((acc, part) => acc && acc[part], obj);
+      };
 
-    // Check cache first for the first candidate (most specific)
-    // Note: We only cache the *result* of the lookup (the template string), not the interpolated string.
-    // Since we have multiple candidates, we iterate.
-    
-    for (const candidate of candidateKeys) {
+      // 2. Search for value
+      let value = undefined;
+
+      // Check cache first for the first candidate (most specific)
+      // Note: We only cache the *result* of the lookup (the template string), not the interpolated string.
+      // Since we have multiple candidates, we iterate.
+
+      for (const candidate of candidateKeys) {
         // Try cache
         const cached = i18nCache.get(language, candidate);
         if (cached !== null) {
-            value = cached;
-            break;
+          value = cached;
+          break;
         }
 
         // Try current language object
         // Only if translations match current language
         if (translations.lang === language) {
-            const val = getValue(translations.data, candidate);
-            if (val !== undefined) {
-                value = val;
-                // Cache found value
-                if (typeof val === 'string') {
-                    i18nCache.set(language, candidate, val);
-                }
-                break;
+          const val = getValue(translations.data, candidate);
+          if (val !== undefined) {
+            value = val;
+            // Cache found value
+            if (typeof val === 'string') {
+              i18nCache.set(language, candidate, val);
             }
+            break;
+          }
         }
-    }
+      }
 
-    // If not found, check fallback
-    if (value === undefined && language !== FALLBACK_LANGUAGE) {
+      // If not found, check fallback
+      if (value === undefined && language !== FALLBACK_LANGUAGE) {
         for (const candidate of candidateKeys) {
-             // Try cache for fallback (cache key should be fallbackLang:key)
-             const cached = i18nCache.get(FALLBACK_LANGUAGE, candidate);
-             if (cached !== null) {
-                 value = cached;
-                 break;
-             }
+          // Try cache for fallback (cache key should be fallbackLang:key)
+          const cached = i18nCache.get(FALLBACK_LANGUAGE, candidate);
+          if (cached !== null) {
+            value = cached;
+            break;
+          }
 
-            const val = getValue(fallbackTranslations, candidate);
-            if (val !== undefined) {
-                value = val;
-                if (typeof val === 'string') {
-                    i18nCache.set(FALLBACK_LANGUAGE, candidate, val);
-                }
-                break;
+          const val = getValue(fallbackTranslations, candidate);
+          if (val !== undefined) {
+            value = val;
+            if (typeof val === 'string') {
+              i18nCache.set(FALLBACK_LANGUAGE, candidate, val);
             }
+            break;
+          }
         }
-    }
+      }
 
-    // 3. Final result
-    if (value === undefined) {
-      return key;
-    }
+      // 3. Final result
+      if (value === undefined) {
+        return key;
+      }
 
-    if (typeof value === 'object') {
-       return key;
-    }
+      if (typeof value === 'object') {
+        return key;
+      }
 
-    return interpolate(value, vars);
-  }, [translations, fallbackTranslations, language]);
+      return interpolate(value, vars);
+    },
+    [translations, fallbackTranslations, language],
+  );
 
   // Memoize context value
-  const value = useMemo(() => ({
-    language,
-    setLanguage,
-    t,
-    languages: SUPPORTED_LANGUAGES,
-    isLoading
-  }), [language, setLanguage, t, isLoading]);
-
-  return (
-    <LanguageContext.Provider value={value}>
-      {children}
-    </LanguageContext.Provider>
+  const value = useMemo(
+    () => ({
+      language,
+      setLanguage,
+      t,
+      languages: SUPPORTED_LANGUAGES,
+      isLoading,
+    }),
+    [language, setLanguage, t, isLoading],
   );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 };
 
 // Custom hook

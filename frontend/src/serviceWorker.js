@@ -12,7 +12,7 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(ASSETS_CACHE);
       await cache.addAll([OFFLINE_URL]);
-    })()
+    })(),
   );
   self.skipWaiting();
 });
@@ -23,11 +23,9 @@ self.addEventListener('activate', (event) => {
       const cacheNames = await caches.keys();
       const keep = new Set([API_CACHE, ASSETS_CACHE]);
       await Promise.all(
-        cacheNames
-          .filter((name) => !keep.has(name))
-          .map((name) => caches.delete(name))
+        cacheNames.filter((name) => !keep.has(name)).map((name) => caches.delete(name)),
       );
-    })()
+    })(),
   );
   self.clients.claim();
 });
@@ -45,7 +43,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
-  const isNavigation = request.mode === 'navigate' || (request.destination === '' && request.headers.get('accept')?.includes('text/html'));
+  const isNavigation =
+    request.mode === 'navigate' ||
+    (request.destination === '' && request.headers.get('accept')?.includes('text/html'));
   const isAsset = ['style', 'script', 'image', 'font'].includes(request.destination);
 
   if (isApiRequest(request, url)) {
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (event) => {
             headers: { 'Content-Type': 'application/json' },
           });
         }
-      })()
+      })(),
     );
     return;
   }
@@ -79,9 +79,12 @@ self.addEventListener('fetch', (event) => {
         } catch (_err) {
           void _err;
           const cachedPage = await caches.match(OFFLINE_URL);
-          return cachedPage || new Response('<h1>Offline</h1>', { headers: { 'Content-Type': 'text/html' } });
+          return (
+            cachedPage ||
+            new Response('<h1>Offline</h1>', { headers: { 'Content-Type': 'text/html' } })
+          );
         }
-      })()
+      })(),
     );
     return;
   }
@@ -97,7 +100,7 @@ self.addEventListener('fetch', (event) => {
           cache.put(request, networkResp.clone());
         }
         return networkResp;
-      })()
+      })(),
     );
   }
 });
@@ -119,9 +122,7 @@ self.addEventListener('push', (event) => {
       url: data.url || '/notifications',
       ...data.data,
     },
-    actions: data.actions || [
-      { action: 'open', title: 'Apri' }
-    ]
+    actions: data.actions || [{ action: 'open', title: 'Apri' }],
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -141,6 +142,6 @@ self.addEventListener('notificationclick', (event) => {
       } else {
         await clients.openWindow(urlToOpen);
       }
-    })()
+    })(),
   );
 });

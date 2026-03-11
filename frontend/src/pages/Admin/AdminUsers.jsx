@@ -59,7 +59,10 @@ const AdminUsers = () => {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={16} />
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            size={16}
+          />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}

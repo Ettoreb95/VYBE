@@ -1,60 +1,60 @@
 import client from './client';
 
 export const getAllPosts = async (username) => {
-    const url = username ? `/posts/feed?username=${username}` : '/posts/feed';
-    const response = await client.get(url);
-    return response.data;
+  const url = username ? `/posts/feed?username=${username}` : '/posts/feed';
+  const response = await client.get(url);
+  return response.data;
 };
 
 export const getFeed = async ({ limit = 10, cursor, username } = {}) => {
-    const params = new URLSearchParams();
-    if (limit) params.set('limit', String(limit));
-    if (cursor) params.set('cursor', cursor);
-    if (username) params.set('username', username);
-    const qs = params.toString();
-    const url = qs ? `/posts/feed?${qs}` : '/posts/feed';
-    const response = await client.get(url);
-    return response.data;
+  const params = new URLSearchParams();
+  if (limit) params.set('limit', String(limit));
+  if (cursor) params.set('cursor', cursor);
+  if (username) params.set('username', username);
+  const qs = params.toString();
+  const url = qs ? `/posts/feed?${qs}` : '/posts/feed';
+  const response = await client.get(url);
+  return response.data;
 };
 
 export const getFollowingPosts = async () => {
-    const response = await client.get('/posts/feed/following');
-    return response.data;
+  const response = await client.get('/posts/feed/following');
+  return response.data;
 };
 
 export const getTopPosts = async () => {
-    const response = await client.get('/posts/feed/top');
-    return response.data;
+  const response = await client.get('/posts/feed/top');
+  return response.data;
 };
 
 export const likePost = async (postId) => {
-    const response = await client.put(`/posts/${postId}/like`);
-    return response.data;
+  const response = await client.put(`/posts/${postId}/like`);
+  return response.data;
 };
 
 export const createPost = async (postData) => {
-    // postData should be FormData if it contains files
-    const response = await client.post('/posts/create', postData, {
-        headers: {
-            'Content-Type': 'multipart/form-data',
-        },
-    });
-    return response.data;
+  // postData should be FormData if it contains files
+  const response = await client.post('/posts/create', postData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
 };
 
 export const votePoll = async (postId, optionId) => {
-    const response = await client.post(`/posts/${postId}/poll/vote`, { optionId });
-    return response.data;
+  const response = await client.post(`/posts/${postId}/poll/vote`, { optionId });
+  return response.data;
 };
 
 export const exportPollToCSV = async (postId) => {
-    const response = await client.get(`/posts/${postId}/poll/export`, {
-        responseType: 'blob', // Important for file download
-    });
-    return response.data;
+  const response = await client.get(`/posts/${postId}/poll/export`, {
+    responseType: 'blob', // Important for file download
+  });
+  return response.data;
 };
 
 export const getLinkPreview = async (url) => {
-    const response = await client.post('/posts/preview-link', { url });
-    return response.data;
+  const response = await client.post('/posts/preview-link', { url });
+  return response.data;
 };

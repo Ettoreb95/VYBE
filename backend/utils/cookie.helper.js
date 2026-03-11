@@ -1,19 +1,19 @@
 const baseOptions = () => ({
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
-  path: "/",
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  path: '/',
 });
 
 export const setAuthCookies = (res, accessToken, refreshToken) => {
   if (accessToken) {
-    res.cookie("token", accessToken, {
+    res.cookie('token', accessToken, {
       ...baseOptions(),
       maxAge: 15 * 60 * 1000,
     });
   }
   if (refreshToken) {
-    res.cookie("refresh_token", refreshToken, {
+    res.cookie('refresh_token', refreshToken, {
       ...baseOptions(),
       maxAge: 30 * 24 * 60 * 60 * 1000,
     });
@@ -22,6 +22,6 @@ export const setAuthCookies = (res, accessToken, refreshToken) => {
 
 export const clearAuthCookies = (res) => {
   const opts = baseOptions();
-  res.clearCookie("token", opts);
-  res.clearCookie("refresh_token", opts);
+  res.clearCookie('token', opts);
+  res.clearCookie('refresh_token', opts);
 };

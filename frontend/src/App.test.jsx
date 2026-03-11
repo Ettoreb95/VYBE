@@ -27,16 +27,16 @@ const createMockStore = (initialState = {}) => {
         isInitialized: true, // Set to true to avoid loading spinner
         loading: false,
         error: null,
-        ...initialState.user
-      }
-    }
+        ...initialState.user,
+      },
+    },
   });
 };
 
 describe('App Integration Tests', () => {
   it('renders login page when unauthenticated on protected route', async () => {
     const store = createMockStore();
-    
+
     render(
       <Provider store={store}>
         <HelmetProvider>
@@ -48,7 +48,7 @@ describe('App Integration Tests', () => {
             </LanguageProvider>
           </MemoryRouter>
         </HelmetProvider>
-      </Provider>
+      </Provider>,
     );
 
     // Should redirect to /login
@@ -61,8 +61,8 @@ describe('App Integration Tests', () => {
     const store = createMockStore({
       user: {
         currentUser: { _id: '1', username: 'testuser', role: 'user' },
-        isInitialized: true
-      }
+        isInitialized: true,
+      },
     });
 
     render(
@@ -76,7 +76,7 @@ describe('App Integration Tests', () => {
             </LanguageProvider>
           </MemoryRouter>
         </HelmetProvider>
-      </Provider>
+      </Provider>,
     );
 
     // Should render Home (or loading state of Home)
@@ -84,8 +84,8 @@ describe('App Integration Tests', () => {
   });
 
   it('renders 404 for unknown routes', async () => {
-     const store = createMockStore();
-     render(
+    const store = createMockStore();
+    render(
       <Provider store={store}>
         <HelmetProvider>
           <MemoryRouter initialEntries={['/unknown-route-xyz']}>
@@ -96,9 +96,9 @@ describe('App Integration Tests', () => {
             </LanguageProvider>
           </MemoryRouter>
         </HelmetProvider>
-      </Provider>
+      </Provider>,
     );
-    
+
     // Should redirect to / (which redirects to /login)
     expect(document.body).toBeTruthy();
   });

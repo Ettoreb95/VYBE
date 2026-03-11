@@ -6,7 +6,9 @@ export const getAdminStats = async () => {
 };
 
 export const getUsers = async (q = '', page = 1, limit = 20) => {
-  const res = await client.get(`/admin/users?q=${encodeURIComponent(q)}&page=${page}&limit=${limit}`);
+  const res = await client.get(
+    `/admin/users?q=${encodeURIComponent(q)}&page=${page}&limit=${limit}`,
+  );
   return res.data;
 };
 
@@ -36,7 +38,9 @@ export const resolveReport = async (reportId, action = 'resolve') => {
 };
 
 export const getAdminPosts = async (q = '', page = 1, limit = 20) => {
-  const res = await client.get(`/admin/posts?q=${encodeURIComponent(q)}&page=${page}&limit=${limit}`);
+  const res = await client.get(
+    `/admin/posts?q=${encodeURIComponent(q)}&page=${page}&limit=${limit}`,
+  );
   return res.data;
 };
 

@@ -206,7 +206,8 @@ components:
       required: [email, password, username]
       properties:
         email: { type: string, format: email }
-        password: { type: string, minLength: 8, description: "Min 8, 1 maiuscola, 1 numero, 1 simbolo" }
+        password:
+          { type: string, minLength: 8, description: 'Min 8, 1 maiuscola, 1 numero, 1 simbolo' }
         username: { type: string, minLength: 3, maxLength: 30, pattern: '^[A-Za-z0-9_]+$' }
         name: { type: string }
         surname: { type: string }
@@ -268,7 +269,7 @@ paths:
       tags: [Auth]
       summary: Registrazione utente
       description: Crea un nuovo utente. Imposta cookie di sessione e CSRF.
-      security: []  # aperto
+      security: [] # aperto
       requestBody:
         required: true
         content:
@@ -290,20 +291,20 @@ paths:
         request:
           application/json:
             email: mario.rossi@example.com
-            password: "Password1!"
-            username: "mariorossi"
-            name: "Mario"
-            surname: "Rossi"
+            password: 'Password1!'
+            username: 'mariorossi'
+            name: 'Mario'
+            surname: 'Rossi'
         response:
           application/json:
             success: true
-            message: "User registered successfully"
+            message: 'User registered successfully'
   /auth/signin:
     post:
       tags: [Auth]
       summary: Login
       description: Autentica l'utente. Imposta cookie di sessione e CSRF.
-      security: []  # aperto
+      security: [] # aperto
       requestBody:
         required: true
         content:
@@ -323,7 +324,7 @@ paths:
         request:
           application/json:
             email: mario.rossi@example.com
-            password: "Password1!"
+            password: 'Password1!'
   /auth/logout:
     post:
       tags: [Auth]
@@ -351,7 +352,7 @@ paths:
     post:
       tags: [Auth]
       summary: Richiedi reset password
-      security: []  # aperto
+      security: [] # aperto
       requestBody:
         required: true
         content:
@@ -369,7 +370,7 @@ paths:
     post:
       tags: [Auth]
       summary: Invia OTP di reset
-      security: []  # aperto
+      security: [] # aperto
       requestBody:
         required: true
         content:
@@ -388,7 +389,7 @@ paths:
     post:
       tags: [Auth]
       summary: Conferma reset password
-      security: []  # aperto
+      security: [] # aperto
       requestBody:
         required: true
         content:
@@ -409,7 +410,7 @@ paths:
     post:
       tags: [Auth]
       summary: Verifica email con OTP
-      security: []  # aperto
+      security: [] # aperto
       requestBody:
         required: true
         content:
@@ -484,7 +485,7 @@ paths:
     get:
       tags: [Users]
       summary: Ottieni impostazioni utente
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       responses:
         '200': { description: Impostazioni correnti }
         '401': { description: Non autorizzato }
@@ -492,7 +493,7 @@ paths:
     post:
       tags: [Users]
       summary: Aggiorna impostazioni utente
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -512,8 +513,8 @@ paths:
     put:
       tags: [Users]
       summary: Aggiorna profilo
-      description: "TODO: aggiungere validazione sever-side per tutti i campi personali"
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      description: 'TODO: aggiungere validazione sever-side per tutti i campi personali'
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -539,7 +540,7 @@ paths:
     post:
       tags: [Users]
       summary: Carica immagine profilo
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -560,8 +561,8 @@ paths:
     get:
       tags: [Users]
       summary: Verifica disponibilità username
-      description: "TODO: aggiungere validazione pattern su username in query"
-      security: [ { cookieAuth: [] } ]
+      description: 'TODO: aggiungere validazione pattern su username in query'
+      security: [{ cookieAuth: [] }]
       parameters:
         - in: query
           name: username
@@ -575,9 +576,9 @@ paths:
     post:
       tags: [Users]
       summary: Segui utente
-      description: "TODO: validare ObjectId in path"
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      description: 'TODO: validare ObjectId in path'
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:
         '200': { description: Seguito }
         '400': { description: Errore logico (già seguito o self) }
@@ -589,9 +590,9 @@ paths:
     post:
       tags: [Users]
       summary: Smetti di seguire
-      description: "TODO: validare ObjectId in path"
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      description: 'TODO: validare ObjectId in path'
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:
         '200': { description: Non segui più }
         '400': { description: Non seguivi l'utente }
@@ -603,8 +604,8 @@ paths:
     get:
       tags: [Users]
       summary: Lista followers
-      security: [ { cookieAuth: [] } ]
-      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:
         '200': { description: OK }
         '404': { description: Utente non trovato }
@@ -614,8 +615,8 @@ paths:
     get:
       tags: [Users]
       summary: Lista following
-      security: [ { cookieAuth: [] } ]
-      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:
         '200': { description: OK }
         '404': { description: Utente non trovato }
@@ -625,8 +626,8 @@ paths:
     get:
       tags: [Users]
       summary: Cerca utenti
-      description: "TODO: validare parametro q"
-      security: [ { cookieAuth: [] } ]
+      description: 'TODO: validare parametro q'
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/SearchQ'
       responses:
@@ -638,7 +639,7 @@ paths:
     get:
       tags: [Users]
       summary: Scopri utenti popolari
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/Limit20'
@@ -650,7 +651,7 @@ paths:
     get:
       tags: [Users]
       summary: Elenco preferiti
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       responses:
         '200': { description: OK }
         '401': { description: Non autorizzato }
@@ -658,8 +659,8 @@ paths:
     post:
       tags: [Users]
       summary: Aggiungi preferito
-      description: "TODO: validare postId nel body"
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      description: 'TODO: validare postId nel body'
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -678,7 +679,7 @@ paths:
     delete:
       tags: [Users]
       summary: Rimuovi preferito
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - in: path
           name: postId
@@ -692,8 +693,8 @@ paths:
     get:
       tags: [Users]
       summary: Profilo pubblico utente
-      security: [ { cookieAuth: [] } ]
-      parameters: [ { $ref: '#/components/parameters/UsernamePath' } ]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/UsernamePath' }]
       responses:
         '200': { description: Profilo restituito }
         '404': { description: Utente non trovato }
@@ -702,7 +703,7 @@ paths:
     delete:
       tags: [Users]
       summary: Elimina account personale
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       responses:
         '200': { description: Eliminato }
         '401': { description: Non autorizzato }
@@ -711,9 +712,9 @@ paths:
     post:
       tags: [Users]
       summary: Blocca utente
-      description: "TODO: validare ObjectId in path"
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      description: 'TODO: validare ObjectId in path'
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/TargetId' }]
       responses:
         '200': { description: Bloccato }
         '400': { description: Non puoi bloccare te stesso }
@@ -722,8 +723,8 @@ paths:
     delete:
       tags: [Users]
       summary: Sblocca utente
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/TargetId' }]
       responses:
         '200': { description: Sbloccato }
         '401': { description: Non autorizzato }
@@ -732,9 +733,9 @@ paths:
     post:
       tags: [Users]
       summary: Silenzia utente
-      description: "TODO: validare ObjectId in path"
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      description: 'TODO: validare ObjectId in path'
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/TargetId' }]
       responses:
         '200': { description: Silenziato }
         '400': { description: Non puoi silenziare te stesso }
@@ -743,8 +744,8 @@ paths:
     delete:
       tags: [Users]
       summary: Riattiva utente
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/TargetId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/TargetId' }]
       responses:
         '200': { description: Riattivato }
         '401': { description: Non autorizzato }
@@ -756,7 +757,7 @@ paths:
       tags: [Posts]
       summary: Crea nuovo post
       description: Accetta testo, media (file) o link, e opzionale sondaggio.
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -779,14 +780,14 @@ paths:
         '500': { description: Errore server }
       x-examples:
         application/json:
-          content: "Un insight su JS"
-          title: "Titolo opzionale"
-          topic: "insight"
+          content: 'Un insight su JS'
+          title: 'Titolo opzionale'
+          topic: 'insight'
   /posts/feed:
     get:
       tags: [Posts]
       summary: Feed principale
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Limit20'
         - $ref: '#/components/parameters/CursorParam'
@@ -800,7 +801,7 @@ paths:
     get:
       tags: [Posts]
       summary: Feed seguiti
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Limit20'
         - $ref: '#/components/parameters/CursorParam'
@@ -813,7 +814,7 @@ paths:
     get:
       tags: [Posts]
       summary: Top interazioni dai seguiti
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       responses:
         '200': { description: OK (cacheable) }
         '401': { description: Non autorizzato }
@@ -823,7 +824,7 @@ paths:
     put:
       tags: [Posts]
       summary: Aggiorna foto profilo (alias in /posts)
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -842,9 +843,9 @@ paths:
     put:
       tags: [Posts]
       summary: Metti/togli like al post
-      description: "TODO: validare ObjectId in path"
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/PostId' } ]
+      description: 'TODO: validare ObjectId in path'
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/PostId' }]
       responses:
         '200': { description: Stato like aggiornato }
         '401': { description: Non autorizzato }
@@ -855,8 +856,8 @@ paths:
     get:
       tags: [Posts]
       summary: Lista like del post
-      security: [ { cookieAuth: [] } ]
-      parameters: [ { $ref: '#/components/parameters/PostId' } ]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/PostId' }]
       responses:
         '200': { description: OK }
         '401': { description: Non autorizzato }
@@ -866,8 +867,8 @@ paths:
     get:
       tags: [Posts]
       summary: Esporta risultati sondaggio in CSV
-      security: [ { cookieAuth: [] } ]
-      parameters: [ { $ref: '#/components/parameters/PostId' } ]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/PostId' }]
       responses:
         '200':
           description: CSV
@@ -882,8 +883,8 @@ paths:
     post:
       tags: [Posts]
       summary: Vota un sondaggio
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/PostId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/PostId' }]
       requestBody:
         required: true
         content:
@@ -903,7 +904,7 @@ paths:
     post:
       tags: [Posts]
       summary: Anteprima link (Open Graph)
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -921,7 +922,7 @@ paths:
     post:
       tags: [Posts]
       summary: Segnala contenuto
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -943,7 +944,7 @@ paths:
     get:
       tags: [Posts]
       summary: Cerca post (full-text)
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - in: query
           name: q
@@ -962,7 +963,7 @@ paths:
     post:
       tags: [Comments]
       summary: Aggiungi commento
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       requestBody:
         required: true
         content:
@@ -985,7 +986,7 @@ paths:
     get:
       tags: [Comments]
       summary: Lista commenti per post
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - in: path
           name: postId
@@ -1001,8 +1002,8 @@ paths:
     delete:
       tags: [Comments]
       summary: Elimina commento
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/CommentId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/CommentId' }]
       responses:
         '200': { description: Eliminato }
         '401': { description: Non autorizzato }
@@ -1013,8 +1014,8 @@ paths:
     put:
       tags: [Comments]
       summary: Modifica commento
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/CommentId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/CommentId' }]
       requestBody:
         required: true
         content:
@@ -1036,8 +1037,8 @@ paths:
     put:
       tags: [Comments]
       summary: Metti/togli like commento
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/CommentId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/CommentId' }]
       responses:
         '200': { description: Stato like aggiornato }
         '401': { description: Non autorizzato }
@@ -1050,7 +1051,7 @@ paths:
     get:
       tags: [Threads]
       summary: Thread sottoscritti
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/Limit20'
@@ -1062,7 +1063,7 @@ paths:
     get:
       tags: [Threads]
       summary: Thread sottoscritti per engagement
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/Limit50'
@@ -1085,7 +1086,7 @@ paths:
     get:
       tags: [Threads]
       summary: Thread dagli utenti seguiti
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/Limit20'
@@ -1097,7 +1098,7 @@ paths:
     get:
       tags: [Threads]
       summary: Contenuti amici per data
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/Limit100'
@@ -1121,7 +1122,7 @@ paths:
     get:
       tags: [Threads]
       summary: Ricerca thread per titolo/contenuto
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/SearchQ'
         - $ref: '#/components/parameters/Limit20'
@@ -1132,7 +1133,7 @@ paths:
     put:
       tags: [Threads]
       summary: Segna thread come letto
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - in: path
           name: threadId
@@ -1146,7 +1147,7 @@ paths:
     put:
       tags: [Threads]
       summary: Nascondi thread
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - in: path
           name: threadId
@@ -1160,7 +1161,7 @@ paths:
     put:
       tags: [Threads]
       summary: Mostra thread nascosto
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - in: path
           name: threadId
@@ -1176,7 +1177,7 @@ paths:
     get:
       tags: [Messages]
       summary: Lista conversazioni dell'utente
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       responses:
         '200': { description: OK }
         '401': { description: Non autorizzato }
@@ -1185,7 +1186,7 @@ paths:
     post:
       tags: [Messages]
       summary: Crea/ottieni conversazione con utente
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - in: path
           name: userId
@@ -1201,7 +1202,7 @@ paths:
     get:
       tags: [Messages]
       summary: Messaggi di una conversazione
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/ConversationId'
         - $ref: '#/components/parameters/CursorParam'
@@ -1213,8 +1214,8 @@ paths:
     post:
       tags: [Messages]
       summary: Invia messaggio
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/ConversationId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/ConversationId' }]
       requestBody:
         required: true
         content:
@@ -1234,7 +1235,7 @@ paths:
     delete:
       tags: [Messages]
       summary: Elimina messaggio
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - $ref: '#/components/parameters/ConversationId'
         - $ref: '#/components/parameters/MessageId'
@@ -1248,8 +1249,8 @@ paths:
     put:
       tags: [Messages]
       summary: Segna messaggi come letti
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
-      parameters: [ { $ref: '#/components/parameters/ConversationId' } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/ConversationId' }]
       responses:
         '200': { description: OK (conteggio non letti) }
         '401': { description: Non autorizzato }
@@ -1261,7 +1262,7 @@ paths:
     get:
       tags: [Notifications]
       summary: Lista notifiche (cursor-based)
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/CursorParam'
       responses:
@@ -1271,7 +1272,7 @@ paths:
     delete:
       tags: [Notifications]
       summary: Cancella tutte le notifiche
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       responses:
         '200': { description: Eliminato }
         '401': { description: Non autorizzato }
@@ -1280,7 +1281,7 @@ paths:
     get:
       tags: [Notifications]
       summary: Conteggio non lette
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       responses:
         '200': { description: OK }
         '401': { description: Non autorizzato }
@@ -1289,7 +1290,7 @@ paths:
     patch:
       tags: [Notifications]
       summary: Segna notifica come letta
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - in: path
           name: id
@@ -1305,7 +1306,7 @@ paths:
     patch:
       tags: [Notifications]
       summary: Segna tutte come lette
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       responses:
         '200': { description: OK }
         '401': { description: Non autorizzato }
@@ -1314,7 +1315,7 @@ paths:
     delete:
       tags: [Notifications]
       summary: Cancella una notifica
-      security: [ { cookieAuth: [] }, { csrfToken: [] } ]
+      security: [{ cookieAuth: [] }, { csrfToken: [] }]
       parameters:
         - in: path
           name: id
@@ -1333,7 +1334,7 @@ paths:
       tags: [Search]
       summary: Ricerca globale
       description: Cerca utenti, thread o topic in base a type.
-      security: [ { cookieAuth: [] } ]
+      security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/SearchQ'
         - $ref: '#/components/parameters/SearchType'

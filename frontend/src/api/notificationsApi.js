@@ -19,4 +19,3 @@ export const deleteNotification = async (id) => {
   const res = await client.delete(`/v1/notifications/${id}`);
   return res.data;
 };
-

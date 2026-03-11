@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken";
+import jwt from 'jsonwebtoken';
 
 /**
  * Genera un JWT per un utente specifico.
@@ -7,18 +7,18 @@ import jwt from "jsonwebtoken";
  * @throws {Error} Se la generazione fallisce.
  */
 export const genToken = (userId) => {
-    try {
-        if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET non definito nelle variabili d'ambiente");
-        }
-        
-        const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
-            expiresIn: "15m"
-        });
-        
-        return token;
-    } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new Error(`Errore nella generazione del token: ${message}`, { cause: error });
+  try {
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET non definito nelle variabili d'ambiente");
     }
+
+    const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+      expiresIn: '15m',
+    });
+
+    return token;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Errore nella generazione del token: ${message}`, { cause: error });
+  }
 };

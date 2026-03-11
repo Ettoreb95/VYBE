@@ -1,103 +1,116 @@
-import mongoose from "mongoose";
-import { getEngagementConfig } from "../config/engagement.js";
+import mongoose from 'mongoose';
+import { getEngagementConfig } from '../config/engagement.js';
 
-const postSchema = new mongoose.Schema({
+const postSchema = new mongoose.Schema(
+  {
     author: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
     },
     content: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     topic: {
-        type: String,
-        default: "general"
+      type: String,
+      default: 'general',
     },
     mediaUrl: {
-        type: String,
-        default: null
+      type: String,
+      default: null,
     },
     mediaType: {
-        type: String,
-        default: null
+      type: String,
+      default: null,
     },
-    likes: [{
+    likes: [
+      {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "User"
-    }],
-    shares: [{
+        ref: 'User',
+      },
+    ],
+    shares: [
+      {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "User"
-    }],
-    comments: [{
+        ref: 'User',
+      },
+    ],
+    comments: [
+      {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Comment"
-    }],
+        ref: 'Comment',
+      },
+    ],
     engagementScore: {
-        type: Number,
-        default: 0,
-        index: true
+      type: Number,
+      default: 0,
+      index: true,
     },
-    targetThreads: [{
+    targetThreads: [
+      {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Thread"
-    }],
+        ref: 'Thread',
+      },
+    ],
     poll: {
-        question: { type: String },
-        options: [{
-            text: { type: String },
-            votes: [{
-                user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-                votedAt: { type: Date, default: Date.now }
-            }]
-        }],
-        type: { type: String, enum: ['text', 'multiple', 'scale'] },
-        deadline: { type: Date }
+      question: { type: String },
+      options: [
+        {
+          text: { type: String },
+          votes: [
+            {
+              user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+              votedAt: { type: Date, default: Date.now },
+            },
+          ],
+        },
+      ],
+      type: { type: String, enum: ['text', 'multiple', 'scale'] },
+      deadline: { type: Date },
     },
     link: {
-        url: { type: String },
-        preview: {
-            title: { type: String },
-            description: { type: String },
-            image: { type: String },
-            siteName: { type: String }
-        }
+      url: { type: String },
+      preview: {
+        title: { type: String },
+        description: { type: String },
+        image: { type: String },
+        siteName: { type: String },
+      },
     },
-    title: { type: String }
-}, { timestamps: true });
+    title: { type: String },
+  },
+  { timestamps: true },
+);
 
 postSchema.index({ engagementScore: -1 });
 postSchema.index({ createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
 postSchema.index({ targetThreads: 1, createdAt: -1 });
 postSchema.index(
-    { content: "text", title: "text", topic: "text" },
-    { weights: { title: 10, content: 5, topic: 1 }, name: "post_text_index" }
+  { content: 'text', title: 'text', topic: 'text' },
+  { weights: { title: 10, content: 5, topic: 1 }, name: 'post_text_index' },
 );
 
 postSchema.methods.updateEngagementScore = function () {
-    const { weights, decay } = getEngagementConfig();
+  const { weights, decay } = getEngagementConfig();
 
-    const likesCount    = this.likes    ? this.likes.length    : 0;
-    const commentsCount = this.comments ? this.comments.length : 0;
-    const sharesCount   = this.shares   ? this.shares.length   : 0;
+  const likesCount = this.likes ? this.likes.length : 0;
+  const commentsCount = this.comments ? this.comments.length : 0;
+  const sharesCount = this.shares ? this.shares.length : 0;
 
-    let score =
-        (likesCount    * weights.likes)    +
-        (commentsCount * weights.comments) +
-        (sharesCount   * weights.shares);
+  let score =
+    likesCount * weights.likes + commentsCount * weights.comments + sharesCount * weights.shares;
 
-    const ageInDays = (Date.now() - this.createdAt) / (1000 * 60 * 60 * 24);
-    if (decay.days > 0 && ageInDays > decay.days) {
-        score = score * decay.factor;
-    }
+  const ageInDays = (Date.now() - this.createdAt) / (1000 * 60 * 60 * 24);
+  if (decay.days > 0 && ageInDays > decay.days) {
+    score = score * decay.factor;
+  }
 
-    this.engagementScore = score;
-    return this.save();
+  this.engagementScore = score;
+  return this.save();
 };
 
-const Post = mongoose.model("Post", postSchema);
+const Post = mongoose.model('Post', postSchema);
 
 export default Post;

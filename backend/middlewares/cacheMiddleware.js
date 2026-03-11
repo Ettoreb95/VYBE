@@ -1,19 +1,19 @@
-import { get as cacheGet, set as cacheSet } from "../utils/cache.js";
-import User from "../models/user.model.js";
+import { get as cacheGet, set as cacheSet } from '../utils/cache.js';
+import User from '../models/user.model.js';
 
 export const cacheRoute = (ttlSeconds = 60) => {
   return async (req, res, next) => {
     try {
       // Skip via header
-      if (String(req.headers["cache-control"] || "").toLowerCase() === "no-cache") {
+      if (String(req.headers['cache-control'] || '').toLowerCase() === 'no-cache') {
         return next();
       }
 
       // Skip for admin users
       if (req.userId) {
         try {
-          const u = await User.findById(req.userId).select("role").lean();
-          if (u?.role === "admin") {
+          const u = await User.findById(req.userId).select('role').lean();
+          if (u?.role === 'admin') {
             return next();
           }
         } catch {
@@ -25,7 +25,7 @@ export const cacheRoute = (ttlSeconds = 60) => {
       const key = `cache:${req.method}:${req.path}:${JSON.stringify(req.query || {})}`;
       const cached = await cacheGet(key);
       if (cached) {
-        res.setHeader("X-Cache", "HIT");
+        res.setHeader('X-Cache', 'HIT');
         return res.status(200).json(cached);
       }
 
@@ -35,7 +35,7 @@ export const cacheRoute = (ttlSeconds = 60) => {
           // Avoid caching non-JSON or sensitive payloads (basic heuristic)
           cacheSet(key, body, ttlSeconds).catch(() => {});
         } catch {}
-        res.setHeader("X-Cache", "MISS");
+        res.setHeader('X-Cache', 'MISS');
         return originalJson(body);
       };
 
@@ -48,4 +48,3 @@ export const cacheRoute = (ttlSeconds = 60) => {
 };
 
 export default cacheRoute;
-

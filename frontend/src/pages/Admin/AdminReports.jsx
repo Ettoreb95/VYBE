@@ -73,14 +73,21 @@ const AdminReports = () => {
                   </td>
                   <td className="px-4 py-2">
                     {r?.post ? (
-                      <Link className="text-[var(--accent)]" to={`/thread/${r.post.id || r.postId}`}>Post #{r.post.id || r.postId}</Link>
+                      <Link
+                        className="text-[var(--accent)]"
+                        to={`/thread/${r.post.id || r.postId}`}
+                      >
+                        Post #{r.post.id || r.postId}
+                      </Link>
                     ) : r?.user ? (
                       <span>Utente {r.user.username || r.userId}</span>
                     ) : (
                       <span className="text-[var(--text-muted)]">N/D</span>
                     )}
                   </td>
-                  <td className="px-4 py-2">{new Date(r?.createdAt || Date.now()).toLocaleString('it-IT')}</td>
+                  <td className="px-4 py-2">
+                    {new Date(r?.createdAt || Date.now()).toLocaleString('it-IT')}
+                  </td>
                   <td className="px-4 py-2 text-right">
                     <div className="inline-flex items-center gap-2">
                       <button

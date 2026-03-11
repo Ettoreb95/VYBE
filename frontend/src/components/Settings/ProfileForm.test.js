@@ -1,4 +1,3 @@
-
 import { profileSchema } from './ProfileForm';
 
 describe('ProfileForm Validation Schema', () => {
@@ -11,7 +10,7 @@ describe('ProfileForm Validation Schema', () => {
       sex: 'M',
       username: 'mariorossi',
       bio: 'Hello world',
-      profession: 'Developer'
+      profession: 'Developer',
     };
     await expect(profileSchema.validate(validData)).resolves.toBe(validData);
   });
@@ -23,7 +22,7 @@ describe('ProfileForm Validation Schema', () => {
       age: 25,
       country: 'IT',
       sex: 'M',
-      username: 'mariorossi'
+      username: 'mariorossi',
     };
     await expect(profileSchema.validate(invalidData)).rejects.toThrow('Nome troppo corto');
   });
@@ -35,32 +34,60 @@ describe('ProfileForm Validation Schema', () => {
       age: 25,
       country: 'IT',
       sex: 'M',
-      username: 'mariorossi'
+      username: 'mariorossi',
     };
     await expect(profileSchema.validate(invalidData)).rejects.toThrow('Cognome troppo corto');
   });
 
   it('should fail validation for invalid age', async () => {
     // Under 16
-    await expect(profileSchema.validate({
-      name: 'Mario', surname: 'Rossi', age: 15, country: 'IT', sex: 'M', username: 'mariorossi'
-    })).rejects.toThrow('Devi avere almeno 16 anni');
+    await expect(
+      profileSchema.validate({
+        name: 'Mario',
+        surname: 'Rossi',
+        age: 15,
+        country: 'IT',
+        sex: 'M',
+        username: 'mariorossi',
+      }),
+    ).rejects.toThrow('Devi avere almeno 16 anni');
 
     // Over 120
-    await expect(profileSchema.validate({
-      name: 'Mario', surname: 'Rossi', age: 121, country: 'IT', sex: 'M', username: 'mariorossi'
-    })).rejects.toThrow('Età non valida');
+    await expect(
+      profileSchema.validate({
+        name: 'Mario',
+        surname: 'Rossi',
+        age: 121,
+        country: 'IT',
+        sex: 'M',
+        username: 'mariorossi',
+      }),
+    ).rejects.toThrow('Età non valida');
   });
 
   it('should fail validation for invalid country', async () => {
-    await expect(profileSchema.validate({
-      name: 'Mario', surname: 'Rossi', age: 25, country: 'ITA', sex: 'M', username: 'mariorossi'
-    })).rejects.toThrow('Codice nazione non valido');
+    await expect(
+      profileSchema.validate({
+        name: 'Mario',
+        surname: 'Rossi',
+        age: 25,
+        country: 'ITA',
+        sex: 'M',
+        username: 'mariorossi',
+      }),
+    ).rejects.toThrow('Codice nazione non valido');
   });
 
   it('should fail validation for invalid sex', async () => {
-    await expect(profileSchema.validate({
-      name: 'Mario', surname: 'Rossi', age: 25, country: 'IT', sex: 'X', username: 'mariorossi'
-    })).rejects.toThrow('Sesso non valido');
+    await expect(
+      profileSchema.validate({
+        name: 'Mario',
+        surname: 'Rossi',
+        age: 25,
+        country: 'IT',
+        sex: 'X',
+        username: 'mariorossi',
+      }),
+    ).rejects.toThrow('Sesso non valido');
   });
 });

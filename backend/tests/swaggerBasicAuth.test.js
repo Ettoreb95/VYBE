@@ -48,4 +48,3 @@ describe('swaggerBasicAuth middleware', () => {
     expect(res.json).toHaveBeenCalled();
   });
 });
-

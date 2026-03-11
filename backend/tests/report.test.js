@@ -19,11 +19,10 @@ describe('Report Endpoints', () => {
         targetType: 'post',
         targetId: '507f1f77bcf86cd799439011',
         reason: 'spam',
-        description: 'Test report'
+        description: 'Test report',
       });
 
     expect([200, 201]).toContain(res.statusCode);
     expect(res.body.success).toBe(true);
   });
 });
-

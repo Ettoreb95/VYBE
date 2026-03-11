@@ -23,7 +23,7 @@ const ProfileSkeleton = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Posts Skeleton */}
       <div className="space-y-4">
         <div className="h-32 w-full bg-[var(--bg-elevated)] rounded-lg"></div>

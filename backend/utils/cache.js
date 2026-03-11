@@ -1,4 +1,4 @@
-import redisClient from "../config/redis.js";
+import redisClient from '../config/redis.js';
 
 export const get = async (key) => {
   try {
@@ -25,7 +25,7 @@ export const del = async (key) => {
 export const invalidatePattern = async (pattern) => {
   try {
     // Prefer scanIterator if available (node-redis v4+)
-    if (typeof redisClient.scanIterator === "function") {
+    if (typeof redisClient.scanIterator === 'function') {
       const keys = [];
       for await (const key of redisClient.scanIterator({ MATCH: pattern, COUNT: 100 })) {
         keys.push(key);
@@ -39,15 +39,22 @@ export const invalidatePattern = async (pattern) => {
       return;
     }
     // Fallback: manual SCAN loop
-    let cursor = "0";
+    let cursor = '0';
     do {
       // @ts-ignore sendCommand exists on client
-      const [nextCursor, found] = await redisClient.sendCommand(["SCAN", cursor, "MATCH", pattern, "COUNT", "100"]);
+      const [nextCursor, found] = await redisClient.sendCommand([
+        'SCAN',
+        cursor,
+        'MATCH',
+        pattern,
+        'COUNT',
+        '100',
+      ]);
       cursor = nextCursor;
       if (Array.isArray(found) && found.length) {
         await redisClient.del(found);
       }
-    } while (cursor !== "0");
+    } while (cursor !== '0');
   } catch {
     // Silent fallback if Redis unavailable
   }
@@ -59,4 +66,3 @@ export default {
   del,
   invalidatePattern,
 };
-

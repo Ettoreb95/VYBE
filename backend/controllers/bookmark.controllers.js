@@ -1,7 +1,7 @@
-import User from "../models/user.model.js";
-import Post from "../models/post.model.js";
-import AppError from "../utils/AppError.js";
-import { ErrorCodes } from "../utils/errorCodes.js";
+import User from '../models/user.model.js';
+import Post from '../models/post.model.js';
+import AppError from '../utils/AppError.js';
+import { ErrorCodes } from '../utils/errorCodes.js';
 
 export const addBookmark = async (req, res, next) => {
   try {
@@ -10,14 +10,14 @@ export const addBookmark = async (req, res, next) => {
 
     const post = await Post.findById(postId);
     if (!post) {
-      return next(new AppError("Post not found", 404, ErrorCodes.NOT_FOUND));
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
     }
 
     await User.findByIdAndUpdate(userId, {
-      $addToSet: { bookmarks: postId }
+      $addToSet: { bookmarks: postId },
     });
 
-    return res.status(200).json({ success: true, message: "Post bookmarked" });
+    return res.status(200).json({ success: true, message: 'Post bookmarked' });
   } catch (error) {
     next(error);
   }
@@ -29,10 +29,10 @@ export const removeBookmark = async (req, res, next) => {
     const { postId } = req.params;
 
     await User.findByIdAndUpdate(userId, {
-      $pull: { bookmarks: postId }
+      $pull: { bookmarks: postId },
     });
 
-    return res.status(200).json({ success: true, message: "Bookmark removed" });
+    return res.status(200).json({ success: true, message: 'Bookmark removed' });
   } catch (error) {
     next(error);
   }
@@ -44,16 +44,16 @@ export const getBookmarks = async (req, res, next) => {
     const limit = Math.min(parseInt(req.query.limit) || 20, 100);
     const cursor = req.query.cursor || null;
 
-    const user = await User.findById(userId).select("bookmarks");
+    const user = await User.findById(userId).select('bookmarks');
     if (!user) {
-      return next(new AppError("User not found", 404, ErrorCodes.NOT_FOUND));
+      return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
     }
 
     let bookmarkIds = user.bookmarks || [];
 
     // Cursor-based: prendi solo gli ID dopo il cursor
     if (cursor) {
-      const cursorIndex = bookmarkIds.findIndex(id => id.toString() === cursor);
+      const cursorIndex = bookmarkIds.findIndex((id) => id.toString() === cursor);
       if (cursorIndex !== -1) bookmarkIds = bookmarkIds.slice(cursorIndex + 1);
     }
 
@@ -62,7 +62,7 @@ export const getBookmarks = async (req, res, next) => {
     if (hasMore) page.pop();
 
     const posts = await Post.find({ _id: { $in: page } })
-      .populate("author", "username profileImage")
+      .populate('author', 'username profileImage')
       .lean();
 
     const nextCursor = hasMore ? page[page.length - 1]._id : null;
@@ -71,7 +71,7 @@ export const getBookmarks = async (req, res, next) => {
       success: true,
       posts,
       nextCursor,
-      hasMore
+      hasMore,
     });
   } catch (error) {
     next(error);

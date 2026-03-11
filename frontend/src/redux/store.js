@@ -6,13 +6,13 @@ import messagesReducer from './messagesSlice';
 import favoritesReducer from './favoritesSlice';
 
 const store = configureStore({
-    reducer: {
-        user: userReducer,
-        posts: postReducer,
-        threads: threadReducer,
-        messages: messagesReducer,
-        favorites: favoritesReducer,
-    },
+  reducer: {
+    user: userReducer,
+    posts: postReducer,
+    threads: threadReducer,
+    messages: messagesReducer,
+    favorites: favoritesReducer,
+  },
 });
 
 export default store;

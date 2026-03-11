@@ -63,10 +63,26 @@ const EditProfileModal = ({ isOpen, onClose, initialUser, onUpdated }) => {
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
       <div className="relative bg-[var(--bg-elevated)] rounded-[var(--radius-lg)] shadow-[var(--shadow-modal)] w-full max-w-lg overflow-hidden border border-[var(--border-subtle)]">
         <div className="flex items-center justify-between p-4 border-b border-[var(--border-subtle)]">
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">{t('profile.editProfile') || 'Modifica profilo'}</h2>
-          <button onClick={onClose} className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          <h2 className="text-lg font-bold text-[var(--text-primary)]">
+            {t('profile.editProfile') || 'Modifica profilo'}
+          </h2>
+          <button
+            onClick={onClose}
+            className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -76,7 +92,9 @@ const EditProfileModal = ({ isOpen, onClose, initialUser, onUpdated }) => {
               {preview ? (
                 <img src={preview} alt="avatar" className="h-full w-full object-cover" />
               ) : (
-                <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)]">U</div>
+                <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)]">
+                  U
+                </div>
               )}
             </div>
             <label className="px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer">
@@ -96,7 +114,9 @@ const EditProfileModal = ({ isOpen, onClose, initialUser, onUpdated }) => {
           </div>
 
           <div>
-            <label className="block text-sm text-[var(--text-secondary)] mb-1">{t('profile.bio') || 'Bio'}</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">
+              {t('profile.bio') || 'Bio'}
+            </label>
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
@@ -107,11 +127,18 @@ const EditProfileModal = ({ isOpen, onClose, initialUser, onUpdated }) => {
           </div>
         </div>
         <div className="flex justify-end gap-2 p-4 border-t border-[var(--border-subtle)]">
-          <button onClick={onClose} className="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          >
             {t('common.cancel')}
           </button>
-          <button onClick={onSave} disabled={saving} className="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]">
-            {saving ? '...' : (t('common.save') || 'Salva')}
+          <button
+            onClick={onSave}
+            disabled={saving}
+            className="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
+          >
+            {saving ? '...' : t('common.save') || 'Salva'}
           </button>
         </div>
       </div>

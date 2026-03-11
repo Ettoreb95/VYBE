@@ -1,17 +1,17 @@
-import crypto from "crypto";
-import { ErrorCodes } from "../utils/errorCodes.js";
+import crypto from 'crypto';
+import { ErrorCodes } from '../utils/errorCodes.js';
 
-const CSRF_COOKIE_NAME = "csrf-token";
+const CSRF_COOKIE_NAME = 'csrf-token';
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
-export const generateCsrfToken = () => crypto.randomBytes(32).toString("hex");
+export const generateCsrfToken = () => crypto.randomBytes(32).toString('hex');
 
 export const setCsrfCookie = (res, token) => {
   res.cookie(CSRF_COOKIE_NAME, token, {
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/",
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
     maxAge: ONE_HOUR_MS,
   });
 };
@@ -25,40 +25,40 @@ export const getCsrfToken = async (req, res) => {
     }
     return res.status(200).json({
       success: true,
-      message: "CSRF token issued",
+      message: 'CSRF token issued',
       data: { token },
     });
   } catch (_error) {
     return res.status(500).json({
       success: false,
       code: ErrorCodes.INTERNAL_ERROR,
-      message: "Internal Server Error",
+      message: 'Internal Server Error',
     });
   }
 };
 
 export const verifyCsrf = (req, res, next) => {
   const method = req.method?.toUpperCase();
-  if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
     return next();
   }
-  const fullPath = `${req.baseUrl || ""}${req.path || ""}`;
+  const fullPath = `${req.baseUrl || ''}${req.path || ''}`;
   // Whitelist public auth endpoints (no CSRF required)
   const csrfExempt = new Set([
-    "/api/v1/auth/refresh",
-    "/api/v1/auth/signin",
-    "/api/v1/auth/signup",
-    "/api/v1/auth/forgot-password",
-    "/api/v1/auth/request-reset",
-    "/api/v1/auth/confirm-reset",
-    "/api/v1/auth/verify-email"
+    '/api/v1/auth/refresh',
+    '/api/v1/auth/signin',
+    '/api/v1/auth/signup',
+    '/api/v1/auth/forgot-password',
+    '/api/v1/auth/request-reset',
+    '/api/v1/auth/confirm-reset',
+    '/api/v1/auth/verify-email',
   ]);
   if (csrfExempt.has(fullPath)) {
     return next();
   }
 
   const cookieToken = req.cookies?.[CSRF_COOKIE_NAME];
-  const headerToken = req.get("x-csrf-token");
+  const headerToken = req.get('x-csrf-token');
 
   if (cookieToken && headerToken && cookieToken === headerToken) {
     return next();
@@ -67,6 +67,6 @@ export const verifyCsrf = (req, res, next) => {
   return res.status(403).json({
     success: false,
     code: ErrorCodes.FORBIDDEN,
-    message: "Invalid CSRF token",
+    message: 'Invalid CSRF token',
   });
 };

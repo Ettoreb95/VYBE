@@ -1,16 +1,22 @@
-import Notification from "../models/notification.model.js";
-import { io, getSocketIds } from "../socket.js";
+import Notification from '../models/notification.model.js';
+import { io, getSocketIds } from '../socket.js';
 
 const DEFAULT_MESSAGES = {
-  like: "ha messo Mi Piace al tuo post",
-  comment: "ha commentato il tuo post",
-  follow: "ha iniziato a seguirti",
-  mention: "ti ha menzionato",
-  message: "ti ha inviato un messaggio",
-  reply: "ha risposto al tuo commento",
+  like: 'ha messo Mi Piace al tuo post',
+  comment: 'ha commentato il tuo post',
+  follow: 'ha iniziato a seguirti',
+  mention: 'ti ha menzionato',
+  message: 'ti ha inviato un messaggio',
+  reply: 'ha risposto al tuo commento',
 };
 
-export const createNotification = async (type, senderId, receiverId, refId = null, refModel = null) => {
+export const createNotification = async (
+  type,
+  senderId,
+  receiverId,
+  refId = null,
+  refModel = null,
+) => {
   if (!type || !senderId || !receiverId) return null;
   if (senderId.toString() === receiverId.toString()) return null;
 
@@ -18,7 +24,7 @@ export const createNotification = async (type, senderId, receiverId, refId = nul
     recipient: receiverId,
     sender: senderId,
     type,
-    message: DEFAULT_MESSAGES[type] || "",
+    message: DEFAULT_MESSAGES[type] || '',
   };
 
   if (refId && refModel) {
@@ -43,7 +49,7 @@ export const createNotification = async (type, senderId, receiverId, refId = nul
         createdAt: notification.createdAt,
       };
       for (const sid of targets) {
-        io.to(sid).emit("newNotification", eventPayload);
+        io.to(sid).emit('newNotification', eventPayload);
       }
     }
   } catch (_) {}

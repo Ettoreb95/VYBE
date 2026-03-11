@@ -11,11 +11,11 @@ services:
     networks:
       - vybe-internal
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --eval \"db.adminCommand('ping')\""]
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 30s
 
   redis:
     image: redis:7-alpine
@@ -26,11 +26,10 @@ services:
     networks:
       - vybe-internal
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
       retries: 3
-      start_period: 40s
 
   backend:
     build:
@@ -38,7 +37,7 @@ services:
       dockerfile: Dockerfile.backend
     container_name: vybe-backend
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:5001/health || exit 1"]
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s
       timeout: 10s
       retries: 3

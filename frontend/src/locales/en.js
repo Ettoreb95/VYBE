@@ -9,8 +9,8 @@ export default {
       notifications: 'Notifications',
       preferences: 'Preferences',
       account: 'Account',
-      language: 'Language'
-    }
+      language: 'Language',
+    },
   },
   language: {
     title: 'Language',
@@ -23,8 +23,8 @@ export default {
       it: 'Italiano',
       en: 'English',
       es: 'Español',
-      fr: 'Français'
-    }
+      fr: 'Français',
+    },
   },
   navbar: {
     home: 'Home',
@@ -36,7 +36,7 @@ export default {
     logout: 'Logout',
     create_post: 'New Post',
     favorites: 'Favorites',
-    topics: 'Topics'
+    topics: 'Topics',
   },
   feed: {
     relevant: 'Relevant',
@@ -52,7 +52,7 @@ export default {
     visibleInThreads: 'Visible in {{count}} threads',
     publicGeneral: 'Public - General',
     titleFor: 'Title for',
-    thinking: 'What\'s on your mind, {{username}}?',
+    thinking: "What's on your mind, {{username}}?",
     createPoll: 'Create Poll',
     yourQuestion: 'Your question',
     option: 'Option',
@@ -62,11 +62,11 @@ export default {
     pollTypes: {
       text: 'Text',
       multiple: 'Multiple Choice',
-      scale: 'Scale 1-5'
+      scale: 'Scale 1-5',
     },
     errors: {
       fileTooLarge: 'File too large (max 50MB)',
-      unsupportedFormat: 'Unsupported format'
+      unsupportedFormat: 'Unsupported format',
     },
     pollQuestionError: 'Please enter a question',
     pollOptionError: 'Options cannot be empty',
@@ -78,17 +78,17 @@ export default {
       visione: 'Vision',
       domanda: 'Question',
       fonte: 'Source',
-      thread: 'Thread'
+      thread: 'Thread',
     },
     newPost: 'New Post',
-    placeholder: 'What\'s on your mind?',
+    placeholder: "What's on your mind?",
     like: {
       one: '{{count}} like',
-      other: '{{count}} likes'
+      other: '{{count}} likes',
     },
     comment: {
       one: '{{count}} comment',
-      other: '{{count}} comments'
+      other: '{{count}} comments',
     },
     share: 'Share',
     repost: 'Repost',
@@ -98,7 +98,7 @@ export default {
       insight: 'Insight',
       poll: 'Poll',
       link: 'Link',
-      thread: 'Thread'
+      thread: 'Thread',
     },
     actions: {
       like: 'Like',
@@ -108,7 +108,7 @@ export default {
       save: 'Save',
       unsave: 'Unsave',
       report: 'Report',
-      delete: 'Delete'
+      delete: 'Delete',
     },
     create: {
       title: 'Title',
@@ -116,14 +116,14 @@ export default {
       placeholder: 'Write something...',
       submit: 'Post',
       success: 'Post published!',
-      cancel: 'Cancel'
-    }
+      cancel: 'Cancel',
+    },
   },
   threadModal: {
     title: 'Select Thread',
     errorLoading: 'Unable to load threads.',
     noSubscriptions: 'You are not subscribed to any thread.',
-    unknownUser: 'Unknown user'
+    unknownUser: 'Unknown user',
   },
   common: {
     save: 'Save',
@@ -143,7 +143,7 @@ export default {
     optional: 'Optional',
     views: 'Views',
     posted_by: 'Posted by',
-    date_format: '{{date}} at {{time}}'
+    date_format: '{{date}} at {{time}}',
   },
   auth: {
     login: 'Login',
@@ -153,7 +153,7 @@ export default {
     password: 'Password',
     username: 'Username',
     forgotPassword: 'Forgot password?',
-    noAccount: 'Don\'t have an account?',
+    noAccount: "Don't have an account?",
     hasAccount: 'Already have an account?',
     welcomeBack: 'Welcome back to VYBE',
     createAccount: 'Create your account',
@@ -170,7 +170,7 @@ export default {
     passwordStrength: {
       weak: 'Weak',
       medium: 'Medium',
-      strong: 'Strong'
+      strong: 'Strong',
     },
     validation: {
       required: 'Required field',
@@ -180,8 +180,8 @@ export default {
       password_complexity: 'Password must contain an uppercase letter and a number',
       username_min: 'Username too short (min 3 chars)',
       username_max: 'Username too long (max 20 chars)',
-      username_pattern: 'Letters, numbers and underscores only'
-    }
+      username_pattern: 'Letters, numbers and underscores only',
+    },
   },
   accountSecurity: {
     subtitle: 'Manage your password and account access.',
@@ -196,7 +196,7 @@ export default {
     enable2FA: 'Enable 2FA',
     scanQR: 'Scan with Google Authenticator / Aegis / Raivo:',
     enterCode: 'Enter the 6-digit code:',
-    '2faSuccess': '2FA enabled successfully!'
+    '2faSuccess': '2FA enabled successfully!',
   },
   profileForm: {
     name: 'Name',
@@ -221,8 +221,8 @@ export default {
       ageMax: 'Invalid age',
       sexRequired: 'Sex is required',
       countryRequired: 'Country is required',
-      bioMax: 'Bio too long (max 160 chars)'
-    }
+      bioMax: 'Bio too long (max 160 chars)',
+    },
   },
   profile: {
     editProfile: 'Edit Profile',
@@ -237,7 +237,7 @@ export default {
     messageButton: 'Message',
     role: {
       m: 'Admin',
-      f: 'Admin'
+      f: 'Admin',
     },
     location: 'Location',
     website: 'Website',
@@ -248,7 +248,7 @@ export default {
     loadError: 'Error loading profile',
     followed: 'You are now following {{username}}',
     unfollowed: 'You unfollowed {{username}}',
-    notFound: 'Profile not found'
+    notFound: 'Profile not found',
   },
   explore: {
     title: 'Explore',
@@ -264,14 +264,14 @@ export default {
     timeRange: {
       all: 'All time',
       month: 'This month',
-      week: 'This week'
+      week: 'This week',
     },
     tabs: {
       similarPeople: 'Similar People',
-      discoverPeople: 'Discover People'
+      discoverPeople: 'Discover People',
     },
     addInterests: 'Add interests to find people like you',
-    editInterests: 'Edit Interests'
+    editInterests: 'Edit Interests',
   },
   notifications: {
     title: 'Notifications',
@@ -282,8 +282,8 @@ export default {
       comment: 'commented on your post',
       follow: 'started following you',
       mention: 'mentioned you',
-      repost: 'reposted your post'
-    }
+      repost: 'reposted your post',
+    },
   },
   messages: {
     title: 'Messages',
@@ -297,7 +297,7 @@ export default {
     offline: 'Offline',
     lastSeen: 'Last seen {{time}}',
     noConversationsFound: 'No conversations found',
-    noRecentConversations: 'No recent conversations'
+    noRecentConversations: 'No recent conversations',
   },
   privacy: {
     title: 'Privacy',
@@ -309,7 +309,7 @@ export default {
     allowMessages: 'Allow Messages',
     allowMessagesDesc: 'Anyone can send you direct messages',
     allowFollow: 'Allow Follow',
-    allowFollowDesc: 'Anyone can follow you'
+    allowFollowDesc: 'Anyone can follow you',
   },
   uiPreferences: {
     title: 'Interface Preferences',
@@ -321,7 +321,7 @@ export default {
     hapticFeedback: 'Haptic Feedback',
     hapticDesc: 'Vibration on touch',
     linkPreviews: 'Link Previews',
-    linkPreviewsDesc: 'Show previews for links in posts'
+    linkPreviewsDesc: 'Show previews for links in posts',
   },
   errors: {
     network: 'Network error',
@@ -330,7 +330,7 @@ export default {
     notFound: 'Resource not found',
     serverError: 'Server error',
     timeout: 'Request timeout',
-    unknown: 'Unknown error'
+    unknown: 'Unknown error',
   },
   post: {
     create: {
@@ -339,13 +339,13 @@ export default {
       placeholder: 'Write something...',
       submit: 'Post',
       success: 'Post published!',
-      cancel: 'Cancel'
+      cancel: 'Cancel',
     },
     type: {
       insight: 'Insight',
       poll: 'Poll',
       link: 'Link',
-      thread: 'Thread'
+      thread: 'Thread',
     },
     actions: {
       like: 'Like',
@@ -355,8 +355,8 @@ export default {
       save: 'Save',
       unsave: 'Unsave',
       report: 'Report',
-      delete: 'Delete'
-    }
+      delete: 'Delete',
+    },
   },
   nav: {
     home: 'Home',
@@ -367,6 +367,6 @@ export default {
     settings: 'Settings',
     create_post: 'New Post',
     favorites: 'Favorites',
-    topics: 'Topics'
-  }
+    topics: 'Topics',
+  },
 };

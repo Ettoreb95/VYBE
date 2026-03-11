@@ -80,14 +80,19 @@ const AdminPosts = () => {
               posts.map((p) => (
                 <tr key={p._id || p.id}>
                   <td className="px-4 py-2">
-                    <Link className="text-[var(--accent)]" to={`/profile/${p.author?.username || p.username}`}>
+                    <Link
+                      className="text-[var(--accent)]"
+                      to={`/profile/${p.author?.username || p.username}`}
+                    >
                       {p.author?.username || p.username}
                     </Link>
                   </td>
                   <td className="px-4 py-2 max-w-[520px]">
                     <div className="truncate">{p.content || p.text || '(media/allegato)'}</div>
                   </td>
-                  <td className="px-4 py-2">{new Date(p.createdAt || Date.now()).toLocaleString('it-IT')}</td>
+                  <td className="px-4 py-2">
+                    {new Date(p.createdAt || Date.now()).toLocaleString('it-IT')}
+                  </td>
                   <td className="px-4 py-2 text-right">
                     <button
                       onClick={() => onDelete(p._id || p.id)}

@@ -43,4 +43,3 @@ describe('Messages Page - conversation list and send message', () => {
     });
   });
 });
-
