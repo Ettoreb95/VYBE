@@ -48,4 +48,13 @@ describe('Health Check Endpoints', () => {
             }
         });
     });
+
+    describe('GET /api/v1/health/deep', () => {
+        it('should return 200 and include checks', async () => {
+            const res = await request(app).get('/api/v1/health/deep');
+            expect(res.statusCode).toBe(200);
+            expect(['ok','degraded']).toContain(res.body.status);
+            expect(res.body.checks).toBeDefined();
+        });
+    });
 });

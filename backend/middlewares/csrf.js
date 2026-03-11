@@ -43,7 +43,17 @@ export const verifyCsrf = (req, res, next) => {
     return next();
   }
   const fullPath = `${req.baseUrl || ""}${req.path || ""}`;
-  if (fullPath === "/api/v1/auth/refresh") {
+  // Whitelist public auth endpoints (no CSRF required)
+  const csrfExempt = new Set([
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/signin",
+    "/api/v1/auth/signup",
+    "/api/v1/auth/forgot-password",
+    "/api/v1/auth/request-reset",
+    "/api/v1/auth/confirm-reset",
+    "/api/v1/auth/verify-email"
+  ]);
+  if (csrfExempt.has(fullPath)) {
     return next();
   }
 

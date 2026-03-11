@@ -512,7 +512,7 @@ paths:
     put:
       tags: [Users]
       summary: Aggiorna profilo
-      description: TODO: aggiungere validazione sever-side per tutti i campi personali
+      description: "TODO: aggiungere validazione sever-side per tutti i campi personali"
       security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       requestBody:
         required: true
@@ -560,7 +560,7 @@ paths:
     get:
       tags: [Users]
       summary: Verifica disponibilità username
-      description: TODO: aggiungere validazione pattern su username in query
+      description: "TODO: aggiungere validazione pattern su username in query"
       security: [ { cookieAuth: [] } ]
       parameters:
         - in: query
@@ -575,7 +575,7 @@ paths:
     post:
       tags: [Users]
       summary: Segui utente
-      description: TODO: validare ObjectId in path
+      description: "TODO: validare ObjectId in path"
       security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/UserId' } ]
       responses:
@@ -589,7 +589,7 @@ paths:
     post:
       tags: [Users]
       summary: Smetti di seguire
-      description: TODO: validare ObjectId in path
+      description: "TODO: validare ObjectId in path"
       security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/UserId' } ]
       responses:
@@ -625,7 +625,7 @@ paths:
     get:
       tags: [Users]
       summary: Cerca utenti
-      description: TODO: validare parametro q
+      description: "TODO: validare parametro q"
       security: [ { cookieAuth: [] } ]
       parameters:
         - $ref: '#/components/parameters/SearchQ'
@@ -658,7 +658,7 @@ paths:
     post:
       tags: [Users]
       summary: Aggiungi preferito
-      description: TODO: validare postId nel body
+      description: "TODO: validare postId nel body"
       security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       requestBody:
         required: true
@@ -711,7 +711,7 @@ paths:
     post:
       tags: [Users]
       summary: Blocca utente
-      description: TODO: validare ObjectId in path
+      description: "TODO: validare ObjectId in path"
       security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/TargetId' } ]
       responses:
@@ -732,7 +732,7 @@ paths:
     post:
       tags: [Users]
       summary: Silenzia utente
-      description: TODO: validare ObjectId in path
+      description: "TODO: validare ObjectId in path"
       security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/TargetId' } ]
       responses:
@@ -842,7 +842,7 @@ paths:
     put:
       tags: [Posts]
       summary: Metti/togli like al post
-      description: TODO: validare ObjectId in path
+      description: "TODO: validare ObjectId in path"
       security: [ { cookieAuth: [] }, { csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/PostId' } ]
       responses:
