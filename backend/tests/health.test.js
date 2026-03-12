@@ -4,7 +4,7 @@
 import request from 'supertest';
 import { app } from '../socket.js';
 import mongoose from 'mongoose';
-import { describe, it, expect, jest, afterEach, afterAll, beforeEach } from '@jest/globals';
+import { describe, it, expect, jest, afterEach, afterAll } from '@jest/globals';
 
 jest.setTimeout(10000);
 
@@ -39,19 +39,23 @@ describe('Health Check Endpoints', () => {
     });
 
     it('should return 503 when DB is disconnected', async () => {
-      // Mock readyState invece di disconnettere davvero — evita timeout riconnessione
-      const readyStateSpy = jest
-        .spyOn(mongoose.connection, 'readyState', 'get')
-        .mockReturnValue(0);
-
+      // Simula readyState=0 senza disconnettere davvero per evitare timeout
+      const original = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
+      Object.defineProperty(mongoose.connection, 'readyState', {
+        configurable: true,
+        get: () => 0,
+      });
       try {
         const res = await request(app).get('/api/v1/health/db');
-
         expect(res.statusCode).toBe(503);
         expect(res.body.status).toBe('error');
         expect(res.body.readyState).toBe(0);
       } finally {
-        readyStateSpy.mockRestore();
+        if (original) {
+          Object.defineProperty(mongoose.connection, 'readyState', original);
+        } else if (Object.prototype.hasOwnProperty.call(mongoose.connection, 'readyState')) {
+          delete mongoose.connection.readyState;
+        }
       }
     });
   });
