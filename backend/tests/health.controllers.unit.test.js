@@ -33,7 +33,11 @@ describe('health.controllers (unit)', () => {
 
   it('getDbHealth returns ok when readyState=1', () => {
     const original = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-    Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, get: () => 1 });
+    Object.defineProperty(mongoose.connection, 'readyState', {
+      configurable: true,
+      get: () => 1,
+      set: () => {},
+    });
     const res = mkRes();
     getDbHealth({}, res);
     expect(res.statusCode).toBe(200);
