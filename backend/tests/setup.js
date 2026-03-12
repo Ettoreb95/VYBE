@@ -2,10 +2,69 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { beforeAll, afterAll, afterEach, jest } from '@jest/globals';
 
+// Mock prom-client to avoid native deps issues in CI/local
+jest.mock(
+  'prom-client',
+  () => {
+    class Registry {
+      constructor() {
+        this._metrics = [];
+      }
+      registerMetric(m) {
+        this._metrics.push(m);
+      }
+      async metrics() {
+        return this._metrics.map((m) => `# ${m.name || 'metric'}`).join('\n');
+      }
+    }
+    class Histogram {
+      constructor(opts) {
+        this.name = opts?.name || 'histogram';
+      }
+      observe() {}
+    }
+    class Counter {
+      constructor(opts) {
+        this.name = opts?.name || 'counter';
+      }
+      inc() {}
+    }
+    class Gauge {
+      constructor(opts) {
+        this.name = opts?.name || 'gauge';
+      }
+      inc() {}
+      dec() {}
+    }
+    return {
+      __esModule: true,
+      default: {
+        Registry,
+        collectDefaultMetrics: () => {},
+        Histogram,
+        Counter,
+        Gauge,
+      },
+    };
+  },
+  { virtual: true },
+);
+
 // Mock Redis globally
 jest.mock('../config/redis.js', () => {
+  const sendCommand = jest.fn((args) => {
+    try {
+      const [cmd, sub] = args || [];
+      const CMD = String(cmd || '').toUpperCase();
+      const SUB = String(sub || '').toUpperCase();
+      if (CMD === 'SCRIPT' && SUB === 'LOAD') return Promise.resolve('mocksha');
+      if (CMD === 'EVALSHA') return Promise.resolve('OK');
+      if (CMD === 'SET' || CMD === 'GET' || CMD === 'PTTL') return Promise.resolve('OK');
+    } catch {}
+    return Promise.resolve('OK');
+  });
   const fn = {
-    sendCommand: jest.fn().mockResolvedValue('OK'),
+    sendCommand,
     connect: jest.fn().mockResolvedValue(),
     quit: jest.fn().mockResolvedValue(),
     isOpen: true,

@@ -58,7 +58,7 @@ const UiPreferences = () => {
               {t('uiPreferences.appearance')}
             </h3>
             <p className="text-sm text-[var(--text-secondary)]">
-              {t('uiPreferences.appearanceDesc', 'Choose your preferred theme.')}
+              {t('uiPreferences.appearanceDesc')}
             </p>
           </div>
           <div className="flex items-center space-x-4 text-[var(--text-primary)]">

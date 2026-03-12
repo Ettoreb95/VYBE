@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, Users, FileText, AlertTriangle, Languages, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, AlertTriangle, Languages, LogOut, BarChart3 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
 const AdminLayout = () => {
@@ -22,6 +22,15 @@ const AdminLayout = () => {
           >
             <LayoutDashboard size={18} />
             <span>Dashboard</span>
+          </NavLink>
+          <NavLink
+            to="/admin/analytics"
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-md ${isActive ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'hover:bg-white/5'}`
+            }
+          >
+            <BarChart3 size={18} />
+            <span>Analytics</span>
           </NavLink>
           <NavLink
             to="/admin/users"

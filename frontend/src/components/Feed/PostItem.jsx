@@ -10,6 +10,7 @@ import CommentItem from './CommentItem';
 import MediaDisplay from './MediaDisplay'; // Import MediaDisplay
 import PollDisplay from './PollDisplay'; // Import PollDisplay
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const PostItem = ({ post }) => {
   const {
@@ -35,6 +36,7 @@ const PostItem = ({ post }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const formatters = useFormatters();
 
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState(post.comments || []);
@@ -93,16 +95,6 @@ const PostItem = ({ post }) => {
     { id: 'domanda', label: t('feed.categories.domanda') },
     { id: 'fonte', label: t('feed.categories.fonte') },
   ];
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat(language === 'it' ? 'it-IT' : language, {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
-  };
 
   const handleNavigateToThread = () => {
     // Prevent navigation if selecting text
@@ -243,7 +235,9 @@ const PostItem = ({ post }) => {
             >
               {author.username}
             </Link>
-            <span className="text-xs text-[var(--text-muted)]">{formatDate(createdAt)}</span>
+            <span className="text-xs text-[var(--text-muted)]">
+              {formatters.date(createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
+            </span>
           </div>
         </div>
         {/* Interaction Score Indicator */}
@@ -336,7 +330,7 @@ const PostItem = ({ post }) => {
                 d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
               />
             </svg>
-            <span>{displayLikesCount}</span>
+            <span>{formatters.compact(displayLikesCount)}</span>
           </button>
 
           <button
@@ -358,7 +352,7 @@ const PostItem = ({ post }) => {
                 d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
               />
             </svg>
-            <span>{displayCommentsCount}</span>
+            <span>{formatters.compact(displayCommentsCount)}</span>
           </button>
 
           <button

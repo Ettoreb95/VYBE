@@ -5,9 +5,12 @@ import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import logger from '../utils/logger.js';
 
-import { uploadOnCloudinary } from '../config/cloudinary.js';
 import { createNotification } from '../utils/notificationHelper.js';
 import { invalidatePattern as invalidateCachePattern } from '../utils/cache.js';
+import os from 'os';
+import path from 'path';
+import fs from 'fs';
+import { queueMediaProcessing } from '../queues/mediaQueue.js';
 
 export const uploadProfileImage = async (req, res, next) => {
   try {
@@ -15,30 +18,16 @@ export const uploadProfileImage = async (req, res, next) => {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
 
-    const localFilePath = req.file.path;
-    const cloudinaryResponse = await uploadOnCloudinary(localFilePath);
+    const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vybe-avatar-'));
+    const filenameSafe = req.file.sanitizedOriginalName || 'avatar.bin';
+    const tmpInputPath = path.join(tmpDir, filenameSafe);
+    await fs.promises.writeFile(tmpInputPath, req.file.buffer);
 
-    if (!cloudinaryResponse) {
-      return next(new AppError('Error uploading image', 500, ErrorCodes.INTERNAL_ERROR));
-    }
-
-    const user = await User.findById(req.userId);
-    if (!user) {
-      return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
-    }
-
-    user.profileImage = cloudinaryResponse.secure_url;
-    await user.save();
-
-    // Invalida cache profilo utente
-    if (user.username) {
-      invalidateCachePattern(`cache:GET:/${user.username}*`).catch(() => {});
-    }
-
-    res.status(200).json({
+    const jobId = await queueMediaProcessing('avatar', tmpInputPath, tmpDir, req.userId);
+    res.status(202).json({
       success: true,
-      message: 'Profile image updated successfully',
-      profileImage: user.profileImage,
+      message: 'Profile image processing queued',
+      data: { jobId },
     });
   } catch (error) {
     next(error);

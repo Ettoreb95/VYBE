@@ -1,0 +1,33 @@
+name: Scheduled Backup
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Run MongoDB Backup via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            export MONGO_URI="${{ secrets.MONGO_URI }}"
+            export DB_NAME="vybe"
+            export RETENTION_DAYS=7
+            bash /opt/vybe/scripts/backup/mongodb-backup.sh
+
+      - name: Notify backup result via Telegram
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          if [ "$STATUS" = "success" ]; then EMOJI="✅"; else EMOJI="❌"; fi
+          curl -s "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+            -d "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
+            -d "text=${EMOJI} VYBE Backup ${STATUS} - $(date '+%Y-%m-%d %H:%M')"
+

@@ -18,6 +18,7 @@ import { setAuthCookies, clearAuthCookies } from '../utils/cookie.helper.js';
 import jwt from 'jsonwebtoken';
 import redisClient from '../config/redis.js';
 import { generateCsrfToken, setCsrfCookie } from '../middlewares/csrf.js';
+import { track } from '../utils/analytics.js';
 
 export const signUp = async (req, res, next) => {
   try {
@@ -144,6 +145,8 @@ export const signUp = async (req, res, next) => {
     const csrfToken = generateCsrfToken();
     setCsrfCookie(res, csrfToken);
 
+    await track('user_signup', newUser._id, {}, req);
+
     return res.status(201).json({
       success: true,
       user: sanitizeUser(newUser),
@@ -173,12 +176,16 @@ export const signIn = async (req, res, next) => {
 
     const user = await User.findOne({ email });
     if (!user) {
-      return next(new AppError('Invalid credentials', 400, ErrorCodes.INVALID_CREDENTIALS));
+      return next(
+        new AppError(req.t('auth.invalid_credentials'), 400, ErrorCodes.INVALID_CREDENTIALS),
+      );
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return next(new AppError('Invalid credentials', 400, ErrorCodes.INVALID_CREDENTIALS));
+      return next(
+        new AppError(req.t('auth.invalid_credentials'), 400, ErrorCodes.INVALID_CREDENTIALS),
+      );
     }
 
     let token;
@@ -203,6 +210,8 @@ export const signIn = async (req, res, next) => {
     setAuthCookies(res, token, refreshToken);
     const csrfToken = generateCsrfToken();
     setCsrfCookie(res, csrfToken);
+
+    await track('user_signin', user._id, {}, req);
 
     return res.status(200).json({
       success: true,

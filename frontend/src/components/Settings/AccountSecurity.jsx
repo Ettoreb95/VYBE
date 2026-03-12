@@ -25,14 +25,11 @@ const AccountSecurity = () => {
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      addToast(t('accountSecurity.passwordMismatch', 'Le password non coincidono'), 'error');
+      addToast(t('accountSecurity.passwordMismatch'), 'error');
       return;
     }
     if (newPassword.length < 8) {
-      addToast(
-        t('accountSecurity.passwordLength', 'La password deve avere almeno 8 caratteri'),
-        'error',
-      );
+      addToast(t('accountSecurity.passwordLength'), 'error');
       return;
     }
     try {
@@ -74,20 +71,18 @@ const AccountSecurity = () => {
           {t('settings.tabs.account')}
         </h2>
         <p className="text-[var(--text-secondary)] mb-6">
-          {t('accountSecurity.subtitle', "Gestisci la tua password e l'accesso all'account.")}
+          {t('accountSecurity.subtitle')}
         </p>
       </div>
 
       <div className="space-y-6">
         {/* Change Password */}
         <div className="border-b border-[var(--border-subtle)] pb-6">
-          <h3 className="font-medium text-[var(--text-primary)] mb-4">
-            {t('accountSecurity.changePassword', 'Cambia Password')}
-          </h3>
+          <h3 className="font-medium text-[var(--text-primary)] mb-4">{t('accountSecurity.changePassword')}</h3>
           <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)]">
-                {t('accountSecurity.currentPassword', 'Password Attuale')}
+                {t('accountSecurity.currentPassword')}
               </label>
               <input
                 type="password"
@@ -98,7 +93,7 @@ const AccountSecurity = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)]">
-                {t('accountSecurity.newPassword', 'Nuova Password')}
+                {t('accountSecurity.newPassword')}
               </label>
               <input
                 type="password"
@@ -109,7 +104,7 @@ const AccountSecurity = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)]">
-                {t('accountSecurity.confirmPassword', 'Conferma Nuova Password')}
+                {t('accountSecurity.confirmPassword')}
               </label>
               <input
                 type="password"
@@ -135,14 +130,14 @@ const AccountSecurity = () => {
         {/* Active Sessions */}
         <div className="border-b border-[var(--border-subtle)] pb-6">
           <h3 className="font-medium text-[var(--text-primary)] mb-2">
-            {t('accountSecurity.sessions', 'Sessioni attive')}
+            {t('accountSecurity.sessions')}
           </h3>
           <button
             type="button"
             onClick={handleLogoutAll}
             className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
           >
-            {t('accountSecurity.logoutAll', 'Disconnetti tutti i dispositivi')}
+            {t('accountSecurity.logoutAll')}
           </button>
         </div>
 
@@ -150,10 +145,7 @@ const AccountSecurity = () => {
         <div>
           <h3 className="font-medium text-[var(--error)] mb-2">{t('common.delete')}</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-4">
-            {t(
-              'accountSecurity.deleteAccountDesc',
-              'Elimina permanentemente il tuo account e tutti i tuoi contenuti.',
-            )}
+            {t('accountSecurity.deleteAccountDesc')}
           </p>
           <button
             type="button"
@@ -171,14 +163,11 @@ const AccountSecurity = () => {
           <div className="bg-[var(--bg-surface)] p-6 rounded-[var(--radius-lg)] shadow-xl max-w-md w-full border border-[var(--border-subtle)]">
             <h3 className="text-xl font-bold text-[var(--error)] mb-4">{t('common.delete')}</h3>
             <p className="text-[var(--text-secondary)] mb-4">
-              {t(
-                'accountSecurity.deleteAccountWarning',
-                'Questa azione è irreversibile. Tutti i tuoi dati, post e follower verranno eliminati permanentemente.',
-              )}
+              {t('accountSecurity.deleteAccountWarning')}
             </p>
             <div className="mb-6">
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
-                {t('accountSecurity.deleteConfirmation', 'Digita il tuo username per confermare')}
+                {t('accountSecurity.deleteConfirmation')}
               </label>
               <input
                 type="text"

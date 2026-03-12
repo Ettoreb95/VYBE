@@ -14,6 +14,8 @@ import { createNotification } from '../utils/notificationHelper.js';
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
+import { queueMediaProcessing } from '../queues/mediaQueue.js';
+import { track } from '../utils/analytics.js';
 
 /**
  * Crea un nuovo post con immagine o video.
@@ -79,12 +81,14 @@ export const createPost = async (req, res, next) => {
 
     // Gestione upload file se presente
     if (req.file) {
-      // Scrive il buffer su file temporaneo (multer usa memoryStorage) prima dell'upload
-      const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vybe-'));
+      // Scrive buffer su file temporaneo, elabora con Sharp, poi carica versione ottimizzata
+      const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vybe-post-'));
       const filenameSafe = req.file.sanitizedOriginalName || 'upload.bin';
-      const tmpPath = path.join(tmpDir, filenameSafe);
-      await fs.promises.writeFile(tmpPath, req.file.buffer);
-      const uploadResult = await uploadOnCloudinary(tmpPath);
+      const tmpInputPath = path.join(tmpDir, filenameSafe);
+      await fs.promises.writeFile(tmpInputPath, req.file.buffer);
+
+      queueMediaProcessing('postImage', tmpInputPath, tmpDir, null).catch(() => {});
+      const uploadResult = await uploadOnCloudinary(tmpInputPath);
 
       if (!uploadResult) {
         return next(
@@ -147,6 +151,8 @@ export const createPost = async (req, res, next) => {
     });
 
     await newPost.save();
+
+    await track('post_created', userId, { topic: topic || 'insight' }, req);
 
     // Subscribe author to their own thread
     await UserThreadStatus.create({
@@ -362,6 +368,8 @@ export const getPosts = async (req, res, next) => {
       likes: undefined,
     }));
 
+    await track('feed_viewed', req.userId || null, {}, req);
+
     res.status(200).json({
       success: true,
       posts: processedPosts,
@@ -496,6 +504,7 @@ export const likePost = async (req, res, next) => {
       post.likes = post.likes.filter((id) => id.toString() !== userId);
     } else {
       post.likes.push(userId);
+      await track('post_liked', userId, { postId: post._id.toString() }, req);
       if (post.author.toString() !== userId.toString()) {
         createNotification('like', userId, post.author, post._id, 'Post').catch(() => {});
       }

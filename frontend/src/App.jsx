@@ -24,6 +24,7 @@ const AdminLayout = lazy(() => import('./pages/Admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/Admin/AdminUsers'));
 const AdminReports = lazy(() => import('./pages/Admin/AdminReports'));
+const AnalyticsDashboard = lazy(() => import('./pages/Admin/AnalyticsDashboard'));
 const AdminPosts = lazy(() => import('./pages/Admin/AdminPosts'));
 
 const Home = lazy(() => import('./pages/Home'));
@@ -338,6 +339,20 @@ const App = () => {
                   }
                 >
                   <AdminDashboard />
+                </Suspense>
+              }
+            />
+            <Route
+              path="analytics"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <AnalyticsDashboard />
                 </Suspense>
               }
             />

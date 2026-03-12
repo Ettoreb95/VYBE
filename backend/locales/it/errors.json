@@ -1,0 +1,22 @@
+{
+  "auth": {
+    "invalid_credentials": "Credenziali non valide",
+    "token_expired": "Sessione scaduta. Effettua nuovamente l'accesso",
+    "unauthorized": "Accesso non autorizzato",
+    "too_many_attempts": "Troppi tentativi. Riprova tra {{minutes}} minuti"
+  },
+  "validation": {
+    "required_field": "Il campo {{field}} è obbligatorio",
+    "invalid_email": "Indirizzo email non valido",
+    "password_too_weak": "Password troppo debole. Usa almeno 8 caratteri"
+  },
+  "post": {
+    "not_found": "Post non trovato",
+    "forbidden": "Non hai i permessi per questa operazione"
+  },
+  "generic": {
+    "server_error": "Errore interno del server",
+    "not_found": "Risorsa non trovata",
+    "bad_request": "Richiesta non valida"
+  }
+}

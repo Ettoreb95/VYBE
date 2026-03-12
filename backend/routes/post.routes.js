@@ -20,6 +20,7 @@ import { createPostValidator } from '../middlewares/validators/post.validators.j
 import { searchQueryValidator } from '../middlewares/validators/search.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import cacheRoute from '../middlewares/cacheMiddleware.js';
+import { withExperiment } from '../middlewares/abMiddleware.js';
 
 const router = express.Router();
 
@@ -32,7 +33,7 @@ router.post(
   validateRequest,
   createPost,
 );
-router.get('/feed', isAuth, cacheRoute(30), getPosts);
+router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getPosts);
 router.get('/feed/following', isAuth, getFollowingPosts);
 router.get('/feed/top', isAuth, getTopInteractionsPosts);
 router.put('/profile-picture', isAuth, upload.single('file'), updateProfilePicture);

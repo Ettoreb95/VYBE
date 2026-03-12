@@ -2,7 +2,13 @@
  * @jest-environment node
  */
 import { describe, it, expect } from '@jest/globals';
-import { register, httpRequestTotal, httpRequestDuration, cacheHits, cacheMisses } from '../utils/metrics.js';
+import {
+  register,
+  httpRequestTotal,
+  httpRequestDuration,
+  cacheHits,
+  cacheMisses,
+} from '../utils/metrics.js';
 
 describe('Metrics utilities', () => {
   it('should register and update counters', async () => {

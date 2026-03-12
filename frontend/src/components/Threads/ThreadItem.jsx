@@ -3,25 +3,14 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { markRead, hideThread } from '../../redux/threadSlice';
 import PropTypes from 'prop-types';
-
-const formatTimeAgo = (date) => {
-  const seconds = Math.floor((new Date() - new Date(date)) / 1000);
-  let interval = seconds / 31536000;
-  if (interval > 1) return Math.floor(interval) + ' anni fa';
-  interval = seconds / 2592000;
-  if (interval > 1) return Math.floor(interval) + ' mesi fa';
-  interval = seconds / 86400;
-  if (interval > 1) return Math.floor(interval) + ' giorni fa';
-  interval = seconds / 3600;
-  if (interval > 1) return Math.floor(interval) + ' ore fa';
-  interval = seconds / 60;
-  if (interval > 1) return Math.floor(interval) + ' min fa';
-  return Math.floor(seconds) + ' sec fa';
-};
+import { useLanguage } from '../../contexts/LanguageContext';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const ThreadItem = ({ thread, type }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { t } = useLanguage();
+  const formatters = useFormatters();
 
   // Thread object structure depends on backend response
   // Subscribed: { _id, post: { ... }, lastReadAt, isUnread }?
@@ -56,7 +45,7 @@ const ThreadItem = ({ thread, type }) => {
 
   const handleHide = (e) => {
     e.stopPropagation();
-    if (window.confirm('Vuoi nascondere questa discussione?')) {
+    if (window.confirm(t('threads.hideConfirm'))) {
       dispatch(hideThread(post._id));
     }
   };
@@ -92,9 +81,9 @@ const ThreadItem = ({ thread, type }) => {
           </h3>
           <span
             className="text-xs text-[var(--text-secondary)] whitespace-nowrap ml-2 cursor-help"
-            title={new Date(post.updatedAt).toLocaleString()}
+            title={formatters.date(post.updatedAt, { dateStyle: 'short', timeStyle: 'short' })}
           >
-            {formatTimeAgo(new Date(post.updatedAt))}
+            {formatters.relative(post.updatedAt)}
           </span>
         </div>
 
@@ -116,7 +105,7 @@ const ThreadItem = ({ thread, type }) => {
           {isUnread && (
             <span className="flex items-center text-[var(--accent)] font-medium">
               <span className="w-2 h-2 rounded-full bg-[var(--accent)] mr-1"></span>
-              Nuovi messaggi
+              {t('threads.newMessages')}
             </span>
           )}
         </div>
@@ -127,7 +116,7 @@ const ThreadItem = ({ thread, type }) => {
         <button
           onClick={handleHide}
           className="p-1.5 rounded-full hover:bg-[var(--bg-surface-hover)] text-[var(--text-tertiary)] hover:text-[var(--status-error)] transition-colors"
-          title="Nascondi discussione"
+          title={t('threads.hideThread')}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

@@ -5,22 +5,7 @@ import { Bookmark, Heart, MessageCircle, ChevronUp, ChevronDown, Search } from '
 import { getFavorites } from '../api/favoritesApi';
 import { removePostFromFavorites } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
-
-// --- HELPER formatTimeAgo ---
-const formatTimeAgo = (date) => {
-  const seconds = Math.floor((new Date() - new Date(date)) / 1000);
-  let interval = seconds / 31536000;
-  if (interval > 1) return Math.floor(interval) + ' anni fa';
-  interval = seconds / 2592000;
-  if (interval > 1) return Math.floor(interval) + ' mesi fa';
-  interval = seconds / 86400;
-  if (interval > 1) return Math.floor(interval) + ' giorni fa';
-  interval = seconds / 3600;
-  if (interval > 1) return Math.floor(interval) + ' ore fa';
-  interval = seconds / 60;
-  if (interval > 1) return Math.floor(interval) + ' min fa';
-  return Math.floor(seconds) + ' sec fa';
-};
+import { useFormatters } from '../hooks/useFormatters';
 
 // --- COMPONENT STATE ---
 const Favorites = () => {
@@ -28,6 +13,7 @@ const Favorites = () => {
   const location = useLocation();
   const dispatch = useDispatch();
   const { addToast } = useToast();
+  const formatters = useFormatters();
   const [favorites, setFavorites] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -317,15 +303,15 @@ const Favorites = () => {
                   {/* Riga 3: stats + timestamp */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
                     <span className="flex items-center gap-1">
-                      <Heart size={12} /> {fav.post.likesCount}
+                      <Heart size={12} /> {formatters.compact(fav.post.likesCount)}
                     </span>
                     <span className="flex items-center gap-1">
-                      <MessageCircle size={12} /> {fav.post.commentsCount}
+                      <MessageCircle size={12} /> {formatters.compact(fav.post.commentsCount)}
                     </span>
                     <span className="hidden sm:inline">·</span>
-                    <span>pubblicato {formatTimeAgo(fav.post.createdAt)}</span>
+                    <span>pubblicato {formatters.relative(fav.post.createdAt)}</span>
                     <span>·</span>
-                    <span>salvato {formatTimeAgo(fav.savedAt)}</span>
+                    <span>salvato {formatters.relative(fav.savedAt)}</span>
                   </div>
                 </div>
 

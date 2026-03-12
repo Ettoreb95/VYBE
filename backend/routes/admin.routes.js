@@ -1,31 +1,50 @@
-import express from 'express';
+import { Router } from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
 import { isAdmin } from '../middlewares/isAdmin.js';
-import {
-  getDashboardStats,
-  getUsers,
-  banUser,
-  unbanUser,
-  getPendingReports,
-  resolveReport,
-  deletePost,
-  deleteComment,
-} from '../controllers/admin.controller.js';
+import { blockIp } from '../middlewares/ipReputation.js';
+import redis from '../config/redis.js';
+import logger from '../utils/logger.js';
 
-const router = express.Router();
+const router = Router();
 
-router.use(isAuth);
-router.use(isAdmin);
+router.use(isAuth, isAdmin);
 
-router.get('/dashboard', getDashboardStats);
-router.get('/users', getUsers);
-router.post('/users/:id/ban', banUser);
-router.post('/users/:id/unban', unbanUser);
+router.post('/ip/block', async (req, res) => {
+  try {
+    const { ip, ttl } = req.body || {};
+    if (!ip) {
+      return res.status(400).json({ success: false, message: 'ip richiesto' });
+    }
+    const ttlSeconds = Number(ttl) > 0 ? Number(ttl) : 3600;
+    await blockIp(ip, ttlSeconds);
+    return res.status(200).json({
+      success: true,
+      message: 'IP bloccato',
+      data: { ip, ttl: ttlSeconds },
+    });
+  } catch (e) {
+    logger.error('Admin block IP error', { error: e.message });
+    return res.status(500).json({ success: false, message: 'Errore interno' });
+  }
+});
 
-router.get('/reports/pending', getPendingReports);
-router.post('/reports/:id/resolve', resolveReport);
-
-router.delete('/posts/:id', deletePost);
-router.delete('/comments/:id', deleteComment);
+router.delete('/ip/unblock', async (req, res) => {
+  try {
+    const { ip } = req.body || {};
+    if (!ip) {
+      return res.status(400).json({ success: false, message: 'ip richiesto' });
+    }
+    await redis.del(`ip:blocked:${ip}`);
+    logger.info('IP unblocked', { ip });
+    return res.status(200).json({
+      success: true,
+      message: 'IP sbloccato',
+      data: { ip },
+    });
+  } catch (e) {
+    logger.error('Admin unblock IP error', { error: e.message });
+    return res.status(500).json({ success: false, message: 'Errore interno' });
+  }
+});
 
 export default router;

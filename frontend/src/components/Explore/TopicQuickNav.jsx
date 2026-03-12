@@ -3,10 +3,12 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { MOCK_TOPICS } from '../../data/mockTopics';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
 import PropTypes from 'prop-types';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const TopicQuickNav = ({ currentTopicId }) => {
   const scrollContainerRef = useRef(null);
   const location = useLocation();
+  const { t } = useLanguage();
 
   // Preserve search params when navigating
   const getLinkTo = (topicId) => {
@@ -46,7 +48,7 @@ const TopicQuickNav = ({ currentTopicId }) => {
       <button
         onClick={() => scroll('left')}
         className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-1 bg-[var(--bg-surface)]/80 backdrop-blur-sm border border-[var(--border-subtle)] rounded-full shadow-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center justify-center"
-        aria-label="Scorri a sinistra"
+        aria-label={t('topics.scrollLeft')}
       >
         <ChevronLeft size={16} />
       </button>
@@ -54,7 +56,7 @@ const TopicQuickNav = ({ currentTopicId }) => {
       <button
         onClick={() => scroll('right')}
         className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-1 bg-[var(--bg-surface)]/80 backdrop-blur-sm border border-[var(--border-subtle)] rounded-full shadow-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center justify-center"
-        aria-label="Scorri a destra"
+        aria-label={t('topics.scrollRight')}
       >
         <ChevronRight size={16} />
       </button>
@@ -75,7 +77,7 @@ const TopicQuickNav = ({ currentTopicId }) => {
                         }
                     `}
         >
-          All Topics
+          {t('topics.all')}
         </NavLink>
 
         <div className="w-px h-6 bg-[var(--border-subtle)] mx-1 flex-shrink-0" />
