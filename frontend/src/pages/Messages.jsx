@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { Paperclip, Send, MessageCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSocket } from '../hooks/useSocket';
+import { useFormatters } from '../hooks/useFormatters';
 import {
   fetchConversations,
   openConversationWithUser,
@@ -18,6 +19,7 @@ import {
 
 const Messages = () => {
   const { t } = useLanguage();
+  const formatters = useFormatters();
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
   const { conversations, activeConversationId, messagesById } = useSelector(
@@ -325,7 +327,7 @@ const Messages = () => {
                     getOtherUser(activeConversation)?._id || getOtherUser(activeConversation)?.id;
                   const isRead = isMe && otherId ? readBy.includes(otherId) : false;
                   const timestamp = msg.createdAt
-                    ? new Date(msg.createdAt).toLocaleTimeString()
+                    ? formatters.relative(msg.createdAt)
                     : msg.timestamp || '';
                   return (
                     <div

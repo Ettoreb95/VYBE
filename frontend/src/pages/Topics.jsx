@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useFormatters } from '../hooks/useFormatters';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Users, TrendingUp, Check, Search } from 'lucide-react';
 import { MOCK_TOPICS } from '../data/mockTopics';
 
 const Topics = () => {
   const location = useLocation();
+  const formatters = useFormatters();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
   const searchQuery = searchParams.get('q') || '';
@@ -128,7 +130,7 @@ const Topics = () => {
                   </h3>
                   <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
                     <Users size={12} />
-                    {topic.followers.toLocaleString()} followers
+                    {formatters.compact(topic.followers)} followers
                   </div>
                 </Link>
               ))}
@@ -216,7 +218,7 @@ const Topics = () => {
                     </p>
                     <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)] mt-1">
                       <Users size={12} />
-                      {topic.followers.toLocaleString()} followers
+                      {formatters.compact(topic.followers)} followers
                     </div>
                   </div>
                 </Link>

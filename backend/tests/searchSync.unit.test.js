@@ -3,37 +3,45 @@
  */
 import { describe, it, expect, jest } from '@jest/globals';
 
-const addDocuments = jest.fn().mockResolvedValue();
-const deleteDocument = jest.fn().mockResolvedValue();
-const index = jest.fn().mockReturnValue({ addDocuments, deleteDocument });
-
-jest.mock('../config/meilisearch.js', () => ({
+const mockIndex = {
+  addDocuments: jest.fn().mockResolvedValue({}),
+  deleteDocument: jest.fn().mockResolvedValue({}),
+};
+jest.unstable_mockModule('../config/meilisearch.js', () => ({
   __esModule: true,
-  default: { index },
+  default: {
+    index: jest.fn().mockReturnValue(mockIndex),
+  },
 }));
 
-import { indexUser, indexPost, removeFromIndex } from '../utils/searchSync.js';
+const meiliClient = (await import('../config/meilisearch.js')).default;
+const { indexUser, indexPost, removeFromIndex } = await import('../utils/searchSync.js');
 
 describe('searchSync utils (Meilisearch mocked)', () => {
   it('indexUser resolves without throwing', async () => {
     await expect(
       indexUser({ _id: '1', username: 'alice', name: 'Alice' }),
     ).resolves.toBeUndefined();
-    expect(index).toHaveBeenCalledWith('users');
-    expect(addDocuments).toHaveBeenCalled();
+    expect(meiliClient.index).toHaveBeenCalledWith('users');
+    expect(meiliClient.index().addDocuments).toHaveBeenCalled();
   });
 
   it('indexPost resolves without throwing', async () => {
     await expect(
-      indexPost({ _id: '2', content: 'hello', author: { username: 'alice' }, createdAt: new Date().toISOString() }),
+      indexPost({
+        _id: '2',
+        content: 'hello',
+        author: { username: 'alice' },
+        createdAt: new Date().toISOString(),
+      }),
     ).resolves.toBeUndefined();
-    expect(index).toHaveBeenCalledWith('posts');
-    expect(addDocuments).toHaveBeenCalled();
+    expect(meiliClient.index).toHaveBeenCalledWith('posts');
+    expect(meiliClient.index().addDocuments).toHaveBeenCalled();
   });
 
   it('removeFromIndex resolves without throwing', async () => {
     await expect(removeFromIndex('posts', '2')).resolves.toBeUndefined();
-    expect(index).toHaveBeenCalledWith('posts');
-    expect(deleteDocument).toHaveBeenCalledWith('2');
+    expect(meiliClient.index).toHaveBeenCalledWith('posts');
+    expect(meiliClient.index().deleteDocument).toHaveBeenCalledWith('2');
   });
 });

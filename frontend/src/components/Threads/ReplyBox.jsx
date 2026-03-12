@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
 import PropTypes from 'prop-types';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ReplyBox = ({ onSubmit, loading }) => {
   const [content, setContent] = useState('');
+  const { t } = useLanguage();
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -20,7 +22,7 @@ const ReplyBox = ({ onSubmit, loading }) => {
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Posta la tua risposta..."
+            placeholder={t('threads.replyPlaceholder')}
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] px-4 py-3 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none min-h-[50px] max-h-[150px]"
             rows={1}
             style={{ height: 'auto', minHeight: '50px' }}

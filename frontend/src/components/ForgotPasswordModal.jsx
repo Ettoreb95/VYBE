@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { forgotPassword } from '../api/authApi';
 import PropTypes from 'prop-types';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const ForgotPasswordModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const {
     register,
     handleSubmit,
@@ -24,9 +26,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
       reset();
     } catch (error) {
       setStatus('error');
-      setErrorMessage(
-        error.response?.data?.message || 'Si è verificato un errore. Riprova più tardi.',
-      );
+      setErrorMessage(error.response?.data?.message || t('auth.forgot.errorGeneric'));
     }
   };
 
@@ -44,7 +44,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
         <button
           onClick={handleClose}
           className="absolute top-4 right-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none transition-colors"
-          aria-label="Chiudi"
+          aria-label={t('common.close')}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -58,7 +58,9 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
           </svg>
         </button>
 
-        <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">Recupera Password</h3>
+        <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">
+          {t('auth.forgot.title')}
+        </h3>
 
         {status === 'success' ? (
           <div className="text-center py-4">
@@ -78,19 +80,19 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
               </svg>
             </div>
             <p className="text-[var(--text-primary)] mb-6 font-medium">
-              Controlla la tua email per il link di recupero.
+              {t('auth.forgot.success')}
             </p>
             <button
               onClick={handleClose}
               className="w-full py-2 px-4 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-[var(--radius-md)] transition-colors shadow-sm"
             >
-              Chiudi
+              {t('common.close')}
             </button>
           </div>
         ) : (
           <>
             <p className="text-sm text-[var(--text-secondary)] mb-6 leading-relaxed">
-              Inserisci la tua email e ti invieremo un link per reimpostare la password.
+              {t('auth.forgot.instructions')}
             </p>
 
             {status === 'error' && (
@@ -112,19 +114,19 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                   htmlFor="reset-email"
                   className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
                 >
-                  Indirizzo email
+                  {t('auth.email')}
                 </label>
                 <input
                   id="reset-email"
                   type="email"
                   autoComplete="email"
                   className={`appearance-none block w-full px-3 py-3 border ${errors.email ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm transition-colors duration-200`}
-                  placeholder="tuo@email.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   {...register('email', {
-                    required: "L'email è richiesta",
+                    required: t('validation.emailRequired'),
                     pattern: {
                       value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                      message: 'Indirizzo email non valido',
+                      message: t('validation.emailInvalid'),
                     },
                   })}
                 />
@@ -160,10 +162,10 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       ></path>
                     </svg>
-                    Invio in corso...
+                    {t('auth.forgot.sending')}
                   </span>
                 ) : (
-                  'Invia link di recupero'
+                  t('auth.forgot.sendLink')
                 )}
               </button>
             </form>

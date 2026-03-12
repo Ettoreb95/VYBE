@@ -15,7 +15,7 @@ const ProfileMediaTab = ({ posts }) => {
           <img
             key={p._id}
             src={p.mediaUrl}
-            alt="Media"
+            alt={t('profile.mediaAlt')}
             className="w-full aspect-square object-cover rounded bg-[var(--bg-elevated)]"
           />
         ))}

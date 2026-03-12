@@ -1,0 +1,22 @@
+{
+  "auth": {
+    "invalid_credentials": "Invalid credentials",
+    "token_expired": "Session expired. Please sign in again",
+    "unauthorized": "Unauthorized",
+    "too_many_attempts": "Too many attempts. Try again in {{minutes}} minutes"
+  },
+  "validation": {
+    "required_field": "Field {{field}} is required",
+    "invalid_email": "Invalid email address",
+    "password_too_weak": "Password too weak. Use at least 8 characters"
+  },
+  "post": {
+    "not_found": "Post not found",
+    "forbidden": "You do not have permission for this operation"
+  },
+  "generic": {
+    "server_error": "Internal server error",
+    "not_found": "Resource not found",
+    "bad_request": "Bad request"
+  }
+}

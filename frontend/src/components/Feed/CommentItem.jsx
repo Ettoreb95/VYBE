@@ -6,6 +6,7 @@ import {
   likeComment,
 } from '../../api/commentApi';
 import PropTypes from 'prop-types';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -14,19 +15,10 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
   const [likesCount, setLikesCount] = useState(comment.likes?.length || 0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+  const formatters = useFormatters();
 
   const isAuthor =
     currentUser && (comment.author._id === currentUser._id || comment.author === currentUser._id);
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('it-IT', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
-  };
 
   const handleLike = async () => {
     if (!currentUser) return;
@@ -107,7 +99,7 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
               </Link>
               <span className="text-xs text-[var(--text-muted)]">•</span>
               <span className="text-xs text-[var(--text-muted)]">
-                {formatDate(comment.createdAt)}
+                {formatters.date(comment.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
               </span>
               {comment.editedAt && (
                 <span className="text-[10px] text-[var(--text-muted)] italic">(modificato)</span>
@@ -216,7 +208,7 @@ const CommentItem = ({ comment, currentUser, onDelete, onUpdate }) => {
                   d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
                 />
               </svg>
-              <span>{likesCount > 0 ? likesCount : ''}</span>
+              <span>{likesCount > 0 ? formatters.compact(likesCount) : ''}</span>
             </button>
           </div>
         </div>

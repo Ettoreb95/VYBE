@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Users } from 'lucide-react';
+import { useFormatters } from '../hooks/useFormatters';
 import { getTopicById, getThreadsByTopic } from '../data/mockTopics';
 import ThreadCardReadOnly from '../components/Explore/ThreadCardReadOnly';
 import TopicQuickNav from '../components/Explore/TopicQuickNav';
 
 const TopicDetail = () => {
   const { topicId } = useParams();
+  const formatters = useFormatters();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -139,7 +141,7 @@ const TopicDetail = () => {
                 <div className="flex items-center gap-4 text-sm text-[var(--text-secondary)] mt-1">
                   <span className="flex items-center gap-1">
                     <Users size={14} />
-                    {topic.followers.toLocaleString()} followers
+                    {formatters.compact(topic.followers)} followers
                   </span>
                 </div>
               </div>

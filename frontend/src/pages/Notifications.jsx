@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { setNotificationCount } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSocket } from '../hooks/useSocket';
+import { useFormatters } from '../hooks/useFormatters';
 import {
   getNotifications,
   deleteNotification as deleteNotificationApi,
@@ -13,6 +14,7 @@ import {
 
 const Notifications = () => {
   const { t } = useLanguage();
+  const formatters = useFormatters();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -134,7 +136,7 @@ const Notifications = () => {
                 ['comment', 'mention', 'like', 'info'].includes(typeKey);
               const time =
                 notification.time ||
-                new Date(notification.createdAt || Date.now()).toLocaleString();
+                formatters.relative(notification.createdAt || Date.now());
               const userLabel =
                 notification.user || notification.sender?.username || t('common.user');
               return (

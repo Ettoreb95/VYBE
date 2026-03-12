@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import logger from './utils/logger.js';
 
 import { server } from './socket.js';
+import './queues/mediaQueue.js';
 
 dotenv.config();
 

@@ -3,6 +3,7 @@ import { Users, UserPlus, FileText, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getAdminStats, getRecentReports } from '../../api/adminApi';
 import PropTypes from 'prop-types';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const StatCard = ({ icon: Icon, label, value }) => (
   <div className="p-4 rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
@@ -54,6 +55,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [recentReports, setRecentReports] = useState([]);
   const [error, setError] = useState(null);
+  const formatters = useFormatters();
 
   useEffect(() => {
     let mounted = true;
@@ -123,7 +125,7 @@ const AdminDashboard = () => {
               >
                 <div className="text-sm font-medium">{r?.reason || 'Segnalazione'}</div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  {new Date(r?.createdAt || Date.now()).toLocaleString('it-IT')}
+                  {formatters.date(r?.createdAt || Date.now(), { dateStyle: 'short', timeStyle: 'short' })}
                 </div>
               </Link>
             ))}

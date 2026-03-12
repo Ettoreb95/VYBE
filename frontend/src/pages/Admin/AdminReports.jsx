@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { getPendingReports, resolveReport } from '../../api/adminApi';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const AdminReports = () => {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const formatters = useFormatters();
 
   const load = async () => {
     try {
@@ -86,7 +88,7 @@ const AdminReports = () => {
                     )}
                   </td>
                   <td className="px-4 py-2">
-                    {new Date(r?.createdAt || Date.now()).toLocaleString('it-IT')}
+                    {formatters.date(r?.createdAt || Date.now(), { dateStyle: 'short', timeStyle: 'short' })}
                   </td>
                   <td className="px-4 py-2 text-right">
                     <div className="inline-flex items-center gap-2">

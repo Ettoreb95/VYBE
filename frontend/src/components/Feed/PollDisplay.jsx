@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { BarChart2, Check, Download, Clock } from 'lucide-react';
 import PropTypes from 'prop-types';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const PollDisplay = ({ poll, _postId, currentUser, onVote, onExport, isAuthor }) => {
   const [selectedOptions, setSelectedOptions] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const formatters = useFormatters();
 
   if (!poll || !poll.options || poll.options.length === 0) return null;
 
@@ -139,7 +141,7 @@ const PollDisplay = ({ poll, _postId, currentUser, onVote, onExport, isAuthor })
           {poll.deadline && (
             <span className="text-xs text-[var(--text-muted)] flex items-center gap-1">
               <Clock size={12} />
-              Scade il {new Date(poll.deadline).toLocaleDateString()}
+              Scade il {formatters.date(poll.deadline)}
             </span>
           )}
         </div>

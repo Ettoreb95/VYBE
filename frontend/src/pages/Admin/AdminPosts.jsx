@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAdminPosts, deletePost } from '../../api/adminApi';
 import { Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const AdminPosts = () => {
   const [posts, setPosts] = useState([]);
@@ -9,6 +10,7 @@ const AdminPosts = () => {
   const [error, setError] = useState(null);
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
+  const formatters = useFormatters();
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 400);
@@ -91,7 +93,7 @@ const AdminPosts = () => {
                     <div className="truncate">{p.content || p.text || '(media/allegato)'}</div>
                   </td>
                   <td className="px-4 py-2">
-                    {new Date(p.createdAt || Date.now()).toLocaleString('it-IT')}
+                    {formatters.date(p.createdAt || Date.now(), { dateStyle: 'short', timeStyle: 'short' })}
                   </td>
                   <td className="px-4 py-2 text-right">
                     <button

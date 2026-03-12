@@ -16,7 +16,7 @@ export default function TwoFactorSetup() {
       setQrCode(data.qrCode);
       setStatus('setup');
     } catch (err) {
-      setError(err.response?.data?.message || 'Errore durante il setup 2FA');
+      setError(err.response?.data?.message || t('accountSecurity.setupError'));
     }
   };
 
@@ -26,14 +26,14 @@ export default function TwoFactorSetup() {
       await verify2FA(token);
       setStatus('done');
     } catch (err) {
-      setError(err.response?.data?.message || 'Codice non valido');
+      setError(err.response?.data?.message || t('accountSecurity.invalidCode'));
     }
   };
 
   return (
     <div className="bg-[var(--bg-card)] p-6 rounded-lg shadow-sm border border-[var(--border)]">
       <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4">
-        {t('accountSecurity.twoFactorTitle') || 'Autenticazione a Due Fattori (2FA)'}
+        {t('accountSecurity.twoFactorTitle')}
       </h3>
 
       {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-md text-sm">{error}</div>}
@@ -41,14 +41,13 @@ export default function TwoFactorSetup() {
       {status === 'idle' && (
         <div>
           <p className="text-[var(--text-muted)] mb-4">
-            {t('accountSecurity.twoFactorDesc') ||
-              'Aumenta la sicurezza del tuo account richiedendo un codice dal tuo telefono quando accedi.'}
+            {t('accountSecurity.twoFactorDesc')}
           </p>
           <button
             onClick={startSetup}
             className="px-4 py-2 bg-[var(--accent)] text-white rounded-md hover:opacity-90 transition-opacity font-medium"
           >
-            {t('accountSecurity.enable2FA') || 'Attiva Autenticazione 2FA'}
+            {t('accountSecurity.enable2FA')}
           </button>
         </div>
       )}
@@ -57,15 +56,15 @@ export default function TwoFactorSetup() {
         <div className="space-y-4">
           <p className="text-[var(--text-primary)] font-medium">
             1.{' '}
-            {t('accountSecurity.scanQR') || 'Scannerizza con Google Authenticator / Aegis / Raivo:'}
+            {t('accountSecurity.scanQR')}
           </p>
           <div className="flex justify-center p-4 bg-white rounded-lg w-fit mx-auto">
-            <img src={qrCode} alt="QR Code 2FA" className="w-48 h-48" />
+            <img src={qrCode} alt={t('accountSecurity.qrAlt')} className="w-48 h-48" />
           </div>
 
           <div className="mt-4">
             <p className="text-[var(--text-primary)] font-medium mb-2">
-              2. {t('accountSecurity.enterCode') || 'Inserisci il codice a 6 cifre:'}
+              2. {t('accountSecurity.enterCode')}
             </p>
             <div className="flex gap-2">
               <input
@@ -80,7 +79,7 @@ export default function TwoFactorSetup() {
                 disabled={token.length !== 6}
                 className="px-4 py-2 bg-[var(--accent)] text-white rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {t('common.confirm') || 'Conferma'}
+                {t('common.confirm')}
               </button>
             </div>
           </div>
@@ -102,7 +101,7 @@ export default function TwoFactorSetup() {
             />
           </svg>
           <p className="font-medium">
-            {t('accountSecurity.2faSuccess') || '2FA attivato con successo!'}
+            {t('accountSecurity.2faSuccess')}
           </p>
         </div>
       )}

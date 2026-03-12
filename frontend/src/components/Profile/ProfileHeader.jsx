@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useToast } from '../ToastProvider';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PropTypes from 'prop-types';
+import { useFormatters } from '../../hooks/useFormatters';
 
 const ProfileHeader = ({
   profileUser,
@@ -17,7 +18,8 @@ const ProfileHeader = ({
   onEditProfile,
   onBlock,
 }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
+  const formatters = useFormatters();
   const { addToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -57,7 +59,7 @@ const ProfileHeader = ({
       {/* Cover Photo */}
       <div className="h-32 bg-[var(--bg-elevated)] relative overflow-hidden">
         {profileUser.coverImage ? (
-          <img src={profileUser.coverImage} alt="Cover" className="w-full h-full object-cover" />
+          <img src={profileUser.coverImage} alt={t('profile.coverAlt')} className="w-full h-full object-cover" />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-soft)] to-[var(--bg-elevated)] h-32"></div>
         )}
@@ -125,7 +127,7 @@ const ProfileHeader = ({
                       d="M11 5h2M4 7h16M4 11h16M4 15h16M4 19h16"
                     />
                   </svg>
-                  {t('profile.editProfile') || 'Modifica'}
+                  {t('profile.editProfile')}
                 </button>
 
                 <Link
@@ -271,16 +273,7 @@ const ProfileHeader = ({
                 <span>📅</span>
                 <span className="capitalize">
                   {t('profile.joinedDate')}{' '}
-                  {new Date(profileUser.createdAt).toLocaleDateString(
-                    language === 'en'
-                      ? 'en-US'
-                      : language === 'es'
-                        ? 'es-ES'
-                        : language === 'fr'
-                          ? 'fr-FR'
-                          : 'it-IT',
-                    { month: 'long', year: 'numeric' },
-                  )}
+                  {formatters.date(profileUser.createdAt, { month: 'long', year: 'numeric' })}
                 </span>
               </div>
             )}
@@ -294,7 +287,7 @@ const ProfileHeader = ({
             className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
           >
             <span className="block text-xl font-bold text-[var(--text-primary)]">
-              {stats.postsCount}
+              {formatters.compact(stats.postsCount)}
             </span>
             <span className="text-sm text-[var(--text-secondary)]">{t('profile.posts')}</span>
           </div>
@@ -303,7 +296,7 @@ const ProfileHeader = ({
             className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
           >
             <span className="block text-xl font-bold text-[var(--text-primary)]">
-              {stats.followersCount}
+              {formatters.compact(stats.followersCount)}
             </span>
             <span className="text-sm text-[var(--text-secondary)]">{t('profile.followers')}</span>
           </div>
@@ -312,7 +305,7 @@ const ProfileHeader = ({
             className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
           >
             <span className="block text-xl font-bold text-[var(--text-primary)]">
-              {stats.followingCount}
+              {formatters.compact(stats.followingCount)}
             </span>
             <span className="text-sm text-[var(--text-secondary)]">{t('profile.following')}</span>
           </div>

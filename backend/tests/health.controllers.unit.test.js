@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { describe, it, expect, jest } from '@jest/globals';
+import { describe, it, expect } from '@jest/globals';
 import { getHealth, getDbHealth } from '../controllers/health.controllers.js';
 import mongoose from 'mongoose';
 

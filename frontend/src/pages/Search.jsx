@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { searchAll } from '../api/searchApi';
 import PropTypes from 'prop-types';
+import { useFormatters } from '../hooks/useFormatters';
 
 // --- Custom Hooks ---
 
@@ -107,62 +108,62 @@ const UserCard = ({ user }) => (
   </Link>
 );
 
-const ThreadCard = ({ thread }) => (
-  <Link
-    to={`/thread/${thread._id}`}
-    className="block p-4 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] transition-colors group"
-  >
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex-1 min-w-0 space-y-2">
-        <div className="flex items-center gap-2 text-xs">
-          {thread.topic && (
-            <span className="px-2 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] font-medium">
-              {thread.topic}
-            </span>
-          )}
-          <span className="text-[var(--text-muted)]">
-            {new Date(thread.createdAt).toLocaleDateString('it-IT', {
-              day: 'numeric',
-              month: 'short',
-            })}
-          </span>
-        </div>
-
-        {thread.title && (
-          <h3 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-[var(--accent)] transition-colors">
-            {thread.title}
-          </h3>
-        )}
-
-        <p className="text-sm text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
-          {thread.content}
-        </p>
-
-        {thread.author && (
-          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-[var(--border-subtle)]">
-            <div className="w-5 h-5 rounded-full bg-[var(--bg-elevated)] overflow-hidden flex-shrink-0">
-              {thread.author.profileImage ? (
-                <img
-                  src={thread.author.profileImage}
-                  alt={thread.author.username}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-[var(--text-muted)]">
-                  <UserIcon className="w-3 h-3" />
-                </div>
-              )}
-            </div>
-            <span className="text-xs text-[var(--text-muted)] font-medium">
-              @{thread.author.username}
-              {thread.author.name && ` • ${thread.author.name}`}
+const ThreadCard = ({ thread }) => {
+  const formatters = useFormatters();
+  return (
+    <Link
+      to={`/thread/${thread._id}`}
+      className="block p-4 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] transition-colors group"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex items-center gap-2 text-xs">
+            {thread.topic && (
+              <span className="px-2 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] font-medium">
+                {thread.topic}
+              </span>
+            )}
+            <span className="text-[var(--text-muted)]">
+              {formatters.date(thread.createdAt, { day: 'numeric', month: 'short' })}
             </span>
           </div>
-        )}
+
+          {thread.title && (
+            <h3 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-[var(--accent)] transition-colors">
+              {thread.title}
+            </h3>
+          )}
+
+          <p className="text-sm text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+            {thread.content}
+          </p>
+
+          {thread.author && (
+            <div className="flex items-center gap-2 mt-2 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="w-5 h-5 rounded-full bg-[var(--bg-elevated)] overflow-hidden flex-shrink-0">
+                {thread.author.profileImage ? (
+                  <img
+                    src={thread.author.profileImage}
+                    alt={thread.author.username}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-[var(--text-muted)]">
+                    <UserIcon className="w-3 h-3" />
+                  </div>
+                )}
+              </div>
+              <span className="text-xs text-[var(--text-muted)] font-medium">
+                @{thread.author.username}
+                {thread.author.name && ` • ${thread.author.name}`}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  </Link>
-);
+    </Link>
+  );
+};
 
 const TopicCard = ({ topic }) => (
   <Link

@@ -21,40 +21,40 @@ const ProfileForm = () => {
       yup.object().shape({
         name: yup
           .string()
-          .required(t('profileForm.validation.nameRequired', 'Nome obbligatorio'))
-          .min(2, t('profileForm.validation.nameMin', 'Nome troppo corto'))
+          .required(t('profileForm.validation.nameRequired'))
+          .min(2, t('profileForm.validation.nameMin'))
           .matches(
             /^[a-zA-Z\s]+$/,
-            t('profileForm.validation.lettersOnly', 'Solo lettere e spazi'),
+            t('profileForm.validation.lettersOnly'),
           ),
         surname: yup
           .string()
-          .required(t('profileForm.validation.surnameRequired', 'Cognome obbligatorio'))
-          .min(2, t('profileForm.validation.surnameMin', 'Cognome troppo corto'))
+          .required(t('profileForm.validation.surnameRequired'))
+          .min(2, t('profileForm.validation.surnameMin'))
           .matches(
             /^[a-zA-Z\s]+$/,
-            t('profileForm.validation.lettersOnly', 'Solo lettere e spazi'),
+            t('profileForm.validation.lettersOnly'),
           ),
         age: yup
           .number()
-          .typeError(t('profileForm.validation.ageNumber', 'Età deve essere un numero'))
-          .required(t('profileForm.validation.ageRequired', 'Età obbligatoria'))
-          .min(16, t('profileForm.validation.ageMin', 'Devi avere almeno 16 anni'))
-          .max(120, t('profileForm.validation.ageMax', 'Età non valida'))
-          .integer(t('profileForm.validation.ageInteger', 'Età deve essere un numero intero')),
+          .typeError(t('profileForm.validation.ageNumber'))
+          .required(t('profileForm.validation.ageRequired'))
+          .min(16, t('profileForm.validation.ageMin'))
+          .max(120, t('profileForm.validation.ageMax'))
+          .integer(t('profileForm.validation.ageInteger')),
         country: yup
           .string()
-          .required(t('profileForm.validation.countryRequired', 'Nazione obbligatoria'))
-          .length(2, t('profileForm.validation.countryInvalid', 'Codice nazione non valido')),
+          .required(t('profileForm.validation.countryRequired'))
+          .length(2, t('profileForm.validation.countryInvalid')),
         sex: yup
           .string()
-          .required(t('profileForm.validation.sexRequired', 'Sesso obbligatorio'))
-          .oneOf(['M', 'F', 'O'], t('profileForm.validation.sexInvalid', 'Sesso non valido')),
+          .required(t('profileForm.validation.sexRequired'))
+          .oneOf(['M', 'F', 'O'], t('profileForm.validation.sexInvalid')),
         username: yup
           .string()
-          .required(t('profileForm.validation.usernameRequired', 'Username obbligatorio'))
-          .min(3, t('profileForm.validation.usernameMin', 'Username troppo corto')),
-        bio: yup.string().max(160, t('profileForm.validation.bioMax', 'Bio massimo 160 caratteri')),
+          .required(t('profileForm.validation.usernameRequired'))
+          .min(3, t('profileForm.validation.usernameMin')),
+        bio: yup.string().max(160, t('profileForm.validation.bioMax')),
         profession: yup.string(),
         // Legacy or optional
         gender: yup.string(),
@@ -176,15 +176,15 @@ const ProfileForm = () => {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Avatar Upload Placeholder */}
         <div className="mb-4">
-          <label className="block text-sm font-medium text-[var(--text-secondary)]">
-            {t('profileForm.profilePhoto', 'Foto Profilo')}
+            <label className="block text-sm font-medium text-[var(--text-secondary)]">
+            {t('profileForm.profilePhoto')}
           </label>
           <div className="mt-1 flex items-center space-x-4">
             <div className="h-16 w-16 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden relative">
               {currentUser?.profileImage ? (
                 <img
                   src={currentUser.profileImage}
-                  alt="Profile"
+                  alt={t('profile.profilePhotoAlt')}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -217,7 +217,7 @@ const ProfileForm = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)]">
-              {t('profileForm.name', 'Nome')}
+              {t('profileForm.name')}
             </label>
             <input
               type="text"
@@ -231,7 +231,7 @@ const ProfileForm = () => {
 
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)]">
-              {t('profileForm.surname', 'Cognome')}
+              {t('profileForm.surname')}
             </label>
             <input
               type="text"
@@ -247,7 +247,7 @@ const ProfileForm = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)]">
-              {t('profileForm.age', 'Età')}
+              {t('profileForm.age')}
             </label>
             <input
               type="number"
@@ -259,29 +259,29 @@ const ProfileForm = () => {
 
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)]">
-              {t('profileForm.sex', 'Sesso')}
+              {t('profileForm.sex')}
             </label>
             <select
               {...register('sex')}
               className={`mt-1 block w-full bg-[var(--bg-elevated)] border ${errors.sex ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all`}
             >
-              <option value="">{t('profileForm.select', 'Seleziona')}</option>
-              <option value="M">{t('profileForm.male', 'Maschile')}</option>
-              <option value="F">{t('profileForm.female', 'Femminile')}</option>
-              <option value="O">{t('profileForm.other', 'Altro')}</option>
+              <option value="">{t('profileForm.select')}</option>
+              <option value="M">{t('profileForm.male')}</option>
+              <option value="F">{t('profileForm.female')}</option>
+              <option value="O">{t('profileForm.other')}</option>
             </select>
             {errors.sex && <p className="text-[var(--error)] text-xs mt-1">{errors.sex.message}</p>}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)]">
-              {t('profileForm.country', 'Nazione')}
+              {t('profileForm.country')}
             </label>
             <select
               {...register('country')}
               className={`mt-1 block w-full bg-[var(--bg-elevated)] border ${errors.country ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all`}
             >
-              <option value="">{t('profileForm.select', 'Seleziona')}</option>
+              <option value="">{t('profileForm.select')}</option>
               {countries.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.name}
@@ -333,7 +333,7 @@ const ProfileForm = () => {
 
         <div>
           <label className="block text-sm font-medium text-[var(--text-secondary)]">
-            {t('profileForm.profession', 'Professione')}
+            {t('profileForm.profession')}
           </label>
           <input
             type="text"
