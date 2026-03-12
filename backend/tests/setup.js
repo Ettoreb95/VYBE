@@ -3,20 +3,29 @@ import mongoose from 'mongoose';
 import { beforeAll, afterAll, afterEach, jest } from '@jest/globals';
 
 // Mock Redis globally
-jest.mock('../config/redis.js', () => ({
-  __esModule: true,
-  default: {
-    sendCommand: () => Promise.resolve('OK'),
-    connect: () => Promise.resolve(),
-    quit: () => Promise.resolve(),
+jest.mock('../config/redis.js', () => {
+  const fn = {
+    sendCommand: jest.fn().mockResolvedValue('OK'),
+    connect: jest.fn().mockResolvedValue(),
+    quit: jest.fn().mockResolvedValue(),
     isOpen: true,
-    on: () => {},
-  },
-  cache: {
-    get: () => Promise.resolve(null),
-    set: () => Promise.resolve(),
-  },
-}));
+    on: jest.fn(),
+    ping: jest.fn().mockResolvedValue('PONG'),
+    info: jest.fn().mockResolvedValue('keyspace_hits:0\nkeyspace_misses:0'),
+    zRangeWithScores: jest.fn().mockResolvedValue([]),
+    zIncrBy: jest.fn().mockResolvedValue('1'),
+    expire: jest.fn().mockResolvedValue(1),
+  };
+  return {
+    __esModule: true,
+    default: fn,
+    cache: {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue(),
+      del: jest.fn().mockResolvedValue(),
+    },
+  };
+});
 
 let mongoServer;
 
@@ -42,10 +51,17 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await mongoose.disconnect();
+  try {
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+    }
+  } catch (_) {
+    // ignore teardown errors
+  }
   if (mongoServer) {
-    await mongoServer.stop();
-    // Clean up the overridden env var
+    try {
+      await mongoServer.stop();
+    } catch (_) {}
     delete process.env.MONGO_URI;
   }
 });
