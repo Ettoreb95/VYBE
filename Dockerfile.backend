@@ -5,6 +5,9 @@ WORKDIR /app/backend
 # Copia i file di dipendenze
 COPY backend/package*.json ./
 
+# Installa PM2 globalmente
+RUN npm install -g pm2
+
 # Installa solo le dipendenze di produzione
 RUN npm install --production
 
@@ -14,5 +17,5 @@ COPY backend/ .
 # Espone la porta del backend
 EXPOSE 5001
 
-# Avvia l'applicazione
-CMD ["node", "index.js"]
+# Avvia l'applicazione con PM2 in cluster mode
+CMD ["pm2-runtime", "start", "ecosystem.config.cjs", "--env", "production"]

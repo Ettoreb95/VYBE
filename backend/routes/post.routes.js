@@ -15,7 +15,7 @@ import {
   searchPosts,
   translatePostController,
   translateCommentController,
-} from '../controllers/post.controllers.js';
+} from '../controllers/post/index.js';
 import { createReport } from '../controllers/report.controllers.js';
 import { writeLimiter, translationLimiter } from '../middlewares/rateLimit.js';
 import { createPostValidator } from '../middlewares/validators/post.validators.js';

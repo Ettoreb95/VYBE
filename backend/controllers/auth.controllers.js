@@ -148,8 +148,9 @@ export const signUp = async (req, res, next) => {
     });
 
     setAuthCookies(res, token, refreshToken);
-    const csrfToken = generateCsrfToken();
-    setCsrfCookie(res, csrfToken);
+    const existingCsrf = req.cookies?.['csrf-token'];
+    const csrfToken = existingCsrf || generateCsrfToken();
+    if (!existingCsrf) setCsrfCookie(res, csrfToken);
 
     await track('user_signup', newUser._id, {}, req);
 
@@ -271,16 +272,35 @@ export const signIn = async (req, res, next) => {
       deviceInfo: req.get('user-agent') || '',
     });
 
-    // Reset lock/attempts on success and track login metadata
-    user.loginAttempts = 0;
-    user.loginLockedUntil = null;
-    user.lastLoginAt = new Date();
-    user.lastLoginIP = req.ip || req.headers['x-forwarded-for'] || '';
-    await user.save({ validateBeforeSave: false });
+    // Reset lock/attempts and update login streak/metadata
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const lastLogin = user.lastLoginDate ? new Date(user.lastLoginDate) : null;
+    if (lastLogin) lastLogin.setHours(0, 0, 0, 0);
+    const isNewDay = !lastLogin || lastLogin.getTime() < today.getTime();
+    const isConsecutive = lastLogin && today.getTime() - lastLogin.getTime() === 86400000;
+    let loginStreak = user.loginStreak || 0;
+    if (isNewDay) {
+      loginStreak = isConsecutive ? loginStreak + 1 : 1;
+    }
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          loginAttempts: 0,
+          loginLockedUntil: null,
+          lastLoginAt: new Date(),
+          lastLoginIP: req.ip || req.headers['x-forwarded-for'] || '',
+          lastLoginDate: isNewDay ? new Date() : user.lastLoginDate || new Date(),
+          loginStreak,
+        },
+      },
+    );
 
     setAuthCookies(res, token, refreshToken);
-    const csrfToken = generateCsrfToken();
-    setCsrfCookie(res, csrfToken);
+    const existingCsrf = req.cookies?.['csrf-token'];
+    const csrfToken = existingCsrf || generateCsrfToken();
+    if (!existingCsrf) setCsrfCookie(res, csrfToken);
 
     await track('user_signin', user._id, {}, req);
     await saveAuditLog({ action: 'LOGIN', req, userId: user._id, success: true });

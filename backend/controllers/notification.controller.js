@@ -2,6 +2,7 @@ import Notification from '../models/notification.model.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import mongoose from 'mongoose';
+import { cache } from '../config/redis.js';
 
 const PAGE_SIZE = 20;
 
@@ -49,11 +50,28 @@ export const getUnreadCount = async (req, res, next) => {
       return next(new AppError('Authentication required', 401, ErrorCodes.UNAUTHORIZED));
     }
 
+    try {
+      const cached = await cache.get(`notif_count:${userId}`);
+      if (cached) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.status(200).json({
+          success: true,
+          message: 'Unread count fetched',
+          data: cached,
+        });
+      }
+    } catch {}
+
     const count = await Notification.countDocuments({ recipient: userId, read: false });
+    const payload = { count };
+    try {
+      await cache.set(`notif_count:${userId}`, payload, 15);
+    } catch {}
+    res.setHeader('X-Cache', 'MISS');
     return res.status(200).json({
       success: true,
       message: 'Unread count fetched',
-      data: { count },
+      data: payload,
     });
   } catch (error) {
     next(error);
@@ -78,6 +96,9 @@ export const markAsRead = async (req, res, next) => {
       return next(new AppError('Notification not found', 404, ErrorCodes.NOT_FOUND));
     }
 
+    try {
+      await cache.del(`notif_count:${userId}`);
+    } catch {}
     return res.status(200).json({
       success: true,
       message: 'Notification marked as read',
@@ -96,6 +117,9 @@ export const markAllAsRead = async (req, res, next) => {
       { $set: { read: true } },
     );
 
+    try {
+      await cache.del(`notif_count:${userId}`);
+    } catch {}
     return res.status(200).json({
       success: true,
       message: 'All notifications marked as read',

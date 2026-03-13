@@ -7,6 +7,8 @@ import logger from '../utils/logger.js';
 
 import { createNotification } from '../utils/notificationHelper.js';
 import { invalidatePattern as invalidateCachePattern } from '../utils/cache.js';
+import { cache } from '../config/redis.js';
+import { invalidateProfileCache } from '../utils/cacheHelpers.js';
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
@@ -161,10 +163,9 @@ export const updateProfile = async (req, res, next) => {
 
     await user.save();
 
-    // Invalida cache profilo utente (usa il nuovo username se aggiornato)
     const uname = user.username;
     if (uname) {
-      invalidateCachePattern(`cache:GET:/${uname}*`).catch(() => {});
+      invalidateProfileCache(uname).catch(() => {});
     }
 
     res.status(200).json({
@@ -197,6 +198,14 @@ export const checkUsername = async (req, res, next) => {
 export const getUserProfile = async (req, res) => {
   try {
     const { username } = req.params;
+    const cacheKey = `profile:${username}`;
+    try {
+      const cached = await cache.get(cacheKey);
+      if (cached) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.status(200).json(cached);
+      }
+    } catch {}
     const user = await User.findOne({ username });
 
     if (!user) {
@@ -217,12 +226,17 @@ export const getUserProfile = async (req, res) => {
       }
     }
 
-    res.status(200).json({
+    const payload = {
       success: true,
       user: sanitizeUser(user),
       stats,
       isFollowing,
-    });
+    };
+    try {
+      await cache.set(cacheKey, payload, 60);
+    } catch {}
+    res.setHeader('X-Cache', 'MISS');
+    res.status(200).json(payload);
   } catch (error) {
     logger.error('Get User Profile Error:', error.message);
     res.status(500).json({ success: false, message: 'Internal Server Error' });
@@ -260,6 +274,12 @@ export const followUser = async (req, res) => {
       () => {},
     );
 
+    try {
+      await cache.del(`profile:${userToFollow.username}`);
+      await cache.del(`followers:${userToFollow._id}`);
+      await cache.del(`following:${currentUser._id}`);
+    } catch {}
+
     res.status(200).json({ success: true, message: 'User followed successfully' });
   } catch (error) {
     logger.error('Follow User Error:', error.message);
@@ -290,6 +310,12 @@ export const unfollowUser = async (req, res) => {
 
     await Promise.all([currentUser.save(), userToUnfollow.save()]);
 
+    try {
+      await cache.del(`profile:${userToUnfollow.username}`);
+      await cache.del(`followers:${userToUnfollow._id}`);
+      await cache.del(`following:${currentUser._id}`);
+    } catch {}
+
     res.status(200).json({ success: true, message: 'User unfollowed successfully' });
   } catch (error) {
     logger.error('Unfollow User Error:', error.message);
@@ -300,6 +326,13 @@ export const unfollowUser = async (req, res) => {
 export const getFollowers = async (req, res) => {
   try {
     const { id } = req.params;
+    try {
+      const cached = await cache.get(`followers:${id}`);
+      if (cached) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.status(200).json({ success: true, users: cached });
+      }
+    } catch {}
     const user = await User.findById(id).populate(
       'followers',
       'username name profileImage profession',
@@ -307,6 +340,10 @@ export const getFollowers = async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
+    try {
+      await cache.set(`followers:${id}`, user.followers, 120);
+    } catch {}
+    res.setHeader('X-Cache', 'MISS');
     res.status(200).json({ success: true, users: user.followers });
   } catch (error) {
     logger.error('Get Followers Error:', error.message);
@@ -317,6 +354,13 @@ export const getFollowers = async (req, res) => {
 export const getFollowing = async (req, res) => {
   try {
     const { id } = req.params;
+    try {
+      const cached = await cache.get(`following:${id}`);
+      if (cached) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.status(200).json({ success: true, users: cached });
+      }
+    } catch {}
     const user = await User.findById(id).populate(
       'following',
       'username name profileImage profession',
@@ -324,6 +368,10 @@ export const getFollowing = async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
+    try {
+      await cache.set(`following:${id}`, user.following, 120);
+    } catch {}
+    res.setHeader('X-Cache', 'MISS');
     res.status(200).json({ success: true, users: user.following });
   } catch (error) {
     logger.error('Get Following Error:', error.message);

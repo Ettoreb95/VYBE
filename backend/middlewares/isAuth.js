@@ -8,7 +8,23 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 
 export const isAuth = async (req, res, next) => {
   try {
-    const token = req.cookies?.access_token;
+    let token = req.cookies?.token || req.cookies?.access_token;
+    if (token && token.includes(';')) token = token.split(';')[0].trim();
+    if (token && token.startsWith('token=')) token = token.slice(6);
+    if (!token && req.headers?.cookie) {
+      const m = String(req.headers.cookie)
+        .split(';')
+        .map((s) => s.trim())
+        .find((p) => p.startsWith('token=') || p.startsWith('access_token='));
+      if (m) token = m.split('=')[1];
+    }
+    // Fallback: Authorization Bearer per ambienti test/CI
+    if (!token && process.env.NODE_ENV !== 'production') {
+      const authHeader = req.headers['authorization'];
+      if (authHeader?.startsWith('Bearer ')) {
+        token = authHeader.slice(7);
+      }
+    }
 
     if (!token) {
       return res.status(401).json({

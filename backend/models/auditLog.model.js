@@ -17,7 +17,7 @@ const auditLogSchema = new mongoose.Schema(
     ipHash: { type: String, default: '' },
     userAgent: { type: String, default: '' },
     resource: { type: String, default: '' },
-    timestamp: { type: Date, default: Date.now, index: true },
+    timestamp: { type: Date, default: Date.now },
     success: { type: Boolean, default: true },
   },
   { timestamps: true },
@@ -53,4 +53,3 @@ export async function saveAuditLog({ action, req, userId, resource = '', success
 }
 
 export default AuditLog;
-

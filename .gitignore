@@ -18,3 +18,10 @@ venv/
 docs/legal/*.docx
 *.tar.gz
 *.rdb.gz
+ 
+# Temp files
+*~
+*.tmp
+sprint-failures.txt
+sprint-test-report.json
+audit-report.json

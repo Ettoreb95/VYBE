@@ -17,6 +17,7 @@ export const getHealth = (req, res) => {
     status: 'ok',
     timestamp: new Date().toISOString(),
     version: process.env.npm_package_version || packageJson.version || '1.0.0',
+    env: process.env.NODE_ENV,
     db,
     uptime: process.uptime(),
   });

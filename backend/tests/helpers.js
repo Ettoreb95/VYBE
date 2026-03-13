@@ -1,5 +1,20 @@
+// Mock socket.io and redis-adapter to avoid real connections during tests
+import { jest } from '@jest/globals';
+jest.mock('socket.io');
+jest.mock('@socket.io/redis-adapter');
+
 import request from 'supertest';
 import { app } from '../socket.js';
+
+export function extractCookieValue(setCookieHeader) {
+  const header = Array.isArray(setCookieHeader)
+    ? setCookieHeader.join('; ')
+    : setCookieHeader || '';
+  const cookies = Array.isArray(setCookieHeader)
+    ? setCookieHeader.map((c) => c.split(';')[0].trim())
+    : header.split(',').map((c) => c.split(';')[0].trim());
+  return cookies.join('; ');
+}
 
 export const getCsrfToken = async (app) => {
   const res = await request(app).get('/api/v1/auth/csrf-token');
@@ -70,9 +85,16 @@ export const createUserAndLogin = async (customData = {}) => {
 
   // Extract cookie
   const cookies = res.headers['set-cookie'];
-  // We want the jwt token. It's usually the one starting with 'token='
-  // But cookies is an array.
-  const token = cookies ? cookies.find((c) => c.startsWith('token=')) : null;
+  const allPairs = Array.isArray(cookies)
+    ? cookies.map((c) => c.split(';')[0].trim())
+    : String(cookies || '')
+        .split(',')
+        .map((c) => c.split(';')[0].trim());
+  const tokenPair =
+    allPairs.find((p) => p.startsWith('token=')) ||
+    allPairs.find((p) => p.startsWith('access_token=')) ||
+    null;
+  const token = tokenPair || allPairs.join('; ');
 
   if (!res.body.user) {
     throw new Error('Login failed: ' + JSON.stringify(res.body));
@@ -80,5 +102,5 @@ export const createUserAndLogin = async (customData = {}) => {
 
   const userId = res.body.user._id;
 
-  return { token, userId, userData, csrfToken: csrf };
+  return { token, rawSetCookie: cookies, userId, userData, csrfToken: csrf };
 };

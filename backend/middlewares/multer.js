@@ -1,6 +1,6 @@
 import multer from 'multer';
 import sanitize from 'sanitize-filename';
-import { fileTypeFromBuffer } from 'file-type';
+import { fileTypeFromBuffer } from '../utils/detectMimeType.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import path from 'path';

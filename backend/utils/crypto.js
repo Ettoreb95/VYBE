@@ -63,3 +63,33 @@ export const hashEmail = (email) => {
   const salt = process.env.LOG_IP_SALT || 'default-salt';
   return crypto.createHmac('sha256', salt).update(String(email).toLowerCase()).digest('hex');
 };
+
+const isBase64 = (s) => {
+  if (typeof s !== 'string') return false;
+  try {
+    return Buffer.from(s, 'base64').toString('base64') === s.replace(/\n|\r/g, '');
+  } catch {
+    return false;
+  }
+};
+
+export const decryptConversationKey = (encryptedKey, keyVersion = '1') => {
+  if (!encryptedKey || !encryptedKey.iv || !encryptedKey.ciphertext || !encryptedKey.authTag) {
+    throw new Error('Invalid encrypted key');
+  }
+  const master = (process.env.MASTER_ENCRYPTION_KEY || 'a'.repeat(64)).slice(0, 64);
+  const k = Buffer.from(master, 'hex').slice(0, KEY_LENGTH);
+  const ivBuf = isBase64(encryptedKey.iv)
+    ? Buffer.from(encryptedKey.iv, 'base64')
+    : Buffer.from(encryptedKey.iv, 'hex');
+  const tagBuf = isBase64(encryptedKey.authTag)
+    ? Buffer.from(encryptedKey.authTag, 'base64')
+    : Buffer.from(encryptedKey.authTag, 'hex');
+  const ctBuf = isBase64(encryptedKey.ciphertext)
+    ? Buffer.from(encryptedKey.ciphertext, 'base64')
+    : Buffer.from(encryptedKey.ciphertext, 'hex');
+  const decipher = crypto.createDecipheriv(ALGORITHM, k, ivBuf);
+  decipher.setAuthTag(tagBuf);
+  const decrypted = Buffer.concat([decipher.update(ctBuf), decipher.final()]);
+  return decrypted.toString('hex');
+};

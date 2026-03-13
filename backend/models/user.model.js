@@ -111,14 +111,6 @@ const userSchema = new mongoose.Schema(
       enum: ['newbie', 'rising', 'veteran'],
       default: 'newbie',
     },
-    interactionHistory: [
-      {
-        targetUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-        count: { type: Number, default: 0 },
-        weeklyCount: { type: Number, default: 0 },
-        lastAt: { type: Date, default: null },
-      },
-    ],
     lastTierUpdate: { type: Date, default: null },
     // GDPR/Privacy
     consentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Consent', default: null },
@@ -217,6 +209,14 @@ userSchema.pre('validate', function (next) {
   } catch {}
   next();
 });
+
+// Indexes for frequent queries
+userSchema.index({ following: 1 });
+userSchema.index({ followers: 1 });
+userSchema.index({ username: 'text', name: 'text' });
+userSchema.index({ engagementScore: -1 });
+userSchema.index({ isBanned: 1, createdAt: -1 });
+userSchema.index({ 'privacy.indexableBySearch': 1, username: 1 });
 
 const User = mongoose.model('User', userSchema);
 export default User;

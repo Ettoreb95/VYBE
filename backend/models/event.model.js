@@ -8,7 +8,7 @@ const eventSchema = new mongoose.Schema(
     properties: { type: mongoose.Schema.Types.Mixed, default: {} },
     ip: String,
     userAgent: String,
-    timestamp: { type: Date, default: Date.now, index: true },
+    timestamp: { type: Date, default: Date.now },
   },
   { timestamps: false },
 );

@@ -7,7 +7,7 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 
 import UserThreadStatus from '../models/userThreadStatus.model.js';
 
-import { io, getSocketIds } from '../socket.js';
+import { getSocketIds } from '../socketHandlers/presenceHandler.js';
 import { createNotification } from '../utils/notificationHelper.js';
 import { detectLanguage } from '../services/translator.js';
 import { updateInteractionHistory, calculateInteractionScore } from '../services/engagementScore.js';
@@ -113,6 +113,7 @@ export const createComment = async (req, res, next) => {
       subscribers.map(async (sub) => {
         const socketIds = getSocketIds(sub.user.toString());
         if (socketIds.length > 0) {
+          const { io } = await import('../socketServer.js');
           io.to(socketIds).emit('thread_updated', {
             threadId: postId,
             lastActivityAt: post.updatedAt,

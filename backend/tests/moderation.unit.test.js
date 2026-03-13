@@ -60,7 +60,4 @@ describe('Admin Moderation Endpoints', () => {
     expect(list.length).toBeGreaterThanOrEqual(2);
     expect(list.every((t) => t.category === 'pending_review' && t.reportCount >= 3)).toBe(true);
   });
-}
-)*** End Patch*** }}"
-JSON parsing error: Unexpected token '*' at position 1052. Expecting 'EOF', '}', ',', ']' or ':'.
-Please check your JSON input. The tool expects a JSON object. Alternatively, this might be a grammar error with the patch format. Check the patch for syntax issues. This tool only accepts string inputs that obey the lark grammar start: begin_patch hunk+ end_patch. If you're sending large patches, try breaking them down.  Might be because the tool input should not be JSON.  Please directly use string input and ensure the format begins with "*** Begin Patch" and ends with "*** End Patch".  Also note that "*** End Patch" can optionally end with a line break.  Ensure you're using valid lark grammar for the patch.  If you're patching the last line of a file, consider adding a trailing newline.  Ensure there are no stray characters outside the patch envelope.  Please try again.  If this error continues, please try simplifying your patch.  If all else fails then wait a bit and then its possible the tool will work again.  Thanks!  (apologies for the leniency provided by "FREEFORM" input type.)  Also note that "IMPORTANT: Do NOT call this tool in parallel with other tools."  Make sure you are not applying multiple patches simultaneously.  One tool call at a time.  Thanks again!  (caused by JSONDecodeError) -->
+});

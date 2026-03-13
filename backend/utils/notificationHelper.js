@@ -1,5 +1,6 @@
 import Notification from '../models/notification.model.js';
-import { io, getSocketIds } from '../socket.js';
+import { getSocketIds } from '../socketHandlers/presenceHandler.js';
+import { cache } from '../config/redis.js';
 
 const DEFAULT_MESSAGES = {
   like: 'ha messo Mi Piace al tuo post',
@@ -35,8 +36,12 @@ export const createNotification = async (
   const notification = await Notification.create(payload);
 
   try {
+    try {
+      await cache.del(`notif_count:${receiverId}`);
+    } catch {}
     const targets = getSocketIds(receiverId?.toString?.() || receiverId);
     if (targets.length > 0) {
+      const { io } = await import('../socketServer.js');
       const eventPayload = {
         _id: notification._id,
         recipient: notification.recipient,

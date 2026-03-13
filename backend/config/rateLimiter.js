@@ -59,7 +59,7 @@ function createLimiter({ windowMs, max, keyPrefix, message }) {
 
 export const signInLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: process.env.NODE_ENV === 'test' ? 1000 : 20,
   keyPrefix: 'rl:auth:signin',
   message: 'Troppi tentativi di accesso. Riprova tra 15 minuti.',
 });
@@ -73,21 +73,21 @@ export const signUpLimiter = createLimiter({
 
 export const apiLimiter = createLimiter({
   windowMs: 60 * 1000,
-  max: 100,
+  max: process.env.NODE_ENV === 'test' ? 1000 : 100,
   keyPrefix: 'rl:api',
   message: 'Troppe richieste. Limite: 100/minuto.',
 });
 
 export const uploadLimiter = createLimiter({
   windowMs: 60 * 60 * 1000,
-  max: 20,
+  max: process.env.NODE_ENV === 'test' ? 1000 : 20,
   keyPrefix: 'rl:upload',
   message: 'Limite upload raggiunto. Riprova tra 1 ora.',
 });
 
 export const searchLimiter = createLimiter({
   windowMs: 60 * 1000,
-  max: 30,
+  max: process.env.NODE_ENV === 'test' ? 1000 : 30,
   keyPrefix: 'rl:search',
   message: 'Troppo ricerche. Limite: 30/minuto.',
 });
