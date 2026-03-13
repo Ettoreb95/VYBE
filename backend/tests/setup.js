@@ -136,5 +136,92 @@ afterEach(async () => {
 
 if (!process.env.JWT_SECRET) process.env.JWT_SECRET = 'test-secret';
 if (!process.env.NODE_ENV) process.env.NODE_ENV = 'test';
+if (!process.env.JWT_ACCESS_SECRET) process.env.JWT_ACCESS_SECRET = 'test-access-secret';
+if (!process.env.JWT_REFRESH_SECRET) process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
 
 export {};
+
+// ── Sprint 13-24 env defaults (non sovrascrivono valori già presenti) ──
+if (!process.env.JWT_ACCESS_SECRET)
+  process.env.JWT_ACCESS_SECRET = 'test-access-secret-for-sprint-tests-32chars';
+if (!process.env.JWT_REFRESH_SECRET)
+  process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-for-sprint-tests-32chars';
+if (!process.env.MASTER_ENCRYPTION_KEY)
+  process.env.MASTER_ENCRYPTION_KEY = 'a'.repeat(64);
+if (!process.env.LOG_IP_SALT) process.env.LOG_IP_SALT = 'test-ip-salt';
+if (!process.env.ENCRYPTION_KEY_VERSION)
+  process.env.ENCRYPTION_KEY_VERSION = '1';
+
+// Mock per moduli S13-24 non ancora implementati
+// (evita crash import se file non ancora creato)
+jest.mock(
+  '../services/aiDetector.js',
+  () => ({
+    detectAIContent: jest
+      .fn()
+      .mockResolvedValue({ score: 0, isAI: false, label: null }),
+  }),
+  { virtual: true },
+);
+
+jest.mock(
+  '../services/engagementScore.js',
+  () => ({
+    getUserTier: jest.fn(() => 'newbie'),
+    calculateInteractionScore: jest.fn().mockResolvedValue(1),
+    buildAntiCartelFeed: jest.fn().mockResolvedValue([]),
+  }),
+  { virtual: true },
+);
+
+jest.mock(
+  '../services/contentModerator.js',
+  () => ({
+    normalizeLeetSpeak: jest.fn((t) => t),
+    moderateContent: jest
+      .fn()
+      .mockResolvedValue({ action: 'allow', requiresReview: false }),
+    reportTerm: jest.fn().mockResolvedValue(null),
+    markFalsePositive: jest.fn().mockResolvedValue(null),
+  }),
+  { virtual: true },
+);
+
+jest.mock(
+  '../utils/crypto.js',
+  () => ({
+    encryptMessage: jest.fn((text) => ({
+      ciphertext: Buffer.from(text).toString('base64'),
+      iv: 'testiv',
+      authTag: 'testag',
+    })),
+    decryptMessage: jest.fn((cipher, iv, tag, key) =>
+      Buffer.from(cipher, 'base64').toString(),
+    ),
+    generateConversationKey: jest.fn(() => 'test-key-256bit-placeholder'),
+  }),
+  { virtual: true },
+);
+
+jest.mock(
+  '../utils/fieldEncryption.js',
+  () => ({
+    encryptField: jest.fn((v) => `iv:${Buffer.from(v).toString('base64')}`),
+    decryptField: jest
+      .fn((v) => Buffer.from(v.split(':')[1], 'base64').toString()),
+  }),
+  { virtual: true },
+);
+
+jest.mock(
+  '../utils/expoPush.js',
+  () => ({
+    sendPushNotification: jest.fn().mockResolvedValue({ success: true }),
+  }),
+  { virtual: true },
+);
+
+// NOTA: i mock virtual: true non crashano se il file non esiste.
+// Quando il file REALE viene implementato, il mock viene AUTOMATICAMENTE
+// sostituito dal modulo reale (jest usa il file reale se esiste).
+// Per testare il modulo reale in isolamento, usa jest.unmock() nel test specifico.

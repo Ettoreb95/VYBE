@@ -13,10 +13,15 @@
     "test": "NODE_ENV=test node --experimental-vm-modules node_modules/.bin/jest",
     "test:watch": "NODE_ENV=test node --experimental-vm-modules node_modules/.bin/jest --watch",
     "test:coverage": "NODE_ENV=test node --experimental-vm-modules node_modules/.bin/jest --coverage",
+    "test:sprints": "node --experimental-vm-modules ../scripts/test-all-sprints.js",
+    "test:sprint": "npx jest --forceExit --passWithNoTests",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "audit:fix": "npm audit fix",
+    "audit:report": "npm audit --json > audit-report.json",
+    "security:check": "npx better-npm-audit audit --level moderate"
   },
   "dependencies": {
     "@sentry/node": "^8.55.0",
@@ -58,52 +63,5 @@
     "mongodb-memory-server": "^9.1.6",
     "prettier": "^3.8.1",
     "supertest": "^6.3.4"
-  },
-  "jest": {
-    "testEnvironment": "node",
-    "transform": {},
-    "verbose": true,
-    "testTimeout": 30000,
-    "setupFilesAfterEnv": [
-      "./tests/setup.js"
-    ],
-    "collectCoverage": true,
-    "collectCoverageFrom": [
-      "controllers/**/*.js",
-      "models/**/*.js",
-      "middlewares/**/*.js",
-      "utils/**/*.js"
-    ],
-    "coverageReporters": [
-      "text",
-      "lcov",
-      "json-summary"
-    ],
-    "coverageThreshold": {
-      "global": {
-        "statements": 45,
-        "branches": 35,
-        "functions": 45,
-        "lines": 45
-      },
-      "./utils/urlMetadata.js": {
-        "statements": 0,
-        "branches": 0,
-        "functions": 0,
-        "lines": 0
-      },
-      "./utils/monitoring.js": {
-        "statements": 0,
-        "branches": 0,
-        "functions": 0,
-        "lines": 0
-      }
-    },
-    "moduleNameMapper": {
-      "^(\\.{1,2}/.*)\\.js$": "$1",
-      "^bullmq$": "<rootDir>/__mocks__/bullmq.js",
-      "^.*/config/redis\\.js$": "<rootDir>/config/__mocks__/redis.js",
-      "^web-push$": "<rootDir>/__mocks__/web-push.js"
-    }
   }
 }

@@ -1,0 +1,56 @@
+import mongoose from 'mongoose';
+import crypto from 'crypto';
+
+const ACTIONS = [
+  'LOGIN',
+  'LOGOUT',
+  'DELETE_POST',
+  'DELETE_ACCOUNT',
+  'EXPORT_DATA',
+  'CHANGE_PASSWORD',
+];
+
+const auditLogSchema = new mongoose.Schema(
+  {
+    userId: { type: String, required: true, index: true }, // SHA-256 hash (salted)
+    action: { type: String, enum: ACTIONS, required: true, index: true },
+    ipHash: { type: String, default: '' },
+    userAgent: { type: String, default: '' },
+    resource: { type: String, default: '' },
+    timestamp: { type: Date, default: Date.now, index: true },
+    success: { type: Boolean, default: true },
+  },
+  { timestamps: true },
+);
+
+// TTL index: purge after 365 days
+auditLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 365 });
+
+const AuditLog = mongoose.model('AuditLog', auditLogSchema);
+
+export const hashWithSalt = (value) => {
+  const salt = process.env.LOG_IP_SALT || '';
+  return crypto.createHash('sha256').update(`${value}${salt}`).digest('hex');
+};
+
+export async function saveAuditLog({ action, req, userId, resource = '', success = true }) {
+  try {
+    const hashedUserId = hashWithSalt(userId || 'anonymous');
+    const ipHash = hashWithSalt(req?.ip || 'unknown');
+    const userAgent = req?.headers?.['user-agent'] || '';
+    await AuditLog.create({
+      userId: hashedUserId,
+      action,
+      ipHash,
+      userAgent,
+      resource,
+      timestamp: new Date(),
+      success,
+    });
+  } catch {
+    // Best-effort: non bloccare la richiesta in caso di errore di audit
+  }
+}
+
+export default AuditLog;
+

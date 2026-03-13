@@ -1,9 +1,12 @@
 import mongoose from 'mongoose';
+import { encryptField, decryptField } from '../utils/fieldEncryption.js';
+import { hashSha256Lowercase } from '../utils/crypto.js';
 
 const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, unique: true },
-    email: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: false },
+    emailHash: { type: String, required: true, unique: true, index: true },
     password: { type: String, required: true },
     role: { type: String, enum: ['user', 'admin', 'moderator'], default: 'user' },
     isBanned: { type: Boolean, default: false },
@@ -20,6 +23,7 @@ const userSchema = new mongoose.Schema(
     profession: { type: String, default: '' },
     gender: { type: String, enum: ['M', 'F', 'Other', 'Prefer not to say', ''], default: '' },
     profileImage: { type: String, default: '' },
+    phoneNumber: { type: String, default: '' },
 
     // 2FA Fields
     twoFactorSecret: { type: String, default: null },
@@ -73,6 +77,7 @@ const userSchema = new mongoose.Schema(
       vibration: { type: Boolean, default: false },
       linkPreview: { type: Boolean, default: true },
     },
+    preferredLanguage: { type: String, default: 'auto' },
 
     resetOtp: { type: String },
     resetOtpExpires: { type: Date },
@@ -82,6 +87,12 @@ const userSchema = new mongoose.Schema(
 
     resetPasswordToken: { type: String },
     resetPasswordExpires: { type: Date },
+
+    // Login security & telemetry
+    loginLockedUntil: { type: Date, default: null },
+    loginAttempts: { type: Number, default: 0 },
+    lastLoginAt: { type: Date, default: null },
+    lastLoginIP: { type: String, default: '' },
 
     favorites: [
       {
@@ -94,9 +105,118 @@ const userSchema = new mongoose.Schema(
     blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     mutedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     bookmarks: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Post' }],
+    engagementScore: { type: Number, default: 0, index: true },
+    accountTier: {
+      type: String,
+      enum: ['newbie', 'rising', 'veteran'],
+      default: 'newbie',
+    },
+    interactionHistory: [
+      {
+        targetUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        count: { type: Number, default: 0 },
+        weeklyCount: { type: Number, default: 0 },
+        lastAt: { type: Date, default: null },
+      },
+    ],
+    lastTierUpdate: { type: Date, default: null },
+    // GDPR/Privacy
+    consentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Consent', default: null },
+    privacy: {
+      profileVisibility: {
+        type: String,
+        enum: ['public', 'followers_only', 'private'],
+        default: 'public',
+      },
+      showOnlineStatus: { type: Boolean, default: true },
+      allowMessageFrom: {
+        type: String,
+        enum: ['everyone', 'following', 'nobody'],
+        default: 'everyone',
+      },
+      indexableBySearch: { type: Boolean, default: true },
+    },
+    // S20 - Onboarding & Gamification
+    onboardingCompleted: { type: Boolean, default: false },
+    interests: [{ type: String }],
+    loginStreak: { type: Number, default: 0 },
+    totalPoints: { type: Number, default: 0 },
+    lastLoginDate: { type: Date, default: null },
+
+    // S21 - Monetization
+    subscriptionPlan: {
+      type: String,
+      enum: ['free', 'premium', 'creator'],
+      default: 'free',
+    },
+    subscriptionExpiresAt: { type: Date, default: null },
+
+    // S24 - Mobile API
+    expoPushToken: { type: String, default: null },
+
+    // S13 - Auth Hardening
+    refreshTokenFamily: [{ type: String }],
   },
   { timestamps: true },
 );
+
+function decryptDocSensitive(doc) {
+  if (!doc) return;
+  try {
+    if (doc.email && typeof doc.email === 'string' && doc.email.includes(':')) {
+      const dec = decryptField(doc.email);
+      if (dec) doc.email = dec;
+    }
+  } catch {}
+  try {
+    if (doc.phoneNumber && typeof doc.phoneNumber === 'string' && doc.phoneNumber.includes(':')) {
+      const dec = decryptField(doc.phoneNumber);
+      if (dec) doc.phoneNumber = dec;
+    }
+  } catch {}
+}
+
+userSchema.pre('save', function (next) {
+  if (this.isModified('email') && this.email) {
+    this.emailHash = hashSha256Lowercase(this.email);
+    // Evita doppia cifratura se già cifrata
+    if (typeof this.email === 'string' && !this.email.includes(':')) {
+      this.email = encryptField(this.email);
+    }
+  }
+  if (this.isModified('phoneNumber') && this.phoneNumber) {
+    if (typeof this.phoneNumber === 'string' && !this.phoneNumber.includes(':')) {
+      this.phoneNumber = encryptField(this.phoneNumber);
+    }
+  }
+  next();
+});
+
+userSchema.post('init', function (doc) {
+  decryptDocSensitive(doc);
+});
+
+userSchema.post('save', function (doc) {
+  decryptDocSensitive(doc);
+});
+
+userSchema.post('find', function (docs) {
+  if (Array.isArray(docs)) {
+    docs.forEach((d) => decryptDocSensitive(d));
+  } else {
+    decryptDocSensitive(docs);
+  }
+});
+
+// Ensure emailHash is computed before validation to satisfy 'required'
+userSchema.pre('validate', function (next) {
+  try {
+    if (this.email) {
+      this.emailHash = hashSha256Lowercase(this.email);
+    }
+  } catch {}
+  next();
+});
 
 const User = mongoose.model('User', userSchema);
 export default User;
