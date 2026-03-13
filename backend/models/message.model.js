@@ -10,7 +10,12 @@ const messageSchema = new mongoose.Schema(
         readAt: { type: Date, default: Date.now },
       },
     ],
-    text: { type: String, required: true },
+    content: {
+      ciphertext: { type: String, required: true },
+      iv: { type: String, required: true },
+      authTag: { type: String, required: true },
+    },
+    isEncrypted: { type: Boolean, default: true },
     read: { type: Boolean, default: false },
   },
   { timestamps: true },

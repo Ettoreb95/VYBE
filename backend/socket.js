@@ -11,6 +11,7 @@ import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import path from 'path';
 import { createRequire } from 'module';
+import crypto from 'crypto';
 const require = createRequire(import.meta.url);
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
@@ -42,10 +43,16 @@ import internalPythonRoutes from './routes/internalPython.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import mediaRoutes from './routes/media.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
+import moderationRoutes from './routes/moderation.routes.js';
+import privacyRoutes from './routes/privacy.routes.js';
 
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
+import { getMe } from './controllers/auth.controllers.js';
+import { isAuth } from './middlewares/isAuth.js';
 import { verifyCsrf } from './middlewares/csrf.js';
 import { languageDetector } from './middlewares/languageDetector.js';
+import Conversation from './models/conversation.model.js';
+import { decryptConversationKey, decryptMessage as decMsg } from './utils/crypto.js';
 
 dotenv.config();
 
@@ -86,11 +93,17 @@ app.use((req, res, next) => {
 });
 
 // 1. Helmet: Secure HTTP headers
+// Genera un nonce per CSP per richiesta
+app.use((req, res, next) => {
+  res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
+  next();
+});
 app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
+        // Helmet imposta header statico; aggiungiamo un override dinamico più sotto per includere il nonce
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
@@ -112,6 +125,24 @@ app.use(
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }),
 );
+// Override CSP per includere il nonce dinamico
+app.use((req, res, next) => {
+  const nonce = res.locals.cspNonce;
+  const connect = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const csp =
+    "default-src 'self'; " +
+    `script-src 'self' 'nonce-${nonce}'; ` +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob: https:; " +
+    `connect-src 'self' ${connect}; ` +
+    "font-src 'self'; " +
+    "object-src 'none'; " +
+    "media-src 'self'; " +
+    "frame-src 'none'; " +
+    'upgrade-insecure-requests';
+  res.setHeader('Content-Security-Policy', csp);
+  next();
+});
 app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -120,6 +151,8 @@ app.use((req, res, next) => {
 });
 
 app.get('/health', getHealth);
+app.get('/api/health', getHealth);
+app.get('/api/users/me', isAuth, getMe);
 app.get('/health/deep', getDeepHealth);
 
 // 1.5. Mongo Sanitize: Prevent NoSQL injection
@@ -229,6 +262,8 @@ app.use('/api/v1/admin/analytics', analyticsRoutes);
 app.use('/api/v1/messages', messageRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/media', mediaRoutes);
+app.use('/api/v1/moderation', moderationRoutes);
+app.use('/api/v1/user', privacyRoutes);
 
 // Sentry error handler (deve stare prima del global error handler)
 app.use(sentryErrorHandler());
@@ -389,17 +424,35 @@ io.on('connection', (socket) => {
   })();
 
   // Relay eventi DM
-  socket.on('sendMessage', (payload) => {
+  socket.on('sendMessage', async (payload) => {
     try {
       const to = payload?.to;
       if (!to) return;
+      let outPayload = { ...payload, from: userId };
+      // Se il payload contiene un messaggio cifrato, decifralo prima di inoltrare
+      const convId = payload?.conversationId || payload?.message?.conversationId;
+      const enc = payload?.message?.content;
+      if (convId && enc?.ciphertext) {
+        try {
+          const conv = await Conversation.findById(convId).select('encryptedKey keyVersion');
+          if (conv?.encryptedKey?.ciphertext) {
+            const ck = decryptConversationKey(conv.encryptedKey, conv.keyVersion);
+            const text = decMsg(enc.ciphertext, enc.iv, enc.authTag, ck);
+            outPayload = {
+              ...outPayload,
+              conversationId: convId,
+              message: {
+                ...(payload.message || {}),
+                text,
+              },
+            };
+          }
+        } catch (_) {}
+      }
       const targets = getSocketIds(to);
       if (targets.length > 0) {
         for (const sid of targets) {
-          io.to(sid).emit('sendMessage', {
-            ...payload,
-            from: userId,
-          });
+          io.to(sid).emit('sendMessage', outPayload);
         }
       }
     } catch (_) {}

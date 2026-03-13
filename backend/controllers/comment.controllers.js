@@ -1,6 +1,7 @@
 import Comment from '../models/comment.model.js';
 import Post from '../models/post.model.js';
 import { isValidContrib } from '../utils/moderation.js';
+import { moderateContent } from '../services/contentModerator.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 
@@ -8,6 +9,8 @@ import UserThreadStatus from '../models/userThreadStatus.model.js';
 
 import { io, getSocketIds } from '../socket.js';
 import { createNotification } from '../utils/notificationHelper.js';
+import { detectLanguage } from '../services/translator.js';
+import { updateInteractionHistory, calculateInteractionScore } from '../services/engagementScore.js';
 
 export const createComment = async (req, res, next) => {
   try {
@@ -25,12 +28,33 @@ export const createComment = async (req, res, next) => {
       return next(new AppError(validation.reason, 400, ErrorCodes.VALIDATION_ERROR));
     }
 
+    const moderation = await moderateContent(content || '', {
+      language: 'auto',
+      context: category || 'integrazione',
+      authorId: userId,
+    });
+    if (moderation.action === 'hide') {
+      return res.status(201).json({
+        success: true,
+        message: 'Commento nascosto in attesa di revisione',
+        moderation,
+      });
+    }
+
     const newComment = new Comment({
       content,
       author: userId,
       post: postId,
       category: category || 'integrazione',
     });
+
+    if (content && content.trim().length > 0) {
+      try {
+        newComment.language = await detectLanguage(content);
+      } catch {
+        newComment.language = 'unknown';
+      }
+    }
 
     await newComment.save();
 
@@ -43,6 +67,18 @@ export const createComment = async (req, res, next) => {
     post.comments.push(newComment._id);
     post.updatedAt = new Date(); // Force update for thread sorting
     await post.updateEngagementScore();
+    // Update engagement interaction history and user engagement score
+    try {
+      if (post.author.toString() !== userId.toString()) {
+        await updateInteractionHistory(userId, post.author);
+        const inc = await calculateInteractionScore(userId, post.author, 'comment');
+        if (inc > 0) {
+          await import('../models/user.model.js').then(({ default: User }) =>
+            User.findByIdAndUpdate(userId, { $inc: { engagementScore: inc } }),
+          );
+        }
+      }
+    } catch (_) {}
 
     // Update UserThreadStatus for the commenter (subscribe and mark read)
     await UserThreadStatus.findOneAndUpdate(
@@ -102,6 +138,7 @@ export const createComment = async (req, res, next) => {
       success: true,
       comment: newComment,
       message: 'Comment added successfully',
+      moderation,
     });
   } catch (error) {
     next(error);

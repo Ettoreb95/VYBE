@@ -3,6 +3,7 @@ import {
   signUp,
   signIn,
   logout,
+  logoutAll,
   getMe,
   requestReset,
   confirmReset,
@@ -15,15 +16,17 @@ import { isAuth } from '../middlewares/isAuth.js';
 import { registerValidator, loginValidator } from '../middlewares/validators/auth.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import { getCsrfToken } from '../middlewares/csrf.js';
-import { emailTargetLimiter } from '../middlewares/rateLimit.js';
+import { emailTargetLimiter, authLimiter } from '../middlewares/rateLimit.js';
 
 const router = express.Router();
 
 router.get('/csrf-token', getCsrfToken);
 router.post('/signup', registerValidator, validateRequest, signUp);
-router.post('/signin', emailTargetLimiter, loginValidator, validateRequest, signIn);
+router.post('/signin', authLimiter, emailTargetLimiter, loginValidator, validateRequest, signIn);
 router.post('/logout', logout);
+router.delete('/logout', logout);
 router.post('/refresh', refresh);
+router.post('/logout-all', isAuth, logoutAll);
 router.post('/forgot-password', emailTargetLimiter, forgotPassword);
 router.post('/request-reset', requestReset);
 router.post('/confirm-reset', confirmReset);

@@ -2,7 +2,8 @@
   "name": "vybe-monorepo",
   "private": true,
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "prestart": "node backend/utils/envValidator.js"
   },
   "lint-staged": {
     "backend/**/*.js": [

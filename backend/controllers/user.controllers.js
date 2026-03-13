@@ -45,6 +45,7 @@ export const getSettings = async (req, res, next) => {
       privacySettings: user.privacySettings,
       notificationSettings: user.notificationSettings,
       uiPrefs: user.uiPrefs,
+      preferredLanguage: user.preferredLanguage || 'auto',
     };
 
     res.status(200).json({ success: true, settings });
@@ -55,7 +56,7 @@ export const getSettings = async (req, res, next) => {
 
 export const updateSettings = async (req, res, next) => {
   try {
-    const { privacySettings, notificationSettings, uiPrefs } = req.body;
+    const { privacySettings, notificationSettings, uiPrefs, preferredLanguage } = req.body;
     const user = await User.findById(req.userId);
     if (!user) {
       return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
@@ -65,6 +66,9 @@ export const updateSettings = async (req, res, next) => {
     if (notificationSettings)
       user.notificationSettings = { ...user.notificationSettings, ...notificationSettings };
     if (uiPrefs) user.uiPrefs = { ...user.uiPrefs, ...uiPrefs };
+    if (typeof preferredLanguage === 'string') {
+      user.preferredLanguage = preferredLanguage.trim();
+    }
 
     await user.save();
 
@@ -75,6 +79,7 @@ export const updateSettings = async (req, res, next) => {
         privacySettings: user.privacySettings,
         notificationSettings: user.notificationSettings,
         uiPrefs: user.uiPrefs,
+        preferredLanguage: user.preferredLanguage || 'auto',
       },
     });
   } catch (error) {

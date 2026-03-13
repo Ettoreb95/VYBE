@@ -34,6 +34,10 @@ const commentSchema = new mongoose.Schema(
     editedAt: {
       type: Date,
     },
+    language: {
+      type: String,
+      default: 'unknown',
+    },
   },
   { timestamps: true },
 );

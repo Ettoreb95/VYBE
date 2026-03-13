@@ -4,6 +4,7 @@ import { isAdmin } from '../middlewares/isAdmin.js';
 import { blockIp } from '../middlewares/ipReputation.js';
 import redis from '../config/redis.js';
 import logger from '../utils/logger.js';
+import { getPendingTerms, updateTerm } from '../controllers/moderation.controllers.js';
 
 const router = Router();
 
@@ -46,5 +47,8 @@ router.delete('/ip/unblock', async (req, res) => {
     return res.status(500).json({ success: false, message: 'Errore interno' });
   }
 });
+
+router.get('/moderation/pending', getPendingTerms);
+router.patch('/moderation/terms/:id', updateTerm);
 
 export default router;

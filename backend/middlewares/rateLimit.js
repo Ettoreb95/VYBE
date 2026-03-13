@@ -25,11 +25,11 @@ const isTest = process.env.NODE_ENV === 'test';
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  // Manteniamo la soglia a 20 anche in ambiente di test per validare correttamente i test
-  limit: 20, // 20 requests per 15 min
+  limit: 5, // 5 tentativi per 15 min per IP
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   store: makeRedisStore('rl:auth:'),
+  skipSuccessfulRequests: true,
   // In ambiente di test limita solo le rotte critiche (/signin, /signup) per evitare effetti collaterali
   skip: (req) => {
     if (isTest) {
@@ -83,5 +83,18 @@ export const emailTargetLimiter = rateLimit({
     success: false,
     code: 'RATE_LIMIT_EMAIL_LOCKED',
     message: 'Troppi tentativi per questa email. Account temporaneamente bloccato per 1 ora.',
+  },
+});
+
+export const translationLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  limit: isTest ? 1000 : 30, // 30 requests per minute
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  store: makeRedisStore('rl:translate:'),
+  message: {
+    success: false,
+    code: 'RATE_LIMIT_EXCEEDED',
+    message: 'Too many translation requests, please try again later',
   },
 });

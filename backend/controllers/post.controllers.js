@@ -16,6 +16,10 @@ import path from 'path';
 import fs from 'fs';
 import { queueMediaProcessing } from '../queues/mediaQueue.js';
 import { track } from '../utils/analytics.js';
+import { detectLanguage, translatePost as translatePostService, translateText } from '../services/translator.js';
+import { detectAIContent } from '../services/aiDetector.js';
+import { moderateContent, getContextFromPost } from '../services/contentModerator.js';
+import { buildAntiCartelFeed, updateInteractionHistory, calculateInteractionScore } from '../services/engagementScore.js';
 
 /**
  * Crea un nuovo post con immagine o video.
@@ -138,6 +142,15 @@ export const createPost = async (req, res, next) => {
       };
     }
 
+    const aiResult = await detectAIContent(content || '');
+
+    const context = getContextFromPost({ content: content || '', topic: topic || 'insight' });
+    const moderation = await moderateContent(content || '', {
+      language: 'auto',
+      context,
+      authorId: userId,
+    });
+
     const newPost = new Post({
       author: userId,
       content,
@@ -148,7 +161,24 @@ export const createPost = async (req, res, next) => {
       title,
       poll: parsedPoll,
       targetThreads: parsedTargetThreads,
+      aiLabel: aiResult.label,
+      aiScore: aiResult.score,
     });
+
+    if (content && content.trim().length > 0) {
+      try {
+        newPost.language = await detectLanguage(content);
+      } catch {
+        newPost.language = 'unknown';
+      }
+    }
+
+    if (moderation.action === 'hide') {
+      newPost.status = 'hidden_pending_review';
+      newPost.moderationFlag = true;
+    } else if (moderation.action === 'warn' || moderation.action === 'flag') {
+      newPost.moderationFlag = true;
+    }
 
     await newPost.save();
 
@@ -172,6 +202,7 @@ export const createPost = async (req, res, next) => {
       success: true,
       post: newPost,
       message: 'Post created successfully',
+      moderation,
     });
   } catch (error) {
     next(error);
@@ -288,76 +319,62 @@ export const exportPollToCSV = async (req, res, next) => {
 export const getPosts = async (req, res, next) => {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 20, 100);
-    const cursor = req.query.cursor || null; // ObjectId dell'ultimo post visto
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
 
     const { username } = req.query;
-    let filter = {};
 
     // Authentication Check
     if (!req.userId) {
       return next(new AppError('Authentication required', 401));
     }
 
-    // Visibility Filter:
-    // 1. Posts with no targetThreads are visible to everyone (or subject to other filters)
-    // 2. Posts with targetThreads are visible ONLY to:
-    //    a. The author
-    //    b. Users subscribed to AT LEAST ONE of the targetThreads
-
-    // Get current user's subscribed threads
-    const userSubscriptions = await UserThreadStatus.find({
-      user: req.userId,
-      isSubscribed: true,
-      isHidden: false,
-    })
-      .select('post')
-      .lean();
-
-    const subscribedThreadIds = userSubscriptions.map((sub) => sub.post);
-
-    // Base visibility condition
-    const visibilityCondition = {
-      $or: [
-        { targetThreads: { $exists: false } },
-        { targetThreads: { $size: 0 } },
-        { targetThreads: { $in: subscribedThreadIds } },
-        { author: req.userId },
-      ],
-    };
-
     if (username) {
       const user = await User.findOne({ username });
       if (!user) {
         return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
       }
-      filter = {
-        $and: [{ author: user._id }, visibilityCondition],
-      };
-    } else {
-      filter = visibilityCondition;
+      const posts = await Post.find({ author: user._id, status: 'published' })
+        .sort({ _id: -1 })
+        .limit(limit + 1)
+        .populate('author', 'username profileImage')
+        .populate({
+          path: 'comments',
+          options: { sort: { createdAt: -1 }, limit: 2 },
+          populate: { path: 'author', select: 'username profileImage' },
+        })
+        .lean();
+
+      const hasMore = posts.length > limit;
+      if (hasMore) posts.pop();
+      const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
+
+      const processedPosts = posts.map((post) => ({
+        ...post,
+        likesCount: post.likes ? post.likes.length : 0,
+        isLikedByMe:
+          req.userId && post.likes
+            ? post.likes.some((id) => id.toString() === req.userId.toString())
+            : false,
+        recentLikes: post.likes ? post.likes.slice(-3) : [],
+        likes: undefined,
+      }));
+
+      await track('feed_viewed', req.userId || null, {}, req);
+
+      return res.status(200).json({
+        success: true,
+        posts: processedPosts,
+        nextCursor,
+        hasMore,
+      });
     }
 
-    // Cursor-based: aggiungi filtro su _id se cursor presente
-    if (cursor) {
-      filter = { ...filter, _id: { $lt: cursor } };
-    }
+    const feed = await buildAntiCartelFeed(req.userId, page, limit);
 
-    const posts = await Post.find(filter)
-      .sort({ _id: -1 })
-      .limit(limit + 1)
-      .populate('author', 'username profileImage')
-      .populate({
-        path: 'comments',
-        options: { sort: { createdAt: -1 }, limit: 2 },
-        populate: { path: 'author', select: 'username profileImage' },
-      })
-      .lean();
+    const hasMore = feed.length === limit;
+    const nextCursor = null;
 
-    const hasMore = posts.length > limit;
-    if (hasMore) posts.pop();
-    const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
-
-    const processedPosts = posts.map((post) => ({
+    const processedPosts = feed.map((post) => ({
       ...post,
       likesCount: post.likes ? post.likes.length : 0,
       isLikedByMe:
@@ -400,7 +417,7 @@ export const getFollowingPosts = async (req, res, next) => {
     }
 
     const following = user.following;
-    let filter = { author: { $in: following } };
+    let filter = { author: { $in: following }, status: 'published' };
 
     if (cursor) {
       filter = { ...filter, _id: { $lt: cursor } };
@@ -508,6 +525,13 @@ export const likePost = async (req, res, next) => {
       if (post.author.toString() !== userId.toString()) {
         createNotification('like', userId, post.author, post._id, 'Post').catch(() => {});
       }
+      try {
+        await updateInteractionHistory(userId, post.author);
+        const inc = await calculateInteractionScore(userId, post.author, 'like');
+        if (inc > 0) {
+          await User.findByIdAndUpdate(userId, { $inc: { engagementScore: inc } });
+        }
+      } catch (_) {}
     }
 
     // Persisti la modifica ai like
@@ -690,6 +714,82 @@ export const searchPosts = async (req, res, next) => {
       nextCursor,
       hasMore,
       query: q,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const translatePostController = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const targetLang = String(req.query.lang || req.preferredLang || 'en').split('-')[0];
+
+    const post = await Post.findById(id)
+      .populate('author', 'username profileImage')
+      .populate({
+        path: 'comments',
+        options: { sort: { createdAt: -1 } },
+        populate: { path: 'author', select: 'username profileImage' },
+      });
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const translated = await translatePostService(post.toObject(), targetLang);
+    const sourceLang =
+      post.language && post.language !== 'unknown'
+        ? post.language
+        : await detectLanguage(post.content || '');
+
+    res.setHeader('X-Translation-Source', 'libretranslate');
+    res.setHeader('X-Source-Lang', sourceLang || 'unknown');
+
+    return res.status(200).json({
+      success: true,
+      message: 'Translated',
+      post: translated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const translateCommentController = async (req, res, next) => {
+  try {
+    const { id, commentId } = req.params;
+    const targetLang = String(req.query.lang || req.preferredLang || 'en').split('-')[0];
+
+    const post = await Post.findById(id).select('_id');
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const commentDoc = await (await import('../models/comment.model.js')).default.findById(
+      commentId,
+    );
+    if (!commentDoc || String(commentDoc.post) !== String(post._id)) {
+      return next(new AppError('Comment not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const sourceLang =
+      commentDoc.language && commentDoc.language !== 'unknown'
+        ? commentDoc.language
+        : await detectLanguage(commentDoc.content || '');
+
+    const translated = await (await translateText(commentDoc.content || '', targetLang, sourceLang));
+
+    res.setHeader('X-Translation-Source', 'libretranslate');
+    res.setHeader('X-Source-Lang', sourceLang || 'unknown');
+
+    return res.status(200).json({
+      success: true,
+      message: 'Translated',
+      comment: {
+        ...commentDoc.toObject(),
+        originalContent: commentDoc.content || '',
+        content: translated,
+      },
     });
   } catch (error) {
     next(error);

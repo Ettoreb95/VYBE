@@ -19,6 +19,8 @@ import jwt from 'jsonwebtoken';
 import redisClient from '../config/redis.js';
 import { generateCsrfToken, setCsrfCookie } from '../middlewares/csrf.js';
 import { track } from '../utils/analytics.js';
+import { saveAuditLog } from '../models/auditLog.model.js';
+import { hashSha256Lowercase } from '../utils/crypto.js';
 
 export const signUp = async (req, res, next) => {
   try {
@@ -65,7 +67,9 @@ export const signUp = async (req, res, next) => {
       return next(new AppError(errorMessage, 400, ErrorCodes.VALIDATION_ERROR, firstErrorField));
     }
 
-    const existingUser = await User.findOne({ $or: [{ email }, { username }] });
+    const existingUser = await User.findOne({
+      $or: [{ emailHash: hashSha256Lowercase(email) }, { username }],
+    });
     if (existingUser) {
       if (existingUser.email === email) {
         return next(
@@ -90,7 +94,7 @@ export const signUp = async (req, res, next) => {
       return next(new AppError('Utente già registrato.', 400, ErrorCodes.USER_EXISTS));
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
     const newUser = new User({
       username,
       email,
@@ -132,12 +136,14 @@ export const signUp = async (req, res, next) => {
       );
     }
 
-    // Crea refresh token persistente (30 giorni)
+    // Crea refresh token persistente (7 giorni) con family id per device/session
     const refreshToken = crypto.randomBytes(64).toString('hex');
+    const familyId = (crypto.randomUUID && crypto.randomUUID()) || crypto.randomBytes(16).toString('hex');
     await RefreshToken.create({
       token: refreshToken,
+      family: familyId,
       userId: newUser._id,
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       deviceInfo: req.get('user-agent') || '',
     });
 
@@ -154,6 +160,39 @@ export const signUp = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+export const logoutAll = async (req, res, next) => {
+  try {
+    const userId = req.userId;
+    if (!userId) {
+      return next(new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED));
+    }
+    await RefreshToken.updateMany(
+      { userId },
+      { $set: { revoked: true, revokedAt: new Date() } },
+    );
+    // Blacklist current access token if present
+    const accessToken = req.cookies?.access_token;
+    if (accessToken) {
+      let ttl = 15 * 60;
+      try {
+        const decoded = jwt.decode(accessToken);
+        if (decoded?.exp) {
+          const rem = decoded.exp - Math.floor(Date.now() / 1000);
+          if (rem > 0) ttl = rem;
+        }
+      } catch {}
+      try {
+        await redisClient.setEx(`blacklist:${accessToken}`, ttl, '1');
+      } catch {}
+    }
+    clearAuthCookies(res);
+    return res.status(200).json({ success: true, message: 'Logged out from all devices' });
+  } catch (error) {
+    logger.error('Logout-all Error:', error.message);
+    return next(new AppError('Internal Server Error', 500, ErrorCodes.INTERNAL_ERROR));
   }
 };
 
@@ -174,19 +213,42 @@ export const signIn = async (req, res, next) => {
       );
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
     if (!user) {
       return next(
         new AppError(req.t('auth.invalid_credentials'), 400, ErrorCodes.INVALID_CREDENTIALS),
       );
     }
 
+    // Account lock check
+    if (user.loginLockedUntil && user.loginLockedUntil.getTime() > Date.now()) {
+      return res
+        .status(429)
+        .json({ success: false, message: req.t('auth.invalid_credentials'), code: ErrorCodes.ACCOUNT_LOCKED });
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return next(
-        new AppError(req.t('auth.invalid_credentials'), 400, ErrorCodes.INVALID_CREDENTIALS),
-      );
+      const attempts = (user.loginAttempts || 0) + 1;
+      user.loginAttempts = attempts;
+      if (attempts >= 3) {
+        user.loginLockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+        user.loginAttempts = 0;
+      }
+      await user.save({ validateBeforeSave: false });
+      return res
+        .status(400)
+        .json({ success: false, message: req.t('auth.invalid_credentials'), code: ErrorCodes.INVALID_CREDENTIALS });
     }
+    // Silent rehash if cost factor < 12
+    try {
+      const parts = String(user.password).split('$');
+      const cost = parts.length > 2 ? parseInt(parts[2], 10) : NaN;
+      if (!isNaN(cost) && cost < 12) {
+        const newHash = await bcrypt.hash(password, 12);
+        await User.updateOne({ _id: user._id }, { $set: { password: newHash } });
+      }
+    } catch {}
 
     let token;
     try {
@@ -198,20 +260,30 @@ export const signIn = async (req, res, next) => {
       );
     }
 
-    // Crea refresh token persistente (30 giorni)
+    // Crea refresh token persistente (7 giorni) con family id per device/session
     const refreshToken = crypto.randomBytes(64).toString('hex');
+    const familyId = (crypto.randomUUID && crypto.randomUUID()) || crypto.randomBytes(16).toString('hex');
     await RefreshToken.create({
       token: refreshToken,
+      family: familyId,
       userId: user._id,
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       deviceInfo: req.get('user-agent') || '',
     });
+
+    // Reset lock/attempts on success and track login metadata
+    user.loginAttempts = 0;
+    user.loginLockedUntil = null;
+    user.lastLoginAt = new Date();
+    user.lastLoginIP = req.ip || req.headers['x-forwarded-for'] || '';
+    await user.save({ validateBeforeSave: false });
 
     setAuthCookies(res, token, refreshToken);
     const csrfToken = generateCsrfToken();
     setCsrfCookie(res, csrfToken);
 
     await track('user_signin', user._id, {}, req);
+    await saveAuditLog({ action: 'LOGIN', req, userId: user._id, success: true });
 
     return res.status(200).json({
       success: true,
@@ -225,11 +297,14 @@ export const signIn = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    const accessToken = req.cookies?.token;
+    const accessToken = req.cookies?.access_token;
     const refreshToken = req.cookies?.refresh_token;
 
     if (refreshToken) {
-      await RefreshToken.updateOne({ token: refreshToken }, { $set: { revoked: true } });
+      await RefreshToken.updateOne(
+        { token: refreshToken },
+        { $set: { revoked: true, revokedAt: new Date() } },
+      );
     }
 
     if (accessToken) {
@@ -247,6 +322,7 @@ export const logout = async (req, res, next) => {
     }
 
     clearAuthCookies(res);
+    await saveAuditLog({ action: 'LOGOUT', req, userId: req.userId || 'anonymous', success: true });
     return res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (error) {
     logger.error('Logout Error:', error.message);
@@ -261,19 +337,37 @@ export const refresh = async (req, res, next) => {
       return next(new AppError('Missing refresh token', 401, ErrorCodes.UNAUTHORIZED));
     }
     const tokenDoc = await RefreshToken.findOne({ token: oldToken });
-    if (!tokenDoc || tokenDoc.revoked || tokenDoc.expiresAt < new Date()) {
+    if (!tokenDoc) {
       return next(new AppError('Invalid refresh token', 401, ErrorCodes.UNAUTHORIZED));
+    }
+    // Reuse detection or invalid state
+    if (tokenDoc.revoked || tokenDoc.revokedAt || tokenDoc.expiresAt < new Date()) {
+      if (tokenDoc.family && tokenDoc.userId) {
+        await RefreshToken.updateMany(
+          { family: tokenDoc.family, userId: tokenDoc.userId, revoked: false },
+          { $set: { revoked: true, revokedAt: new Date() } },
+        );
+      }
+      // Pulisci cookie e ritorna 401
+      clearAuthCookies(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token reuse detected',
+        code: ErrorCodes.UNAUTHORIZED,
+      });
     }
 
     // Rotazione: revoca il vecchio e crea il nuovo
     tokenDoc.revoked = true;
+    tokenDoc.revokedAt = new Date();
     await tokenDoc.save();
 
     const newRefresh = crypto.randomBytes(64).toString('hex');
     await RefreshToken.create({
       token: newRefresh,
+      family: tokenDoc.family,
       userId: tokenDoc.userId,
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       deviceInfo: req.get('user-agent') || '',
     });
 
@@ -308,7 +402,7 @@ export const forgotPassword = async (req, res, next) => {
       return next(new AppError('Email is required', 400, ErrorCodes.VALIDATION_ERROR, 'email'));
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
 
     if (!user) {
       // No user enumeration
@@ -385,7 +479,7 @@ export const requestReset = async (req, res, next) => {
       return next(new AppError(emailValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'email'));
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
     if (!user) {
       // Per sicurezza, non riveliamo se l'utente esiste o no
       // Ma per il task, restituiamo successo
@@ -430,7 +524,7 @@ export const confirmReset = async (req, res, next) => {
       return next(new AppError('All fields are required', 400, ErrorCodes.VALIDATION_ERROR));
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
     if (!user) {
       return next(new AppError('User not found', 404, ErrorCodes.USER_NOT_FOUND));
     }
@@ -455,11 +549,12 @@ export const confirmReset = async (req, res, next) => {
     }
 
     // Hash e salva nuova password
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
     user.password = hashedPassword;
     user.resetOtp = undefined;
     user.resetOtpExpires = undefined;
     await user.save();
+    await saveAuditLog({ action: 'CHANGE_PASSWORD', req, userId: user._id, success: true });
 
     return res.status(200).json({
       success: true,
@@ -478,7 +573,7 @@ export const verifyEmail = async (req, res, next) => {
       return next(new AppError('Email and OTP are required', 400, ErrorCodes.VALIDATION_ERROR));
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
     if (!user) {
       return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
     }

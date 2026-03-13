@@ -8,12 +8,14 @@ import jwt from 'jsonwebtoken';
  */
 export const genToken = (userId) => {
   try {
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET non definito nelle variabili d'ambiente");
+    const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+    if (!secret) {
+      throw new Error("JWT_ACCESS_SECRET/JWT_SECRET non definito nelle variabili d'ambiente");
     }
 
-    const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
-      expiresIn: '15m',
+    const expirySec = Number(process.env.ACCESS_TOKEN_EXPIRY || 900);
+    const token = jwt.sign({ userId }, secret, {
+      expiresIn: expirySec,
     });
 
     return token;

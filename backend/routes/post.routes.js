@@ -13,9 +13,11 @@ import {
   votePoll,
   getLinkPreview,
   searchPosts,
+  translatePostController,
+  translateCommentController,
 } from '../controllers/post.controllers.js';
 import { createReport } from '../controllers/report.controllers.js';
-import { writeLimiter } from '../middlewares/rateLimit.js';
+import { writeLimiter, translationLimiter } from '../middlewares/rateLimit.js';
 import { createPostValidator } from '../middlewares/validators/post.validators.js';
 import { searchQueryValidator } from '../middlewares/validators/search.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
@@ -44,5 +46,8 @@ router.post('/:id/poll/vote', isAuth, writeLimiter, votePoll);
 router.post('/preview-link', isAuth, getLinkPreview);
 router.post('/report', isAuth, createReport);
 router.get('/search', isAuth, searchQueryValidator, validateRequest, searchPosts);
+// Translation endpoints (public, rate limited)
+router.get('/:id/translate', translationLimiter, translatePostController);
+router.get('/:id/comments/:commentId/translate', translationLimiter, translateCommentController);
 
 export default router;

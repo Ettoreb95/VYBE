@@ -11,13 +11,14 @@ const packageJsonPath = path.join(__dirname, '..', 'package.json');
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
 
 export const getHealth = (req, res) => {
+  const state = mongoose.connection.readyState;
+  const db = state === 1 ? 'connected' : 'disconnected';
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
+    version: process.env.npm_package_version || packageJson.version || '1.0.0',
+    db,
     uptime: process.uptime(),
-    environment: process.env.NODE_ENV || 'development',
-    env: process.env.NODE_ENV || 'development',
-    version: packageJson.version || '1.0.0',
   });
 };
 

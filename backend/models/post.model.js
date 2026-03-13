@@ -79,6 +79,20 @@ const postSchema = new mongoose.Schema(
       },
     },
     title: { type: String },
+    language: {
+      type: String,
+      default: 'unknown',
+    },
+    status: {
+      type: String,
+      enum: ['published', 'hidden_pending_review', 'deleted'],
+      default: 'published',
+      index: true,
+    },
+    moderationFlag: { type: Boolean, default: false },
+    aiLabel: { type: String, default: null },
+    aiScore: { type: Number, default: 0 },
+    diversityBoost: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

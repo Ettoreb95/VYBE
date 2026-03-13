@@ -19,8 +19,27 @@ const reportSchema = new mongoose.Schema(
     },
     reason: {
       type: String,
-      enum: ['spam', 'harassment', 'hate_speech', 'misinformation', 'nudity', 'violence', 'other'],
+      enum: [
+        'spam',
+        'harassment',
+        'hate_speech',
+        'misinformation',
+        'nudity',
+        'violence',
+        'offensive_term',
+        'other',
+      ],
       required: true,
+    },
+    term: {
+      type: String,
+      maxlength: 100,
+      default: null,
+    },
+    language: {
+      type: String,
+      enum: ['it', 'en', 'es', 'fr', 'de', 'all'],
+      default: null,
     },
     description: {
       type: String,

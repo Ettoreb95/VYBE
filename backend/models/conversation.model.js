@@ -4,6 +4,12 @@ const conversationSchema = new mongoose.Schema(
   {
     participants: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     lastMessage: { type: mongoose.Schema.Types.ObjectId, ref: 'Message' },
+    encryptedKey: {
+      ciphertext: { type: String, required: true },
+      iv: { type: String, required: true },
+      authTag: { type: String, required: true },
+    },
+    keyVersion: { type: String, default: () => process.env.ENCRYPTION_KEY_VERSION || '1' },
   },
   { timestamps: true },
 );

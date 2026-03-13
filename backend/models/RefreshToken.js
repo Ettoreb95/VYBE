@@ -6,6 +6,11 @@ const refreshTokenSchema = new mongoose.Schema({
     required: true,
     unique: true,
   },
+  family: {
+    type: String,
+    required: true,
+    index: true,
+  },
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -21,6 +26,11 @@ const refreshTokenSchema = new mongoose.Schema({
     default: false,
     index: true,
   },
+  revokedAt: {
+    type: Date,
+    default: null,
+    index: true,
+  },
   deviceInfo: {
     type: String,
     default: '',
@@ -33,6 +43,7 @@ const refreshTokenSchema = new mongoose.Schema({
 
 // TTL index on expiresAt (document removed automatically after expiry)
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+refreshTokenSchema.index({ family: 1, userId: 1 });
 
 const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
 
