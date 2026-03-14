@@ -78,7 +78,6 @@ export const updateSettings = async (req, res, next) => {
   }
 };
 
-
 export const updateProfile = async (req, res, next) => {
   try {
     const { name, bio, profession, gender, username, surname, age, country, sex } = req.body;
@@ -184,7 +183,11 @@ export const searchUsers = async (req, res) => {
     res.status(result.statusCode).json({ success: true, users: result.users });
   } catch (error) {
     logger.error('Search Users Error:', error.message);
-    res.status(500).json({ success: false, message: 'Internal Server Error' });
+    const statusCode = error?.statusCode || 500;
+    res.status(statusCode).json({
+      success: false,
+      message: statusCode === 500 ? 'Internal Server Error' : error.message,
+    });
   }
 };
 
