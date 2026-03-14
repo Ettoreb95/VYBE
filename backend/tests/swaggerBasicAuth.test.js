@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { describe, it, expect, jest } from '@jest/globals';
-import bcrypt from 'bcryptjs';
+import bcrypt from 'bcrypt';
 import swaggerBasicAuth from '../middlewares/swaggerBasicAuth.js';
 
 const makeRes = () => {

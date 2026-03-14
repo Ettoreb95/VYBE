@@ -141,7 +141,7 @@ describe('S15 - Encryption E2E', () => {
       // Verifica indiretto: crea utente e controlla hash
       try {
         const User = (await import('../models/user.model.js')).default;
-        const bcrypt = (await import('bcryptjs')).default || (await import('bcrypt')).default;
+        const bcrypt = (await import('bcrypt')).default;
         const session = await getAuthSession({
           email: `bcrypt_${Date.now()}@test.com`,
           username: `bcrypt${Date.now()}`,

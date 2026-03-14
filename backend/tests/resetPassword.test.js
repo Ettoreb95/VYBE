@@ -5,7 +5,7 @@ import request from 'supertest';
 import { app } from '../socket.js';
 import User from '../models/user.model.js';
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import bcrypt from 'bcryptjs';
+import bcrypt from 'bcrypt';
 import { getCsrfToken } from './helpers.js';
 
 describe('Password Reset Flow', () => {
