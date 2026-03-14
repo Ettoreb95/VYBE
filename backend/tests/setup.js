@@ -1,6 +1,6 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
-import { beforeAll, afterAll, afterEach, jest } from '@jest/globals';
+import { jest } from '@jest/globals';
 
 // Mock prom-client to avoid native deps issues in CI/local
 jest.mock(
@@ -131,6 +131,34 @@ afterEach(async () => {
     for (const key in collections) {
       await collections[key].deleteMany({});
     }
+  }
+});
+
+// Reset rate-limit stores between tests to avoid shared state (Supertest IP default)
+afterEach(async () => {
+  try {
+    const key = '::ffff:127.0.0.1';
+    const cfg = await import('../config/rateLimiter.js');
+    const mid = await import('../middlewares/rateLimit.js');
+    const all = [
+      cfg.signInLimiter,
+      cfg.signUpLimiter,
+      cfg.apiLimiter,
+      cfg.uploadLimiter,
+      cfg.searchLimiter,
+      mid.authLimiter,
+      mid.writeLimiter,
+      mid.generalLimiter,
+      mid.emailTargetLimiter,
+      mid.translationLimiter,
+    ].filter(Boolean);
+    for (const lim of all) {
+      if (typeof lim?.resetKey === 'function') {
+        lim.resetKey(key);
+      }
+    }
+  } catch (_) {
+    // ignore reset errors in setup
   }
 });
 

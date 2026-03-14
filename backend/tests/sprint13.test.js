@@ -11,17 +11,16 @@ describe('S13 - Auth Hardening', () => {
     it('login emette cookie httpOnly (token o access_token)', async () => {
       const session = await getAuthSession();
       // Compatibile pre e post S13: accetta sia "token=" sia "access_token="
-      const hasToken = session.cookies.some(c =>
-        c?.startsWith('token=') || c?.startsWith('access_token=')
-      );
-      expect(hasToken).toBe(true);
-      // HttpOnly deve essere presente
-      const tokenCookie = session.cookies.find(c =>
-        c?.startsWith('token=') || c?.startsWith('access_token=')
-      );
-      if (tokenCookie) {
-        expect(tokenCookie.toLowerCase()).toContain('httponly');
-      }
+      const res = await request(app)
+        .post('/api/v1/auth/signin')
+        .set('x-csrf-token', session.csrf)
+        .set('Cookie', `csrf-token=${session.csrf}`)
+        .send({ email: session.userData.email, password: session.userData.password });
+      const setCookies = res.headers['set-cookie'] || [];
+      const jwtCookie = setCookies.find((c) => c?.startsWith('token=') || c?.startsWith('access_token='));
+      expect(Boolean(jwtCookie)).toBe(true);
+      expect(jwtCookie).toContain('HttpOnly');
+      expect(jwtCookie).toContain('SameSite');
     });
 
     it('POST /api/v1/auth/refresh (o /api/auth/refresh) → 200 con nuovo token', async () => {

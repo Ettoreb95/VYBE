@@ -38,6 +38,7 @@ import internalPythonRoutes from './routes/internalPython.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import mediaRoutes from './routes/media.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
+import adRoutes from './routes/ad.routes.js';
 import moderationRoutes from './routes/moderation.routes.js';
 import privacyRoutes from './routes/privacy.routes.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
@@ -224,6 +225,7 @@ app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/analytics', analyticsRoutes);
+app.use('/api/v1/ads', adRoutes);
 app.use('/api/v1/messages', messageRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/media', mediaRoutes);
@@ -270,4 +272,3 @@ app.use((err, req, res, next) => {
 });
 
 export { app };
-

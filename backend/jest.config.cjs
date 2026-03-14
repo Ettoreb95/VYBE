@@ -1,0 +1,21 @@
+module.exports = {
+  testEnvironment: 'node',
+  setupFilesAfterEnv: ['./tests/setup.js'],
+  testTimeout: 30000,
+  maxWorkers: 1,
+  forceExit: true,
+  clearMocks: true,
+  resetMocks: true,
+  injectGlobals: true,
+  testRunner: 'jest-circus/runner',
+  transform: {},
+  moduleNameMapper: {
+    '^bullmq$': '<rootDir>/tests/__mocks__/bullmq.js',
+    '^bullmq/(.*)$': '<rootDir>/tests/__mocks__/bullmq.js',
+    '^ioredis$': '<rootDir>/tests/__mocks__/ioredis.js',
+    '^ioredis/(.*)$': '<rootDir>/tests/__mocks__/ioredis.js',
+    '^web-push$': '<rootDir>/tests/__mocks__/web-push.js',
+    '^sharp$': '<rootDir>/tests/__mocks__/sharp.js',
+    '^meilisearch$': '<rootDir>/tests/__mocks__/meilisearch.js',
+  },
+};

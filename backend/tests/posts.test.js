@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import { jest, describe, it, expect, beforeEach, afterEach, afterAll } from '@jest/globals';
 import request from 'supertest';
 import { v2 as cloudinary } from 'cloudinary';
 import { app } from '../socket.js';
@@ -194,5 +194,9 @@ describe('Post Endpoints', () => {
       expect(feed.statusCode).toBe(200);
       expect(feed.body.posts.length).toBeGreaterThan(0);
     });
+  });
+  
+  afterAll(async () => {
+    await new Promise((r) => setTimeout(r, 500));
   });
 });

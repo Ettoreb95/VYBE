@@ -4,7 +4,7 @@
 import request from 'supertest';
 import { app } from '../socket.js';
 import { createUserAndLogin, getCsrfToken } from './helpers.js';
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterAll } from '@jest/globals';
 
 describe('Comment Endpoints', () => {
   let authToken;
@@ -178,5 +178,9 @@ describe('Comment Endpoints', () => {
       const found = fetchRes.body.comments.find((c) => c._id === commentId);
       expect(found).toBeUndefined();
     });
+  });
+  
+  afterAll(async () => {
+    await new Promise((r) => setTimeout(r, 500));
   });
 });

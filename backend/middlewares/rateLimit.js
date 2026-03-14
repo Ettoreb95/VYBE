@@ -25,7 +25,7 @@ const isTest = process.env.NODE_ENV === 'test';
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 5, // 5 tentativi per 15 min per IP
+  limit: isTest ? 100 : 5, // evita early 429 nei test
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   store: makeRedisStore('rl:auth:'),

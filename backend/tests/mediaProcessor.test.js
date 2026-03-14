@@ -4,21 +4,6 @@ import os from 'os';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 
-jest.unstable_mockModule('sharp', () => ({
-  __esModule: true,
-  default: jest.fn().mockReturnValue({
-    resize: jest.fn().mockReturnThis(),
-    webp: jest.fn().mockReturnThis(),
-    jpeg: jest.fn().mockReturnThis(),
-    toFile: jest.fn().mockImplementation(async (out) => {
-      try {
-        fsSync.writeFileSync(out, Buffer.from([0x00]));
-      } catch {}
-      return { size: 1024 };
-    }),
-  }),
-}));
-
 const { processImage } = await import('../utils/mediaProcessor.js');
 
 describe('mediaProcessor', () => {

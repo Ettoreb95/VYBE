@@ -53,7 +53,9 @@ export const verifyCsrf = (req, res, next) => {
     '/api/v1/auth/confirm-reset',
     '/api/v1/auth/verify-email',
   ]);
-  if (csrfExempt.has(fullPath)) {
+  // Dynamic exemptions
+  const isAdClick = method === 'POST' && /^\/api\/v1\/ads\/[^/]+\/click$/.test(fullPath);
+  if (csrfExempt.has(fullPath) || isAdClick) {
     return next();
   }
 

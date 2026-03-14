@@ -4,7 +4,7 @@
 import request from 'supertest';
 import { app } from '../socket.js';
 import { createUserAndLogin, getCsrfToken } from './helpers.js';
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterAll } from '@jest/globals';
 
 describe('Notification Endpoints', () => {
   let userA;
@@ -101,5 +101,9 @@ describe('Notification Endpoints', () => {
     const listRes = await request(app).get('/api/v1/notifications').set('Cookie', userB.token);
     expect(listRes.statusCode).toBe(200);
     expect(listRes.body.data.notifications.length).toBeGreaterThan(0);
+  });
+  
+  afterAll(async () => {
+    await new Promise((r) => setTimeout(r, 500));
   });
 });

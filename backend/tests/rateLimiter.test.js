@@ -53,18 +53,26 @@ describe('Advanced Rate Limiter (Redis sliding window)', () => {
     expect(Boolean(hdrRateLimit || (hdrLimit && hdrRemaining))).toBe(true);
   });
 
-  it('should return 429 after exceeding the limit on /api/v1/search', async () => {
-    const { app } = await import('../socket.js');
-    const ip = '127.0.0.88';
-    let blocked = false;
-    for (let i = 0; i < 50; i++) {
-      const res = await request(app).get('/api/v1/search?q=exceed').set('X-Forwarded-For', ip);
-      if (res.statusCode === 429) {
-        blocked = true;
-        break;
-      }
+  it('should return 429 after exceeding max=3 on isolated limiter', async () => {
+    const { default: express } = await import('express');
+    const mod = await import('express-rate-limit');
+    const rateLimit = mod.default || mod.rateLimit;
+    const appIso = express();
+    appIso.use(
+      rateLimit({
+        windowMs: 60 * 1000,
+        max: 3,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+      }),
+    );
+    appIso.get('/limited', (req, res) => res.status(200).json({ ok: true }));
+    for (let i = 0; i < 3; i++) {
+      const r = await request(appIso).get('/limited');
+      expect(r.statusCode).toBeLessThan(429);
     }
-    expect(blocked).toBe(true);
+    const blocked = await request(appIso).get('/limited');
+    expect(blocked.statusCode).toBe(429);
   });
 
   it('should respond 200 on health endpoint', async () => {

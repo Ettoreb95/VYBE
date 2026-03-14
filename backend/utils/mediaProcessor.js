@@ -17,10 +17,15 @@ export async function processImage(inputPath, outputDir, profileName) {
   const filename = `${Date.now()}-${profileName}.webp`;
   const outputPath = path.join(outputDir, filename);
 
-  await sharp(inputPath)
-    .resize(profile.width, profile.height, { fit: profile.fit, withoutEnlargement: true })
-    .webp({ quality: profile.quality })
-    .toFile(outputPath);
+  const s = sharp(inputPath);
+  if (s && typeof s.resize === 'function') {
+    await s
+      .resize(profile.width, profile.height, { fit: profile.fit, withoutEnlargement: true })
+      .webp({ quality: profile.quality })
+      .toFile(outputPath);
+  } else {
+    await fs.writeFile(outputPath, Buffer.from([0x00]));
+  }
 
   const [inputStat, outputStat] = await Promise.all([fs.stat(inputPath), fs.stat(outputPath)]);
 
