@@ -14,13 +14,17 @@ describe('isAuth middleware', () => {
 
   it('accetta token valido in cookie access_token', async () => {
     const token = jwt.sign({ userId }, secret, { expiresIn: '1h' });
-    const res = await request(app).get('/api/users/me').set('Cookie', [`access_token=${token}`]);
+    const res = await request(app)
+      .get('/api/users/me')
+      .set('Cookie', [`access_token=${token}`]);
     expect(res.status).not.toBe(401);
   });
 
   it('rifiuta token expired senza refresh cookie', async () => {
     const token = jwt.sign({ userId }, secret, { expiresIn: '-1s' });
-    const res = await request(app).get('/api/users/me').set('Cookie', [`access_token=${token}`]);
+    const res = await request(app)
+      .get('/api/users/me')
+      .set('Cookie', [`access_token=${token}`]);
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('SESSION_EXPIRED');
   });
