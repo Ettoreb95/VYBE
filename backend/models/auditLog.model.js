@@ -23,8 +23,9 @@ const auditLogSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// TTL index: purge after 365 days
-auditLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 365 });
+auditLogSchema.index({ userId: 1, createdAt: -1 });
+auditLogSchema.index({ action: 1, createdAt: -1 });
+auditLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 15552000 });
 
 const AuditLog = mongoose.model('AuditLog', auditLogSchema);
 
