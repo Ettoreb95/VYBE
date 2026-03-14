@@ -492,8 +492,15 @@ export const requestResetService = async ({ email, deps }) => {
 };
 
 export const confirmResetService = async ({ email, otp, newPassword, req, deps }) => {
-  const { User, bcrypt, AppError, validatePassword, ErrorCodes, saveAuditLog, hashSha256Lowercase } =
-    deps;
+  const {
+    User,
+    bcrypt,
+    AppError,
+    validatePassword,
+    ErrorCodes,
+    saveAuditLog,
+    hashSha256Lowercase,
+  } = deps;
 
   if (!email || !otp || !newPassword) {
     throw new AppError('All fields are required', 400, ErrorCodes.VALIDATION_ERROR);
@@ -560,4 +567,3 @@ export const verifyEmailService = async ({ email, otp, deps }) => {
 
   return { statusCode: 200, message: 'Email verified successfully' };
 };
-

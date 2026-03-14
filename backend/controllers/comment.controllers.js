@@ -10,7 +10,10 @@ import UserThreadStatus from '../models/userThreadStatus.model.js';
 import { getSocketIds } from '../socketHandlers/presenceHandler.js';
 import { createNotification } from '../utils/notificationHelper.js';
 import { detectLanguage } from '../services/translator.js';
-import { updateInteractionHistory, calculateInteractionScore } from '../services/engagementScore.js';
+import {
+  updateInteractionHistory,
+  calculateInteractionScore,
+} from '../services/engagementScore.js';
 
 export const createComment = async (req, res, next) => {
   try {

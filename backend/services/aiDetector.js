@@ -24,21 +24,22 @@ export function heuristicAIScore(text = '') {
     if (lower.includes(p)) raw += 25;
   });
 
-  const sentences = lower.split(/[.!?]+/).map((s) => s.trim()).filter(Boolean);
+  const sentences = lower
+    .split(/[.!?]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (sentences.length >= 3) {
     const lengths = sentences.map((s) => s.length);
-    const mean =
-      lengths.reduce((a, b) => a + b, 0) / (lengths.length || 1);
+    const mean = lengths.reduce((a, b) => a + b, 0) / (lengths.length || 1);
     const variance =
-      lengths.reduce((acc, l) => acc + Math.pow(l - mean, 2), 0) /
-      (lengths.length || 1);
+      lengths.reduce((acc, l) => acc + Math.pow(l - mean, 2), 0) / (lengths.length || 1);
     if (variance < 500 && mean > 80) {
       raw += 15;
     }
   }
 
   const norm = Math.log(len + 10);
-  const score = Math.min(100, Math.round((raw / (norm * 10)) * 100) / 100 * 100) || 0;
+  const score = Math.min(100, (Math.round((raw / (norm * 10)) * 100) / 100) * 100) || 0;
   return Math.max(0, Math.min(100, score));
 }
 
@@ -51,4 +52,3 @@ export async function detectAIContent(text) {
     label: isAI ? '🤖 Sviluppato con IA' : null,
   };
 }
-

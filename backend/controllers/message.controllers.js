@@ -13,9 +13,7 @@ export const getConversations = async (req, res) => {
     return res.status(result.status).json(result.body);
   } catch (_error) {
     const msg =
-      process.env.NODE_ENV === 'test' && _error?.message
-        ? _error.message
-        : 'Errore server';
+      process.env.NODE_ENV === 'test' && _error?.message ? _error.message : 'Errore server';
     return res.status(500).json({ success: false, message: msg, data: null });
   }
 };
@@ -29,9 +27,7 @@ export const getOrCreateConversation = async (req, res) => {
     return res.status(result.status).json(result.body);
   } catch (_error) {
     const msg =
-      process.env.NODE_ENV === 'test' && _error?.message
-        ? _error.message
-        : 'Errore server';
+      process.env.NODE_ENV === 'test' && _error?.message ? _error.message : 'Errore server';
     return res.status(500).json({ success: false, message: msg, data: null });
   }
 };

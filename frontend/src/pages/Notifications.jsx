@@ -135,8 +135,7 @@ const Notifications = () => {
                 notification.type === 'info' ||
                 ['comment', 'mention', 'like', 'info'].includes(typeKey);
               const time =
-                notification.time ||
-                formatters.relative(notification.createdAt || Date.now());
+                notification.time || formatters.relative(notification.createdAt || Date.now());
               const userLabel =
                 notification.user || notification.sender?.username || t('common.user');
               return (

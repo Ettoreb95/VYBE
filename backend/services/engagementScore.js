@@ -29,10 +29,13 @@ export async function calculateInteractionScore(actorId, targetUserId, type) {
 
   // Same-pair penalty if >5 interactions within current week (approx 7 days)
   const entry =
-    actor?.interactionHistory?.find((e) => e.targetUserId?.toString() === targetUserId.toString()) ||
-    null;
+    actor?.interactionHistory?.find(
+      (e) => e.targetUserId?.toString() === targetUserId.toString(),
+    ) || null;
   const last7 =
-    entry && entry.lastAt ? (Date.now() - new Date(entry.lastAt).getTime()) / (1000 * 60 * 60 * 24) <= 7 : false;
+    entry && entry.lastAt
+      ? (Date.now() - new Date(entry.lastAt).getTime()) / (1000 * 60 * 60 * 24) <= 7
+      : false;
   const pairCount = entry?.weeklyCount || 0;
   if (last7 && pairCount > 5) {
     multiplier *= 0.2; // -0.8 penalty factor
@@ -46,7 +49,11 @@ export async function updateInteractionHistory(actorId, targetUserId) {
   // Remove stale interaction entries (lastAt > 30d)
   await User.updateOne(
     { _id: actorId },
-    { $pull: { interactionHistory: { lastAt: { $lt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } } } },
+    {
+      $pull: {
+        interactionHistory: { lastAt: { $lt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
+      },
+    },
   );
 
   const res = await User.findOneAndUpdate(
@@ -106,9 +113,7 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
   const history = user?.interactionHistory || [];
   const now = Date.now();
   const seenAuthors = new Set(
-    history
-      .filter((e) => !!e.targetUserId)
-      .map((e) => e.targetUserId.toString()),
+    history.filter((e) => !!e.targetUserId).map((e) => e.targetUserId.toString()),
   );
   const heavyAuthors = new Set(
     history

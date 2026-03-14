@@ -22,7 +22,12 @@ describe('S15 - Encryption E2E', () => {
         expect(encrypted).toHaveProperty('authTag');
         expect(encrypted.ciphertext).not.toBe(plaintext);
 
-        const decrypted = decryptMessage(encrypted.ciphertext, encrypted.iv, encrypted.authTag, key);
+        const decrypted = decryptMessage(
+          encrypted.ciphertext,
+          encrypted.iv,
+          encrypted.authTag,
+          key,
+        );
         expect(decrypted).toBe(plaintext);
       } catch (e) {
         console.warn('⚠️  S15: backend/utils/crypto.js non ancora implementato —', e.message);
@@ -75,7 +80,9 @@ describe('S15 - Encryption E2E', () => {
         const emailIsPlain = /^[^@]+@[^@]+\.[^@]+$/.test(rawUser.email);
 
         if (emailIsPlain) {
-          console.warn('⚠️  S15: field encryption non ancora attiva su email — email ancora in chiaro');
+          console.warn(
+            '⚠️  S15: field encryption non ancora attiva su email — email ancora in chiaro',
+          );
         } else {
           // Email cifrata: deve avere formato iv:ciphertext
           expect(rawUser.email).toContain(':');
@@ -99,7 +106,9 @@ describe('S15 - Encryption E2E', () => {
         expect(hasContentObject).toBe(true);
 
         if (!('content.ciphertext' in schema)) {
-          console.warn('⚠️  S15: content.ciphertext non in Message schema — content ancora stringa plain');
+          console.warn(
+            '⚠️  S15: content.ciphertext non in Message schema — content ancora stringa plain',
+          );
         }
       } catch {
         console.warn('⚠️  S15: message.model.js non disponibile');
@@ -141,7 +150,9 @@ describe('S15 - Encryption E2E', () => {
         if (user?.password) {
           const rounds = bcrypt.getRounds(user.password);
           if (rounds < 12) {
-            console.warn(`⚠️  S15: bcrypt rounds = ${rounds} (< 12) — aumentare in auth.controllers.js`);
+            console.warn(
+              `⚠️  S15: bcrypt rounds = ${rounds} (< 12) — aumentare in auth.controllers.js`,
+            );
           }
           expect(rounds).toBeGreaterThanOrEqual(10); // minimo accettabile, ideale 12
         }
@@ -151,4 +162,3 @@ describe('S15 - Encryption E2E', () => {
     });
   });
 });
-

@@ -179,7 +179,7 @@ describe('Comment Endpoints', () => {
       expect(found).toBeUndefined();
     });
   });
-  
+
   afterAll(async () => {
     await new Promise((r) => setTimeout(r, 500));
   });

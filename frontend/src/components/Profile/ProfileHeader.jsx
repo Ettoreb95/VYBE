@@ -59,7 +59,11 @@ const ProfileHeader = ({
       {/* Cover Photo */}
       <div className="h-32 bg-[var(--bg-elevated)] relative overflow-hidden">
         {profileUser.coverImage ? (
-          <img src={profileUser.coverImage} alt={t('profile.coverAlt')} className="w-full h-full object-cover" />
+          <img
+            src={profileUser.coverImage}
+            alt={t('profile.coverAlt')}
+            className="w-full h-full object-cover"
+          />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-soft)] to-[var(--bg-elevated)] h-32"></div>
         )}

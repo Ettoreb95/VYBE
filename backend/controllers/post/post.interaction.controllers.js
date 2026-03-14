@@ -6,7 +6,10 @@ import { engagementQueue } from '../../queues/engagementQueue.js';
 import { cache } from '../../config/redis.js';
 import { track } from '../../utils/analytics.js';
 import { createNotification } from '../../utils/notificationHelper.js';
-import { updateInteractionHistory, calculateInteractionScore } from '../../services/engagementScore.js';
+import {
+  updateInteractionHistory,
+  calculateInteractionScore,
+} from '../../services/engagementScore.js';
 
 export const likePost = async (req, res, next) => {
   try {
@@ -120,7 +123,9 @@ export const exportPollToCSV = async (req, res, next) => {
     }
 
     const poll = post.poll;
-    const csvRows = [['ID Risposta', 'Timestamp', 'Domanda', 'Risposta Fornita', 'Utente'].join(',')];
+    const csvRows = [
+      ['ID Risposta', 'Timestamp', 'Domanda', 'Risposta Fornita', 'Utente'].join(','),
+    ];
 
     poll.options.forEach((option) => {
       if (option.votes && option.votes.length > 0) {
@@ -128,7 +133,9 @@ export const exportPollToCSV = async (req, res, next) => {
           const username = vote.user ? vote.user.username : 'Unknown User';
           const question = `"${poll.question.replace(/"/g, '""')}"`;
           const answer = `"${option.text.replace(/"/g, '""')}"`;
-          const timestamp = vote.votedAt ? new Date(vote.votedAt).toISOString() : new Date().toISOString();
+          const timestamp = vote.votedAt
+            ? new Date(vote.votedAt).toISOString()
+            : new Date().toISOString();
           const row = [vote._id, timestamp, question, answer, username];
           csvRows.push(row.join(','));
         });

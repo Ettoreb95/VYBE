@@ -2,7 +2,10 @@ import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import Report from '../models/report.model.js';
 import OffensiveTerm from '../models/offensiveTerm.model.js';
-import { reportTerm as reportOffensive, markFalsePositive as markFP } from '../services/contentModerator.js';
+import {
+  reportTerm as reportOffensive,
+  markFalsePositive as markFP,
+} from '../services/contentModerator.js';
 
 const parseLang = (header) => {
   if (!header) return 'auto';
@@ -22,7 +25,9 @@ export const submitReport = async (req, res, next) => {
       createdAt: { $gte: new Date(Date.now() - 60 * 60 * 1000) },
     });
     if (recent >= 10) {
-      return next(new AppError('Troppe segnalazioni. Riprova più tardi.', 429, ErrorCodes.VALIDATION_ERROR));
+      return next(
+        new AppError('Troppe segnalazioni. Riprova più tardi.', 429, ErrorCodes.VALIDATION_ERROR),
+      );
     }
     const targetType = postId ? 'post' : 'comment';
     const targetId = postId || commentId;
@@ -62,7 +67,12 @@ export const submitFalsePositive = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Falso positivo registrato',
-      data: { term: updated?.term || term, isActive: updated?.isActive ?? true, falsePositiveCount: updated?.falsePositiveCount ?? 0, postId: postId || null },
+      data: {
+        term: updated?.term || term,
+        isActive: updated?.isActive ?? true,
+        falsePositiveCount: updated?.falsePositiveCount ?? 0,
+        postId: postId || null,
+      },
     });
   } catch (error) {
     next(error);

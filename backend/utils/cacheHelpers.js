@@ -23,4 +23,3 @@ export const invalidateProfileCache = async (username) => {
     await cache.del(`profile:${username}`);
   } catch {}
 };
-

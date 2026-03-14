@@ -40,9 +40,7 @@ export default function TwoFactorSetup() {
 
       {status === 'idle' && (
         <div>
-          <p className="text-[var(--text-muted)] mb-4">
-            {t('accountSecurity.twoFactorDesc')}
-          </p>
+          <p className="text-[var(--text-muted)] mb-4">{t('accountSecurity.twoFactorDesc')}</p>
           <button
             onClick={startSetup}
             className="px-4 py-2 bg-[var(--accent)] text-white rounded-md hover:opacity-90 transition-opacity font-medium"
@@ -54,10 +52,7 @@ export default function TwoFactorSetup() {
 
       {status === 'setup' && (
         <div className="space-y-4">
-          <p className="text-[var(--text-primary)] font-medium">
-            1.{' '}
-            {t('accountSecurity.scanQR')}
-          </p>
+          <p className="text-[var(--text-primary)] font-medium">1. {t('accountSecurity.scanQR')}</p>
           <div className="flex justify-center p-4 bg-white rounded-lg w-fit mx-auto">
             <img src={qrCode} alt={t('accountSecurity.qrAlt')} className="w-48 h-48" />
           </div>
@@ -100,9 +95,7 @@ export default function TwoFactorSetup() {
               clipRule="evenodd"
             />
           </svg>
-          <p className="font-medium">
-            {t('accountSecurity.2faSuccess')}
-          </p>
+          <p className="font-medium">{t('accountSecurity.2faSuccess')}</p>
         </div>
       )}
     </div>

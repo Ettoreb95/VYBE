@@ -23,7 +23,8 @@ describe('S16 - Anti-Cartello + AI Detector', () => {
     it('detectAIContent: testo umano informale → score < 40, isAI: false', async () => {
       try {
         const { detectAIContent } = await import('../services/aiDetector.js');
-        const human = 'oggi ho fatto colazione tardi, poi sono andato a correre. che giornata pesante!';
+        const human =
+          'oggi ho fatto colazione tardi, poi sono andato a correre. che giornata pesante!';
         const result = await detectAIContent(human);
         expect(result.score).toBeLessThan(40);
         expect(result.isAI).toBe(false);

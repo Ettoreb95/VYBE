@@ -52,10 +52,7 @@ export const decryptField = (encrypted) => {
   const [ivHex, ctHex, tagHex] = encrypted.split(':');
   const decipher = crypto.createDecipheriv(ALGORITHM, FIELD_KEY(), Buffer.from(ivHex, 'hex'));
   decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
-  const decrypted = Buffer.concat([
-    decipher.update(Buffer.from(ctHex, 'hex')),
-    decipher.final(),
-  ]);
+  const decrypted = Buffer.concat([decipher.update(Buffer.from(ctHex, 'hex')), decipher.final()]);
   return decrypted.toString('utf8');
 };
 
@@ -73,7 +70,7 @@ const isBase64 = (s) => {
   }
 };
 
-export const decryptConversationKey = (encryptedKey, keyVersion = '1') => {
+export const decryptConversationKey = (encryptedKey, _keyVersion = '1') => {
   if (!encryptedKey || !encryptedKey.iv || !encryptedKey.ciphertext || !encryptedKey.authTag) {
     throw new Error('Invalid encrypted key');
   }

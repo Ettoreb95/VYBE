@@ -15,4 +15,3 @@ describe('formatters', () => {
     expect(formatNumber(1000000, 'it-IT')).toContain('.');
   });
 });
-

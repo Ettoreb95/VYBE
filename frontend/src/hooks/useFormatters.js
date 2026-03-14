@@ -1,5 +1,10 @@
 import { useLanguage } from '../contexts/LanguageContext';
-import { formatDate, formatRelativeTime, formatNumber, formatCompact } from '../utils/formatters.js';
+import {
+  formatDate,
+  formatRelativeTime,
+  formatNumber,
+  formatCompact,
+} from '../utils/formatters.js';
 
 export function useFormatters() {
   const { language } = useLanguage();

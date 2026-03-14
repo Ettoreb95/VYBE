@@ -59,7 +59,8 @@ describe('S23 - Community Features', () => {
         topics: [],
       });
 
-      if (create.status === 404 || create.status === 403) return console.warn('⚠️  S23: groups non implementati');
+      if (create.status === 404 || create.status === 403)
+        return console.warn('⚠️  S23: groups non implementati');
 
       const user2 = await createUserWithPlan('free', 'joiner');
       {
@@ -143,7 +144,9 @@ describe('S23 - Community Features', () => {
       const res = await request(app).get('/api/v1/hashtags/suggest?q=vyb');
 
       if (res.status === 404) {
-        console.warn('⚠️  S23: /hashtags/suggest non ancora implementato (Meilisearch autocomplete)');
+        console.warn(
+          '⚠️  S23: /hashtags/suggest non ancora implementato (Meilisearch autocomplete)',
+        );
         return;
       }
       expect(res.status).toBe(200);

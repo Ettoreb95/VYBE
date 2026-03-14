@@ -43,12 +43,36 @@ describe('Content Moderator', () => {
 describe('Admin Moderation Endpoints', () => {
   it('GET /api/v1/admin/moderation/pending ritorna termini pending_review', async () => {
     await OffensiveTerm.create([
-      { term: 'zeta', language: 'it', category: 'pending_review', severity: 3, isActive: false, reportCount: 4 },
-      { term: 'omega', language: 'en', category: 'pending_review', severity: 3, isActive: false, reportCount: 2 },
-      { term: 'alpha', language: 'en', category: 'pending_review', severity: 3, isActive: false, reportCount: 5 },
+      {
+        term: 'zeta',
+        language: 'it',
+        category: 'pending_review',
+        severity: 3,
+        isActive: false,
+        reportCount: 4,
+      },
+      {
+        term: 'omega',
+        language: 'en',
+        category: 'pending_review',
+        severity: 3,
+        isActive: false,
+        reportCount: 2,
+      },
+      {
+        term: 'alpha',
+        language: 'en',
+        category: 'pending_review',
+        severity: 3,
+        isActive: false,
+        reportCount: 5,
+      },
     ]);
     const csrf = await getCsrfToken(app);
-    const { token, userId } = await createUserAndLogin({ email: 'admin@example.com', username: 'admin_user' });
+    const { token, userId } = await createUserAndLogin({
+      email: 'admin@example.com',
+      username: 'admin_user',
+    });
     await User.findByIdAndUpdate(userId, { role: 'admin' });
     const res = await request(app)
       .get('/api/v1/admin/moderation/pending')

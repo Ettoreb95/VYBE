@@ -32,7 +32,7 @@ const PostItem = ({ post }) => {
     link,
   } = post;
   const { currentUser } = useSelector((state) => state.user);
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();

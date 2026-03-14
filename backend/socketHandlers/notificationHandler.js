@@ -13,4 +13,3 @@ export const registerNotificationHandlers = (socket, io, userId) => {
     } catch (_) {}
   });
 };
-

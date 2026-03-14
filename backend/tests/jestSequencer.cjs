@@ -1,6 +1,11 @@
 const Sequencer = require('@jest/test-sequencer').default;
 
-const HEAVY_SUITES = ['posts.test.js', 'comments.test.js', 'notification.test.js', 'message.test.js'];
+const HEAVY_SUITES = [
+  'posts.test.js',
+  'comments.test.js',
+  'notification.test.js',
+  'message.test.js',
+];
 
 class VybeSequencer extends Sequencer {
   sort(tests) {

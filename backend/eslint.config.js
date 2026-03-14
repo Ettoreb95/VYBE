@@ -3,7 +3,7 @@ import eslintConfigPrettier from 'eslint-config-prettier';
 
 export default [
   {
-    ignores: ['node_modules', 'coverage', '__mocks__'],
+    ignores: ['node_modules', 'coverage', '**/__mocks__/**'],
   },
   js.configs.recommended,
   {
@@ -38,6 +38,18 @@ export default [
       'prefer-const': 'error',
       'no-var': 'error',
       'no-empty': ['error', { allowEmptyCatch: true }],
+    },
+  },
+  {
+    files: ['**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {
+        module: 'readonly',
+        require: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+      },
     },
   },
   {

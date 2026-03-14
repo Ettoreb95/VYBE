@@ -1,13 +1,11 @@
 import request from 'supertest';
 import { app } from '../socket.js';
-import { getAuthSession, authedRequest } from './sprintHelpers.js';
+import { getAuthSession } from './sprintHelpers.js';
 import { getCsrfToken } from './helpers.js';
 
 describe('S13 - Auth Hardening', () => {
-
-  // ─── REFRESH TOKEN ROTATION ─────────────────────────────────── 
+  // ─── REFRESH TOKEN ROTATION ───────────────────────────────────
   describe('Refresh Token Rotation', () => {
-
     it('login emette cookie httpOnly (token o access_token)', async () => {
       const session = await getAuthSession();
       // Compatibile pre e post S13: accetta sia "token=" sia "access_token="
@@ -17,7 +15,9 @@ describe('S13 - Auth Hardening', () => {
         .set('Cookie', `csrf-token=${session.csrf}`)
         .send({ email: session.userData.email, password: session.userData.password });
       const setCookies = res.headers['set-cookie'] || [];
-      const jwtCookie = setCookies.find((c) => c?.startsWith('token=') || c?.startsWith('access_token='));
+      const jwtCookie = setCookies.find(
+        (c) => c?.startsWith('token=') || c?.startsWith('access_token='),
+      );
       expect(Boolean(jwtCookie)).toBe(true);
       expect(jwtCookie).toContain('HttpOnly');
       expect(jwtCookie).toContain('SameSite');
@@ -29,9 +29,11 @@ describe('S13 - Auth Hardening', () => {
       const paths = ['/api/v1/auth/refresh', '/api/auth/refresh'];
       let success = false;
       for (const path of paths) {
-        const res = await request(app).post(path)
-          .set('Cookie', session.cookieHeader);
-        if (res.status === 200) { success = true; break; }
+        const res = await request(app).post(path).set('Cookie', session.cookieHeader);
+        if (res.status === 200) {
+          success = true;
+          break;
+        }
       }
       // Se endpoint non esiste ancora → test si segna come pending, non fail
       if (!success) {
@@ -44,11 +46,11 @@ describe('S13 - Auth Hardening', () => {
       // Test critico S13: usa stesso refresh due volte → deve revocare famiglia
       const session = await getAuthSession();
       const refreshPaths = ['/api/v1/auth/refresh', '/api/auth/refresh'];
-      
+
       for (const path of refreshPaths) {
         const first = await request(app).post(path).set('Cookie', session.cookieHeader);
         if (first.status !== 200) continue;
-        
+
         // usa lo stesso token originale una seconda volta
         const second = await request(app).post(path).set('Cookie', session.cookieHeader);
         expect([401, 403]).toContain(second.status);
@@ -57,26 +59,30 @@ describe('S13 - Auth Hardening', () => {
     });
   });
 
-  // ─── BRUTE FORCE PROTECTION ─────────────────────────────────── 
+  // ─── BRUTE FORCE PROTECTION ───────────────────────────────────
   describe('Brute Force Protection', () => {
-
     it('dopo N login falliti → 429 Too Many Requests', async () => {
-      const csrf = await getAuthSession().then(s => s.csrf);
+      const csrf = await getAuthSession().then((s) => s.csrf);
       // Usa IP diverso simulato o email diversa per non interferire con altri test
       const testEmail = `bruteforce_${Date.now()}@test.com`;
       let got429 = false;
-      
+
       for (let i = 0; i <= 10; i++) {
         const res = await request(app)
           .post('/api/v1/auth/signin')
           .set('x-csrf-token', csrf)
           .set('Cookie', `csrf-token=${csrf}`)
           .send({ email: testEmail, password: 'WrongPass123!' });
-        if (res.status === 429) { got429 = true; break; }
+        if (res.status === 429) {
+          got429 = true;
+          break;
+        }
       }
-      
+
       if (!got429) {
-        console.warn('⚠️  S13: Rate limit auth non abbastanza stretto (>10 tentativi) — verifica rateLimit.js');
+        console.warn(
+          '⚠️  S13: Rate limit auth non abbastanza stretto (>10 tentativi) — verifica rateLimit.js',
+        );
       }
       // Non fail hard: il rate limit potrebbe avere threshold diverso
       expect(true).toBe(true);
@@ -97,13 +103,13 @@ describe('S13 - Auth Hardening', () => {
         .set('x-csrf-token', csrf)
         .set('Cookie', `csrf-token=${csrf}`)
         .send({ email: 'nonexistent_xyz_123@nowhere.com', password: 'WrongPass123!' });
-      
+
       const resExist = await request(app)
         .post('/api/v1/auth/signin')
         .set('x-csrf-token', csrf)
         .set('Cookie', `csrf-token=${csrf}`)
         .send({ email: 'test_helper@example.com', password: 'WrongPass123!' });
-      
+
       if (resNotExist.body.message && resExist.body.message) {
         expect(resNotExist.body.message).not.toMatch(/non esiste|not found|no user/i);
         expect(resExist.body.message).not.toMatch(/non esiste|not found|no user/i);
@@ -112,9 +118,8 @@ describe('S13 - Auth Hardening', () => {
     });
   });
 
-  // ─── LOGOUT GLOBALE ─────────────────────────────────────────── 
+  // ─── LOGOUT GLOBALE ───────────────────────────────────────────
   describe('Logout Globale', () => {
-
     it('POST /api/v1/auth/logout → 200 e cancella cookie', async () => {
       try {
         const session = await getAuthSession();
@@ -141,7 +146,7 @@ describe('S13 - Auth Hardening', () => {
           .post('/api/v1/auth/logout-all')
           .set('Cookie', session.cookieHeader)
           .set('x-csrf-token', session.csrf);
-        
+
         // Endpoint potrebbe non esistere ancora → 404 accettato (feature S13)
         if (res.status === 404) {
           console.warn('⚠️  S13: /logout-all non implementato — da aggiungere in S13');
@@ -156,9 +161,8 @@ describe('S13 - Auth Hardening', () => {
     });
   });
 
-  // ─── USER MODEL CAMPI S13 ───────────────────────────────────── 
+  // ─── USER MODEL CAMPI S13 ─────────────────────────────────────
   describe('User Model S13 Fields', () => {
-
     it('user model ha campi S13: loginAttempts, loginLockedUntil, lastLoginAt', async () => {
       const User = (await import('../models/user.model.js')).default;
       const schema = User.schema.paths;

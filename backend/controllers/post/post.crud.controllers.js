@@ -71,12 +71,15 @@ export const createPost = async (req, res, next) => {
     if (req.file) {
       const detectedMime = req.file.detectedMime || req.file.mimetype;
       const isImage =
-        detectedMime === 'image/jpeg' || detectedMime === 'image/png' || detectedMime === 'image/webp';
+        detectedMime === 'image/jpeg' ||
+        detectedMime === 'image/png' ||
+        detectedMime === 'image/webp';
       const isVideo = detectedMime === 'video/mp4';
 
       let uploadBuffer = req.file.buffer;
       if (isImage) {
-        uploadBuffer = await sharp(req.file.buffer).resize({
+        uploadBuffer = await sharp(req.file.buffer)
+          .resize({
             width: 1200,
             height: 1200,
             fit: 'inside',
@@ -232,7 +235,9 @@ export const getPosts = async (req, res, next) => {
         ...post,
         likesCount: post.likes ? post.likes.length : 0,
         isLikedByMe:
-          req.userId && post.likes ? post.likes.some((id) => id.toString() === req.userId.toString()) : false,
+          req.userId && post.likes
+            ? post.likes.some((id) => id.toString() === req.userId.toString())
+            : false,
         recentLikes: post.likes ? post.likes.slice(-3) : [],
         likes: undefined,
       }));
@@ -255,7 +260,9 @@ export const getPosts = async (req, res, next) => {
       ...post,
       likesCount: post.likes ? post.likes.length : 0,
       isLikedByMe:
-        req.userId && post.likes ? post.likes.some((id) => id.toString() === req.userId.toString()) : false,
+        req.userId && post.likes
+          ? post.likes.some((id) => id.toString() === req.userId.toString())
+          : false,
       recentLikes: post.likes ? post.likes.slice(-3) : [],
       likes: undefined,
     }));

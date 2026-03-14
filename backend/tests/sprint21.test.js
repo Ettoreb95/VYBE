@@ -14,7 +14,6 @@ describe('S21 - Monetization', () => {
   };
 
   describe('Plans Endpoint', () => {
-
     it('GET /api/payments/plans → risponde (200 o 404 se non implementato)', async () => {
       const paths = ['/api/payments/plans', '/api/v1/payments/plans'];
       let res;
@@ -29,26 +28,26 @@ describe('S21 - Monetization', () => {
       }
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
-      const ids = res.body.map(p => p.id);
+      const ids = res.body.map((p) => p.id);
       expect(ids).toContain('free');
     });
 
     it('piano premium ha price > 0', async () => {
-      let res = await request(app).get('/api/payments/plans')
+      let res = await request(app)
+        .get('/api/payments/plans')
         .catch(() => ({ status: 404, body: [] }));
       res = await followRedirect(res, app);
       if (res.status === 404) return console.warn('⚠️  S21: endpoint non disponibile');
-      const premium = res.body.find(p => p.id === 'premium');
+      const premium = res.body.find((p) => p.id === 'premium');
       if (premium) expect(premium.price).toBeGreaterThan(0);
     });
   });
 
   describe('Premium Feature Gate', () => {
-
     it('isPremium middleware: free user → 403 su analytics avanzate', async () => {
       const session = await createUserWithPlan('free', 'freeuser');
       const paths = ['/api/analytics/me/posts', '/api/v1/analytics/me/posts'];
-      
+
       for (const path of paths) {
         let res = await request(app).get(path).set('Cookie', session.cookieHeader);
         res = await followRedirect(res, app);
@@ -67,7 +66,7 @@ describe('S21 - Monetization', () => {
         .get('/api/analytics/me/posts')
         .set('Cookie', session.cookieHeader);
       res = await followRedirect(res, app);
-      
+
       if (res.status === 404) {
         console.warn('⚠️  S21: analytics endpoint non ancora implementato');
       } else {
@@ -78,7 +77,6 @@ describe('S21 - Monetization', () => {
   });
 
   describe('Subscription Model', () => {
-
     it('Subscription model esiste con campi richiesti', async () => {
       try {
         const Sub = (await import('../models/subscription.model.js')).default;
@@ -100,17 +98,16 @@ describe('S21 - Monetization', () => {
   });
 
   describe('Stripe Integration (skip senza STRIPE_SECRET_KEY)', () => {
-
     it('POST /api/v1/payments/create-checkout → skip senza Stripe', async () => {
       if (SKIP_STRIPE) return console.log('ℹ️  S21: Stripe non configurato — test saltato');
-      
+
       const session = await getAuthSession();
       const res = await request(app)
         .post('/api/payments/create-checkout')
         .set('Cookie', session.cookieHeader)
         .set('x-csrf-token', session.csrf)
         .send({ plan: 'premium' });
-      
+
       expect(res.status).toBe(200);
       expect(res.body.url).toContain('stripe.com');
     });

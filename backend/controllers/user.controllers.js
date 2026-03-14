@@ -25,7 +25,11 @@ export const uploadProfileImage = async (req, res, next) => {
     const uploadResult = await uploadToCloudinary(processed, 'profiles');
     if (!uploadResult?.url) {
       return next(
-        new AppError('Failed to upload profile image. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
+        new AppError(
+          'Failed to upload profile image. Please try again.',
+          500,
+          ErrorCodes.INTERNAL_ERROR,
+        ),
       );
     }
 

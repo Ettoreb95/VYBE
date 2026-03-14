@@ -41,7 +41,9 @@ export const getFollowingPosts = async (req, res, next) => {
     const processedPosts = posts.map((post) => ({
       ...post,
       likesCount: post.likes ? post.likes.length : 0,
-      isLikedByMe: post.likes ? post.likes.some((id) => id.toString() === userId.toString()) : false,
+      isLikedByMe: post.likes
+        ? post.likes.some((id) => id.toString() === userId.toString())
+        : false,
       recentLikes: post.likes ? post.likes.slice(-3) : [],
       likes: undefined,
     }));

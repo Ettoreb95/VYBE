@@ -1,6 +1,10 @@
 import express from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
-import { deleteAccountGDPR, exportMyData, updatePrivacy } from '../controllers/privacy.controllers.js';
+import {
+  deleteAccountGDPR,
+  exportMyData,
+  updatePrivacy,
+} from '../controllers/privacy.controllers.js';
 
 const router = express.Router();
 
@@ -16,4 +20,3 @@ router.get('/me/export', exportMyData);
 router.patch('/me/privacy', updatePrivacy);
 
 export default router;
-

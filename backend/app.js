@@ -105,7 +105,12 @@ if (process.env.NODE_ENV === 'production') {
   const su = process.env.SWAGGER_USER;
   const sp = process.env.SWAGGER_PASS;
   if (su && sp) {
-    app.use('/api-docs', swaggerBasicAuth(su, sp), swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+    app.use(
+      '/api-docs',
+      swaggerBasicAuth(su, sp),
+      swaggerUi.serve,
+      swaggerUi.setup(swaggerDocument),
+    );
   } else {
     logger.warn('Swagger auth variables missing; /api-docs disabled in production');
   }

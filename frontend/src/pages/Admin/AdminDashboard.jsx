@@ -125,7 +125,10 @@ const AdminDashboard = () => {
               >
                 <div className="text-sm font-medium">{r?.reason || 'Segnalazione'}</div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  {formatters.date(r?.createdAt || Date.now(), { dateStyle: 'short', timeStyle: 'short' })}
+                  {formatters.date(r?.createdAt || Date.now(), {
+                    dateStyle: 'short',
+                    timeStyle: 'short',
+                  })}
                 </div>
               </Link>
             ))}

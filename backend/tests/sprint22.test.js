@@ -46,7 +46,7 @@ describe('S22 - Analytics Creator + Native Ads', () => {
       try {
         const Ad = (await import('../models/ad.model.js')).default;
         const schema = Ad.schema.paths;
-        ['title', 'budget', 'status', 'clicks'].forEach(f => {
+        ['title', 'budget', 'status', 'clicks'].forEach((f) => {
           if (!(f in schema)) console.warn(`⚠️  S22: campo ${f} mancante in ad.model.js`);
         });
         expect('status' in schema).toBe(true);
@@ -64,9 +64,11 @@ describe('S22 - Analytics Creator + Native Ads', () => {
 
       if (res.status === 200) {
         const posts = res.body.posts || res.body.data || [];
-        const sponsored = posts.filter(p => p.isSponsored === true);
+        const sponsored = posts.filter((p) => p.isSponsored === true);
         if (sponsored.length > 0) {
-          console.warn('⚠️  S22: utente premium vede ancora ads — controllare isPremium middleware nel feed');
+          console.warn(
+            '⚠️  S22: utente premium vede ancora ads — controllare isPremium middleware nel feed',
+          );
         }
       }
       expect(true).toBe(true);
@@ -93,4 +95,3 @@ describe('S22 - Analytics Creator + Native Ads', () => {
     });
   });
 });
-

@@ -34,4 +34,3 @@ export async function uploadToCloudinary(buffer, folder = 'posts') {
 export async function deleteFromCloudinary(publicId) {
   return cloudinary.uploader.destroy(publicId);
 }
-

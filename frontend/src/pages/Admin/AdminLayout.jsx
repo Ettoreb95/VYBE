@@ -1,6 +1,14 @@
 import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, Users, FileText, AlertTriangle, Languages, LogOut, BarChart3 } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Users,
+  FileText,
+  AlertTriangle,
+  Languages,
+  LogOut,
+  BarChart3,
+} from 'lucide-react';
 import { useSelector } from 'react-redux';
 
 const AdminLayout = () => {

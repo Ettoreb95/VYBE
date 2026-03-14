@@ -54,9 +54,7 @@ describe('S19 - Deploy Ready', () => {
 
     it('X-Frame-Options presente', async () => {
       const res = await request(app).get('/api/v1/health');
-      expect(
-        res.headers['x-frame-options'] || res.headers['x-frame-options']
-      ).toBeDefined();
+      expect(res.headers['x-frame-options'] || res.headers['x-frame-options']).toBeDefined();
     });
 
     it('X-Content-Type-Options: nosniff', async () => {
@@ -83,13 +81,17 @@ describe('S19 - Deploy Ready', () => {
       let got429 = false;
       for (let i = 0; i < 110; i++) {
         const res = await request(app).get('/api/v1/health');
-        if (res.status === 429) { got429 = true; break; }
+        if (res.status === 429) {
+          got429 = true;
+          break;
+        }
       }
       if (!got429) {
-        console.warn('⚠️  S19: global rate limit non scattato dopo 100 req — threshold troppo alto o disabilitato in test');
+        console.warn(
+          '⚠️  S19: global rate limit non scattato dopo 100 req — threshold troppo alto o disabilitato in test',
+        );
       }
       expect(true).toBe(true);
     });
   });
 });
-

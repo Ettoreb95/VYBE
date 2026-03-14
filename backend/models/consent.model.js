@@ -20,4 +20,3 @@ consentSchema.index({ userId: 1, version: 1 }, { unique: true });
 
 const Consent = mongoose.model('Consent', consentSchema);
 export default Consent;
-
