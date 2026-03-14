@@ -16,6 +16,14 @@ export const setCsrfCookie = (res, token) => {
   });
 };
 
+export const ensureCsrfCookie = (req, res) => {
+  const existing = req.cookies?.[CSRF_COOKIE_NAME];
+  if (existing) return existing;
+  const token = generateCsrfToken();
+  setCsrfCookie(res, token);
+  return token;
+};
+
 export const getCsrfToken = async (req, res) => {
   try {
     let token = req.cookies?.[CSRF_COOKIE_NAME];

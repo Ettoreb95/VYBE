@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "prepare": "husky",
-    "prestart": "node backend/utils/envValidator.js"
+    "prestart": "node backend/utils/envValidator.js",
+    "pre-commit": "trufflehog git file://. --since-commit HEAD --only-verified"
   },
   "lint-staged": {
     "backend/**/*.js": [

@@ -25,3 +25,7 @@ docs/legal/*.docx
 sprint-failures.txt
 sprint-test-report.json
 audit-report.json
+backend/.env.test
+backend/.env.*.local
+frontend/stats.html
+frontend/dev-dist/

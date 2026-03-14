@@ -1,10 +1,31 @@
 import express from 'express';
+import crypto from 'crypto';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 
 const router = express.Router();
 
 const BASE_URL = process.env.PYTHON_SERVICE_URL || 'http://localhost:8000';
+
+const verifyInternalSecret = (req, res, next) => {
+  const secret = req.headers['x-internal-secret'];
+  const expected = process.env.INTERNAL_PYTHON_SECRET;
+  if (!secret || !expected) {
+    return res.status(403).json({ success: false, message: 'Forbidden' });
+  }
+  const bufA = Buffer.from(String(secret));
+  const bufB = Buffer.from(String(expected));
+  if (bufA.length !== bufB.length) {
+    return res.status(403).json({ success: false, message: 'Forbidden' });
+  }
+  const valid = crypto.timingSafeEqual(bufA, bufB);
+  if (!valid) {
+    return res.status(403).json({ success: false, message: 'Forbidden' });
+  }
+  next();
+};
+
+router.use(verifyInternalSecret);
 
 router.get('/translate/thread/:threadId', async (req, res, next) => {
   try {
