@@ -14,6 +14,7 @@ import { track } from '../../utils/analytics.js';
 import { buildAntiCartelFeed } from '../../services/engagementScore.js';
 import sharp from 'sharp';
 import { uploadToCloudinary } from '../../services/media.service.js';
+import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -173,6 +174,9 @@ export const createPost = async (req, res, next) => {
     }
 
     await newPost.save();
+    try {
+      await syncPostCreateOrUpdate(newPost);
+    } catch {}
 
     await track('post_created', userId, { topic: topic || 'insight' }, req);
 

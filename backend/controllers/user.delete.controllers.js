@@ -6,13 +6,20 @@ import Conversation from '../models/conversation.model.js';
 import Message from '../models/message.model.js';
 import logger from '../utils/logger.js';
 import { clearAuthCookies } from '../utils/cookie.helper.js';
+import { syncUserDelete, syncPostDelete } from '../utils/searchSync.js';
 
 export const deleteAccount = async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    // 1. Elimina tutti i post dell'utente
+    // 1. Elimina tutti i post dell'utente (raccogli IDs per sync Meili)
+    const userPosts = await Post.find({ author: userId }).select('_id');
     await Post.deleteMany({ author: userId });
+    for (const p of userPosts) {
+      try {
+        await syncPostDelete(p._id);
+      } catch {}
+    }
 
     // 2. Elimina tutti i commenti dell'utente
     await Comment.deleteMany({ author: userId });
@@ -42,8 +49,11 @@ export const deleteAccount = async (req, res, next) => {
       },
     );
 
-    // 8. Elimina l'utente
+    // 8. Elimina l'utente + rimozione da Meilisearch
     await User.findByIdAndDelete(userId);
+    try {
+      await syncUserDelete(userId);
+    } catch {}
 
     // 9. Pulisci cookie
     clearAuthCookies(res);

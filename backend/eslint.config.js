@@ -85,5 +85,19 @@ export default [
       'no-console': 'off',
     },
   },
+  {
+    files: ['controllers/**/*.js'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 40, skipComments: true, skipBlankLines: true }],
+      'max-lines': ['warn', { max: 500, skipComments: true, skipBlankLines: true }],
+    },
+  },
+  {
+    files: ['controllers/auth.controllers.js', 'controllers/user.controllers.js'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 20, skipComments: true, skipBlankLines: true }],
+      'max-lines': ['warn', { max: 400, skipComments: true, skipBlankLines: true }],
+    },
+  },
   eslintConfigPrettier,
 ];
