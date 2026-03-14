@@ -6,7 +6,12 @@ import redisClient from '../config/redis.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import logger from '../utils/logger.js';
-import { validateSignupInput, validateEmail, validatePassword, validatePersonalData } from '../utils/validators.js';
+import {
+  validateSignupInput,
+  validateEmail,
+  validatePassword,
+  validatePersonalData,
+} from '../utils/validators.js';
 import { hashSha256Lowercase } from '../utils/crypto.js';
 import UserRepository from '../repositories/user.repository.js';
 import RefreshTokenRepository from '../repositories/refreshToken.repository.js';
@@ -15,15 +20,29 @@ import speakeasy from 'speakeasy';
 import { syncUserCreateOrUpdate } from '../utils/searchSync.js';
 
 export class AuthService {
-  async signup({ username, email, password, name, surname, age, country, sex, bio, profession, userAgent }) {
+  async signup({
+    username,
+    email,
+    password,
+    name,
+    surname,
+    age,
+    country,
+    sex,
+    bio,
+    profession,
+    userAgent,
+  }) {
     const accountValidation = validateSignupInput({ username, email, password });
     if (!accountValidation.valid) {
       let errorMessage = accountValidation.error;
       let code = accountValidation.code || ErrorCodes.VALIDATION_ERROR;
-      if (accountValidation.field === 'username') errorMessage = 'Nome utente non valido (3-30 caratteri alfanumerici).';
+      if (accountValidation.field === 'username')
+        errorMessage = 'Nome utente non valido (3-30 caratteri alfanumerici).';
       if (accountValidation.field === 'email') errorMessage = 'Formato email non valido.';
       if (accountValidation.field === 'password') {
-        errorMessage = 'La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.';
+        errorMessage =
+          'La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.';
         code = ErrorCodes.VALIDATION_ERROR;
       }
       throw new AppError(errorMessage, 400, code, accountValidation.field);
@@ -39,10 +58,20 @@ export class AuthService {
     const existingUser = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
     if (existingUser) {
       if (existingUser.email === email) {
-        throw new AppError('Email già registrata. Prova ad accedere.', 400, ErrorCodes.VALIDATION_ERROR, 'email');
+        throw new AppError(
+          'Email già registrata. Prova ad accedere.',
+          400,
+          ErrorCodes.VALIDATION_ERROR,
+          'email',
+        );
       }
       if (existingUser.username === username) {
-        throw new AppError('Nome utente già in uso. Scegli un altro.', 400, ErrorCodes.VALIDATION_ERROR, 'username');
+        throw new AppError(
+          'Nome utente già in uso. Scegli un altro.',
+          400,
+          ErrorCodes.VALIDATION_ERROR,
+          'username',
+        );
       }
       throw new AppError('Utente già registrato.', 400, ErrorCodes.USER_EXISTS);
     }
@@ -79,11 +108,16 @@ export class AuthService {
       accessToken = genToken(newUser._id);
     } catch (tokenError) {
       logger.error('Token generation failed:', { error: tokenError.message });
-      throw new AppError('Errore del server. Riprova tra qualche istante.', 500, ErrorCodes.INTERNAL_ERROR);
+      throw new AppError(
+        'Errore del server. Riprova tra qualche istante.',
+        500,
+        ErrorCodes.INTERNAL_ERROR,
+      );
     }
 
     const refreshToken = crypto.randomBytes(64).toString('hex');
-    const familyId = (crypto.randomUUID && crypto.randomUUID()) || crypto.randomBytes(16).toString('hex');
+    const familyId =
+      (crypto.randomUUID && crypto.randomUUID()) || crypto.randomBytes(16).toString('hex');
     await RefreshTokenRepository.create({
       token: refreshToken,
       family: familyId,
@@ -92,7 +126,13 @@ export class AuthService {
       deviceInfo: userAgent || '',
     });
 
-    return { statusCode: 201, message: 'User registered successfully', user: newUser, accessToken, refreshToken };
+    return {
+      statusCode: 201,
+      message: 'User registered successfully',
+      user: newUser,
+      accessToken,
+      refreshToken,
+    };
   }
 
   async signin({ email, password, ip, userAgent, otp }) {
@@ -121,7 +161,11 @@ export class AuthService {
     if (user.loginLockedUntil && user.loginLockedUntil.getTime() > Date.now()) {
       return {
         statusCode: 429,
-        body: { success: false, message: 'Credenziali non valide', code: ErrorCodes.ACCOUNT_LOCKED },
+        body: {
+          success: false,
+          message: 'Credenziali non valide',
+          code: ErrorCodes.ACCOUNT_LOCKED,
+        },
       };
     }
 
@@ -136,7 +180,11 @@ export class AuthService {
       await UserRepository.save(user, { validateBeforeSave: false });
       return {
         statusCode: 400,
-        body: { success: false, message: 'Credenziali non valide', code: ErrorCodes.INVALID_CREDENTIALS },
+        body: {
+          success: false,
+          message: 'Credenziali non valide',
+          code: ErrorCodes.INVALID_CREDENTIALS,
+        },
       };
     }
 
@@ -156,7 +204,11 @@ export class AuthService {
       if (!validOtp) {
         return {
           statusCode: 401,
-          body: { success: false, message: 'OTP non valida o scaduta', code: ErrorCodes.INVALID_OTP },
+          body: {
+            success: false,
+            message: 'OTP non valida o scaduta',
+            code: ErrorCodes.INVALID_OTP,
+          },
         };
       }
     }
@@ -179,7 +231,8 @@ export class AuthService {
     }
 
     const refreshToken = crypto.randomBytes(64).toString('hex');
-    const familyId = (crypto.randomUUID && crypto.randomUUID()) || crypto.randomBytes(16).toString('hex');
+    const familyId =
+      (crypto.randomUUID && crypto.randomUUID()) || crypto.randomBytes(16).toString('hex');
     await RefreshTokenRepository.create({
       token: refreshToken,
       family: familyId,
@@ -218,7 +271,10 @@ export class AuthService {
   async logoutAll({ userId, accessToken }) {
     if (!userId) throw new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED);
 
-    await RefreshTokenRepository.updateMany({ userId }, { $set: { revoked: true, revokedAt: new Date() } });
+    await RefreshTokenRepository.updateMany(
+      { userId },
+      { $set: { revoked: true, revokedAt: new Date() } },
+    );
 
     if (accessToken) {
       let ttl = 15 * 60;
@@ -238,7 +294,10 @@ export class AuthService {
 
   async logout({ userId: _userId, accessToken, refreshToken }) {
     if (refreshToken) {
-      await RefreshTokenRepository.updateOne({ token: refreshToken }, { $set: { revoked: true, revokedAt: new Date() } });
+      await RefreshTokenRepository.updateOne(
+        { token: refreshToken },
+        { $set: { revoked: true, revokedAt: new Date() } },
+      );
     }
     if (accessToken) {
       let ttl = 15 * 60;
@@ -272,7 +331,11 @@ export class AuthService {
       return {
         statusCode: 401,
         clearCookies: true,
-        body: { success: false, message: 'Refresh token reuse detected', code: ErrorCodes.UNAUTHORIZED },
+        body: {
+          success: false,
+          message: 'Refresh token reuse detected',
+          code: ErrorCodes.UNAUTHORIZED,
+        },
       };
     }
 
@@ -290,7 +353,12 @@ export class AuthService {
     });
 
     const newAccess = genToken(tokenDoc.userId);
-    return { statusCode: 200, message: 'Tokens refreshed', accessToken: newAccess, refreshToken: newRefresh };
+    return {
+      statusCode: 200,
+      message: 'Tokens refreshed',
+      accessToken: newAccess,
+      refreshToken: newRefresh,
+    };
   }
 
   async getMe({ userId }) {
@@ -303,7 +371,11 @@ export class AuthService {
     if (!email) throw new AppError('Email is required', 400, ErrorCodes.VALIDATION_ERROR, 'email');
 
     const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
-    if (!user) return { statusCode: 200, message: 'If an account with that email exists, a reset link has been sent.' };
+    if (!user)
+      return {
+        statusCode: 200,
+        message: 'If an account with that email exists, a reset link has been sent.',
+      };
 
     const resetToken = crypto.randomBytes(32).toString('hex');
     user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
@@ -331,7 +403,10 @@ export class AuthService {
     };
     try {
       await transporter.sendMail(message);
-      return { statusCode: 200, message: 'If an account with that email exists, a reset link has been sent.' };
+      return {
+        statusCode: 200,
+        message: 'If an account with that email exists, a reset link has been sent.',
+      };
     } catch (emailError) {
       user.resetPasswordToken = undefined;
       user.resetPasswordExpires = undefined;
@@ -343,10 +418,15 @@ export class AuthService {
 
   async requestReset({ email }) {
     const emailValidation = validateEmail(email);
-    if (!emailValidation.valid) throw new AppError(emailValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'email');
+    if (!emailValidation.valid)
+      throw new AppError(emailValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'email');
 
     const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
-    if (!user) return { statusCode: 200, message: 'If an account with that email exists, a reset code has been sent.' };
+    if (!user)
+      return {
+        statusCode: 200,
+        message: 'If an account with that email exists, a reset code has been sent.',
+      };
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const hashedOtp = await bcrypt.hash(otp, 10);
@@ -354,23 +434,29 @@ export class AuthService {
     user.resetOtpExpires = Date.now() + 15 * 60 * 1000;
     await UserRepository.save(user);
 
-    const result = { statusCode: 200, message: 'If an account with that email exists, a reset code has been sent.' };
+    const result = {
+      statusCode: 200,
+      message: 'If an account with that email exists, a reset code has been sent.',
+    };
     if (process.env.NODE_ENV !== 'production') result.debugOtp = otp;
     return result;
   }
 
   async confirmReset({ email, otp, newPassword }) {
-    if (!email || !otp || !newPassword) throw new AppError('All fields are required', 400, ErrorCodes.VALIDATION_ERROR);
+    if (!email || !otp || !newPassword)
+      throw new AppError('All fields are required', 400, ErrorCodes.VALIDATION_ERROR);
 
     const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
     if (!user) throw new AppError('User not found', 404, ErrorCodes.USER_NOT_FOUND);
-    if (!user.resetOtpExpires || user.resetOtpExpires < Date.now()) throw new AppError('Reset code expired', 400, 'EXPIRED_OTP');
+    if (!user.resetOtpExpires || user.resetOtpExpires < Date.now())
+      throw new AppError('Reset code expired', 400, 'EXPIRED_OTP');
 
     const isMatch = await bcrypt.compare(otp, user.resetOtp);
     if (!isMatch) throw new AppError('Invalid reset code', 400, 'INVALID_OTP');
 
     const passwordValidation = validatePassword(newPassword);
-    if (!passwordValidation.valid) throw new AppError(passwordValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
+    if (!passwordValidation.valid)
+      throw new AppError(passwordValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
     user.password = hashedPassword;
@@ -381,12 +467,14 @@ export class AuthService {
   }
 
   async verifyEmail({ email, otp }) {
-    if (!email || !otp) throw new AppError('Email and OTP are required', 400, ErrorCodes.VALIDATION_ERROR);
+    if (!email || !otp)
+      throw new AppError('Email and OTP are required', 400, ErrorCodes.VALIDATION_ERROR);
 
     const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
     if (user.isVerified) return { statusCode: 200, message: 'Email already verified' };
-    if (!user.verifyOtpExpires || user.verifyOtpExpires < Date.now()) throw new AppError('Verification code expired', 400, 'EXPIRED_OTP');
+    if (!user.verifyOtpExpires || user.verifyOtpExpires < Date.now())
+      throw new AppError('Verification code expired', 400, 'EXPIRED_OTP');
 
     const isMatch = await bcrypt.compare(otp, user.verifyOtp);
     if (!isMatch) throw new AppError('Invalid verification code', 400, 'INVALID_OTP');

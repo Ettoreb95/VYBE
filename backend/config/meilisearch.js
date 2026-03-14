@@ -39,7 +39,14 @@ export async function initMeilisearch() {
       searchableAttributes: ['content', 'topic'],
       filterableAttributes: ['createdAt', 'likesCount', 'engagementScore'],
       sortableAttributes: ['createdAt', 'likesCount', 'engagementScore'],
-      displayedAttributes: ['id', 'content', 'author', 'createdAt', 'likesCount', 'engagementScore'],
+      displayedAttributes: [
+        'id',
+        'content',
+        'author',
+        'createdAt',
+        'likesCount',
+        'engagementScore',
+      ],
     });
 
     logger.info('Meilisearch initialized successfully');

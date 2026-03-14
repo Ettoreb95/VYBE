@@ -15,11 +15,7 @@ export const searchQueryValidator = [
     .optional()
     .isIn(['all', 'users', 'threads', 'topics', 'posts'])
     .withMessage('Tipo di ricerca non valido'),
-  query('page')
-    .optional()
-    .toInt()
-    .isInt({ min: 1 })
-    .withMessage('Page deve essere ≥ 1'),
+  query('page').optional().toInt().isInt({ min: 1 }).withMessage('Page deve essere ≥ 1'),
   query('limit')
     .optional()
     .toInt()

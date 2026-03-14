@@ -79,9 +79,7 @@ export const searchAll = async (req, res) => {
           .populate('author', 'username name profileImage')
           .select('content title topic createdAt likes comments engagementScore');
         const postsById = new Map(postsDocs.map((p) => [p._id.toString(), p]));
-        threads = postIds
-          .map((id) => postsById.get(id))
-          .filter(Boolean);
+        threads = postIds.map((id) => postsById.get(id)).filter(Boolean);
         total.threads = threads.length;
         if (normalizedType === 'all' || normalizedType === 'topics') {
           const topicSet = new Set(postsRes.hits.map((h) => h.topic).filter(Boolean));

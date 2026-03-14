@@ -155,7 +155,12 @@ export const confirmReset = async (req, res, next) => {
   try {
     const { email, otp, newPassword } = req.body;
     const result = await authService.confirmReset({ email, otp, newPassword });
-    await saveAuditLog({ action: 'CHANGE_PASSWORD', req, userId: req.userId || 'anonymous', success: true });
+    await saveAuditLog({
+      action: 'CHANGE_PASSWORD',
+      req,
+      userId: req.userId || 'anonymous',
+      success: true,
+    });
     return res.status(result.statusCode).json({ success: true, message: result.message });
   } catch (error) {
     next(error);

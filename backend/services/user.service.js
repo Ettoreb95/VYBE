@@ -23,11 +23,18 @@ export class UserService {
       },
     };
   }
-  async updateSettings({ userId, privacySettings, notificationSettings, uiPrefs, preferredLanguage }) {
+  async updateSettings({
+    userId,
+    privacySettings,
+    notificationSettings,
+    uiPrefs,
+    preferredLanguage,
+  }) {
     const user = await UserRepository.findById(userId);
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
     if (privacySettings) user.privacySettings = { ...user.privacySettings, ...privacySettings };
-    if (notificationSettings) user.notificationSettings = { ...user.notificationSettings, ...notificationSettings };
+    if (notificationSettings)
+      user.notificationSettings = { ...user.notificationSettings, ...notificationSettings };
     if (uiPrefs) user.uiPrefs = { ...user.uiPrefs, ...uiPrefs };
     if (typeof preferredLanguage === 'string') user.preferredLanguage = preferredLanguage.trim();
     await UserRepository.save(user);
@@ -46,7 +53,19 @@ export class UserService {
     };
   }
 
-  async updateProfile({ userId, name, bio, profession, gender, username, surname, age, country, sex, profileImage }) {
+  async updateProfile({
+    userId,
+    name,
+    bio,
+    profession,
+    gender,
+    username,
+    surname,
+    age,
+    country,
+    sex,
+    profileImage,
+  }) {
     const user = await UserRepository.findById(userId);
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
 
@@ -59,12 +78,21 @@ export class UserService {
         sex: sex ?? user.sex,
       };
       const isPersonalDataUpdate =
-        name !== undefined || surname !== undefined || age !== undefined || country !== undefined || sex !== undefined;
+        name !== undefined ||
+        surname !== undefined ||
+        age !== undefined ||
+        country !== undefined ||
+        sex !== undefined;
       if (isPersonalDataUpdate) {
         const validation = validatePersonalData(dataToValidate);
         if (!validation.valid) {
           const firstField = Object.keys(validation.errors)[0];
-          throw new AppError(validation.errors[firstField], 400, ErrorCodes.VALIDATION_ERROR, firstField);
+          throw new AppError(
+            validation.errors[firstField],
+            400,
+            ErrorCodes.VALIDATION_ERROR,
+            firstField,
+          );
         }
       }
     }
@@ -127,7 +155,10 @@ export class UserService {
       if (cached) return { statusCode: 200, cache: 'HIT', users: cached };
     } catch {}
     const UserModel = (await import('../models/user.model.js')).default;
-    const user = await UserModel.findById(id).populate('followers', 'username name profileImage profession');
+    const user = await UserModel.findById(id).populate(
+      'followers',
+      'username name profileImage profession',
+    );
     if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
     try {
       await cache.set(`followers:${id}`, user.followers, 120);
@@ -141,7 +172,10 @@ export class UserService {
       if (cached) return { statusCode: 200, cache: 'HIT', users: cached };
     } catch {}
     const UserModel = (await import('../models/user.model.js')).default;
-    const user = await UserModel.findById(id).populate('following', 'username name profileImage profession');
+    const user = await UserModel.findById(id).populate(
+      'following',
+      'username name profileImage profession',
+    );
     if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
     try {
       await cache.set(`following:${id}`, user.following, 120);
@@ -150,18 +184,28 @@ export class UserService {
   }
 
   async followUser({ targetUserId, currentUserId }) {
-    if (targetUserId === currentUserId) return { statusCode: 400, payload: { success: false, message: 'You cannot follow yourself' } };
+    if (targetUserId === currentUserId)
+      return {
+        statusCode: 400,
+        payload: { success: false, message: 'You cannot follow yourself' },
+      };
     const UserModel = (await import('../models/user.model.js')).default;
     const userToFollow = await UserModel.findById(targetUserId);
     const currentUser = await UserModel.findById(currentUserId);
-    if (!userToFollow || !currentUser) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
+    if (!userToFollow || !currentUser)
+      return { statusCode: 404, payload: { success: false, message: 'User not found' } };
     if (currentUser.following.includes(targetUserId)) {
-      return { statusCode: 400, payload: { success: false, message: 'You are already following this user' } };
+      return {
+        statusCode: 400,
+        payload: { success: false, message: 'You are already following this user' },
+      };
     }
     currentUser.following.push(targetUserId);
     userToFollow.followers.push(currentUserId);
     await Promise.all([currentUser.save(), userToFollow.save()]);
-    createNotification('follow', currentUserId, userToFollow._id, currentUserId, 'User').catch(() => {});
+    createNotification('follow', currentUserId, userToFollow._id, currentUserId, 'User').catch(
+      () => {},
+    );
     try {
       await cache.del(`profile:${userToFollow.username}`);
       await cache.del(`followers:${userToFollow._id}`);
@@ -174,12 +218,18 @@ export class UserService {
     const UserModel = (await import('../models/user.model.js')).default;
     const userToUnfollow = await UserModel.findById(targetUserId);
     const currentUser = await UserModel.findById(currentUserId);
-    if (!userToUnfollow || !currentUser) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
+    if (!userToUnfollow || !currentUser)
+      return { statusCode: 404, payload: { success: false, message: 'User not found' } };
     if (!currentUser.following.includes(targetUserId)) {
-      return { statusCode: 400, payload: { success: false, message: 'You are not following this user' } };
+      return {
+        statusCode: 400,
+        payload: { success: false, message: 'You are not following this user' },
+      };
     }
     currentUser.following = currentUser.following.filter((uid) => uid.toString() !== targetUserId);
-    userToUnfollow.followers = userToUnfollow.followers.filter((uid) => uid.toString() !== currentUserId);
+    userToUnfollow.followers = userToUnfollow.followers.filter(
+      (uid) => uid.toString() !== currentUserId,
+    );
     await Promise.all([currentUser.save(), userToUnfollow.save()]);
     try {
       await cache.del(`profile:${userToUnfollow.username}`);
@@ -226,7 +276,8 @@ export class UserService {
     const target = await UserRepository.findById(targetUserId);
     if (!user || !target) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
     user.blocked = Array.isArray(user.blocked) ? user.blocked : [];
-    if (user.blocked.includes(targetUserId)) return { statusCode: 200, message: 'User already blocked' };
+    if (user.blocked.includes(targetUserId))
+      return { statusCode: 200, message: 'User already blocked' };
     user.blocked.push(targetUserId);
     // Remove follow relationships
     user.following = (user.following || []).filter((uid) => uid.toString() !== targetUserId);
@@ -239,7 +290,8 @@ export class UserService {
     const user = await UserRepository.findById(userId);
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
     user.muted = Array.isArray(user.muted) ? user.muted : [];
-    if (user.muted.includes(targetUserId)) return { statusCode: 200, message: 'User already muted' };
+    if (user.muted.includes(targetUserId))
+      return { statusCode: 200, message: 'User already muted' };
     user.muted.push(targetUserId);
     await UserRepository.save(user);
     return { statusCode: 200, message: 'User muted successfully' };
@@ -306,7 +358,8 @@ export const removeFavoriteService = (args) => userService.removeFavorite(args);
 export const getFavoritesService = (args) => userService.getFavorites(args);
 export const blockUserService = (args) => userService.blockUser(args);
 export const muteUserService = (args) => userService.muteUser(args);
-export const checkUsernameAvailabilityService = (args) => userService.checkUsernameAvailability(args);
+export const checkUsernameAvailabilityService = (args) =>
+  userService.checkUsernameAvailability(args);
 export const searchUsersService = (args) => userService.searchUsers(args);
 export const discoverUsersService = (args) => userService.discoverUsers(args);
 
