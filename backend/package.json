@@ -22,6 +22,7 @@
     "test:sprints": "node --experimental-vm-modules ../scripts/test-all-sprints.js",
     "test:sprint": "npx jest --forceExit --passWithNoTests",
     "lint": "eslint .",
+    "lint:strict": "eslint controllers --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -35,7 +36,7 @@
   "dependencies": {
     "@sentry/node": "^8.55.0",
     "@socket.io/redis-adapter": "^8.3.0",
-    "bcryptjs": "^2.4.3",
+    "bcrypt": "^5.1.1",
     "bullmq": "^5.70.4",
     "cloudinary": "^2.9.0",
     "cookie-parser": "^1.4.6",
