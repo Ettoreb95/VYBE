@@ -54,6 +54,8 @@ export const createUserAndLogin = async (customData = {}) => {
     age: 25,
     country: 'IT',
     sex: 'M',
+    bio: '',
+    profession: 'dev',
   };
 
   const userData = { ...defaultData, ...customData };

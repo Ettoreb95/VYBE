@@ -1,15 +1,31 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect, jest } from '@jest/globals';
 import request from 'supertest';
 import { app } from '../app.js';
 import jwt from 'jsonwebtoken';
 import authService from '../services/auth.service.js';
 import { isAuth } from '../middlewares/isAuth.js';
+import RefreshToken from '../models/RefreshToken.js';
 
 describe('isAuth middleware', () => {
-  const secret = process.env.JWT_ACCESS_SECRET || 'test-secret';
+  const secret = 'test-secret';
   const userId = '507f1f77bcf86cd799439011';
 
+  const makeRes = () => ({
+    _status: null,
+    _body: null,
+    status: function (code) {
+      this._status = code;
+      const self = this;
+      return {
+        json: (body) => {
+          self._body = body;
+        },
+      };
+    },
+  });
+
   it('restituisce 401 senza cookie', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
     const res = await request(app).get('/api/users/me');
     expect(res.status).toBe(401);
   });
@@ -66,20 +82,109 @@ describe('isAuth middleware', () => {
   });
 
   it('token in blacklist ritorna 401 "Token revoked"', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
     const { cache } = await import('../config/redis.js');
-    if (cache?.get?.mockResolvedValue) {
+    if (typeof cache.get?.mockResolvedValue === 'function') {
       cache.get.mockResolvedValue('1');
+    } else {
+      cache.get = jest.fn().mockResolvedValue('1');
     }
     const req = { cookies: { access_token: 'fake-blacklisted-token' } };
-    const res = { _status: null, _body: null, status: function (code) { this._status = code; const self = this; return { json: (body) => { self._body = body; } }; } };
+    const res = makeRes();
     const next = () => {
       throw new Error('should not call next for blacklisted token');
     };
     await isAuth(req, res, next);
     expect(res._status).toBe(401);
+    expect(res._body.code).toBe('TOKEN_REVOKED');
+    expect(res._body.message).toBe('Token revoked');
+  });
+
+  it('ritorna 500 se JWT_ACCESS_SECRET non è configurato', async () => {
+    const prev = process.env.JWT_ACCESS_SECRET;
+    delete process.env.JWT_ACCESS_SECRET;
+    const token = jwt.sign({ userId }, secret, { expiresIn: '1h' });
+    const req = { cookies: { access_token: token } };
+    const res = makeRes();
+    const next = () => {
+      throw new Error('should not call next on server misconfiguration');
+    };
+    await isAuth(req, res, next);
+    expect(res._status).toBe(500);
+    process.env.JWT_ACCESS_SECRET = prev;
+  });
+
+  it('rifiuta token con struttura invalida (userId mancante)', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
+    const token = jwt.sign({ foo: 'bar' }, secret, { expiresIn: '1h' });
+    const req = { cookies: { access_token: token } };
+    const res = makeRes();
+    const next = () => {
+      throw new Error('should not call next for invalid token structure');
+    };
+    await isAuth(req, res, next);
+    expect(res._status).toBe(401);
+    expect(res._body.message).toBe('Invalid token structure');
+  });
+
+  it('rifiuta token invalido (signature)', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
+    const req = { cookies: { access_token: 'this-is-not-a-jwt-token-but-long-enough' } };
+    const res = makeRes();
+    const next = () => {
+      throw new Error('should not call next for invalid token');
+    };
+    await isAuth(req, res, next);
+    expect(res._status).toBe(401);
+    expect(res._body.message).toBe('Invalid token');
+  });
+
+  it('token expired + refresh assente in DB ritorna 401 session expired', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
+    const spy = jest.spyOn(RefreshToken, 'findOne').mockResolvedValue(null);
+    const expiredAccess = jwt.sign({ userId }, secret, { expiresIn: '-1s' });
+    const req = { cookies: { access_token: expiredAccess, refresh_token: 'missing-refresh' } };
+    const res = makeRes();
+    const next = () => {
+      throw new Error('should not call next when refresh token not found');
+    };
+    await isAuth(req, res, next);
+    expect(res._status).toBe(401);
+    expect(res._body.code).toBe('SESSION_EXPIRED');
+    spy.mockRestore();
+  });
+
+  it('token valido popola req.userId e chiama next', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
+    const token = jwt.sign({ userId }, secret, { expiresIn: '1h' });
+    const req = { cookies: { access_token: token } };
+    const res = makeRes();
+    const next = jest.fn();
+    await isAuth(req, res, next);
+    expect(req.userId).toBe(userId);
+    expect(next).toHaveBeenCalled();
+  });
+
+  it('gestisce errori interni (cache redis)', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
+    const { cache } = await import('../config/redis.js');
+    if (typeof cache.get?.mockRejectedValueOnce === 'function') {
+      cache.get.mockRejectedValueOnce(new Error('redis down'));
+    } else {
+      cache.get = jest.fn().mockRejectedValueOnce(new Error('redis down'));
+    }
+    const token = jwt.sign({ userId }, secret, { expiresIn: '1h' });
+    const req = { cookies: { access_token: token } };
+    const res = makeRes();
+    const next = () => {
+      throw new Error('should not call next on internal error');
+    };
+    await isAuth(req, res, next);
+    expect(res._status).toBe(500);
   });
 
   it('senza cookie né header ritorna 401 "Authentication token missing"', async () => {
+    process.env.JWT_ACCESS_SECRET = secret;
     const res = await request(app).get('/api/users/me');
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('AUTH_MISSING');

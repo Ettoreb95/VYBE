@@ -47,21 +47,33 @@ describe('UserService', () => {
   });
 
   it('followUser impedisce il self-follow', async () => {
-    const res = await userService.followUser({ targetUserId: String(userA._id), currentUserId: String(userA._id) });
+    const res = await userService.followUser({
+      targetUserId: String(userA._id),
+      currentUserId: String(userA._id),
+    });
     expect(res.statusCode).toBe(400);
     expect(res.payload?.success).toBe(false);
   });
 
   it('followUser e getUserProfile riflettono isFollowing', async () => {
-    const res = await userService.followUser({ targetUserId: String(userB._id), currentUserId: String(userA._id) });
+    const res = await userService.followUser({
+      targetUserId: String(userB._id),
+      currentUserId: String(userA._id),
+    });
     expect(res.statusCode).toBe(200);
-    const profile = await userService.getUserProfile({ username: 'service_user_b', currentUserId: String(userA._id) });
+    const profile = await userService.getUserProfile({
+      username: 'service_user_b',
+      currentUserId: String(userA._id),
+    });
     expect(profile.statusCode).toBe(200);
     expect(profile.payload?.isFollowing).toBe(true);
   });
 
   it('getFollowers / getFollowing restituiscono liste coerenti', async () => {
-    await userService.followUser({ targetUserId: String(userB._id), currentUserId: String(userA._id) });
+    await userService.followUser({
+      targetUserId: String(userB._id),
+      currentUserId: String(userA._id),
+    });
     const followers = await userService.getFollowers({ id: String(userB._id) });
     expect(followers.statusCode).toBe(200);
     expect(Array.isArray(followers.users)).toBe(true);

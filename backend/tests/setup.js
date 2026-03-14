@@ -50,6 +50,16 @@ jest.mock(
   { virtual: true },
 );
 
+jest.mock('nodemailer', () => {
+  const sendMail = jest.fn().mockResolvedValue(true);
+  const createTransport = jest.fn(() => ({ sendMail }));
+  return {
+    __esModule: true,
+    default: { createTransport },
+    createTransport,
+  };
+});
+
 // Mock Redis globally
 jest.mock('../config/redis.js', () => {
   const sendCommand = jest.fn((args) => {
