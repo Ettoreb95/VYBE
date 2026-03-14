@@ -41,9 +41,12 @@ describe('Post Endpoints', () => {
     });
 
     it('should create a new post with media (mocked Cloudinary)', async () => {
-      const uploadSpy = jest.spyOn(cloudinary.uploader, 'upload').mockResolvedValue({
-        secure_url: 'http://res.cloudinary.com/demo/image/upload/sample.jpg',
-        resource_type: 'image',
+      const uploadSpy = jest.spyOn(cloudinary.uploader, 'upload_stream').mockImplementation((_opts, cb) => {
+        cb(null, {
+          secure_url: 'http://res.cloudinary.com/demo/image/upload/sample.jpg',
+          public_id: 'test_public_id',
+        });
+        return { end: () => {} };
       });
 
       const buffer = Buffer.from('fake image data');

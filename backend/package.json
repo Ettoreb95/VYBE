@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "node --watch index.js",
     "start": "node index.js",
+    "seed": "node scripts/seedUser.js",
+    "create-user": "node scripts/create-user.js",
     "test": "NODE_ENV=test node --experimental-vm-modules node_modules/.bin/jest",
     "test:watch": "NODE_ENV=test node --experimental-vm-modules node_modules/.bin/jest --watch",
     "test:coverage": "NODE_ENV=test node --experimental-vm-modules node_modules/.bin/jest --coverage",

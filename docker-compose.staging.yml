@@ -8,6 +8,46 @@ services:
       resources:
         limits:
           memory: 512M
+  backend-2:
+    container_name: vybe-backend-2
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5002/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    environment:
+      - PORT=5002
+      - MONGO_URI=mongodb://admin:${MONGO_ROOT_PASSWORD}@mongo:27017/vybe?authSource=admin
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - CORS_ORIGIN=https://localhost
+      - NODE_ENV=staging
+      - LOG_LEVEL=debug
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - PYTHON_SERVICE_URL=http://python-service:8000
+      - LIBRETRANSLATE_URL=http://libretranslate:5000
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-dummy}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-dummy}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-dummy}
+    depends_on:
+      mongo:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      python-service:
+        condition: service_started
+      libretranslate:
+        condition: service_started
+    networks:
+      - vybe-network
+      - vybe-internal
   frontend:
     environment:
       - VITE_ENV=staging

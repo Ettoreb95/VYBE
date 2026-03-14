@@ -1,4 +1,4 @@
-const REQUIRED_VARS = ['JWT_SECRET', 'MONGO_URI', 'NODE_ENV'];
+const REQUIRED_VARS = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'MONGO_URI', 'NODE_ENV'];
 
 const SPRINT_VARS = [
   { key: 'JWT_ACCESS_SECRET', sprint: 'S13', fallback: true },

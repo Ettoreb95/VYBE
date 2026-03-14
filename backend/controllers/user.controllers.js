@@ -6,13 +6,10 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 import logger from '../utils/logger.js';
 
 import { createNotification } from '../utils/notificationHelper.js';
-import { invalidatePattern as invalidateCachePattern } from '../utils/cache.js';
 import { cache } from '../config/redis.js';
 import { invalidateProfileCache } from '../utils/cacheHelpers.js';
-import os from 'os';
-import path from 'path';
-import fs from 'fs';
-import { queueMediaProcessing } from '../queues/mediaQueue.js';
+import sharp from 'sharp';
+import { uploadToCloudinary } from '../services/media.service.js';
 
 export const uploadProfileImage = async (req, res, next) => {
   try {
@@ -20,16 +17,31 @@ export const uploadProfileImage = async (req, res, next) => {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
 
-    const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vybe-avatar-'));
-    const filenameSafe = req.file.sanitizedOriginalName || 'avatar.bin';
-    const tmpInputPath = path.join(tmpDir, filenameSafe);
-    await fs.promises.writeFile(tmpInputPath, req.file.buffer);
+    const processed = await sharp(req.file.buffer)
+      .resize({ width: 400, height: 400, fit: 'cover' })
+      .webp({ quality: 85 })
+      .toBuffer();
 
-    const jobId = await queueMediaProcessing('avatar', tmpInputPath, tmpDir, req.userId);
-    res.status(202).json({
+    const uploadResult = await uploadToCloudinary(processed, 'profiles');
+    if (!uploadResult?.url) {
+      return next(
+        new AppError('Failed to upload profile image. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
+      );
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      req.userId,
+      { profileImage: uploadResult.url },
+      { new: true },
+    ).select('username profileImage');
+    if (updated?.username) {
+      await invalidateProfileCache(updated.username).catch(() => {});
+    }
+
+    res.status(200).json({
       success: true,
-      message: 'Profile image processing queued',
-      data: { jobId },
+      message: 'Profile image updated successfully',
+      data: { profileImage: uploadResult.url, publicId: uploadResult.publicId || null },
     });
   } catch (error) {
     next(error);

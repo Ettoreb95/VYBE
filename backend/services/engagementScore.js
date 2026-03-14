@@ -1,6 +1,7 @@
 import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
 import UserThreadStatus from '../models/userThreadStatus.model.js';
+import { getCachedFeed, setCachedFeed } from './feedCache.service.js';
 
 export function getUserTier(user) {
   if (!user || !user.createdAt) return 'newbie';
@@ -76,8 +77,11 @@ export async function updateInteractionHistory(actorId, targetUserId) {
 }
 
 export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
+  const safePage = Math.max(parseInt(page) || 1, 1);
+  const cached = await getCachedFeed(userId, safePage);
+  if (cached) return cached;
   const safeLimit = Math.min(parseInt(limit) || 20, 100);
-  const skip = (Math.max(parseInt(page) || 1, 1) - 1) * safeLimit;
+  const skip = (safePage - 1) * safeLimit;
 
   // Visibility: same logic as getPosts
   const subs = await UserThreadStatus.find({
@@ -186,5 +190,6 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
   ];
 
   const posts = await Post.aggregate(pipeline);
+  await setCachedFeed(userId, safePage, posts);
   return posts;
 }

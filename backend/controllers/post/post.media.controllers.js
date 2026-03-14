@@ -2,10 +2,11 @@ import User from '../../models/user.model.js';
 import Post from '../../models/post.model.js';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
-import { uploadOnCloudinary } from '../../config/cloudinary.js';
 import { fetchUrlMetadata } from '../../utils/urlMetadata.js';
 import logger from '../../utils/logger.js';
 import { detectLanguage, translatePost as translatePostService, translateText } from '../../services/translator.js';
+import sharp from 'sharp';
+import { uploadToCloudinary } from '../../services/media.service.js';
 
 export const updateProfilePicture = async (req, res, next) => {
   try {
@@ -13,16 +14,21 @@ export const updateProfilePicture = async (req, res, next) => {
     if (!req.file) {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
-    const uploadResult = await uploadOnCloudinary(req.file.path);
-    if (!uploadResult) {
+    const processed = await sharp(req.file.buffer)
+      .resize({ width: 400, height: 400, fit: 'cover' })
+      .webp({ quality: 85 })
+      .toBuffer();
+
+    const uploadResult = await uploadToCloudinary(processed, 'profiles');
+    if (!uploadResult?.url) {
       return next(
         new AppError('Failed to upload profile picture. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
       );
     }
-    await User.findByIdAndUpdate(userId, { profileImage: uploadResult.secure_url }, { new: true });
+    await User.findByIdAndUpdate(userId, { profileImage: uploadResult.url }, { new: true });
     res.status(200).json({
       success: true,
-      profileImage: uploadResult.secure_url,
+      profileImage: uploadResult.url,
       message: 'Profile picture updated successfully',
     });
   } catch (error) {

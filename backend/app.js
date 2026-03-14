@@ -14,6 +14,7 @@ const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
 const swaggerDocument = YAML.load('./swagger.yaml');
 import logger from './utils/logger.js';
+import requestLogger from './middlewares/requestLogger.js';
 import {
   signInLimiter,
   signUpLimiter,
@@ -56,17 +57,7 @@ const corsOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
   : ['http://localhost:5173', 'http://localhost:3000'];
 
-// 0. Logging Middleware
-app.use((req, res, next) => {
-  const start = Date.now();
-  res.on('finish', () => {
-    const duration = Date.now() - start;
-    logger.info(
-      `[${req.method}] ${req.url} ${res.statusCode} - Origin: ${req.headers.origin} (${duration}ms)`,
-    );
-  });
-  next();
-});
+app.use(requestLogger);
 
 // 1. Helmet: Secure HTTP headers
 app.use((req, res, next) => {
@@ -78,8 +69,8 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
+        styleSrc: ["'self'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: ["'self'", process.env.FRONTEND_URL || 'http://localhost:5173'],
         fontSrc: ["'self'"],
@@ -91,32 +82,10 @@ app.use(
     },
     frameguard: { action: 'sameorigin' },
     crossOriginEmbedderPolicy: false,
-    hsts: {
-      maxAge: 31536000,
-      includeSubDomains: true,
-      preload: true,
-    },
+    hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }),
 );
-// Override CSP to include dynamic nonce
-app.use((req, res, next) => {
-  const nonce = res.locals.cspNonce;
-  const connect = process.env.FRONTEND_URL || 'http://localhost:5173';
-  const csp =
-    "default-src 'self'; " +
-    `script-src 'self' 'nonce-${nonce}'; ` +
-    "style-src 'self' 'unsafe-inline'; " +
-    "img-src 'self' data: blob: https:; " +
-    `connect-src 'self' ${connect}; ` +
-    "font-src 'self'; " +
-    "object-src 'none'; " +
-    "media-src 'self'; " +
-    "frame-src 'none'; " +
-    'upgrade-insecure-requests';
-  res.setHeader('Content-Security-Policy', csp);
-  next();
-});
 app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -126,7 +95,6 @@ app.use((req, res, next) => {
 
 app.get('/health', getHealth);
 app.get('/api/health', getHealth);
-app.get('/api/users/me', isAuth, getMe);
 app.get('/health/deep', getDeepHealth);
 
 // 1.5. Mongo Sanitize: Prevent NoSQL injection
@@ -158,22 +126,14 @@ app.use(cookieParser());
 
 app.use(languageDetector);
 
+app.get('/api/users/me', isAuth, getMe);
+
 // 3.5 Bot & IP Protection
 app.use(botProtection);
 app.use(ipReputation);
 
 // 4. Body Parser
 app.use(express.json({ limit: '1mb' }));
-
-app.use(
-  '/uploads',
-  (req, res, next) => {
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    res.setHeader('Vary', 'Accept-Encoding');
-    next();
-  },
-  express.static(path.join(process.cwd(), 'uploads')),
-);
 
 app.use(
   '/public',

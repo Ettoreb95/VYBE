@@ -4,7 +4,6 @@ import UserThreadStatus from '../../models/userThreadStatus.model.js';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
 import logger from '../../utils/logger.js';
-import { uploadOnCloudinary } from '../../config/cloudinary.js';
 import { isValidContrib } from '../../utils/moderation.js';
 import { fetchUrlMetadata } from '../../utils/urlMetadata.js';
 import { invalidatePattern as invalidateCachePattern } from '../../utils/cache.js';
@@ -12,11 +11,9 @@ import { moderateContent, getContextFromPost } from '../../services/contentModer
 import { detectAIContent } from '../../services/aiDetector.js';
 import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
-import { queueMediaProcessing } from '../../queues/mediaQueue.js';
-import os from 'os';
-import path from 'path';
-import fs from 'fs';
 import { buildAntiCartelFeed } from '../../services/engagementScore.js';
+import sharp from 'sharp';
+import { uploadToCloudinary } from '../../services/media.service.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -72,24 +69,36 @@ export const createPost = async (req, res, next) => {
     }
 
     if (req.file) {
-      const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vybe-post-'));
-      const filenameSafe = req.file.sanitizedOriginalName || 'upload.bin';
-      const tmpInputPath = path.join(tmpDir, filenameSafe);
-      await fs.promises.writeFile(tmpInputPath, req.file.buffer);
+      const detectedMime = req.file.detectedMime || req.file.mimetype;
+      const isImage =
+        detectedMime === 'image/jpeg' || detectedMime === 'image/png' || detectedMime === 'image/webp';
+      const isVideo = detectedMime === 'video/mp4';
 
-      queueMediaProcessing('postImage', tmpInputPath, tmpDir, null).catch(() => {});
-      const uploadResult = await uploadOnCloudinary(tmpInputPath);
+      let uploadBuffer = req.file.buffer;
+      if (isImage) {
+        uploadBuffer = await sharp(req.file.buffer).resize({
+            width: 1200,
+            height: 1200,
+            fit: 'inside',
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 85 })
+          .toBuffer();
+      }
 
-      if (!uploadResult) {
+      const uploadResult = await uploadToCloudinary(uploadBuffer, 'posts');
+      if (!uploadResult?.url) {
         return next(
           new AppError('Failed to upload media. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
         );
       }
 
-      mediaUrl = uploadResult.secure_url;
-      mediaType = uploadResult.resource_type;
+      mediaUrl = uploadResult.url;
+      if (isImage) mediaType = 'image';
+      else if (isVideo) mediaType = 'video';
+      else mediaType = 'file';
 
-      if (mediaType === 'video' || req.file.mimetype.startsWith('audio/')) {
+      if (mediaType === 'video' || String(detectedMime || '').startsWith('audio/')) {
         logger.info(
           `Media uploaded. Ready for transcription service integration for: ${req.file.originalname}`,
         );
