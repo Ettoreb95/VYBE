@@ -1,70 +1,18 @@
-import User from '../models/user.model.js';
-import RefreshToken from '../models/RefreshToken.js';
-import { genToken } from '../config/token.js';
 import { sanitizeUser } from '../utils/sanitizeUser.js';
-import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
-import nodemailer from 'nodemailer';
 import AppError from '../utils/AppError.js';
-import {
-  validateSignupInput,
-  validateEmail,
-  validatePassword,
-  validatePersonalData,
-} from '../utils/validators.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import logger from '../utils/logger.js';
 import { setAuthCookies, clearAuthCookies } from '../utils/cookie.helper.js';
-import jwt from 'jsonwebtoken';
-import redisClient from '../config/redis.js';
-import { generateCsrfToken, setCsrfCookie } from '../middlewares/csrf.js';
+import { ensureCsrfCookie } from '../middlewares/csrf.js';
 import { track } from '../utils/analytics.js';
 import { saveAuditLog } from '../models/auditLog.model.js';
-import { hashSha256Lowercase } from '../utils/crypto.js';
-import {
-  signUpService,
-  signInService,
-  logoutAllService,
-  logoutService,
-  refreshService,
-  getMeService,
-  forgotPasswordService,
-  requestResetService,
-  confirmResetService,
-  verifyEmailService,
-} from '../services/auth.service.js';
-
-const deps = {
-  User,
-  RefreshToken,
-  genToken,
-  sanitizeUser,
-  bcrypt,
-  crypto,
-  nodemailer,
-  AppError,
-  validateSignupInput,
-  validateEmail,
-  validatePassword,
-  validatePersonalData,
-  ErrorCodes,
-  logger,
-  setAuthCookies,
-  clearAuthCookies,
-  jwt,
-  redisClient,
-  generateCsrfToken,
-  setCsrfCookie,
-  track,
-  saveAuditLog,
-  hashSha256Lowercase,
-};
+import authService from '../services/auth.service.js';
 
 export const signUp = async (req, res, next) => {
   try {
     const { username, email, password, name, surname, age, country, sex, bio, profession } =
       req.body;
-    const result = await signUpService({
+    const result = await authService.signup({
       username,
       email,
       password,
@@ -75,14 +23,13 @@ export const signUp = async (req, res, next) => {
       sex,
       bio,
       profession,
-      req,
-      deps,
+      userAgent: req.get('user-agent') || '',
     });
 
     setAuthCookies(res, result.accessToken, result.refreshToken);
-    const existingCsrf = req.cookies?.['csrf-token'];
-    const csrfToken = existingCsrf || generateCsrfToken();
-    if (!existingCsrf) setCsrfCookie(res, csrfToken);
+    ensureCsrfCookie(req, res);
+
+    await track('user_signup', result.user._id, {}, req);
 
     return res.status(result.statusCode).json({
       success: true,
@@ -98,7 +45,7 @@ export const logoutAll = async (req, res, next) => {
   try {
     const userId = req.userId;
     const accessToken = req.cookies?.access_token;
-    const result = await logoutAllService({ userId, accessToken, deps });
+    const result = await authService.logoutAll({ userId, accessToken });
     clearAuthCookies(res);
     return res.status(result.statusCode).json({ success: true, message: result.message });
   } catch (error) {
@@ -109,16 +56,23 @@ export const logoutAll = async (req, res, next) => {
 
 export const signIn = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
-    const result = await signInService({ email, password, req, deps });
+    const { email, password, otp } = req.body;
+    const result = await authService.signin({
+      email,
+      password,
+      ip: req.ip || req.headers['x-forwarded-for'] || '',
+      userAgent: req.get('user-agent') || '',
+      otp,
+    });
     if (result.body) {
       return res.status(result.statusCode).json(result.body);
     }
 
     setAuthCookies(res, result.accessToken, result.refreshToken);
-    const existingCsrf = req.cookies?.['csrf-token'];
-    const csrfToken = existingCsrf || generateCsrfToken();
-    if (!existingCsrf) setCsrfCookie(res, csrfToken);
+    ensureCsrfCookie(req, res);
+
+    await track('user_signin', result.user._id, {}, req);
+    await saveAuditLog({ action: 'LOGIN', req, userId: result.user._id, success: true });
 
     return res.status(200).json({
       success: true,
@@ -134,7 +88,8 @@ export const logout = async (req, res, next) => {
   try {
     const accessToken = req.cookies?.access_token;
     const refreshToken = req.cookies?.refresh_token;
-    await logoutService({ userId: req.userId, accessToken, refreshToken, req, deps });
+    await authService.logout({ userId: req.userId, accessToken, refreshToken });
+    await saveAuditLog({ action: 'LOGOUT', req, userId: req.userId || 'anonymous', success: true });
     clearAuthCookies(res);
     return res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (error) {
@@ -146,10 +101,9 @@ export const logout = async (req, res, next) => {
 export const refresh = async (req, res, next) => {
   try {
     const oldToken = req.cookies?.refresh_token;
-    const result = await refreshService({
+    const result = await authService.refresh({
       oldToken,
       userAgent: req.get('user-agent') || '',
-      deps,
     });
 
     if (result.clearCookies) {
@@ -168,7 +122,7 @@ export const refresh = async (req, res, next) => {
 
 export const getMe = async (req, res, next) => {
   try {
-    const result = await getMeService({ userId: req.userId, deps });
+    const result = await authService.getMe({ userId: req.userId });
     return res.status(result.statusCode).json({ success: true, user: sanitizeUser(result.user) });
   } catch (error) {
     next(error);
@@ -178,7 +132,7 @@ export const getMe = async (req, res, next) => {
 export const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    const result = await forgotPasswordService({ email, deps });
+    const result = await authService.forgotPassword({ email });
     return res.status(result.statusCode).json({ success: true, message: result.message });
   } catch (error) {
     next(error);
@@ -188,7 +142,7 @@ export const forgotPassword = async (req, res, next) => {
 export const requestReset = async (req, res, next) => {
   try {
     const { email } = req.body;
-    const result = await requestResetService({ email, deps });
+    const result = await authService.requestReset({ email });
     const response = { success: true, message: result.message };
     if (result.debugOtp) response.debugOtp = result.debugOtp;
     return res.status(result.statusCode).json(response);
@@ -200,7 +154,8 @@ export const requestReset = async (req, res, next) => {
 export const confirmReset = async (req, res, next) => {
   try {
     const { email, otp, newPassword } = req.body;
-    const result = await confirmResetService({ email, otp, newPassword, req, deps });
+    const result = await authService.confirmReset({ email, otp, newPassword });
+    await saveAuditLog({ action: 'CHANGE_PASSWORD', req, userId: req.userId || 'anonymous', success: true });
     return res.status(result.statusCode).json({ success: true, message: result.message });
   } catch (error) {
     next(error);
@@ -210,7 +165,7 @@ export const confirmReset = async (req, res, next) => {
 export const verifyEmail = async (req, res, next) => {
   try {
     const { email, otp } = req.body;
-    const result = await verifyEmailService({ email, otp, deps });
+    const result = await authService.verifyEmail({ email, otp });
     return res.status(result.statusCode).json({ success: true, message: result.message });
   } catch (error) {
     next(error);
