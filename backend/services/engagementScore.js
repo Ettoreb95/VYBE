@@ -156,8 +156,10 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
           },
         },
         antiCartelPenalty: { $cond: [{ $in: ['$author', frequentArr] }, -1, 0] },
-        score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
       },
+    },
+    {
+      $addFields: { score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] } },
     },
     { $sort: { score: -1, createdAt: -1 } },
     { $skip: skip },
@@ -308,8 +310,10 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
           },
         },
         antiCartelPenalty: { $cond: [{ $in: ['$author', frequentArr] }, -1, 0] },
-        score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
       },
+    },
+    {
+      $addFields: { score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] } },
     },
     { $sort: { score: -1, createdAt: -1 } },
   );

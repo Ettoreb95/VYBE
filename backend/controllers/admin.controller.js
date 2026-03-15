@@ -6,6 +6,7 @@ import UserThreadStatus from '../models/userThreadStatus.model.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import { syncPostDelete } from '../utils/searchSync.js';
+import logger from '../utils/logger.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
@@ -156,7 +157,13 @@ export const unbanUser = async (req, res, next) => {
 
 export const getPendingReports = async (req, res, next) => {
   try {
-    const reports = await Report.find({ status: 'pending' }).sort({ createdAt: -1 }).lean();
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = 50;
+    const skip = (page - 1) * limit;
+    const [reports, total] = await Promise.all([
+      Report.find({ status: 'pending' }).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Report.countDocuments({ status: 'pending' }),
+    ]);
 
     const postIds = [];
     const commentIds = [];
@@ -199,7 +206,7 @@ export const getPendingReports = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: 'Pending reports retrieved',
-      data: enriched,
+      data: { reports: enriched, page, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
     next(error);
@@ -239,6 +246,11 @@ export const resolveReport = async (req, res, next) => {
       await User.updateMany({}, { $pull: { favorites: { post: postId }, bookmarks: postId } });
       await UserThreadStatus.deleteMany({ post: postId });
       await Post.findByIdAndDelete(postId);
+      try {
+        await syncPostDelete(postId.toString());
+      } catch (e) {
+        logger.error(e);
+      }
     } else if (report.targetType === 'comment') {
       const comment = await Comment.findById(report.targetId);
       if (comment) {

@@ -11,7 +11,7 @@ function createLimiter({ windowMs, max, keyPrefix, message }) {
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     keyGenerator: (req) => {
-      return req.user?.id ? `${keyPrefix}:user:${req.user.id}` : `${keyPrefix}:ip:${req.ip}`;
+      return req.userId ? `${keyPrefix}:user:${req.userId}` : `${keyPrefix}:ip:${req.ip}`;
     },
     handler: async (req, res) => {
       logger.warn('Rate limit exceeded', {

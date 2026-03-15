@@ -6,6 +6,8 @@ import request from 'supertest';
 import { v2 as cloudinary } from 'cloudinary';
 import { app } from '../socket.js';
 import { createUserAndLogin, getCsrfToken } from './helpers.js';
+import path from 'path';
+import { ensureFixtures, TEST_IMAGE_PATH } from './fixtures/index.js';
 
 describe('Post Endpoints', () => {
   let authToken;
@@ -17,6 +19,7 @@ describe('Post Endpoints', () => {
     const authData = await createUserAndLogin();
     authToken = authData.token;
     userId = authData.userId;
+    ensureFixtures();
   });
 
   afterEach(() => {
@@ -51,14 +54,12 @@ describe('Post Endpoints', () => {
           return { end: () => {} };
         });
 
-      const buffer = Buffer.from('fake image data');
-
       const res = await request(app)
         .post('/api/v1/posts/create')
         .set('x-csrf-token', csrfToken)
         .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
         .field('content', 'Post with image')
-        .attach('file', buffer, 'test_image.jpg');
+        .attach('file', TEST_IMAGE_PATH);
 
       if (res.statusCode !== 201) {
         console.log('Error details:', res.body);

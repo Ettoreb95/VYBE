@@ -47,7 +47,7 @@ describe('isAuth middleware', () => {
     expect(res.body.code).toBe('SESSION_EXPIRED');
   });
 
-  it('silent refresh con refresh valido aggiorna cookie e consente accesso', async () => {
+  it('silent refresh con refresh valido ruota refresh token e consente accesso', async () => {
     // crea utente e login per ottenere refresh cookie
     const email = `isauth_${Date.now()}@test.com`;
     const password = 'Password123!';
@@ -66,9 +66,9 @@ describe('isAuth middleware', () => {
     });
     const loginRes = await request(app).post('/api/v1/auth/signin').send({ email, password });
     const setCookies = loginRes.headers['set-cookie'] || [];
-    const refreshCookie = setCookies.find((c) => c.startsWith('refresh_token='));
-    expect(refreshCookie).toBeDefined();
-    const refreshValue = refreshCookie.split(';')[0];
+    const refreshCookieBefore = setCookies.find((c) => c.startsWith('refresh_token='));
+    expect(refreshCookieBefore).toBeDefined();
+    const refreshValue = refreshCookieBefore.split(';')[0];
     // Access token scaduto
     const expiredAccess = jwt.sign({ userId: userId }, secret, { expiresIn: '-1s' });
     const res = await request(app)
@@ -79,6 +79,10 @@ describe('isAuth middleware', () => {
     const refreshedCookies = res.headers['set-cookie'] || [];
     const newAccessCookie = refreshedCookies.find((c) => c.startsWith('access_token='));
     expect(newAccessCookie).toBeDefined();
+    // Ora il silent refresh deve anche ruotare il refresh_token
+    const newRefreshCookie = refreshedCookies.find((c) => c.startsWith('refresh_token='));
+    expect(newRefreshCookie).toBeDefined();
+    expect(newRefreshCookie).not.toBe(refreshCookieBefore);
   });
 
   it('token in blacklist ritorna 401 "Token revoked"', async () => {

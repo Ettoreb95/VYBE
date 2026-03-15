@@ -44,6 +44,12 @@ export const createComment = async (req, res, next) => {
       });
     }
 
+    // Verifica esistenza post PRIMA di creare/salvare il commento
+    const post = await Post.findById(postId);
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
     const newComment = new Comment({
       content,
       author: userId,
@@ -60,12 +66,6 @@ export const createComment = async (req, res, next) => {
     }
 
     await newComment.save();
-
-    // Update Post with new comment and timestamp
-    const post = await Post.findById(postId);
-    if (!post) {
-      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
-    }
 
     post.comments.push(newComment._id);
     post.updatedAt = new Date(); // Force update for thread sorting
@@ -231,28 +231,21 @@ export const likeComment = async (req, res, next) => {
     const { commentId } = req.params;
     const userId = req.userId;
 
-    const comment = await Comment.findById(commentId);
-
-    if (!comment) {
+    const existing = await Comment.findById(commentId);
+    if (!existing) {
       return next(new AppError('Comment not found', 404, ErrorCodes.NOT_FOUND));
     }
-
-    const isLiked = comment.likes.includes(userId);
-
-    if (isLiked) {
-      // Unlike
-      await Comment.findByIdAndUpdate(commentId, { $pull: { likes: userId } });
-      comment.likes = comment.likes.filter((id) => id.toString() !== userId.toString());
-    } else {
-      // Like
-      await Comment.findByIdAndUpdate(commentId, { $push: { likes: userId } });
-      comment.likes.push(userId);
-    }
+    const isLiked = existing.likes.includes(userId);
+    const updated = await Comment.findByIdAndUpdate(
+      commentId,
+      isLiked ? { $pull: { likes: userId } } : { $addToSet: { likes: userId } },
+      { new: true },
+    );
 
     res.status(200).json({
       success: true,
-      likes: comment.likes,
-      likesCount: comment.likes.length,
+      likes: updated.likes,
+      likesCount: updated.likes.length,
       message: isLiked ? 'Comment unliked' : 'Comment liked',
     });
   } catch (error) {

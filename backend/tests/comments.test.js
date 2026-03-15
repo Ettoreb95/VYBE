@@ -4,6 +4,7 @@
 import request from 'supertest';
 import { app } from '../socket.js';
 import { createUserAndLogin, getCsrfToken } from './helpers.js';
+import Comment from '../models/comment.model.js';
 import { describe, it, expect, beforeEach, afterAll } from '@jest/globals';
 
 describe('Comment Endpoints', () => {
@@ -42,6 +43,22 @@ describe('Comment Endpoints', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.comment.content).toBe('This is a comment');
       expect(res.body.comment.post).toBe(postId);
+    });
+
+    it('ritorna 404 se postId non esiste e non crea documento', async () => {
+      const fakePostId = '6623ad9f5f16ab39c0ff0001';
+      const beforeCount = await Comment.countDocuments({});
+      const res = await request(app)
+        .post('/api/v1/comments/create')
+        .set('x-csrf-token', csrfToken)
+        .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
+        .send({
+          content: 'Zombie comment attempt',
+          postId: fakePostId,
+        });
+      const afterCount = await Comment.countDocuments({});
+      expect(res.statusCode).toBe(404);
+      expect(afterCount).toBe(beforeCount);
     });
   });
 

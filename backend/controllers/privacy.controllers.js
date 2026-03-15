@@ -109,8 +109,12 @@ export const exportMyData = async (req, res, next) => {
       });
     }
 
-    const posts = await Post.find({ author: userId }).lean();
-    const comments = await Comment.find({ author: userId }).lean();
+    const posts = await Post.find({ author: userId, status: { $ne: 'hidden' } })
+      .select('content topic title createdAt updatedAt likes comments')
+      .lean();
+    const comments = await Comment.find({ author: userId })
+      .select('content post createdAt isEdited editedAt')
+      .lean();
     const followers =
       me.followers && me.followers.length
         ? await User.find({ _id: { $in: me.followers } })
@@ -138,7 +142,8 @@ export const exportMyData = async (req, res, next) => {
       exportedAt: new Date().toISOString(),
     };
 
-    const fileName = `vybe-export-${me.username}-${Date.now()}.json`;
+    const safeUsername = String(me.username || '').replace(/[^a-z0-9_-]/gi, '_');
+    const fileName = `vybe-export-${safeUsername}-${Date.now()}.json`;
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
 

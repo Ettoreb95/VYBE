@@ -51,7 +51,6 @@ import mediaRoutes from './routes/media.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
 import adRoutes from './routes/ad.routes.js';
 import moderationRoutes from './routes/moderation.routes.js';
-import privacyRoutes from './routes/privacy.routes.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
@@ -147,6 +146,9 @@ app.use(ipReputation);
 // ─── 4. Body Parser ───────────────────────────────────────────────────
 app.use(express.json({ limit: '1mb' }));
 
+// Protected user info (must pass bot & IP protections)
+app.get('/api/users/me', isAuth, getMe);
+
 app.use(
   '/public',
   (req, res, next) => {
@@ -202,7 +204,6 @@ app.use('/api/v1/messages', messageRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/media', mediaRoutes);
 app.use('/api/v1/moderation', moderationRoutes);
-app.use('/api/v1/user', privacyRoutes);
 
 app.use(sentryErrorHandler());
 

@@ -1,7 +1,7 @@
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import UserRepository from '../repositories/user.repository.js';
-import Post from '../models/post.model.js';
+import PostRepository from '../repositories/post.repository.js';
 import { validatePersonalData } from '../utils/validators.js';
 import { sanitizeUser } from '../utils/sanitizeUser.js';
 import { cache } from '../config/redis.js';
@@ -16,6 +16,7 @@ export class UserService {
     return {
       statusCode: 200,
       settings: {
+        privacy: user.privacy,
         privacySettings: user.privacySettings,
         notificationSettings: user.notificationSettings,
         uiPrefs: user.uiPrefs,
@@ -26,6 +27,7 @@ export class UserService {
 
   async updateSettings({
     userId,
+    privacy,
     privacySettings,
     notificationSettings,
     uiPrefs,
@@ -33,7 +35,50 @@ export class UserService {
   }) {
     const user = await UserRepository.findById(userId);
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
-    if (privacySettings) user.privacySettings = { ...user.privacySettings, ...privacySettings };
+    // Dual-write: accetta sia 'privacy' che 'privacySettings' in input; usa 'privacy' come source of truth
+    if (privacy && typeof privacy === 'object') {
+      user.privacy = { ...user.privacy, ...privacy };
+      // Mantieni compatibilità best-effort
+      user.privacySettings = user.privacySettings || {};
+      if (privacy.profileVisibility) {
+        user.privacySettings.accountVisibility =
+          privacy.profileVisibility === 'private'
+            ? 'Private'
+            : privacy.profileVisibility === 'followers_only'
+            ? 'Private' // non esiste mapping esatto; mantieni più restrittivo
+            : 'Public';
+      }
+      if (privacy.allowMessageFrom) {
+        user.privacySettings.directMessageVisibility =
+          privacy.allowMessageFrom === 'nobody'
+            ? 'Nobody'
+            : privacy.allowMessageFrom === 'following'
+            ? 'Followers'
+            : 'Everyone';
+      }
+    }
+    if (privacySettings && typeof privacySettings === 'object') {
+      user.privacySettings = { ...user.privacySettings, ...privacySettings };
+      // Aggiorna anche 'privacy' se campi mappabili sono presenti
+      const mapped = {};
+      if (privacySettings.accountVisibility) {
+        mapped.profileVisibility =
+          privacySettings.accountVisibility === 'Private'
+            ? 'private'
+            : privacySettings.accountVisibility === 'Followers'
+            ? 'followers_only'
+            : 'public';
+      }
+      if (privacySettings.directMessageVisibility) {
+        mapped.allowMessageFrom =
+          privacySettings.directMessageVisibility === 'Nobody'
+            ? 'nobody'
+            : privacySettings.directMessageVisibility === 'Followers'
+            ? 'following'
+            : 'everyone';
+      }
+      user.privacy = { ...user.privacy, ...mapped };
+    }
     if (notificationSettings)
       user.notificationSettings = { ...user.notificationSettings, ...notificationSettings };
     if (uiPrefs) user.uiPrefs = { ...user.uiPrefs, ...uiPrefs };
@@ -45,6 +90,7 @@ export class UserService {
     return {
       statusCode: 200,
       settings: {
+        privacy: user.privacy,
         privacySettings: user.privacySettings,
         notificationSettings: user.notificationSettings,
         uiPrefs: user.uiPrefs,
@@ -265,7 +311,7 @@ export class UserService {
 
   async addFavorite({ userId, postId }) {
     if (!postId) throw new AppError('Post ID is required', 400, ErrorCodes.VALIDATION_ERROR);
-    const post = await Post.findById(postId);
+    const post = await PostRepository.findById(postId);
     if (!post) throw new AppError('Post not found', 404, ErrorCodes.NOT_FOUND);
     const user = await UserRepository.findById(userId);
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);

@@ -189,6 +189,16 @@ function decryptDocSensitive(doc) {
       if (dec) doc.phoneNumber = dec;
     }
   } catch {}
+  try {
+    if (
+      doc.twoFactorSecret &&
+      typeof doc.twoFactorSecret === 'string' &&
+      doc.twoFactorSecret.includes(':')
+    ) {
+      const dec = decryptField(doc.twoFactorSecret);
+      if (dec) doc.twoFactorSecret = dec;
+    }
+  } catch {}
 }
 
 userSchema.pre('save', function (next) {
