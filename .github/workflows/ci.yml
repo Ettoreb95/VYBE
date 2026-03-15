@@ -14,7 +14,7 @@ permissions:
 jobs:
   backend-tests:
     name: Backend • Jest
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: backend
@@ -60,7 +60,7 @@ jobs:
 
   frontend-tests:
     name: Frontend • Vitest + Build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: frontend
@@ -100,7 +100,7 @@ jobs:
 
   security-audit:
     name: Security • npm audit (high+)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -124,7 +124,7 @@ jobs:
 
   db-index-check:
     name: Database • checkIndexes
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: backend
@@ -144,10 +144,9 @@ jobs:
         env:
           MONGO_URI: ${{ secrets.CI_MONGO_URI }}
 
-  # Rinominato da sprint-tests: naming ora coerente con la struttura per dominio
   backend-integration-tests:
     name: Backend • Integration Tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: backend
