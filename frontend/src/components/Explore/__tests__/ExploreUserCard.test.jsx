@@ -1,11 +1,12 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ExploreUserCard from '../ExploreUserCard';
 
 // Mock useNavigate
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
@@ -49,11 +50,11 @@ describe('ExploreUserCard DOM Structure Verification', () => {
     followersCount: 100,
   };
 
-  const mockOnFollow = jest.fn();
-  const mockOnUnfollow = jest.fn();
+  const mockOnFollow = vi.fn();
+  const mockOnUnfollow = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('verifies that the Follow button is correctly contained within the User Card div', () => {

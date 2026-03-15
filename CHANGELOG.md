@@ -4,6 +4,16 @@ Formato: `https://keepachangelog.com/en/1.0.0/`
 
 ## [Unreleased]
 
+### Changed
+- Backend: sostituito yamljs (deprecato) con js-yaml; import ESM per swagger-ui-express; rimosso createRequire da app.js.
+- Frontend: consolidato test runner su Vitest; rimossi Jest e Babel config; aggiornati script test (run/watch/coverage); migrati mock da jest.mock a vi.mock nelle suite più critiche.
+- Root: aggiornato .gitignore con frontend/stats.html, frontend/dev-dist/, **/coverage/, **/.env.local e rimozione file già tracciati dal VCS.
+
+### Security
+- Eseguito `npm audit fix` in backend e frontend.
+  - Backend: restano vulnerabilità alte su tar via @mapbox/node-pre-gyp (dip. transitive, richiede major update delle librerie a monte). Nessuna forzatura applicata.
+  - Frontend: restano vulnerabilità su esbuild (richiede upgrade major di vite) e serialize-javascript via workbox/vite-plugin-pwa (richiede upgrade major). Non usato `--force`; da pianificare migrazione a vite più recente e vite-plugin-pwa compatibile.
+
 ## [0.9.0] - 2026-03-12
 ### Added
 - Rate limiting avanzato con Redis sliding window (per-user + per-IP)

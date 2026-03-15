@@ -54,7 +54,10 @@ describe('Messaggi - Concorrenza conversazioni', () => {
 
     const count = await Conversation.countDocuments({
       participants: {
-        $all: [new mongoose.Types.ObjectId(userA.userId), new mongoose.Types.ObjectId(userB.userId)],
+        $all: [
+          new mongoose.Types.ObjectId(userA.userId),
+          new mongoose.Types.ObjectId(userB.userId),
+        ],
       },
     });
     expect(count).toBe(1);

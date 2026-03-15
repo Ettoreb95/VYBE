@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { HelmetProvider } from 'react-helmet-async';
@@ -8,15 +9,15 @@ import userReducer from '../../redux/userSlice';
 import postReducer from '../../redux/postSlice';
 
 // Mock API
-jest.mock('../../api/threads', () => ({
-  fetchPostById: jest.fn(),
-  fetchComments: jest.fn(),
-  createComment: jest.fn(),
-  toggleLikePost: jest.fn(),
+vi.mock('../../api/threads', () => ({
+  fetchPostById: vi.fn(),
+  fetchComments: vi.fn(),
+  createComment: vi.fn(),
+  toggleLikePost: vi.fn(),
 }));
 
 // Mock Current User Hook
-jest.mock('../../hooks/useCurrentUser', () => ({
+vi.mock('../../hooks/useCurrentUser', () => ({
   __esModule: true,
   default: () => ({ currentUser: { _id: 'user1', username: 'testuser' } }),
 }));

@@ -51,7 +51,7 @@ jest.mock(
 );
 
 jest.mock('nodemailer', () => {
-  const sendMail = jest.fn().mockResolvedValue(true);
+  const sendMail = jest.fn().mockResolvedValue({ messageId: 'mock-id' });
   const createTransport = jest.fn(() => ({ sendMail }));
   return {
     __esModule: true,
@@ -59,6 +59,8 @@ jest.mock('nodemailer', () => {
     createTransport,
   };
 });
+
+// nodemailer mock is configured in jest.env.setup.cjs to ensure ESM linking sees it early
 
 // Mock Redis globally
 jest.mock('../config/redis.js', () => {
@@ -249,6 +251,9 @@ jest.mock(
   }),
   { virtual: true },
 );
+
+// Mock nodemailer globally to avoid real SMTP connections
+// nodemailer mock configured in jest.env.setup.cjs
 
 // NOTA: i mock virtual: true non crashano se il file non esiste.
 // Quando il file REALE viene implementato, il mock viene AUTOMATICAMENTE

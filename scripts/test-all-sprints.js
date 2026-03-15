@@ -26,7 +26,7 @@ const results = [];
 const startTime = Date.now();
 
 for (const suite of SUITES) {
-  const cmd = `npx jest tests/${suite.file}.test.js --forceExit --passWithNoTests 2>&1`;
+  const cmd = `SPRINT_MODE=true NODE_ENV=test node --experimental-vm-modules node_modules/.bin/jest tests/${suite.file}.test.js --forceExit --passWithNoTests 2>&1`;
   const start = Date.now();
   try {
     execSync(cmd, { stdio: 'pipe', cwd: process.cwd() });
@@ -93,4 +93,3 @@ writeFileSync(
 console.log(`📄 Report salvato in ${reportPath}\n`);
 
 if (failedCount > 0) process.exit(1);
-

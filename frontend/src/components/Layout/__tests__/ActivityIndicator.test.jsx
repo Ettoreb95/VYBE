@@ -1,18 +1,18 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import ActivityIndicator from '../ActivityIndicator';
 import '@testing-library/jest-dom';
 
 describe('ActivityIndicator Component', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    // Mock requestAnimationFrame
-    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => cb());
+    vi.useFakeTimers();
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => cb());
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.clearAllMocks();
+    vi.useRealTimers();
+    vi.clearAllMocks();
     delete window.setActivityIndicatorState;
   });
 
@@ -47,7 +47,7 @@ describe('ActivityIndicator Component', () => {
 
     // Fast forward time (2s + buffer)
     act(() => {
-      jest.advanceTimersByTime(2500);
+      vi.advanceTimersByTime(2500);
     });
 
     expect(indicator).toHaveClass('bg-gray-400');
@@ -67,7 +67,7 @@ describe('ActivityIndicator Component', () => {
 
     // Advance 100ms (less than throttle 300ms)
     act(() => {
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       fireEvent.mouseMove(window); // Should be ignored by throttle logic
     });
 
@@ -77,7 +77,7 @@ describe('ActivityIndicator Component', () => {
     // We are at t=100. Need to advance to t=2001.
 
     act(() => {
-      jest.advanceTimersByTime(1901); // Total 2001ms
+      vi.advanceTimersByTime(1901); // Total 2001ms
     });
 
     // The second event at t=100 was ignored?

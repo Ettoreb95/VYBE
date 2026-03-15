@@ -8,12 +8,10 @@ import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
 import crypto from 'crypto';
 import fs from 'fs';
 import YAML from 'js-yaml';
-const require = createRequire(import.meta.url);
-const swaggerUi = require('swagger-ui-express');
+import swaggerUi from 'swagger-ui-express';
 
 // Path assoluto — funziona sia da `node .` che da `jest` (CWD diversa)
 const __filename = fileURLToPath(import.meta.url);
@@ -25,7 +23,7 @@ const swaggerDocument = YAML.load(fs.readFileSync(swaggerPath, 'utf8'));
 
 import logger from './utils/logger.js';
 import requestLogger from './middlewares/requestLogger.js';
-import { metricsMiddleware, metricsEndpoint } from './middlewares/metrics.js';
+import { metricsMiddleware, metricsAuth, metricsHandler } from './middlewares/metrics.js';
 import {
   globalLimiter,
   signinLimiter,
@@ -70,7 +68,7 @@ const corsOrigins = process.env.CORS_ORIGIN
 
 // ─── 0. Prometheus metrics ────────────────────────────────────────────
 app.use(metricsMiddleware);
-app.get('/metrics', metricsEndpoint);
+app.get('/metrics', metricsAuth, metricsHandler);
 
 app.use(requestLogger);
 
@@ -120,7 +118,12 @@ if (process.env.NODE_ENV === 'production') {
   const su = process.env.SWAGGER_USER;
   const sp = process.env.SWAGGER_PASS;
   if (su && sp) {
-    app.use('/api-docs', swaggerBasicAuth(su, sp), swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+    app.use(
+      '/api-docs',
+      swaggerBasicAuth(su, sp),
+      swaggerUi.serve,
+      swaggerUi.setup(swaggerDocument),
+    );
   } else {
     logger.warn('Swagger auth variables missing; /api-docs disabled in production');
   }
@@ -156,19 +159,23 @@ app.use(
 app.get('/.well-known/security.txt', (req, res) => {
   const expiration = new Date();
   expiration.setFullYear(expiration.getFullYear() + 1);
-  res.type('text/plain').send(
-    `Contact: mailto:security@vybe.app\nExpires: ${expiration.toISOString()}\nPreferred-Languages: it, en`,
-  );
+  res
+    .type('text/plain')
+    .send(
+      `Contact: mailto:security@vybe.app\nExpires: ${expiration.toISOString()}\nPreferred-Languages: it, en`,
+    );
 });
 
 // ─── 5. Rate Limiting ─────────────────────────────────────────────────
-app.use(globalLimiter);
-app.use('/api/v1/auth/signin', signinLimiter);
-app.use('/api/v1/auth', authLimiter);
-app.use('/api/v1/auth/forgot-password', passwordResetLimiter);
-app.use('/api/v1/auth/request-reset', passwordResetLimiter);
-app.use('/api/v1/search', searchLimiter);
-app.use('/api/v1/posts', uploadLimiter);
+if (process.env.DISABLE_RATE_LIMIT !== 'true') {
+  app.use(globalLimiter);
+  app.use('/api/v1/auth/signin', signinLimiter);
+  app.use('/api/v1/auth', authLimiter);
+  app.use('/api/v1/auth/forgot-password', passwordResetLimiter);
+  app.use('/api/v1/auth/request-reset', passwordResetLimiter);
+  app.use('/api/v1/search', searchLimiter);
+  app.use('/api/v1/posts', uploadLimiter);
+}
 
 // ─── 6. Routes ────────────────────────────────────────────────────────
 app.use('/api/v1', verifyCsrf);
@@ -206,19 +213,27 @@ app.use((err, req, res, next) => {
   if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
     logger.error('ERROR 💥', { error: err, stack: err.stack });
     res.status(err.statusCode).json({
-      success: false, status: err.status, error: err,
-      message: err.message, field: err.field || undefined,
-      stack: err.stack, code: err.code || 'INTERNAL_ERROR',
+      success: false,
+      status: err.status,
+      error: err,
+      message: err.message,
+      field: err.field || undefined,
+      stack: err.stack,
+      code: err.code || 'INTERNAL_ERROR',
     });
   } else {
     if (err.isOperational) {
       res.status(err.statusCode).json({
-        success: false, code: err.code || 'ERROR',
-        message: err.message, field: err.field || undefined,
+        success: false,
+        code: err.code || 'ERROR',
+        message: err.message,
+        field: err.field || undefined,
       });
     } else {
       logger.error('ERROR 💥', { error: err });
-      res.status(500).json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
+      res
+        .status(500)
+        .json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
     }
   }
   next();

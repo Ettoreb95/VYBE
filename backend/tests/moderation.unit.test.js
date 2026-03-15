@@ -32,7 +32,6 @@ describe('Content Moderator', () => {
       isActive: true,
     });
     for (let i = 0; i < 5; i++) {
-      // eslint-disable-next-line no-await-in-loop
       await markFalsePositive('fooword');
     }
     const term = await OffensiveTerm.findOne({ term: 'fooword' }).lean();

@@ -1,8 +1,3 @@
-/**
- * session.service.js — Gestione sessioni utente.
- * Responsabilità: signup, signin, logout, logoutAll, refresh, getMe.
- * ≤ 200 righe.
- */
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
@@ -24,14 +19,14 @@ import RefreshTokenRepository from '../../repositories/refreshToken.repository.j
 import { syncUserCreateOrUpdate } from '../../utils/searchSync.js';
 import { sendVerificationEmail } from './email.service.js';
 
-const SELECT_LOGIN       = '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +lastLoginDate +loginStreak';
+const SELECT_LOGIN =
+  '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +lastLoginDate +loginStreak';
 const SELECT_EXISTS_ONLY = 'username email emailHash';
 
-/** Crea una nuova coppia access+refresh token e li persiste. */
 async function issueTokens(userId, userAgent) {
   const accessToken = genToken(userId);
   const refreshToken = crypto.randomBytes(64).toString('hex');
-  const familyId = (crypto.randomUUID?.()) || crypto.randomBytes(16).toString('hex');
+  const familyId = crypto.randomUUID?.() || crypto.randomBytes(16).toString('hex');
   await RefreshTokenRepository.create({
     token: refreshToken,
     family: familyId,
@@ -42,14 +37,13 @@ async function issueTokens(userId, userAgent) {
   return { accessToken, refreshToken };
 }
 
-/** Blacklista un access token su Redis fino alla sua naturale scadenza. */
 async function blacklistAccessToken(accessToken) {
   if (!accessToken) return;
-  let ttl = 15 * 60;
+  let ttl = 900;
   try {
-    const decoded = jwt.decode(accessToken);
-    if (decoded?.exp) {
-      const rem = decoded.exp - Math.floor(Date.now() / 1000);
+    const d = jwt.decode(accessToken);
+    if (d?.exp) {
+      const rem = d.exp - Math.floor(Date.now() / 1000);
       if (rem > 0) ttl = rem;
     }
   } catch {}
@@ -58,15 +52,29 @@ async function blacklistAccessToken(accessToken) {
   } catch {}
 }
 
-export async function signup({ username, email, password, name, surname, age, country, sex, bio, profession, userAgent }) {
+export async function signup({
+  username,
+  email,
+  password,
+  name,
+  surname,
+  age,
+  country,
+  sex,
+  bio,
+  profession,
+  userAgent,
+}) {
   const accountValidation = validateSignupInput({ username, email, password });
   if (!accountValidation.valid) {
     let errorMessage = accountValidation.error;
     let code = accountValidation.code || ErrorCodes.VALIDATION_ERROR;
-    if (accountValidation.field === 'username') errorMessage = 'Nome utente non valido (3-30 caratteri alfanumerici).';
+    if (accountValidation.field === 'username')
+      errorMessage = 'Nome utente non valido (3-30 caratteri alfanumerici).';
     if (accountValidation.field === 'email') errorMessage = 'Formato email non valido.';
     if (accountValidation.field === 'password') {
-      errorMessage = 'La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.';
+      errorMessage =
+        'La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.';
       code = ErrorCodes.VALIDATION_ERROR;
     }
     throw new AppError(errorMessage, 400, code, accountValidation.field);
@@ -75,22 +83,47 @@ export async function signup({ username, email, password, name, surname, age, co
   const personalDataValidation = validatePersonalData({ name, surname, age, country, sex });
   if (!personalDataValidation.valid) {
     const firstErrorField = Object.keys(personalDataValidation.errors)[0];
-    throw new AppError(personalDataValidation.errors[firstErrorField], 400, ErrorCodes.VALIDATION_ERROR, firstErrorField);
+    throw new AppError(
+      personalDataValidation.errors[firstErrorField],
+      400,
+      ErrorCodes.VALIDATION_ERROR,
+      firstErrorField,
+    );
   }
 
-  const existingUser = await UserRepository.findOneWithSelect({ emailHash: hashSha256Lowercase(email) }, SELECT_EXISTS_ONLY);
+  const existingUser = await UserRepository.findOneWithSelect(
+    { emailHash: hashSha256Lowercase(email) },
+    SELECT_EXISTS_ONLY,
+  );
   if (existingUser) {
     if (existingUser.email === email)
-      throw new AppError('Email già registrata. Prova ad accedere.', 400, ErrorCodes.VALIDATION_ERROR, 'email');
+      throw new AppError(
+        'Email già registrata. Prova ad accedere.',
+        400,
+        ErrorCodes.VALIDATION_ERROR,
+        'email',
+      );
     if (existingUser.username === username)
-      throw new AppError('Nome utente già in uso. Scegli un altro.', 400, ErrorCodes.VALIDATION_ERROR, 'username');
+      throw new AppError(
+        'Nome utente già in uso. Scegli un altro.',
+        400,
+        ErrorCodes.VALIDATION_ERROR,
+        'username',
+      );
     throw new AppError('Utente già registrato.', 400, ErrorCodes.USER_EXISTS);
   }
 
   const newUser = await UserRepository.create({
-    username, email, password: await bcrypt.hash(password, 12),
-    name, surname, age, country, sex,
-    bio: bio || '', profession: profession || '',
+    username,
+    email,
+    password: await bcrypt.hash(password, 12),
+    name,
+    surname,
+    age,
+    country,
+    sex,
+    bio: bio || '',
+    profession: profession || '',
   });
 
   const verifyOtp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -98,13 +131,23 @@ export async function signup({ username, email, password, name, surname, age, co
   newUser.verifyOtpExpires = Date.now() + 24 * 60 * 60 * 1000;
   await UserRepository.save(newUser);
 
-  try { await syncUserCreateOrUpdate(newUser); } catch {}
-  // Invio email di verifica (non blocking)
-  sendVerificationEmail(newUser.email, verifyOtp).catch((e) => logger.warn('[SIGNUP] sendVerificationEmail:', e.message));
-  if (process.env.NODE_ENV !== 'production') logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`);
+  try {
+    await syncUserCreateOrUpdate(newUser);
+  } catch {}
+  sendVerificationEmail(newUser.email, verifyOtp).catch((e) =>
+    logger.warn('[SIGNUP] sendVerificationEmail:', e.message),
+  );
+  if (process.env.NODE_ENV !== 'production')
+    logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`);
 
   const { accessToken, refreshToken } = await issueTokens(newUser._id, userAgent);
-  return { statusCode: 201, message: 'User registered successfully', user: newUser, accessToken, refreshToken };
+  return {
+    statusCode: 201,
+    message: 'User registered successfully',
+    user: newUser,
+    accessToken,
+    refreshToken,
+  };
 }
 
 export async function signin({ email, password, ip, userAgent, otp }) {
@@ -114,17 +157,36 @@ export async function signin({ email, password, ip, userAgent, otp }) {
   const passV = validatePassword(password);
   if (!passV.valid) throw new AppError(passV.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
 
-  const user = await UserRepository.findOneWithSelect({ emailHash: hashSha256Lowercase(email) }, SELECT_LOGIN);
+  const user = await UserRepository.findOneWithSelect(
+    { emailHash: hashSha256Lowercase(email) },
+    SELECT_LOGIN,
+  );
   if (!user) throw new AppError('Credenziali non valide', 400, ErrorCodes.INVALID_CREDENTIALS);
 
   if (user.isBanned) {
     logger.warn(`[AUTH] Login tentato da account bannato: userId=${user._id}`);
-    return { statusCode: 403, body: { success: false, message: 'Account bannato. Contatta il supporto.', code: ErrorCodes.ACCOUNT_BANNED } };
+    return {
+      statusCode: 403,
+      body: {
+        success: false,
+        message: 'Account bannato. Contatta il supporto.',
+        code: ErrorCodes.ACCOUNT_BANNED,
+      },
+    };
   }
 
   if (user.loginLockedUntil && user.loginLockedUntil.getTime() > Date.now()) {
     const retryAfter = Math.ceil((user.loginLockedUntil.getTime() - Date.now()) / 1000);
-    return { statusCode: 429, retryAfter, body: { success: false, message: 'Account temporaneamente bloccato.', code: ErrorCodes.ACCOUNT_LOCKED, retryAfter } };
+    return {
+      statusCode: 429,
+      retryAfter,
+      body: {
+        success: false,
+        message: 'Account temporaneamente bloccato.',
+        code: ErrorCodes.ACCOUNT_LOCKED,
+        retryAfter,
+      },
+    };
   }
 
   const isMatch = await bcrypt.compare(password, user.password);
@@ -137,60 +199,119 @@ export async function signin({ email, password, ip, userAgent, otp }) {
       logger.warn(`[AUTH] Account bloccato dopo 3 tentativi: userId=${user._id}`);
     }
     await UserRepository.save(user, { validateBeforeSave: false });
-    return { statusCode: 400, body: { success: false, message: 'Credenziali non valide', code: ErrorCodes.INVALID_CREDENTIALS } };
+    return {
+      statusCode: 400,
+      body: {
+        success: false,
+        message: 'Credenziali non valide',
+        code: ErrorCodes.INVALID_CREDENTIALS,
+      },
+    };
   }
 
   if (user.twoFactorEnabled) {
     if (!otp || typeof otp !== 'string')
-      return { statusCode: 401, body: { success: false, message: '2FA OTP richiesta', code: ErrorCodes.OTP_REQUIRED } };
+      return {
+        statusCode: 401,
+        body: { success: false, message: '2FA OTP richiesta', code: ErrorCodes.OTP_REQUIRED },
+      };
 
     let secret = user.twoFactorSecret;
-    if (secret?.includes(':')) { try { secret = decryptField(secret); } catch { return { statusCode: 500, body: { success: false, message: 'Errore interno 2FA', code: ErrorCodes.INTERNAL_ERROR } }; } }
+    if (secret?.includes(':')) {
+      try {
+        secret = decryptField(secret);
+      } catch {
+        return {
+          statusCode: 500,
+          body: { success: false, message: 'Errore interno 2FA', code: ErrorCodes.INTERNAL_ERROR },
+        };
+      }
+    }
 
     let validOtp = false;
     try {
       const { TOTP, Secret } = await import('otpauth');
-      validOtp = new TOTP({ secret: Secret.fromBase32(secret), algorithm: 'SHA1', digits: 6, period: 30 }).validate({ token: otp, window: 1 }) !== null;
-    } catch { logger.warn('otpauth non disponibile'); }
+      validOtp =
+        new TOTP({
+          secret: Secret.fromBase32(secret),
+          algorithm: 'SHA1',
+          digits: 6,
+          period: 30,
+        }).validate({ token: otp, window: 1 }) !== null;
+    } catch {
+      logger.warn('otpauth non disponibile');
+    }
 
-    if (!validOtp) return { statusCode: 401, body: { success: false, message: 'OTP non valida o scaduta', code: ErrorCodes.INVALID_OTP } };
+    if (!validOtp)
+      return {
+        statusCode: 401,
+        body: { success: false, message: 'OTP non valida o scaduta', code: ErrorCodes.INVALID_OTP },
+      };
   }
 
-  // Rehash silenzioso se costo < 12
   try {
     const cost = parseInt(String(user.password).split('$')[2], 10);
     if (!isNaN(cost) && cost < 12)
-      await UserRepository.updateOne({ _id: user._id }, { $set: { password: await bcrypt.hash(password, 12) } });
+      await UserRepository.updateOne(
+        { _id: user._id },
+        { $set: { password: await bcrypt.hash(password, 12) } },
+      );
   } catch {}
 
   const { accessToken, refreshToken } = await issueTokens(user._id, userAgent);
 
-  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
   const lastLogin = user.lastLoginDate ? new Date(user.lastLoginDate) : null;
   if (lastLogin) lastLogin.setHours(0, 0, 0, 0);
   const isNewDay = !lastLogin || lastLogin.getTime() < today.getTime();
   const isConsecutive = lastLogin && today.getTime() - lastLogin.getTime() === 86400000;
-  const loginStreak = isNewDay ? (isConsecutive ? (user.loginStreak || 0) + 1 : 1) : (user.loginStreak || 0);
+  const loginStreak = isNewDay
+    ? isConsecutive
+      ? (user.loginStreak || 0) + 1
+      : 1
+    : user.loginStreak || 0;
 
-  await UserRepository.updateOne({ _id: user._id }, { $set: {
-    loginAttempts: 0, loginLockedUntil: null, lastLoginAt: new Date(),
-    lastLoginIP: ip || '', lastLoginDate: isNewDay ? new Date() : user.lastLoginDate || new Date(), loginStreak,
-  }});
+  await UserRepository.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        loginAttempts: 0,
+        loginLockedUntil: null,
+        lastLoginAt: new Date(),
+        lastLoginIP: ip || '',
+        lastLoginDate: isNewDay ? new Date() : user.lastLoginDate || new Date(),
+        loginStreak,
+      },
+    },
+  );
 
   const safeUser = await UserRepository.findById(user._id);
-  return { statusCode: 200, message: 'Logged in successfully', user: safeUser, accessToken, refreshToken };
+  return {
+    statusCode: 200,
+    message: 'Logged in successfully',
+    user: safeUser,
+    accessToken,
+    refreshToken,
+  };
 }
 
 export async function logout({ accessToken, refreshToken }) {
   if (refreshToken)
-    await RefreshTokenRepository.updateOne({ token: refreshToken }, { $set: { revoked: true, revokedAt: new Date() } });
+    await RefreshTokenRepository.updateOne(
+      { token: refreshToken },
+      { $set: { revoked: true, revokedAt: new Date() } },
+    );
   await blacklistAccessToken(accessToken);
   return { statusCode: 200, message: 'Logged out successfully' };
 }
 
 export async function logoutAll({ userId, accessToken }) {
   if (!userId) throw new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED);
-  await RefreshTokenRepository.updateMany({ userId }, { $set: { revoked: true, revokedAt: new Date() } });
+  await RefreshTokenRepository.updateMany(
+    { userId },
+    { $set: { revoked: true, revokedAt: new Date() } },
+  );
   await blacklistAccessToken(accessToken);
   return { statusCode: 200, message: 'Logged out from all devices' };
 }
@@ -207,9 +328,19 @@ export async function refresh({ oldToken, userAgent }) {
         { family: tokenDoc.family, userId: tokenDoc.userId, revoked: false },
         { $set: { revoked: true, revokedAt: new Date() } },
       );
-      logger.warn(`[SECURITY] REFRESH_TOKEN_REUSE detected — userId=${tokenDoc.userId} family=${tokenDoc.family} revokedTokens=${result?.modifiedCount ?? 'n/a'}`);
+      logger.warn(
+        `[SECURITY] REFRESH_TOKEN_REUSE detected — userId=${tokenDoc.userId} family=${tokenDoc.family} revokedTokens=${result?.modifiedCount ?? 'n/a'}`,
+      );
     }
-    return { statusCode: 401, clearCookies: true, body: { success: false, message: 'Sessione non valida. Effettua nuovamente il login.', code: ErrorCodes.UNAUTHORIZED } };
+    return {
+      statusCode: 401,
+      clearCookies: true,
+      body: {
+        success: false,
+        message: 'Sessione non valida. Effettua nuovamente il login.',
+        code: ErrorCodes.UNAUTHORIZED,
+      },
+    };
   }
 
   tokenDoc.revoked = true;
@@ -218,11 +349,19 @@ export async function refresh({ oldToken, userAgent }) {
 
   const newRefresh = crypto.randomBytes(64).toString('hex');
   await RefreshTokenRepository.create({
-    token: newRefresh, family: tokenDoc.family, userId: tokenDoc.userId,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), deviceInfo: userAgent || '',
+    token: newRefresh,
+    family: tokenDoc.family,
+    userId: tokenDoc.userId,
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    deviceInfo: userAgent || '',
   });
 
-  return { statusCode: 200, message: 'Tokens refreshed', accessToken: genToken(tokenDoc.userId), refreshToken: newRefresh };
+  return {
+    statusCode: 200,
+    message: 'Tokens refreshed',
+    accessToken: genToken(tokenDoc.userId),
+    refreshToken: newRefresh,
+  };
 }
 
 export async function getMe({ userId }) {

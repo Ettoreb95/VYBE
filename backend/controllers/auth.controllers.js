@@ -6,7 +6,7 @@ import { setAuthCookies, clearAuthCookies } from '../utils/cookie.helper.js';
 import { ensureCsrfCookie } from '../middlewares/csrf.js';
 import { track } from '../utils/analytics.js';
 import { saveAuditLog } from '../models/auditLog.model.js';
-import authService from '../services/auth.service.js';
+import authService from '../services/auth/index.js';
 
 export const signUp = async (req, res, next) => {
   try {

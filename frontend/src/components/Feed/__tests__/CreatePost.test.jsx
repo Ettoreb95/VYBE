@@ -1,12 +1,13 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import CreatePost from '../CreatePost';
 import { createPost } from '../../../redux/postSlice';
 
 // Mock redux actions
-jest.mock('../../../redux/postSlice', () => ({
-  createPost: Object.assign(jest.fn().mockReturnValue({ type: 'posts/createPost/fulfilled' }), {
+vi.mock('../../../redux/postSlice', () => ({
+  createPost: Object.assign(vi.fn().mockReturnValue({ type: 'posts/createPost/fulfilled' }), {
     fulfilled: {
       match: (action) => action && action.type === 'posts/createPost/fulfilled',
     },
@@ -17,8 +18,8 @@ jest.mock('../../../redux/postSlice', () => ({
 const createMockStore = (state) => {
   return {
     getState: () => state,
-    subscribe: () => jest.fn(),
-    dispatch: jest.fn((action) => action),
+    subscribe: () => vi.fn(),
+    dispatch: vi.fn((action) => action),
   };
 };
 
@@ -39,7 +40,7 @@ describe('CreatePost Component', () => {
     });
 
     // Reset mocks
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Ensure createPost returns the success action by default for tests that expect it
     createPost.mockReturnValue({ type: 'posts/createPost/fulfilled' });
   });

@@ -56,7 +56,7 @@ describe('csrf middleware', () => {
     expect(next).toHaveBeenCalled();
   });
 
-  it('verifyCsrf gestisce baseUrl/path mancanti (fallback \"\" in fullPath)', () => {
+  it('verifyCsrf gestisce baseUrl/path mancanti (fallback "" in fullPath)', () => {
     const noBaseUrlReq = {
       method: 'POST',
       path: '/api/v1/auth/signin',

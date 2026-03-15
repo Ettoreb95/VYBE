@@ -37,6 +37,6 @@ router.get('/me', isAuth, getMe);
 router.post('/2fa/setup', isAuth, setup2FA);
 router.post('/2fa/verify', isAuth, verify2FA);
 router.delete('/2fa/disable', isAuth, disable2FA);
-router.post('/2fa/confirm', isAuth, confirmOtp); // Step 2 login con 2FA
+router.post('/2fa/confirm', confirmOtp); // Step 2 login con 2FA (usa tempToken, non richiede isAuth)
 
 export default router;

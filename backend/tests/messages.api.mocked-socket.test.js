@@ -46,7 +46,7 @@ describe('API Messaggi (mock Socket.IO)', () => {
     if (convRes.statusCode !== 200) {
       // debug output to help understand 500 causes in CI
       // non influisce sull'assert finale
-      // eslint-disable-next-line no-console
+
       console.log('convRes body:', convRes.body);
     }
     expect(convRes.statusCode).toBe(200);
@@ -62,7 +62,6 @@ describe('API Messaggi (mock Socket.IO)', () => {
       .set('Authorization', tokenValA2 ? `Bearer ${tokenValA2}` : '')
       .send({ text: 'Ciao da A' });
     if (sendRes.statusCode !== 201) {
-      // eslint-disable-next-line no-console
       console.log('sendRes body:', sendRes.body);
     }
     expect(sendRes.statusCode).toBe(201);

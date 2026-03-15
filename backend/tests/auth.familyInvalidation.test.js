@@ -11,27 +11,15 @@
  * 4. Verifica che refreshToken2 (attivo) sia ora revocato
  * 5. Nessun token della family F è più usabile
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import authService from '../services/auth.service.js';
 import RefreshToken from '../models/RefreshToken.js';
 import logger from '../utils/logger.js';
 
-let mongod;
 let testEmail;
 let testUsername;
 const password = 'TestPass1!';
-
-beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
-});
-
-afterAll(async () => {
-  await mongoose.disconnect();
-  await mongod.stop();
-});
 
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
@@ -53,7 +41,12 @@ beforeEach(async () => {
 describe('A4 — Refresh Token Family Invalidation', () => {
   it('reuse di un token revocato revoca tutta la famiglia e risponde 401', async () => {
     // Step 1: Login
-    const login = await authService.signin({ email: testEmail, password, ip: '127.0.0.1', userAgent: 'vitest' });
+    const login = await authService.signin({
+      email: testEmail,
+      password,
+      ip: '127.0.0.1',
+      userAgent: 'vitest',
+    });
     expect(login.statusCode).toBe(200);
     const rt1 = login.refreshToken;
 
@@ -92,7 +85,12 @@ describe('A4 — Refresh Token Family Invalidation', () => {
   });
 
   it('dopo family invalidation nessun token della famiglia è usabile', async () => {
-    const login = await authService.signin({ email: testEmail, password, ip: '127.0.0.1', userAgent: 'vitest' });
+    const login = await authService.signin({
+      email: testEmail,
+      password,
+      ip: '127.0.0.1',
+      userAgent: 'vitest',
+    });
     const rt1 = login.refreshToken;
 
     const r1 = await authService.refresh({ oldToken: rt1, userAgent: 'vitest' });
@@ -116,11 +114,19 @@ describe('A4 — Refresh Token Family Invalidation', () => {
   });
 
   it('reuse con token senza family non propaga la revoca ma ritorna 401', async () => {
-    const login = await authService.signin({ email: testEmail, password, ip: '127.0.0.1', userAgent: 'vitest' });
+    const login = await authService.signin({
+      email: testEmail,
+      password,
+      ip: '127.0.0.1',
+      userAgent: 'vitest',
+    });
     const rt1 = login.refreshToken;
 
     // Azzera la family
-    await RefreshToken.updateOne({ token: rt1 }, { $set: { revoked: true, revokedAt: new Date(), family: '' } });
+    await RefreshToken.updateOne(
+      { token: rt1 },
+      { $set: { revoked: true, revokedAt: new Date(), family: '' } },
+    );
 
     const res = await authService.refresh({ oldToken: rt1, userAgent: 'vitest' });
     expect(res.statusCode).toBe(401);
@@ -129,7 +135,12 @@ describe('A4 — Refresh Token Family Invalidation', () => {
 
   it('rotazione normale NON revoca gli altri token della family', async () => {
     // Simula due sessioni parallele (due device, stessa family per test)
-    const login = await authService.signin({ email: testEmail, password, ip: '127.0.0.1', userAgent: 'vitest' });
+    const login = await authService.signin({
+      email: testEmail,
+      password,
+      ip: '127.0.0.1',
+      userAgent: 'vitest',
+    });
     const rt1 = login.refreshToken;
 
     // Prima rotazione

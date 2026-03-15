@@ -30,18 +30,22 @@ const ActivityIndicator = () => {
     });
   }, []);
 
+  const resetIdleTimer = useCallback(() => {
+    if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
+
+    // Auto-revert to idle after 2 seconds of inactivity (if not in DND)
+    idleTimeoutRef.current = setTimeout(() => {
+      if (statusRef.current !== 'dnd') {
+        updateStatus('idle');
+      }
+    }, 2000);
+  }, [updateStatus]);
+
   // Expose public method globally
   useEffect(() => {
     window.setActivityIndicatorState = (newState) => {
       if (['idle', 'active', 'dnd'].includes(newState)) {
-        // If manually setting DND, we allow it.
-        // If manually setting active/idle, we allow it (unless currently in DND and setting active via auto-logic, but this is manual)
-        // We trust manual calls override or respect logic as needed.
-        // To be safe, if setting 'dnd', we force it.
-        // If setting 'active' or 'idle', we allow it, effectively exiting DND if we were in it.
         updateStatus(newState);
-
-        // If manually setting active, restart idle timer
         if (newState === 'active') {
           resetIdleTimer();
         }
@@ -54,17 +58,6 @@ const ActivityIndicator = () => {
       delete window.setActivityIndicatorState;
     };
   }, [updateStatus, resetIdleTimer]);
-
-  const resetIdleTimer = useCallback(() => {
-    if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
-
-    // Auto-revert to idle after 2 seconds of inactivity (if not in DND)
-    idleTimeoutRef.current = setTimeout(() => {
-      if (statusRef.current !== 'dnd') {
-        updateStatus('idle');
-      }
-    }, 2000);
-  }, [updateStatus]);
 
   // Event handler for user activity
   const handleActivity = useCallback(() => {

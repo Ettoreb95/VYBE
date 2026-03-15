@@ -13,7 +13,7 @@ import UserRepository from '../../repositories/user.repository.js';
 import { sendPasswordResetEmail } from './email.service.js';
 import logger from '../../utils/logger.js';
 
-const SELECT_RESET_OTP    = '+resetOtp +resetOtpExpires +resetPasswordToken +resetPasswordExpires';
+const SELECT_RESET_OTP = '+resetOtp +resetOtpExpires +resetPasswordToken +resetPasswordExpires';
 const SELECT_VERIFY_EMAIL = '+verifyOtp +verifyOtpExpires +isVerified';
 
 /**
@@ -28,7 +28,10 @@ export async function forgotPassword({ email }) {
   );
   // Risposta anonima: non rivela se l'email esiste
   if (!user)
-    return { statusCode: 200, message: 'If an account with that email exists, a reset link has been sent.' };
+    return {
+      statusCode: 200,
+      message: 'If an account with that email exists, a reset link has been sent.',
+    };
 
   const resetToken = crypto.randomBytes(32).toString('hex');
   user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
@@ -37,7 +40,10 @@ export async function forgotPassword({ email }) {
 
   try {
     await sendPasswordResetEmail(user.email, resetToken);
-    return { statusCode: 200, message: 'If an account with that email exists, a reset link has been sent.' };
+    return {
+      statusCode: 200,
+      message: 'If an account with that email exists, a reset link has been sent.',
+    };
   } catch {
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
@@ -59,16 +65,23 @@ export async function requestReset({ email }) {
     SELECT_RESET_OTP,
   );
   if (!user)
-    return { statusCode: 200, message: 'If an account with that email exists, a reset code has been sent.' };
+    return {
+      statusCode: 200,
+      message: 'If an account with that email exists, a reset code has been sent.',
+    };
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   user.resetOtp = await bcrypt.hash(otp, 10);
   user.resetOtpExpires = Date.now() + 15 * 60 * 1000; // 15min
   await UserRepository.save(user);
 
-  if (process.env.NODE_ENV !== 'production') logger.info(`[DEV] Reset OTP for ${user.email}: ${otp}`);
+  if (process.env.NODE_ENV !== 'production')
+    logger.info(`[DEV] Reset OTP for ${user.email}: ${otp}`);
 
-  const result = { statusCode: 200, message: 'If an account with that email exists, a reset code has been sent.' };
+  const result = {
+    statusCode: 200,
+    message: 'If an account with that email exists, a reset code has been sent.',
+  };
   if (process.env.NODE_ENV !== 'production') result.debugOtp = otp;
   return result;
 }

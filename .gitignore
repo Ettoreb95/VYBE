@@ -4,6 +4,9 @@ node_modules/
 .env.production
 *.log
 coverage/
+.env.local
+**/coverage/
+**/.env.local
 .nyc_output/
 .DS_Store
 **/.DS_Store

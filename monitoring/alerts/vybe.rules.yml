@@ -1,167 +1,71 @@
-# vybe.rules.yml — Prometheus Alert Rules
-# Validare con: promtool check rules monitoring/alerts/vybe.rules.yml
-# Alertmanager webhook configurato in monitoring/alertmanager.yml
-
 groups:
-  - name: vybe_api_errors
-    interval: 30s
+  - name: vybe_api
     rules:
-
-      # 5xx error rate > 5% per 2 minuti consecutivi
       - alert: HighErrorRate
         expr: |
-          sum(rate(http_request_total{status=~"5.."}[5m]))
-          /
-          sum(rate(http_request_total[5m])) > 0.05
+          (sum(rate(http_requests_total{job="vybe-backend", status=~"5.."}[5m])) /
+           sum(rate(http_requests_total{job="vybe-backend"}[5m]))) > 0.05
         for: 2m
         labels:
           severity: critical
-          team: backend
+          service: vybe-api
         annotations:
-          summary: "[VYBE] Error rate > 5% da 2 minuti"
-          description: |
-            La percentuale di risposte 5xx ha superato il 5% per almeno 2 minuti.
-            Valore attuale: {{ $value | humanizePercentage }}
-          runbook: "https://github.com/Ettoreb95/VYBE/wiki/runbooks/high-error-rate"
+          summary: High 5xx error rate on VYBE API
+          description: 5xx errors exceed 5% over the last 5 minutes
 
-      # 4xx rate anomalo (possibile attacco o regressione)
-      - alert: High4xxRate
-        expr: |
-          sum(rate(http_request_total{status=~"4.."}[5m]))
-          /
-          sum(rate(http_request_total[5m])) > 0.20
-        for: 3m
-        labels:
-          severity: warning
-          team: backend
-        annotations:
-          summary: "[VYBE] 4xx rate > 20% da 3 minuti"
-          description: "Possibile attacco, bug di validazione o regressione frontend. Valore: {{ $value | humanizePercentage }}"
-
-  - name: vybe_auth_security
-    interval: 30s
-    rules:
-
-      # Spike di signin falliti — possibile brute force
       - alert: AuthFailureSpike
         expr: |
-          rate(http_request_total{route="/api/auth/signin",status="400"}[5m]) > 10
+          increase(http_requests_total{job="vybe-backend", route="/auth/signin", status=~"4.."}[1m]) > 10
         for: 1m
         labels:
           severity: warning
-          team: security
+          service: vybe-api
         annotations:
-          summary: "[VYBE][SECURITY] Signin failure spike — possibile brute force"
-          description: |
-            Più di 10 signin falliti/s sulla rotta /api/auth/signin negli ultimi 5 minuti.
-            Valore attuale: {{ $value | humanize }} req/s
-          runbook: "https://github.com/Ettoreb95/VYBE/wiki/runbooks/auth-failure-spike"
+          summary: Spike in auth failures on /auth/signin
+          description: More than 10 4xx responses per minute detected on /auth/signin
 
-      # Account lock spike (molti utenti bloccati in poco tempo)
-      - alert: AccountLockSpike
-        expr: |
-          rate(http_request_total{route="/api/auth/signin",status="429"}[5m]) > 5
-        for: 2m
-        labels:
-          severity: warning
-          team: security
-        annotations:
-          summary: "[VYBE][SECURITY] Molti account bloccati — verifica brute force distribuito"
-          description: "Rate di 429 ACCOUNT_LOCKED > 5/s. Potenziale attacco distribuito."
-
-      # Spike di 401 su endpoint protetti (token manipulation / scraping)
-      - alert: UnauthorizedSpike
-        expr: |
-          sum(rate(http_request_total{status="401"}[5m])) > 20
-        for: 2m
-        labels:
-          severity: warning
-          team: security
-        annotations:
-          summary: "[VYBE][SECURITY] 401 spike — possibile token manipulation"
-          description: "Più di 20 risposte 401/s in 2 minuti consecutivi."
-
-  - name: vybe_performance
-    interval: 60s
-    rules:
-
-      # Latenza p95 > 1 secondo (API lenta)
       - alert: SlowAPI
         expr: |
-          histogram_quantile(0.95,
-            rate(http_request_duration_seconds_bucket[5m])
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="vybe-backend"}[5m]))
           ) > 1
         for: 5m
         labels:
           severity: warning
-          team: backend
+          service: vybe-api
         annotations:
-          summary: "[VYBE] p95 latency > 1s da 5 minuti"
-          description: "Il 95° percentile di latenza è {{ $value | humanizeDuration }}. Investigare query lente o N+1."
-          runbook: "https://github.com/Ettoreb95/VYBE/wiki/runbooks/slow-api"
+          summary: High p95 latency on VYBE API
+          description: p95 latency exceeds 1s over the last 5 minutes
 
-      # Latenza p99 > 3 secondi (degradazione severa)
-      - alert: CriticalLatency
-        expr: |
-          histogram_quantile(0.99,
-            rate(http_request_duration_seconds_bucket[5m])
-          ) > 3
-        for: 3m
+  - name: vybe_infra
+    rules:
+      - alert: MongoDown
+        expr: up{job="mongodb"} == 0
+        for: 1m
         labels:
           severity: critical
-          team: backend
+          service: mongodb
         annotations:
-          summary: "[VYBE] p99 latency > 3s — degradazione critica"
-          description: "p99 = {{ $value | humanizeDuration }}. Servizio potenzialmente degradato per tutti gli utenti."
+          summary: MongoDB is down
+          description: MongoDB exporter reports target down
 
-      # Memoria RSS Node.js > 512MB
-      - alert: HighMemoryUsage
-        expr: |
-          process_resident_memory_bytes{job="vybe-api"} > 536870912
-        for: 5m
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: Redis is down
+          description: Redis exporter reports target down
+
+      - alert: HighMemory
+        expr: process_resident_memory_bytes{job="vybe-backend"} > 512 * 1024 * 1024
+        for: 10m
         labels:
           severity: warning
-          team: backend
+          service: vybe-api
         annotations:
-          summary: "[VYBE] RSS memory > 512MB"
-          description: "Il processo Node.js usa {{ $value | humanize1024 }}B di memoria RSS. Verificare memory leak."
-
-  - name: vybe_infrastructure
-    interval: 60s
-    rules:
-
-      # MongoDB down o irraggiungibile
-      - alert: MongoDBDown
-        expr: |
-          up{job="mongodb"} == 0
-        for: 1m
-        labels:
-          severity: critical
-          team: infra
-        annotations:
-          summary: "[VYBE][INFRA] MongoDB non raggiungibile"
-          description: "Il target MongoDB non risponde da almeno 1 minuto. Tutti i servizi sono bloccati."
-
-      # Redis down
-      - alert: RedisDown
-        expr: |
-          up{job="redis"} == 0
-        for: 1m
-        labels:
-          severity: critical
-          team: infra
-        annotations:
-          summary: "[VYBE][INFRA] Redis non raggiungibile"
-          description: "Redis è down. Session blacklist e rate limiting non funzionanti."
-
-      # API instance down
-      - alert: APIInstanceDown
-        expr: |
-          up{job="vybe-api"} == 0
-        for: 30s
-        labels:
-          severity: critical
-          team: infra
-        annotations:
-          summary: "[VYBE][INFRA] Istanza API non raggiungibile"
-          description: "L'istanza {{ $labels.instance }} non risponde."
+          summary: High backend memory usage
+          description: Process RSS exceeds 512MB for 10 minutes

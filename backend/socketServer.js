@@ -27,14 +27,16 @@ const parseCookies = (cookieHeader) => {
       };
       const fakeRes = {
         status: () => fakeRes,
-        json: (data) => { next(new Error(data?.message || 'Unauthorized')); },
+        json: (data) => {
+          next(new Error(data?.message || 'Unauthorized'));
+        },
       };
       await isAuth(fakeReq, fakeRes, (err) => {
         if (err) return next(err);
         socket.userId = fakeReq.user?._id?.toString();
         next();
       });
-    } catch (err) {
+    } catch (_) {
       next(new Error('Authentication error'));
     }
   });

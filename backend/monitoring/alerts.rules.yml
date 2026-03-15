@@ -13,8 +13,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "API error rate > 5% for 2min"
-          description: "Current: {{ $value | humanizePercentage }}"
+          summary: 'API error rate > 5% for 2min'
+          description: 'Current: {{ $value | humanizePercentage }}'
 
       # --- Latency p95 ---
       - alert: HighLatencyP95
@@ -26,8 +26,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "p95 latency > 800ms for 5min"
-          description: "p95 = {{ $value | humanizeDuration }}"
+          summary: 'p95 latency > 800ms for 5min'
+          description: 'p95 = {{ $value | humanizeDuration }}'
 
       # --- Failed Login Rate (brute-force detection) ---
       - alert: HighLoginFailureRate
@@ -37,8 +37,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "More than 10 failed logins/s (possible brute-force)"
-          description: "Rate: {{ $value }} req/s"
+          summary: 'More than 10 failed logins/s (possible brute-force)'
+          description: 'Rate: {{ $value }} req/s'
 
       # --- Redis down ---
       - alert: RedisDown
@@ -47,8 +47,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Redis is down"
-          description: "Redis instance unreachable for > 1min"
+          summary: 'Redis is down'
+          description: 'Redis instance unreachable for > 1min'
 
       # --- Meilisearch down ---
       - alert: MeilisearchDown
@@ -59,8 +59,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Meilisearch unreachable — search fallback attivo"
-          description: "Controllare il container meili"
+          summary: 'Meilisearch unreachable — search fallback attivo'
+          description: 'Controllare il container meili'
 
       # --- Token Reuse (security) ---
       - alert: RefreshTokenReuseDetected
@@ -69,5 +69,5 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Refresh token reuse detected"
-          description: "{{ $value }} reuse event(s) in last 5min. Possible session hijacking."
+          summary: 'Refresh token reuse detected'
+          description: '{{ $value }} reuse event(s) in last 5min. Possible session hijacking.'

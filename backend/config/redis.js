@@ -9,14 +9,34 @@ if (process.env.NODE_ENV === 'production' && !redisPassword) {
   throw new Error('REDIS_PASSWORD must be set in production');
 }
 
-const client = createClient({
-  socket: {
-    host: process.env.REDIS_HOST || 'localhost',
-    port: parseInt(process.env.REDIS_PORT || '6379', 10),
-    tls: useTls ? {} : undefined,
-  },
-  password: redisPassword,
-});
+let client;
+if (process.env.REDIS_SENTINEL_HOSTS) {
+  const endpoints = process.env.REDIS_SENTINEL_HOSTS.split(',')
+    .map((h) => h.trim())
+    .filter(Boolean)
+    .map((h) => {
+      const [host, portStr] = h.split(':');
+      return { host, port: parseInt(portStr || '26379', 10) };
+    });
+  const name = process.env.REDIS_SENTINEL_NAME || 'mymaster';
+  client = createClient({
+    sentinel: {
+      endpoints,
+      name,
+    },
+    password: redisPassword,
+  });
+  logger.info(`[Redis] configurato per Sentinel (${name}) con ${endpoints.length} endpoint`);
+} else {
+  client = createClient({
+    socket: {
+      host: process.env.REDIS_HOST || 'localhost',
+      port: parseInt(process.env.REDIS_PORT || '6379', 10),
+      tls: useTls ? {} : undefined,
+    },
+    password: redisPassword,
+  });
+}
 
 client.on('error', (err) => {
   logger.warn(`[Redis] connection error: ${err.message}`);

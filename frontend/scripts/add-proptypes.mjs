@@ -88,7 +88,6 @@ function ensurePropTypesImport(code) {
   if (code.includes("from 'prop-types'") || code.includes('from "prop-types"')) {
     return code;
   }
-  const importLines = [];
   const lines = code.split('\n');
   let lastImportIdx = -1;
   for (let i = 0; i < lines.length; i++) {
@@ -236,4 +235,3 @@ function main() {
 }
 
 main();
-

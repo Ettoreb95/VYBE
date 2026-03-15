@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Header from '../Header';
@@ -7,19 +8,19 @@ import { useDispatch, useSelector } from 'react-redux';
 import '@testing-library/jest-dom';
 
 // Mock hooks
-jest.mock('../../../hooks/useCurrentUser');
-jest.mock('react-redux', () => ({
-  useDispatch: jest.fn(),
-  useSelector: jest.fn(),
+vi.mock('../../../hooks/useCurrentUser');
+vi.mock('react-redux', () => ({
+  useDispatch: vi.fn(),
+  useSelector: vi.fn(),
 }));
-jest.mock('../../icons/VybeIcons', () => ({
+vi.mock('../../icons/VybeIcons', () => ({
   SearchIcon: () => <span data-testid="search-icon">SearchIcon</span>,
   NotificationsIcon: () => <span data-testid="notifications-icon">NotificationsIcon</span>,
   LogoutIcon: () => <span>Logout</span>,
   ProfileIcon: () => <span>Profile</span>,
   SettingsIcon: () => <span>Settings</span>,
 }));
-jest.mock('../ThemeToggle', () => () => <button>ThemeToggle</button>);
+vi.mock('../ThemeToggle', () => () => <button>ThemeToggle</button>);
 
 describe('Header Component - Status Indicators', () => {
   const mockDispatch = jest.fn();
