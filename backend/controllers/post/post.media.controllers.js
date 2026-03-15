@@ -114,7 +114,8 @@ export const translateCommentController = async (req, res, next) => {
       commentDoc.language && commentDoc.language !== 'unknown'
         ? commentDoc.language
         : await detectLanguage(commentDoc.content || '');
-    const translated = await await translateText(commentDoc.content || '', targetLang, sourceLang);
+    // FIX: rimosso doppio await (era: await await translateText(...))
+    const translated = await translateText(commentDoc.content || '', targetLang, sourceLang);
     res.setHeader('X-Translation-Source', 'libretranslate');
     res.setHeader('X-Source-Lang', sourceLang || 'unknown');
     return res.status(200).json({
