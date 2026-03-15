@@ -1,9 +1,42 @@
+# prometheus.yml — Configurazione Prometheus per VYBE
+# Usato con docker-compose (monitoring stack)
+
 global:
   scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: 'production'
+    project: 'vybe'
+
+# Carica le alert rules
+rule_files:
+  - 'alerts/vybe.rules.yml'
+
+# Alertmanager
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
 
 scrape_configs:
-  - job_name: 'vybe-backend'
+  # API Node.js (prom-client)
+  - job_name: 'vybe-api'
     static_configs:
-      - targets: ['backend:5000']
+      - targets: ['api:3000']
     metrics_path: '/metrics'
+    scrape_interval: 10s
 
+  # MongoDB Exporter
+  - job_name: 'mongodb'
+    static_configs:
+      - targets: ['mongodb-exporter:9216']
+
+  # Redis Exporter
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+
+  # Node Exporter (host metrics)
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']
