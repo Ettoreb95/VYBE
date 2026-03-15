@@ -157,6 +157,24 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Include virtuals during JSON/Object conversion to preserve backward compatibility in APIs
+userSchema.set('toJSON', { virtuals: true });
+userSchema.set('toObject', { virtuals: true });
+
+// Virtual counters backed by Follow collection (transition from embedded arrays)
+userSchema.virtual('followersCount', {
+  ref: 'Follow',
+  localField: '_id',
+  foreignField: 'following',
+  count: true,
+});
+userSchema.virtual('followingCount', {
+  ref: 'Follow',
+  localField: '_id',
+  foreignField: 'follower',
+  count: true,
+});
+
 function decryptDocSensitive(doc) {
   if (!doc) return;
   try {

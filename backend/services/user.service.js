@@ -157,17 +157,22 @@ export class UserService {
     if (cursor && typeof cursor === 'string') {
       idCursor = cursor;
     }
-    const match = { _id: { $in: followerIds } };
-    if (idCursor) match._id.$lt = idCursor;
-    const docs = await UserModel.find(match)
+    const followDocs = await FollowModel.find(match)
       .sort({ _id: -1 })
       .limit(Number(limit) + 1)
+      .select('follower')
+      .lean();
+    const hasMore = followDocs.length > limit;
+    const pageDocs = hasMore ? followDocs.slice(0, limit) : followDocs;
+    const followerIds = pageDocs.map((d) => d.follower);
+    const users = await UserModel.find({ _id: { $in: followerIds } })
       .select('username name profileImage profession')
       .lean();
-    const hasMore = docs.length > limit;
-    const data = hasMore ? docs.slice(0, limit) : docs;
-    let nextCursor = null;
-    if (hasMore && data.length > 0) nextCursor = String(data[data.length - 1]._id);
+    const map = new Map(users.map((u) => [u._id.toString(), u]));
+    const data = followerIds
+      .map((id) => map.get(id.toString()))
+      .filter(Boolean);
+    const nextCursor = hasMore ? String(pageDocs[pageDocs.length - 1]._id) : null;
     return { statusCode: 200, users: data, hasMore, nextCursor };
   }
 
@@ -187,17 +192,22 @@ export class UserService {
     if (cursor && typeof cursor === 'string') {
       idCursor = cursor;
     }
-    const match = { _id: { $in: followingIds } };
-    if (idCursor) match._id.$lt = idCursor;
-    const docs = await UserModel.find(match)
+    const followDocs = await FollowModel.find(match)
       .sort({ _id: -1 })
       .limit(Number(limit) + 1)
+      .select('following')
+      .lean();
+    const hasMore = followDocs.length > limit;
+    const pageDocs = hasMore ? followDocs.slice(0, limit) : followDocs;
+    const followingIds = pageDocs.map((d) => d.following);
+    const users = await UserModel.find({ _id: { $in: followingIds } })
       .select('username name profileImage profession')
       .lean();
-    const hasMore = docs.length > limit;
-    const data = hasMore ? docs.slice(0, limit) : docs;
-    let nextCursor = null;
-    if (hasMore && data.length > 0) nextCursor = String(data[data.length - 1]._id);
+    const map = new Map(users.map((u) => [u._id.toString(), u]));
+    const data = followingIds
+      .map((id) => map.get(id.toString()))
+      .filter(Boolean);
+    const nextCursor = hasMore ? String(pageDocs[pageDocs.length - 1]._id) : null;
     return { statusCode: 200, users: data, hasMore, nextCursor };
   }
 
@@ -223,7 +233,7 @@ export class UserService {
       () => {},
     );
     try {
-      await cache.del(`profile:${userToFollow.username}`);
+      if (userToFollow.username) await cache.del(`profile:${userToFollow.username}`);
       await cache.del(`followers:${userToFollow._id}`);
       await cache.del(`following:${currentUser._id}`);
     } catch {}
@@ -246,7 +256,7 @@ export class UserService {
     );
     await Promise.all([UserRepository.save(currentUser), UserRepository.save(userToUnfollow)]);
     try {
-      await cache.del(`profile:${userToUnfollow.username}`);
+      if (userToUnfollow.username) await cache.del(`profile:${userToUnfollow.username}`);
       await cache.del(`followers:${userToUnfollow._id}`);
       await cache.del(`following:${currentUser._id}`);
     } catch {}
