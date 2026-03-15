@@ -23,7 +23,7 @@ export const getOnlineFollowers = async (userId) => {
 
   const visibleFollowing = await User.find({
     _id: { $in: me.following },
-    $or: [{ 'privacySettings.accountVisibility': { $ne: 'Private' } }, { followers: userId }],
+    $or: [{ 'privacy.profileVisibility': { $ne: 'private' } }, { followers: userId }],
   }).select('_id');
 
   const onlineIds = [];

@@ -51,6 +51,7 @@ import mediaRoutes from './routes/media.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
 import adRoutes from './routes/ad.routes.js';
 import moderationRoutes from './routes/moderation.routes.js';
+import metricsRoutes from './routes/metrics.routes.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
@@ -187,6 +188,7 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/internal/python', internalPythonRoutes);
+app.use('/metrics', metricsRoutes);
 
 app.use('/api/v1/auth', noCacheMiddleware);
 app.use('/api/v1/auth', authRoutes);

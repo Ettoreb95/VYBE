@@ -1,11 +1,11 @@
 /**
  * @jest-environment node
  */
+import { jest, describe, it, expect } from '@jest/globals';
 jest.unmock('../services/engagementScore.js');
-import { describe, it, expect } from '@jest/globals';
 import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
-import { buildAntiCartelFeed } from '../services/engagementScore.js';
+import { buildAntiCartelFeedCursor } from '../services/engagementScore.js';
 
 describe('Engagement Score Pipeline', () => {
   it('post di autore mai visto → score = engagementScore + 2', async () => {
@@ -25,10 +25,10 @@ describe('Engagement Score Pipeline', () => {
       engagementScore: 10,
       status: 'published',
     });
-    const feed = await buildAntiCartelFeed(viewer._id, 1, 1);
-    expect(Array.isArray(feed)).toBe(true);
-    expect(feed.length).toBeGreaterThanOrEqual(1);
-    const item = feed.find((p) => String(p._id) === String(post._id)) || feed[0];
+    const { data } = await buildAntiCartelFeedCursor(viewer._id, { limit: 1 });
+    expect(Array.isArray(data)).toBe(true);
+    expect(data.length).toBeGreaterThanOrEqual(1);
+    const item = data.find((p) => String(p._id) === String(post._id)) || data[0];
     // diversityScore = 2 (autore mai visto), antiCartelPenalty = 0 → score = 10 + 2
     expect(item.score).toBe(12);
   });
