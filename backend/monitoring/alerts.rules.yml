@@ -1,0 +1,73 @@
+# Prometheus Alerting Rules — VYBE Backend
+# Carica con: alerting_rules path in prometheus.yml
+groups:
+  - name: vybe_api
+    rules:
+      # --- Error Rate ---
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API error rate > 5% for 2min"
+          description: "Current: {{ $value | humanizePercentage }}"
+
+      # --- Latency p95 ---
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency > 800ms for 5min"
+          description: "p95 = {{ $value | humanizeDuration }}"
+
+      # --- Failed Login Rate (brute-force detection) ---
+      - alert: HighLoginFailureRate
+        expr: |
+          sum(rate(auth_login_failures_total[5m])) > 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 10 failed logins/s (possible brute-force)"
+          description: "Rate: {{ $value }} req/s"
+
+      # --- Redis down ---
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis is down"
+          description: "Redis instance unreachable for > 1min"
+
+      # --- Meilisearch down ---
+      - alert: MeilisearchDown
+        expr: |
+          absent(meili_health_check_success{job="vybe-meili"}) or
+          meili_health_check_success{job="vybe-meili"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Meilisearch unreachable — search fallback attivo"
+          description: "Controllare il container meili"
+
+      # --- Token Reuse (security) ---
+      - alert: RefreshTokenReuseDetected
+        expr: |
+          increase(auth_token_reuse_total[5m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Refresh token reuse detected"
+          description: "{{ $value }} reuse event(s) in last 5min. Possible session hijacking."

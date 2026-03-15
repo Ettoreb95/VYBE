@@ -1,75 +1,40 @@
-import speakeasy from 'speakeasy';
-import QRCode from 'qrcode';
-import User from '../models/user.model.js';
-import AppError from '../utils/AppError.js';
-import { ErrorCodes } from '../utils/errorCodes.js';
+/**
+ * twoFactorController.js
+ * Thin controller — tutta la logica è in services/auth/twoFactor.service.js
+ */
+import { setup2FAService, enable2FAService, disable2FAService, verifyBackupCodeService } from '../services/auth/index.js';
 
-// 1. Genera secret e QR
+// 1. Genera secret e QR code (Step 1 del setup)
 export const setup2FA = async (req, res, next) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
-    }
-
-    const secret = speakeasy.generateSecret({ name: `VYBE (${user.email})` });
-    const qrUrl = await QRCode.toDataURL(secret.otpauth_url);
-
-    // Salva secret temporaneo (non ancora abilitato)
-    await User.findByIdAndUpdate(user._id, { twoFactorSecret: secret.base32 });
-
-    res.json({ success: true, qrCode: qrUrl, secret: secret.base32 });
-  } catch (error) {
-    next(error);
-  }
+    const result = await setup2FAService({ userId: req.userId });
+    res.status(result.statusCode).json({ success: true, qrCode: result.qrCode, secret: result.secret, message: result.message });
+  } catch (err) { next(err); }
 };
 
-// 2. Verifica codice e attiva 2FA
+// 2. Verifica OTP e attiva 2FA definitivamente (Step 2 del setup)
 export const verify2FA = async (req, res, next) => {
   try {
     const { token } = req.body;
-
-    if (!token) {
-      return next(new AppError('Token richiesto', 400, ErrorCodes.VALIDATION_ERROR));
-    }
-
-    const user = await User.findById(req.userId);
-
-    if (!user) {
-      return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
-    }
-
-    if (!user.twoFactorSecret) {
-      return next(new AppError('2FA setup not initiated', 400, 'SETUP_REQUIRED'));
-    }
-
-    const valid = speakeasy.totp.verify({
-      secret: user.twoFactorSecret,
-      encoding: 'base32',
-      token: token,
-      window: 1, // tolleranza ±30 secondi
-    });
-
-    if (!valid) {
-      return next(new AppError('Codice non valido', 400, 'INVALID_OTP'));
-    }
-
-    await User.findByIdAndUpdate(user._id, { twoFactorEnabled: true });
-    res.json({ success: true, message: '2FA abilitata con successo' });
-  } catch (error) {
-    next(error);
-  }
+    const result = await enable2FAService({ userId: req.userId, otp: token });
+    res.status(result.statusCode).json({ success: true, message: result.message, backupCodes: result.backupCodes });
+  } catch (err) { next(err); }
 };
 
-// 3. Disabilita 2FA
+// 3. Disabilita 2FA (richiede password + OTP)
 export const disable2FA = async (req, res, next) => {
   try {
-    await User.findByIdAndUpdate(req.userId, {
-      twoFactorEnabled: false,
-      twoFactorSecret: null,
-    });
-    res.json({ success: true, message: '2FA disabilitata con successo' });
-  } catch (error) {
-    next(error);
-  }
+    const { password, otp } = req.body;
+    const result = await disable2FAService({ userId: req.userId, password, otp });
+    res.status(result.statusCode).json({ success: true, message: result.message });
+  } catch (err) { next(err); }
+};
+
+// 4. Verifica backup code monouso
+export const verifyBackupCode = async (req, res, next) => {
+  try {
+    const { backupCode } = req.body;
+    const result = await verifyBackupCodeService({ userId: req.userId, backupCode });
+    res.status(result.statusCode).json({ success: true, message: result.message, remainingCodes: result.remainingCodes });
+  } catch (err) { next(err); }
 };
