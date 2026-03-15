@@ -7,12 +7,22 @@ import dotenv from 'dotenv';
 import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import crypto from 'crypto';
+import fs from 'fs';
+import YAML from 'js-yaml';
 const require = createRequire(import.meta.url);
 const swaggerUi = require('swagger-ui-express');
-const YAML = require('yamljs');
-const swaggerDocument = YAML.load('./swagger.yaml');
+
+// Path assoluto — funziona sia da `node .` che da `jest` (CWD diversa)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Cerca swagger.yaml nella root del backend (dove si trova fisicamente)
+const swaggerPath = path.resolve(__dirname, 'swagger.yaml');
+const swaggerDocument = YAML.load(fs.readFileSync(swaggerPath, 'utf8'));
+
 import logger from './utils/logger.js';
 import requestLogger from './middlewares/requestLogger.js';
 import { metricsMiddleware, metricsEndpoint } from './middlewares/metrics.js';
@@ -58,14 +68,13 @@ const corsOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
   : ['http://localhost:5173', 'http://localhost:3000'];
 
-// ─── 0. Prometheus metrics (prima di tutto, misura ogni request) ──────
+// ─── 0. Prometheus metrics ────────────────────────────────────────────
 app.use(metricsMiddleware);
-// Endpoint scrape Prometheus (protetto da METRICS_TOKEN se configurato)
 app.get('/metrics', metricsEndpoint);
 
 app.use(requestLogger);
 
-// ─── 1. Helmet ───────────────────────────────────────────────────
+// ─── 1. Helmet ────────────────────────────────────────────────────────
 app.use((req, res, next) => {
   res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
   next();
@@ -103,10 +112,10 @@ app.get('/health', getHealth);
 app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
-// ─── 1.5. Mongo Sanitize ───
+// ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
 app.use(mongoSanitize());
 
-// ─── 1.6 Swagger UI ───
+// ─── 1.6 Swagger UI ───────────────────────────────────────────────────
 if (process.env.NODE_ENV === 'production') {
   const su = process.env.SWAGGER_USER;
   const sp = process.env.SWAGGER_PASS;
@@ -119,20 +128,20 @@ if (process.env.NODE_ENV === 'production') {
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 }
 
-// ─── 2. CORS ───
+// ─── 2. CORS ──────────────────────────────────────────────────────────
 app.use(cors({ origin: corsOrigins, credentials: true }));
 
-// ─── 3. Cookie Parser ───
+// ─── 3. Cookie Parser ─────────────────────────────────────────────────
 app.use(cookieParser());
 
 app.use(languageDetector);
 app.get('/api/users/me', isAuth, getMe);
 
-// ─── 3.5 Bot & IP Protection ───
+// ─── 3.5 Bot & IP Protection ──────────────────────────────────────────
 app.use(botProtection);
 app.use(ipReputation);
 
-// ─── 4. Body Parser ───
+// ─── 4. Body Parser ───────────────────────────────────────────────────
 app.use(express.json({ limit: '1mb' }));
 
 app.use(
@@ -141,7 +150,7 @@ app.use(
     res.setHeader('Cache-Control', 'public, max-age=86400');
     next();
   },
-  express.static(path.join(process.cwd(), 'public')),
+  express.static(path.join(__dirname, 'public')),
 );
 
 app.get('/.well-known/security.txt', (req, res) => {
@@ -152,16 +161,16 @@ app.get('/.well-known/security.txt', (req, res) => {
   );
 });
 
-// ─── 5. Rate Limiting (Sprint 27 — middleware/rateLimiter.js con Redis store) ───
-app.use(globalLimiter);                                    // globale su tutto
-app.use('/api/v1/auth/signin', signinLimiter);             // anti brute-force signin
-app.use('/api/v1/auth', authLimiter);                      // tutto il blocco auth
+// ─── 5. Rate Limiting ─────────────────────────────────────────────────
+app.use(globalLimiter);
+app.use('/api/v1/auth/signin', signinLimiter);
+app.use('/api/v1/auth', authLimiter);
 app.use('/api/v1/auth/forgot-password', passwordResetLimiter);
 app.use('/api/v1/auth/request-reset', passwordResetLimiter);
 app.use('/api/v1/search', searchLimiter);
 app.use('/api/v1/posts', uploadLimiter);
 
-// ─── 6. Routes ───
+// ─── 6. Routes ────────────────────────────────────────────────────────
 app.use('/api/v1', verifyCsrf);
 app.use('/api', (req, res, next) => {
   if (!req.path.startsWith('/v1')) return res.redirect(308, `/api/v1${req.path}`);
@@ -190,7 +199,7 @@ app.use('/api/v1/user', privacyRoutes);
 
 app.use(sentryErrorHandler());
 
-// ─── 7. Global Error Handler ───
+// ─── 7. Global Error Handler ──────────────────────────────────────────
 app.use((err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.status = err.status || 'error';
