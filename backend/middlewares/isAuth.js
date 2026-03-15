@@ -3,7 +3,7 @@ import { cache } from '../config/redis.js';
 import logger from '../utils/logger.js';
 import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
-import authService, { refreshService } from '../services/auth.service.js';
+import { refreshService } from '../services/auth.service.js';
 
 /** Estrae il JWT esclusivamente dal cookie httpOnly 'access_token' */
 function extractToken(req) {
