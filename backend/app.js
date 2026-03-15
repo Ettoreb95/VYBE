@@ -15,13 +15,15 @@ const YAML = require('yamljs');
 const swaggerDocument = YAML.load('./swagger.yaml');
 import logger from './utils/logger.js';
 import requestLogger from './middlewares/requestLogger.js';
+import { metricsMiddleware, metricsEndpoint } from './middlewares/metrics.js';
 import {
-  signInLimiter,
-  signUpLimiter,
-  apiLimiter,
+  globalLimiter,
+  signinLimiter,
+  authLimiter,
+  passwordResetLimiter,
   uploadLimiter,
   searchLimiter,
-} from './config/rateLimiter.js';
+} from './middlewares/rateLimiter.js';
 import swaggerBasicAuth from './middlewares/swaggerBasicAuth.js';
 import { botProtection } from './middlewares/botProtection.js';
 import { ipReputation } from './middlewares/ipReputation.js';
@@ -52,14 +54,18 @@ dotenv.config();
 const app = express();
 app.set('etag', 'strong');
 
-// Parse CORS_ORIGIN from environment variable
 const corsOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
   : ['http://localhost:5173', 'http://localhost:3000'];
 
+// ─── 0. Prometheus metrics (prima di tutto, misura ogni request) ──────
+app.use(metricsMiddleware);
+// Endpoint scrape Prometheus (protetto da METRICS_TOKEN se configurato)
+app.get('/metrics', metricsEndpoint);
+
 app.use(requestLogger);
 
-// 1. Helmet: Secure HTTP headers
+// ─── 1. Helmet ───────────────────────────────────────────────────
 app.use((req, res, next) => {
   res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
   next();
@@ -97,20 +103,15 @@ app.get('/health', getHealth);
 app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
-// 1.5. Mongo Sanitize: Prevent NoSQL injection
+// ─── 1.5. Mongo Sanitize ───
 app.use(mongoSanitize());
 
-// 1.6 Swagger UI
+// ─── 1.6 Swagger UI ───
 if (process.env.NODE_ENV === 'production') {
   const su = process.env.SWAGGER_USER;
   const sp = process.env.SWAGGER_PASS;
   if (su && sp) {
-    app.use(
-      '/api-docs',
-      swaggerBasicAuth(su, sp),
-      swaggerUi.serve,
-      swaggerUi.setup(swaggerDocument),
-    );
+    app.use('/api-docs', swaggerBasicAuth(su, sp), swaggerUi.serve, swaggerUi.setup(swaggerDocument));
   } else {
     logger.warn('Swagger auth variables missing; /api-docs disabled in production');
   }
@@ -118,26 +119,20 @@ if (process.env.NODE_ENV === 'production') {
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 }
 
-// 2. CORS
-app.use(
-  cors({
-    origin: corsOrigins,
-    credentials: true,
-  }),
-);
+// ─── 2. CORS ───
+app.use(cors({ origin: corsOrigins, credentials: true }));
 
-// 3. Cookie Parser
+// ─── 3. Cookie Parser ───
 app.use(cookieParser());
 
 app.use(languageDetector);
-
 app.get('/api/users/me', isAuth, getMe);
 
-// 3.5 Bot & IP Protection
+// ─── 3.5 Bot & IP Protection ───
 app.use(botProtection);
 app.use(ipReputation);
 
-// 4. Body Parser
+// ─── 4. Body Parser ───
 app.use(express.json({ limit: '1mb' }));
 
 app.use(
@@ -152,28 +147,24 @@ app.use(
 app.get('/.well-known/security.txt', (req, res) => {
   const expiration = new Date();
   expiration.setFullYear(expiration.getFullYear() + 1);
-  res
-    .type('text/plain')
-    .send(
-      `Contact: mailto:security@vybe.app\n` +
-        `Expires: ${expiration.toISOString()}\n` +
-        `Preferred-Languages: it, en`,
-    );
+  res.type('text/plain').send(
+    `Contact: mailto:security@vybe.app\nExpires: ${expiration.toISOString()}\nPreferred-Languages: it, en`,
+  );
 });
 
-// 5. Rate Limiting
-app.use('/api/v1/auth/signin', signInLimiter);
-app.use('/api/v1/auth/signup', signUpLimiter);
+// ─── 5. Rate Limiting (Sprint 27 — middleware/rateLimiter.js con Redis store) ───
+app.use(globalLimiter);                                    // globale su tutto
+app.use('/api/v1/auth/signin', signinLimiter);             // anti brute-force signin
+app.use('/api/v1/auth', authLimiter);                      // tutto il blocco auth
+app.use('/api/v1/auth/forgot-password', passwordResetLimiter);
+app.use('/api/v1/auth/request-reset', passwordResetLimiter);
 app.use('/api/v1/search', searchLimiter);
 app.use('/api/v1/posts', uploadLimiter);
-app.use('/api/v1', apiLimiter);
 
-// 6. Routes
+// ─── 6. Routes ───
 app.use('/api/v1', verifyCsrf);
 app.use('/api', (req, res, next) => {
-  if (!req.path.startsWith('/v1')) {
-    return res.redirect(308, `/api/v1${req.path}`);
-  }
+  if (!req.path.startsWith('/v1')) return res.redirect(308, `/api/v1${req.path}`);
   next();
 });
 
@@ -197,40 +188,28 @@ app.use('/api/v1/media', mediaRoutes);
 app.use('/api/v1/moderation', moderationRoutes);
 app.use('/api/v1/user', privacyRoutes);
 
-// Sentry error handler (must be before global error handler)
 app.use(sentryErrorHandler());
 
-// 7. Global Error Handler
+// ─── 7. Global Error Handler ───
 app.use((err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.status = err.status || 'error';
-
   if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
     logger.error('ERROR 💥', { error: err, stack: err.stack });
     res.status(err.statusCode).json({
-      success: false,
-      status: err.status,
-      error: err,
-      message: err.message,
-      field: err.field || undefined,
-      stack: err.stack,
-      code: err.code || 'INTERNAL_ERROR',
+      success: false, status: err.status, error: err,
+      message: err.message, field: err.field || undefined,
+      stack: err.stack, code: err.code || 'INTERNAL_ERROR',
     });
   } else {
     if (err.isOperational) {
       res.status(err.statusCode).json({
-        success: false,
-        code: err.code || 'ERROR',
-        message: err.message,
-        field: err.field || undefined,
+        success: false, code: err.code || 'ERROR',
+        message: err.message, field: err.field || undefined,
       });
     } else {
       logger.error('ERROR 💥', { error: err });
-      res.status(500).json({
-        success: false,
-        code: 'INTERNAL_ERROR',
-        message: 'Internal Server Error',
-      });
+      res.status(500).json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
     }
   }
   next();

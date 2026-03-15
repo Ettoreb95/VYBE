@@ -60,6 +60,10 @@ describe('Rate Limiting — comportamento base', () => {
   beforeAll(() => {
     app = buildApp();
   });
+  app.use(limiter);
+  app.get('/test', (req, res) => res.json({ ok: true }));
+  return app;
+}
 
   it('RateLimit-Remaining decresce tra richieste', async () => {
     const res1 = await request(app).get('/search').set('X-Forwarded-For', '20.0.0.1');
