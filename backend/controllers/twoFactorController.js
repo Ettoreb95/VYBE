@@ -4,15 +4,11 @@ import {
   disable2FAService,
   confirmOtpLoginService,
 } from '../services/auth/twoFactor.service.js';
-import { setAuthCookies } from '../utils/cookies.js';
+import { setAuthCookies } from '../utils/cookie.helper.js';
 import { genToken } from '../config/token.js';
 import crypto from 'crypto';
 import RefreshTokenRepository from '../repositories/refreshToken.repository.js';
 
-/**
- * POST /api/auth/2fa/setup
- * Genera secret TOTP + QR code. Non attiva ancora il 2FA.
- */
 export async function setup2FA(req, res, next) {
   try {
     const result = await setup2FAService({ userId: req.userId });
@@ -22,11 +18,6 @@ export async function setup2FA(req, res, next) {
   }
 }
 
-/**
- * POST /api/auth/2fa/verify
- * Body: { otp: '123456' }
- * Verifica OTP iniziale e attiva il 2FA. Restituisce backup codes (una volta sola).
- */
 export async function verify2FA(req, res, next) {
   try {
     const { otp } = req.body;
@@ -37,11 +28,6 @@ export async function verify2FA(req, res, next) {
   }
 }
 
-/**
- * DELETE /api/auth/2fa/disable
- * Body: { password: '...', otp: '123456' }
- * Disabilita il 2FA. Richiede password + OTP come double-check.
- */
 export async function disable2FA(req, res, next) {
   try {
     const { password, otp } = req.body;
@@ -52,13 +38,6 @@ export async function disable2FA(req, res, next) {
   }
 }
 
-/**
- * POST /api/auth/2fa/confirm
- * Body: { otp: '123456' }
- * Step 2 del flow login con 2FA attivo.
- * Richiede che sia stato emesso un tempToken dal signin (verificato da isAuth).
- * Se OTP valida, emette access + refresh token definitivi.
- */
 export async function confirmOtp(req, res, next) {
   try {
     const { otp } = req.body;
@@ -68,7 +47,6 @@ export async function confirmOtp(req, res, next) {
       return res.status(401).json({ success: false, message: 'OTP non valida' });
     }
 
-    // OTP valida: emetti token definitivi
     const accessToken = genToken(req.userId);
     const refreshToken = crypto.randomBytes(64).toString('hex');
     const familyId =
