@@ -1,88 +1,76 @@
-import http from 'http';
+/**
+ * socketServer.js — Sprint 27: aggiunto tracking wsConnectionsActive gauge
+ */
 import { Server } from 'socket.io';
-import jwt from 'jsonwebtoken';
-import dotenv from 'dotenv';
+import { isAuth } from './middlewares/isAuth.js';
 import logger from './utils/logger.js';
-import { app } from './app.js';
-import { createAdapter } from '@socket.io/redis-adapter';
-import client from './config/redis.js';
-dotenv.config();
+import { wsConnectionsActive } from './middlewares/metrics.js';
 
-// Create HTTP server from Express app
-const server = http.createServer(app);
+let io;
 
-// Compute CORS origins for Socket.IO
-const corsOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
-  : ['http://localhost:5173', 'http://localhost:3000'];
+export function initSocketServer(httpServer) {
+  const corsOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
+    : ['http://localhost:5173', 'http://localhost:3000'];
 
-const io = new Server(server, {
-  cors: {
-    origin: corsOrigins,
-    methods: ['GET', 'POST'],
-    credentials: true,
-  },
-});
+  io = new Server(httpServer, {
+    cors: { origin: corsOrigins, credentials: true },
+    transports: ['websocket', 'polling'],
+  });
 
-// Expose io to controllers
-app.set('io', io);
-
-// Setup Redis adapter (disabled during tests)
-if (process.env.NODE_ENV !== 'test') {
-  try {
-    const pubClient = client.duplicate();
-    const subClient = client.duplicate();
-    await pubClient.connect();
-    await subClient.connect();
-    io.adapter(createAdapter(pubClient, subClient));
-    logger.info('[Socket.IO] Redis adapter enabled');
-  } catch (err) {
-    logger.warn(`[Socket.IO] Redis adapter unavailable: ${err.message}`);
-  }
-}
-
-// Helper to parse cookies from header
-const parseCookies = (cookieHeader) => {
-  const list = {};
-  if (!cookieHeader) return list;
-  cookieHeader.split(';').forEach((cookie) => {
-    const [rawName, ...rest] = cookie.split('=');
-    const name = rawName?.trim();
-    if (!name) return;
-    const value = rest.join('=').trim();
-    if (!value) return;
+  io.use(async (socket, next) => {
     try {
-      list[name] = decodeURIComponent(value);
-    } catch (_e) {
-      list[name] = value;
+      const fakeReq = {
+        cookies: socket.handshake.headers.cookie
+          ? Object.fromEntries(
+              socket.handshake.headers.cookie.split(';').map((c) => {
+                const [k, ...v] = c.trim().split('=');
+                return [k, v.join('=')];
+              }),
+            )
+          : {},
+        headers: socket.handshake.headers,
+      };
+      const fakeRes = {
+        status: () => fakeRes,
+        json: (data) => { next(new Error(data?.message || 'Unauthorized')); },
+      };
+      await isAuth(fakeReq, fakeRes, (err) => {
+        if (err) return next(err);
+        socket.userId = fakeReq.user?._id?.toString();
+        next();
+      });
+    } catch (err) {
+      next(new Error('Authentication error'));
     }
   });
-  return list;
-};
 
-// Socket authentication middleware (JWT from cookie or handshake.auth only)
-io.use((socket, next) => {
-  try {
-    const cookies = parseCookies(socket.handshake.headers.cookie);
-    let token = cookies.access_token;
-    if (!token) token = socket.handshake.auth?.token;
-    if (!token) {
-      return next(new Error('Authentication error: Token missing'));
-    }
-    const secret = process.env.JWT_ACCESS_SECRET;
-    if (!secret) {
-      return next(new Error('Authentication error: Server misconfiguration'));
-    }
-    const decoded = jwt.verify(token, secret);
-    if (!decoded || !decoded.userId) {
-      return next(new Error('Authentication error: Invalid token'));
-    }
-    socket.userId = decoded.userId;
-    next();
-  } catch (error) {
-    logger.error('Socket Auth Error:', error.message);
-    next(new Error('Authentication error: Invalid or expired token'));
-  }
-});
+  io.on('connection', (socket) => {
+    // A3 — Incrementa gauge WebSocket
+    wsConnectionsActive.inc();
+    logger.info(`[WS] connect userId=${socket.userId} socketId=${socket.id}`);
 
-export { server, io };
+    socket.on('join_room', (roomId) => {
+      socket.join(roomId);
+    });
+
+    socket.on('leave_room', (roomId) => {
+      socket.leave(roomId);
+    });
+
+    socket.on('disconnect', () => {
+      // A3 — Decrementa gauge
+      wsConnectionsActive.dec();
+      logger.info(`[WS] disconnect userId=${socket.userId} socketId=${socket.id}`);
+    });
+  });
+
+  return io;
+}
+
+export function getIO() {
+  if (!io) throw new Error('Socket.IO not initialized');
+  return io;
+}
+
+export default { initSocketServer, getIO };

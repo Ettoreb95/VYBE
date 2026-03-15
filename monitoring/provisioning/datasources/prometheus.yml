@@ -1,0 +1,15 @@
+# Grafana Datasource Provisioning — Sprint 27
+# Caricato automaticamente al primo avvio di Grafana
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    uid: vybe-prometheus
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: '15s'
+      httpMethod: POST

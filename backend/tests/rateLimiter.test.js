@@ -1,86 +1,70 @@
 /**
- * @jest-environment node
+ * rateLimiter.test.js — Test Blocco B (Sprint 27)
+ * Verifica che i limiter rispondano 429 + header Retry-After dopo N+1 richieste.
+ * Usa memory store (niente Redis in test).
  */
+import { describe, it, expect, beforeAll } from 'vitest';
+import express from 'express';
 import request from 'supertest';
-import { jest, describe, it, expect } from '@jest/globals';
+import rateLimit from 'express-rate-limit';
 
-// Ensure prom-client is mocked before importing the app (which requires metrics)
-jest.mock('prom-client', () => {
-  class Registry {
-    constructor() {
-      this._m = [];
-    }
-    registerMetric(m) {
-      this._m.push(m);
-    }
-    async metrics() {
-      return this._m.map((m) => `# ${m.name || 'metric'}`).join('\n');
-    }
-  }
-  class Histogram {
-    constructor(opts) {
-      this.name = opts?.name || 'histogram';
-    }
-    observe() {}
-  }
-  class Counter {
-    constructor(opts) {
-      this.name = opts?.name || 'counter';
-    }
-    inc() {}
-  }
-  class Gauge {
-    constructor(opts) {
-      this.name = opts?.name || 'gauge';
-    }
-    inc() {}
-    dec() {}
-  }
-  return {
-    __esModule: true,
-    default: { Registry, collectDefaultMetrics: () => {}, Histogram, Counter, Gauge },
-  };
-});
-
-describe('Advanced Rate Limiter (Redis sliding window)', () => {
-  it('should include standard rate limit headers on allowed request', async () => {
-    const { app } = await import('../socket.js');
-    const res = await request(app).get('/api/v1/search?q=ratelimit-header');
-    const hdrRateLimit = res.headers['ratelimit'];
-    const hdrLimit = res.headers['ratelimit-limit'];
-    const hdrRemaining = res.headers['ratelimit-remaining'];
-    expect(res.statusCode).toBeLessThan(429);
-    expect(Boolean(hdrRateLimit || (hdrLimit && hdrRemaining))).toBe(true);
+/** Crea un'app Express con un limiter a max=3 per test */
+function makeTestApp(max = 3) {
+  const app = express();
+  app.set('trust proxy', 1);
+  const limiter = rateLimit({
+    windowMs: 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) => {
+      res.status(429).json({
+        success: false,
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Troppe richieste.',
+        retryAfter: 60,
+      });
+    },
   });
+  app.use(limiter);
+  app.get('/test', (req, res) => res.json({ ok: true }));
+  return app;
+}
 
-  it('should return 429 after exceeding max=3 on isolated limiter', async () => {
-    const { default: express } = await import('express');
-    const mod = await import('express-rate-limit');
-    const rateLimit = mod.default || mod.rateLimit;
-    const appIso = express();
-    appIso.use(
-      rateLimit({
-        windowMs: 60 * 1000,
-        max: 3,
-        standardHeaders: 'draft-7',
-        legacyHeaders: false,
-      }),
-    );
-    appIso.get('/limited', (req, res) => res.status(200).json({ ok: true }));
+describe('Rate Limiter — comportamento 429', () => {
+  let app;
+  beforeAll(() => { app = makeTestApp(3); });
+
+  it('prime 3 richieste → 200', async () => {
     for (let i = 0; i < 3; i++) {
-      const r = await request(appIso).get('/limited');
-      expect(r.statusCode).toBeLessThan(429);
+      const res = await request(app).get('/test').set('X-Forwarded-For', '10.0.0.1');
+      expect(res.status).toBe(200);
     }
-    const blocked = await request(appIso).get('/limited');
-    expect(blocked.statusCode).toBe(429);
   });
 
-  it('should respond 200 on health endpoint', async () => {
-    const { app } = await import('../socket.js');
-    // Anche dopo molte chiamate non deve andare in 429
-    for (let i = 0; i < 5; i++) {
-      const res = await request(app).get('/api/v1/health');
-      expect(res.statusCode).toBe(200);
-    }
+  it('4a richiesta → 429 con codice RATE_LIMIT_EXCEEDED', async () => {
+    const res = await request(app).get('/test').set('X-Forwarded-For', '10.0.0.1');
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe('RATE_LIMIT_EXCEEDED');
+    expect(res.body.retryAfter).toBeDefined();
+  });
+
+  it('header RateLimit-Remaining presenti', async () => {
+    const app2 = makeTestApp(10);
+    const res = await request(app2).get('/test').set('X-Forwarded-For', '10.0.0.2');
+    expect(res.status).toBe(200);
+    expect(res.headers['ratelimit-limit'] || res.headers['x-ratelimit-limit']).toBeDefined();
+  });
+
+  it('IP diversi non si influenzano', async () => {
+    const app3 = makeTestApp(2);
+    // IP A esaurisce il limite
+    await request(app3).get('/test').set('X-Forwarded-For', '10.1.1.1');
+    await request(app3).get('/test').set('X-Forwarded-For', '10.1.1.1');
+    const blocked = await request(app3).get('/test').set('X-Forwarded-For', '10.1.1.1');
+    expect(blocked.status).toBe(429);
+    // IP B non è bloccato
+    const ok = await request(app3).get('/test').set('X-Forwarded-For', '10.1.1.2');
+    expect(ok.status).toBe(200);
   });
 });

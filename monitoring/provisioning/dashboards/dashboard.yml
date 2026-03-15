@@ -1,0 +1,14 @@
+# Grafana Dashboard Provisioning — Sprint 27
+# Carica automaticamente tutti i JSON in /var/lib/grafana/dashboards
+apiVersion: 1
+
+providers:
+  - name: 'VYBE Dashboards'
+    orgId: 1
+    folder: 'VYBE'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
