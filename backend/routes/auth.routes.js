@@ -11,7 +11,7 @@ import {
   verifyEmail,
   refresh,
 } from '../controllers/auth.controllers.js';
-import { setup2FA, verify2FA, disable2FA } from '../controllers/twoFactorController.js';
+import { setup2FA, verify2FA, disable2FA, confirmOtp } from '../controllers/twoFactorController.js';
 import { isAuth } from '../middlewares/isAuth.js';
 import { registerValidator, loginValidator } from '../middlewares/validators/auth.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
@@ -37,5 +37,6 @@ router.get('/me', isAuth, getMe);
 router.post('/2fa/setup', isAuth, setup2FA);
 router.post('/2fa/verify', isAuth, verify2FA);
 router.delete('/2fa/disable', isAuth, disable2FA);
+router.post('/2fa/confirm', isAuth, confirmOtp); // Step 2 login con 2FA
 
 export default router;

@@ -25,41 +25,13 @@ const userSchema = new mongoose.Schema(
     profileImage: { type: String, default: '' },
     phoneNumber: { type: String, default: '' },
 
-    // 2FA Fields
-    twoFactorSecret: { type: String, default: null },
+    // 2FA Fields — tutti select:false (mai esposti per default)
+    twoFactorSecret: { type: String, default: null, select: false },
     twoFactorEnabled: { type: Boolean, default: false },
     twoFactorMethod: { type: String, enum: ['app', 'email'], default: 'app' },
+    twoFactorBackupCodes: { type: [String], default: [], select: false }, // hashed, usati una sola volta
 
     // Settings
-    privacySettings: {
-      postVisibility: {
-        type: String,
-        enum: ['Everyone', 'Followers', 'Only Me'],
-        default: 'Everyone',
-      },
-      commentVisibility: {
-        type: String,
-        enum: ['Everyone', 'Followers', 'Nobody'],
-        default: 'Everyone',
-      },
-      newFollowerNotification: { type: String, enum: ['Notify', 'None'], default: 'Notify' },
-      tagApproval: {
-        type: String,
-        enum: ['Require Approval', 'Allow Always'],
-        default: 'Allow Always',
-      },
-      directMessageVisibility: {
-        type: String,
-        enum: ['Everyone', 'Followers', 'Nobody'],
-        default: 'Everyone',
-      },
-      accountVisibility: { type: String, enum: ['Public', 'Private'], default: 'Public' },
-      followerListVisibility: {
-        type: String,
-        enum: ['Public', 'Followers', 'Private'],
-        default: 'Public',
-      },
-    },
     notificationSettings: {
       browserPush: { type: Boolean, default: true },
       mobilePush: { type: Boolean, default: false },
@@ -79,14 +51,14 @@ const userSchema = new mongoose.Schema(
     },
     preferredLanguage: { type: String, default: 'auto' },
 
-    resetOtp: { type: String },
-    resetOtpExpires: { type: Date },
+    resetOtp: { type: String, select: false },
+    resetOtpExpires: { type: Date, select: false },
     isVerified: { type: Boolean, default: false },
-    verifyOtp: { type: String, default: null },
-    verifyOtpExpires: { type: Date, default: null },
+    verifyOtp: { type: String, default: null, select: false },
+    verifyOtpExpires: { type: Date, default: null, select: false },
 
-    resetPasswordToken: { type: String },
-    resetPasswordExpires: { type: Date },
+    resetPasswordToken: { type: String, select: false },
+    resetPasswordExpires: { type: Date, select: false },
 
     // Login security & telemetry
     loginLockedUntil: { type: Date, default: null },
@@ -112,7 +84,8 @@ const userSchema = new mongoose.Schema(
       default: 'newbie',
     },
     lastTierUpdate: { type: Date, default: null },
-    // GDPR/Privacy
+
+    // GDPR/Privacy — unico oggetto unificato (privacySettings rimosso in Sprint 25)
     consentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Consent', default: null },
     privacy: {
       profileVisibility: {
@@ -127,7 +100,39 @@ const userSchema = new mongoose.Schema(
         default: 'everyone',
       },
       indexableBySearch: { type: Boolean, default: true },
+      postVisibility: {
+        type: String,
+        enum: ['Everyone', 'Followers', 'Only Me'],
+        default: 'Everyone',
+      },
+      commentVisibility: {
+        type: String,
+        enum: ['Everyone', 'Followers', 'Nobody'],
+        default: 'Everyone',
+      },
+      tagApproval: {
+        type: String,
+        enum: ['Require Approval', 'Allow Always'],
+        default: 'Allow Always',
+      },
+      directMessageVisibility: {
+        type: String,
+        enum: ['Everyone', 'Followers', 'Nobody'],
+        default: 'Everyone',
+      },
+      accountVisibility: { type: String, enum: ['Public', 'Private'], default: 'Public' },
+      followerListVisibility: {
+        type: String,
+        enum: ['Public', 'Followers', 'Private'],
+        default: 'Public',
+      },
+      newFollowerNotification: {
+        type: String,
+        enum: ['Notify', 'None'],
+        default: 'Notify',
+      },
     },
+
     // S20 - Onboarding & Gamification
     onboardingCompleted: { type: Boolean, default: false },
     interests: [{ type: String }],
@@ -171,7 +176,6 @@ function decryptDocSensitive(doc) {
 userSchema.pre('save', function (next) {
   if (this.isModified('email') && this.email) {
     this.emailHash = hashSha256Lowercase(this.email);
-    // Evita doppia cifratura se già cifrata
     if (typeof this.email === 'string' && !this.email.includes(':')) {
       this.email = encryptField(this.email);
     }
@@ -179,6 +183,11 @@ userSchema.pre('save', function (next) {
   if (this.isModified('phoneNumber') && this.phoneNumber) {
     if (typeof this.phoneNumber === 'string' && !this.phoneNumber.includes(':')) {
       this.phoneNumber = encryptField(this.phoneNumber);
+    }
+  }
+  if (this.isModified('twoFactorSecret') && this.twoFactorSecret) {
+    if (typeof this.twoFactorSecret === 'string' && !this.twoFactorSecret.includes(':')) {
+      this.twoFactorSecret = encryptField(this.twoFactorSecret);
     }
   }
   next();
@@ -200,7 +209,6 @@ userSchema.post('find', function (docs) {
   }
 });
 
-// Ensure emailHash is computed before validation to satisfy 'required'
 userSchema.pre('validate', function (next) {
   try {
     if (this.email) {
@@ -210,13 +218,14 @@ userSchema.pre('validate', function (next) {
   next();
 });
 
-// Indexes for frequent queries
+// Indexes
 userSchema.index({ following: 1 });
 userSchema.index({ followers: 1 });
 userSchema.index({ username: 'text', name: 'text' });
 userSchema.index({ engagementScore: -1 });
 userSchema.index({ isBanned: 1, createdAt: -1 });
 userSchema.index({ 'privacy.indexableBySearch': 1, username: 1 });
+userSchema.index({ 'privacy.accountVisibility': 1 });
 
 const User = mongoose.model('User', userSchema);
 export default User;
