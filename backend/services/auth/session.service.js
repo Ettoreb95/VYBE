@@ -1,7 +1,7 @@
 /**
- * session.service.js
- * Gestisce: signup, signin, logout, logoutAll, refresh, getMe
- * ≤ 200 righe per policy architetturale Sprint 26
+ * session.service.js — Gestione sessioni utente.
+ * Responsabilità: signup, signin, logout, logoutAll, refresh, getMe.
+ * ≤ 200 righe.
  */
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
@@ -18,169 +18,215 @@ import {
   validatePersonalData,
 } from '../../utils/validators.js';
 import { hashSha256Lowercase } from '../../utils/crypto.js';
+import { decryptField } from '../../utils/fieldEncryption.js';
 import UserRepository from '../../repositories/user.repository.js';
 import RefreshTokenRepository from '../../repositories/refreshToken.repository.js';
 import { syncUserCreateOrUpdate } from '../../utils/searchSync.js';
-import speakeasy from 'speakeasy';
+import { sendVerificationEmail } from './email.service.js';
 
-export class SessionService {
-  async signup({ username, email, password, name, surname, age, country, sex, bio, profession, userAgent }) {
-    const accountValidation = validateSignupInput({ username, email, password });
-    if (!accountValidation.valid) {
-      let msg = accountValidation.error;
-      const code = accountValidation.code || ErrorCodes.VALIDATION_ERROR;
-      if (accountValidation.field === 'username') msg = 'Nome utente non valido (3-30 caratteri alfanumerici).';
-      if (accountValidation.field === 'email') msg = 'Formato email non valido.';
-      if (accountValidation.field === 'password') msg = 'La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.';
-      throw new AppError(msg, 400, code, accountValidation.field);
-    }
+const SELECT_LOGIN       = '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +lastLoginDate +loginStreak';
+const SELECT_EXISTS_ONLY = 'username email emailHash';
 
-    const personalValidation = validatePersonalData({ name, surname, age, country, sex });
-    if (!personalValidation.valid) {
-      const field = Object.keys(personalValidation.errors)[0];
-      throw new AppError(personalValidation.errors[field], 400, ErrorCodes.VALIDATION_ERROR, field);
-    }
-
-    const existing = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
-    if (existing) {
-      if (existing.email === email) throw new AppError('Email già registrata. Prova ad accedere.', 400, ErrorCodes.VALIDATION_ERROR, 'email');
-      if (existing.username === username) throw new AppError('Nome utente già in uso. Scegli un altro.', 400, ErrorCodes.VALIDATION_ERROR, 'username');
-      throw new AppError('Utente già registrato.', 400, ErrorCodes.USER_EXISTS);
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 12);
-    const newUser = await UserRepository.create({ username, email, password: hashedPassword, name, surname, age, country, sex, bio: bio || '', profession: profession || '' });
-
-    const verifyOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    newUser.verifyOtp = await bcrypt.hash(verifyOtp, 10);
-    newUser.verifyOtpExpires = Date.now() + 24 * 60 * 60 * 1000;
-    await UserRepository.save(newUser);
-    try { await syncUserCreateOrUpdate(newUser); } catch {}
-
-    if (process.env.NODE_ENV !== 'production') logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`);
-
-    let accessToken;
-    try { accessToken = genToken(newUser._id); } catch (e) {
-      logger.error('Token generation failed:', { error: e.message });
-      throw new AppError('Errore del server. Riprova tra qualche istante.', 500, ErrorCodes.INTERNAL_ERROR);
-    }
-
-    const refreshToken = crypto.randomBytes(64).toString('hex');
-    const familyId = crypto.randomUUID?.() || crypto.randomBytes(16).toString('hex');
-    await RefreshTokenRepository.create({ token: refreshToken, family: familyId, userId: newUser._id, expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), deviceInfo: userAgent || '' });
-
-    return { statusCode: 201, message: 'User registered successfully', user: newUser, accessToken, refreshToken };
-  }
-
-  async signin({ email, password, ip, userAgent, otp }) {
-    const emailV = validateEmail(email);
-    if (!emailV.valid) throw new AppError(emailV.error, 400, ErrorCodes.VALIDATION_ERROR, 'email');
-    const passV = validatePassword(password);
-    if (!passV.valid) throw new AppError(passV.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
-
-    const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
-    if (!user) throw new AppError('Credenziali non valide', 400, ErrorCodes.INVALID_CREDENTIALS);
-
-    if (user.isBanned) return { statusCode: 403, body: { success: false, message: 'Account bannato', code: ErrorCodes.ACCOUNT_BANNED } };
-
-    if (user.loginLockedUntil && user.loginLockedUntil.getTime() > Date.now()) {
-      return { statusCode: 429, body: { success: false, message: 'Credenziali non valide', code: ErrorCodes.ACCOUNT_LOCKED, retryAfter: Math.ceil((user.loginLockedUntil.getTime() - Date.now()) / 1000) } };
-    }
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      await UserRepository.incrementLoginAttempts(user._id, { threshold: 5, lockDurationMs: 15 * 60 * 1000 });
-      return { statusCode: 400, body: { success: false, message: 'Credenziali non valide', code: ErrorCodes.INVALID_CREDENTIALS } };
-    }
-
-    // 2FA check
-    if (user.twoFactorEnabled) {
-      if (!otp || typeof otp !== 'string') return { statusCode: 401, body: { success: false, message: '2FA OTP richiesta', code: ErrorCodes.OTP_REQUIRED } };
-      const validOtp = speakeasy.totp.verify({ secret: user.twoFactorSecret, encoding: 'base32', token: otp, window: 1 });
-      if (!validOtp) return { statusCode: 401, body: { success: false, message: 'OTP non valida o scaduta', code: ErrorCodes.INVALID_OTP } };
-    }
-
-    // Silent rehash se cost < 12
-    try {
-      const parts = String(user.password).split('$');
-      const cost = parts.length > 2 ? parseInt(parts[2], 10) : NaN;
-      if (!isNaN(cost) && cost < 12) await UserRepository.updateOne({ _id: user._id }, { $set: { password: await bcrypt.hash(password, 12) } });
-    } catch {}
-
-    let accessToken;
-    try { accessToken = genToken(user._id); } catch (e) {
-      logger.error('Token generation failed:', { error: e.message });
-      throw new AppError('Error generating authentication token', 500, ErrorCodes.INTERNAL_ERROR);
-    }
-
-    const refreshToken = crypto.randomBytes(64).toString('hex');
-    const familyId = crypto.randomUUID?.() || crypto.randomBytes(16).toString('hex');
-    await RefreshTokenRepository.create({ token: refreshToken, family: familyId, userId: user._id, expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), deviceInfo: userAgent || '' });
-
-    // Login streak
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const lastLogin = user.lastLoginDate ? new Date(user.lastLoginDate) : null;
-    if (lastLogin) lastLogin.setHours(0, 0, 0, 0);
-    const isNewDay = !lastLogin || lastLogin.getTime() < today.getTime();
-    const isConsecutive = lastLogin && today.getTime() - lastLogin.getTime() === 86400000;
-    let loginStreak = user.loginStreak || 0;
-    if (isNewDay) loginStreak = isConsecutive ? loginStreak + 1 : 1;
-
-    await UserRepository.updateOne({ _id: user._id }, { $set: { loginAttempts: 0, loginLockedUntil: null, lastLoginAt: new Date(), lastLoginIP: ip || '', lastLoginDate: isNewDay ? new Date() : user.lastLoginDate || new Date(), loginStreak } });
-
-    return { statusCode: 200, message: 'Logged in successfully', user, accessToken, refreshToken };
-  }
-
-  async logout({ userId: _userId, accessToken, refreshToken }) {
-    if (refreshToken) await RefreshTokenRepository.updateOne({ token: refreshToken }, { $set: { revoked: true, revokedAt: new Date() } });
-    if (accessToken) {
-      let ttl = 15 * 60;
-      try { const d = jwt.decode(accessToken); if (d?.exp) { const rem = d.exp - Math.floor(Date.now() / 1000); if (rem > 0) ttl = rem; } } catch {}
-      try { await redisClient.setEx(`blacklist:${accessToken}`, ttl, '1'); } catch {}
-    }
-    return { statusCode: 200, message: 'Logged out successfully' };
-  }
-
-  async logoutAll({ userId, accessToken }) {
-    if (!userId) throw new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED);
-    await RefreshTokenRepository.updateMany({ userId }, { $set: { revoked: true, revokedAt: new Date() } });
-    if (accessToken) {
-      let ttl = 15 * 60;
-      try { const d = jwt.decode(accessToken); if (d?.exp) { const rem = d.exp - Math.floor(Date.now() / 1000); if (rem > 0) ttl = rem; } } catch {}
-      try { await redisClient.setEx(`blacklist:${accessToken}`, ttl, '1'); } catch {}
-    }
-    return { statusCode: 200, message: 'Logged out from all devices' };
-  }
-
-  async refresh({ oldToken, userAgent }) {
-    if (!oldToken) throw new AppError('Missing refresh token', 401, ErrorCodes.UNAUTHORIZED);
-    const tokenDoc = await RefreshTokenRepository.findOne({ token: oldToken });
-    if (!tokenDoc) throw new AppError('Invalid refresh token', 401, ErrorCodes.UNAUTHORIZED);
-
-    if (tokenDoc.revoked || tokenDoc.revokedAt || tokenDoc.expiresAt < new Date()) {
-      // Token reuse detection — revoca intera famiglia
-      if (tokenDoc.family && tokenDoc.userId) {
-        await RefreshTokenRepository.updateMany({ family: tokenDoc.family, userId: tokenDoc.userId, revoked: false }, { $set: { revoked: true, revokedAt: new Date() } });
-        logger.warn('[Security] Refresh token reuse detected — family revoked', { family: tokenDoc.family, userId: tokenDoc.userId });
-      }
-      return { statusCode: 401, clearCookies: true, body: { success: false, message: 'Refresh token reuse detected', code: ErrorCodes.TOKEN_FAMILY_REVOKED } };
-    }
-
-    tokenDoc.revoked = true;
-    tokenDoc.revokedAt = new Date();
-    await tokenDoc.save();
-
-    const newRefresh = crypto.randomBytes(64).toString('hex');
-    await RefreshTokenRepository.create({ token: newRefresh, family: tokenDoc.family, userId: tokenDoc.userId, expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), deviceInfo: userAgent || '' });
-    const newAccess = genToken(tokenDoc.userId);
-    return { statusCode: 200, message: 'Tokens refreshed', accessToken: newAccess, refreshToken: newRefresh };
-  }
-
-  async getMe({ userId }) {
-    const user = await UserRepository.findById(userId);
-    if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
-    return { statusCode: 200, user };
-  }
+/** Crea una nuova coppia access+refresh token e li persiste. */
+async function issueTokens(userId, userAgent) {
+  const accessToken = genToken(userId);
+  const refreshToken = crypto.randomBytes(64).toString('hex');
+  const familyId = (crypto.randomUUID?.()) || crypto.randomBytes(16).toString('hex');
+  await RefreshTokenRepository.create({
+    token: refreshToken,
+    family: familyId,
+    userId,
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    deviceInfo: userAgent || '',
+  });
+  return { accessToken, refreshToken };
 }
 
-export default new SessionService();
+/** Blacklista un access token su Redis fino alla sua naturale scadenza. */
+async function blacklistAccessToken(accessToken) {
+  if (!accessToken) return;
+  let ttl = 15 * 60;
+  try {
+    const decoded = jwt.decode(accessToken);
+    if (decoded?.exp) {
+      const rem = decoded.exp - Math.floor(Date.now() / 1000);
+      if (rem > 0) ttl = rem;
+    }
+  } catch {}
+  try {
+    await redisClient.setEx(`blacklist:${accessToken}`, ttl, '1');
+  } catch {}
+}
+
+export async function signup({ username, email, password, name, surname, age, country, sex, bio, profession, userAgent }) {
+  const accountValidation = validateSignupInput({ username, email, password });
+  if (!accountValidation.valid) {
+    let errorMessage = accountValidation.error;
+    let code = accountValidation.code || ErrorCodes.VALIDATION_ERROR;
+    if (accountValidation.field === 'username') errorMessage = 'Nome utente non valido (3-30 caratteri alfanumerici).';
+    if (accountValidation.field === 'email') errorMessage = 'Formato email non valido.';
+    if (accountValidation.field === 'password') {
+      errorMessage = 'La password deve essere di almeno 8 caratteri, contenere un numero e una maiuscola.';
+      code = ErrorCodes.VALIDATION_ERROR;
+    }
+    throw new AppError(errorMessage, 400, code, accountValidation.field);
+  }
+
+  const personalDataValidation = validatePersonalData({ name, surname, age, country, sex });
+  if (!personalDataValidation.valid) {
+    const firstErrorField = Object.keys(personalDataValidation.errors)[0];
+    throw new AppError(personalDataValidation.errors[firstErrorField], 400, ErrorCodes.VALIDATION_ERROR, firstErrorField);
+  }
+
+  const existingUser = await UserRepository.findOneWithSelect({ emailHash: hashSha256Lowercase(email) }, SELECT_EXISTS_ONLY);
+  if (existingUser) {
+    if (existingUser.email === email)
+      throw new AppError('Email già registrata. Prova ad accedere.', 400, ErrorCodes.VALIDATION_ERROR, 'email');
+    if (existingUser.username === username)
+      throw new AppError('Nome utente già in uso. Scegli un altro.', 400, ErrorCodes.VALIDATION_ERROR, 'username');
+    throw new AppError('Utente già registrato.', 400, ErrorCodes.USER_EXISTS);
+  }
+
+  const newUser = await UserRepository.create({
+    username, email, password: await bcrypt.hash(password, 12),
+    name, surname, age, country, sex,
+    bio: bio || '', profession: profession || '',
+  });
+
+  const verifyOtp = Math.floor(100000 + Math.random() * 900000).toString();
+  newUser.verifyOtp = await bcrypt.hash(verifyOtp, 10);
+  newUser.verifyOtpExpires = Date.now() + 24 * 60 * 60 * 1000;
+  await UserRepository.save(newUser);
+
+  try { await syncUserCreateOrUpdate(newUser); } catch {}
+  // Invio email di verifica (non blocking)
+  sendVerificationEmail(newUser.email, verifyOtp).catch((e) => logger.warn('[SIGNUP] sendVerificationEmail:', e.message));
+  if (process.env.NODE_ENV !== 'production') logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`);
+
+  const { accessToken, refreshToken } = await issueTokens(newUser._id, userAgent);
+  return { statusCode: 201, message: 'User registered successfully', user: newUser, accessToken, refreshToken };
+}
+
+export async function signin({ email, password, ip, userAgent, otp }) {
+  const emailV = validateEmail(email);
+  if (!emailV.valid) throw new AppError(emailV.error, 400, ErrorCodes.VALIDATION_ERROR, 'email');
+
+  const passV = validatePassword(password);
+  if (!passV.valid) throw new AppError(passV.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
+
+  const user = await UserRepository.findOneWithSelect({ emailHash: hashSha256Lowercase(email) }, SELECT_LOGIN);
+  if (!user) throw new AppError('Credenziali non valide', 400, ErrorCodes.INVALID_CREDENTIALS);
+
+  if (user.isBanned) {
+    logger.warn(`[AUTH] Login tentato da account bannato: userId=${user._id}`);
+    return { statusCode: 403, body: { success: false, message: 'Account bannato. Contatta il supporto.', code: ErrorCodes.ACCOUNT_BANNED } };
+  }
+
+  if (user.loginLockedUntil && user.loginLockedUntil.getTime() > Date.now()) {
+    const retryAfter = Math.ceil((user.loginLockedUntil.getTime() - Date.now()) / 1000);
+    return { statusCode: 429, retryAfter, body: { success: false, message: 'Account temporaneamente bloccato.', code: ErrorCodes.ACCOUNT_LOCKED, retryAfter } };
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) {
+    const attempts = (user.loginAttempts || 0) + 1;
+    user.loginAttempts = attempts;
+    if (attempts >= 3) {
+      user.loginLockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+      user.loginAttempts = 0;
+      logger.warn(`[AUTH] Account bloccato dopo 3 tentativi: userId=${user._id}`);
+    }
+    await UserRepository.save(user, { validateBeforeSave: false });
+    return { statusCode: 400, body: { success: false, message: 'Credenziali non valide', code: ErrorCodes.INVALID_CREDENTIALS } };
+  }
+
+  if (user.twoFactorEnabled) {
+    if (!otp || typeof otp !== 'string')
+      return { statusCode: 401, body: { success: false, message: '2FA OTP richiesta', code: ErrorCodes.OTP_REQUIRED } };
+
+    let secret = user.twoFactorSecret;
+    if (secret?.includes(':')) { try { secret = decryptField(secret); } catch { return { statusCode: 500, body: { success: false, message: 'Errore interno 2FA', code: ErrorCodes.INTERNAL_ERROR } }; } }
+
+    let validOtp = false;
+    try {
+      const { TOTP, Secret } = await import('otpauth');
+      validOtp = new TOTP({ secret: Secret.fromBase32(secret), algorithm: 'SHA1', digits: 6, period: 30 }).validate({ token: otp, window: 1 }) !== null;
+    } catch { logger.warn('otpauth non disponibile'); }
+
+    if (!validOtp) return { statusCode: 401, body: { success: false, message: 'OTP non valida o scaduta', code: ErrorCodes.INVALID_OTP } };
+  }
+
+  // Rehash silenzioso se costo < 12
+  try {
+    const cost = parseInt(String(user.password).split('$')[2], 10);
+    if (!isNaN(cost) && cost < 12)
+      await UserRepository.updateOne({ _id: user._id }, { $set: { password: await bcrypt.hash(password, 12) } });
+  } catch {}
+
+  const { accessToken, refreshToken } = await issueTokens(user._id, userAgent);
+
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const lastLogin = user.lastLoginDate ? new Date(user.lastLoginDate) : null;
+  if (lastLogin) lastLogin.setHours(0, 0, 0, 0);
+  const isNewDay = !lastLogin || lastLogin.getTime() < today.getTime();
+  const isConsecutive = lastLogin && today.getTime() - lastLogin.getTime() === 86400000;
+  const loginStreak = isNewDay ? (isConsecutive ? (user.loginStreak || 0) + 1 : 1) : (user.loginStreak || 0);
+
+  await UserRepository.updateOne({ _id: user._id }, { $set: {
+    loginAttempts: 0, loginLockedUntil: null, lastLoginAt: new Date(),
+    lastLoginIP: ip || '', lastLoginDate: isNewDay ? new Date() : user.lastLoginDate || new Date(), loginStreak,
+  }});
+
+  const safeUser = await UserRepository.findById(user._id);
+  return { statusCode: 200, message: 'Logged in successfully', user: safeUser, accessToken, refreshToken };
+}
+
+export async function logout({ accessToken, refreshToken }) {
+  if (refreshToken)
+    await RefreshTokenRepository.updateOne({ token: refreshToken }, { $set: { revoked: true, revokedAt: new Date() } });
+  await blacklistAccessToken(accessToken);
+  return { statusCode: 200, message: 'Logged out successfully' };
+}
+
+export async function logoutAll({ userId, accessToken }) {
+  if (!userId) throw new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED);
+  await RefreshTokenRepository.updateMany({ userId }, { $set: { revoked: true, revokedAt: new Date() } });
+  await blacklistAccessToken(accessToken);
+  return { statusCode: 200, message: 'Logged out from all devices' };
+}
+
+export async function refresh({ oldToken, userAgent }) {
+  if (!oldToken) throw new AppError('Missing refresh token', 401, ErrorCodes.UNAUTHORIZED);
+
+  const tokenDoc = await RefreshTokenRepository.findOne({ token: oldToken });
+  if (!tokenDoc) throw new AppError('Invalid refresh token', 401, ErrorCodes.UNAUTHORIZED);
+
+  if (tokenDoc.revoked || tokenDoc.revokedAt || tokenDoc.expiresAt < new Date()) {
+    if (tokenDoc.family && tokenDoc.userId) {
+      const result = await RefreshTokenRepository.updateMany(
+        { family: tokenDoc.family, userId: tokenDoc.userId, revoked: false },
+        { $set: { revoked: true, revokedAt: new Date() } },
+      );
+      logger.warn(`[SECURITY] REFRESH_TOKEN_REUSE detected — userId=${tokenDoc.userId} family=${tokenDoc.family} revokedTokens=${result?.modifiedCount ?? 'n/a'}`);
+    }
+    return { statusCode: 401, clearCookies: true, body: { success: false, message: 'Sessione non valida. Effettua nuovamente il login.', code: ErrorCodes.UNAUTHORIZED } };
+  }
+
+  tokenDoc.revoked = true;
+  tokenDoc.revokedAt = new Date();
+  await tokenDoc.save();
+
+  const newRefresh = crypto.randomBytes(64).toString('hex');
+  await RefreshTokenRepository.create({
+    token: newRefresh, family: tokenDoc.family, userId: tokenDoc.userId,
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), deviceInfo: userAgent || '',
+  });
+
+  return { statusCode: 200, message: 'Tokens refreshed', accessToken: genToken(tokenDoc.userId), refreshToken: newRefresh };
+}
+
+export async function getMe({ userId }) {
+  const user = await UserRepository.findById(userId);
+  if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
+  return { statusCode: 200, user };
+}

@@ -1,31 +1,37 @@
 /**
- * auth/index.js — Re-export backward compatible.
- * Sprint 26: entry point unico per tutti i sub-service auth.
+ * auth/index.js — Entry point unico per tutti i sub-service auth.
+ * Sprint 26: backward compatible con tutti i controller esistenti.
  * I controller importano da qui, non dai file singoli.
  */
 
-// Session (signin, signup, logout, refresh, getMe)
+// ─── Session ───────────────────────────────────────────────────────────────
 export {
-  signUpService,
-  signInService,
-  logoutService,
-  logoutAllService,
-  refreshService,
-  getMeService,
-} from '../auth.service.js';
+  signup  as signUpService,
+  signin  as signInService,
+  logout  as logoutService,
+  logoutAll as logoutAllService,
+  refresh as refreshService,
+  getMe   as getMeService,
+} from './session.service.js';
 
-// Password (forgot, reset, verify email)
+// ─── Password & Email verification ────────────────────────────────────────
 export {
-  forgotPasswordService,
-  requestResetService,
-  confirmResetService,
-  verifyEmailService,
-} from '../auth.service.js';
+  forgotPassword  as forgotPasswordService,
+  requestReset    as requestResetService,
+  confirmReset    as confirmResetService,
+  verifyEmail     as verifyEmailService,
+} from './password.service.js';
 
-// 2FA
+// ─── 2FA ──────────────────────────────────────────────────────────────────
 export {
   setup2FAService,
   verify2FAService,
   disable2FAService,
   confirmOtpLoginService,
 } from './twoFactor.service.js';
+
+// ─── Email SMTP (usabile da altri service se necessario) ───────────────────
+export {
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from './email.service.js';
