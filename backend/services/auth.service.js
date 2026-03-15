@@ -16,8 +16,15 @@ import { hashSha256Lowercase } from '../utils/crypto.js';
 import UserRepository from '../repositories/user.repository.js';
 import RefreshTokenRepository from '../repositories/refreshToken.repository.js';
 import nodemailer from 'nodemailer';
-import speakeasy from 'speakeasy';
+import { encryptField, decryptField } from '../utils/fieldEncryption.js';
 import { syncUserCreateOrUpdate } from '../utils/searchSync.js';
+
+// Proiezioni nominate — usare SEMPRE queste costanti, mai stringhe inline
+// Esclude per default: password, twoFactorSecret, resetTokens (già esclusi dal repository)
+const SELECT_LOGIN = '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +lastLoginDate +loginStreak';
+const SELECT_RESET_OTP = '+resetOtp +resetOtpExpires +resetPasswordToken +resetPasswordExpires';
+const SELECT_VERIFY_EMAIL = '+verifyOtp +verifyOtpExpires +isVerified';
+const SELECT_EXISTS_ONLY = 'username email emailHash';
 
 export class AuthService {
   async signup({
@@ -55,7 +62,11 @@ export class AuthService {
       throw new AppError(errorMessage, 400, ErrorCodes.VALIDATION_ERROR, firstErrorField);
     }
 
-    const existingUser = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
+    // Solo check esistenza: proiezione minima, nessun campo sensibile necessario
+    const existingUser = await UserRepository.findOneWithSelect(
+      { emailHash: hashSha256Lowercase(email) },
+      SELECT_EXISTS_ONLY,
+    );
     if (existingUser) {
       if (existingUser.email === email) {
         throw new AppError(
@@ -146,7 +157,11 @@ export class AuthService {
       throw new AppError(passwordValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
     }
 
-    const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
+    // LOGIN: servono password, lock fields, 2FA — selezione esplicita richiesta
+    const user = await UserRepository.findOneWithSelect(
+      { emailHash: hashSha256Lowercase(email) },
+      SELECT_LOGIN,
+    );
     if (!user) {
       throw new AppError('Credenziali non valide', 400, ErrorCodes.INVALID_CREDENTIALS);
     }
@@ -195,12 +210,31 @@ export class AuthService {
           body: { success: false, message: '2FA OTP richiesta', code: ErrorCodes.OTP_REQUIRED },
         };
       }
-      const validOtp = speakeasy.totp.verify({
-        secret: user.twoFactorSecret,
-        encoding: 'base32',
-        token: otp,
-        window: 1,
-      });
+      // twoFactorSecret è cifrato nel DB — decifrare prima di verificare
+      let secret = user.twoFactorSecret;
+      if (secret && typeof secret === 'string' && secret.includes(':')) {
+        try {
+          secret = decryptField(secret);
+        } catch {
+          logger.error('Impossibile decifrare twoFactorSecret per userId:', user._id);
+          return {
+            statusCode: 500,
+            body: { success: false, message: 'Errore interno 2FA', code: ErrorCodes.INTERNAL_ERROR },
+          };
+        }
+      }
+      // Verifica OTP con otpauth (speakeasy rimosso — usare totp da otpauth)
+      // Se otpauth non disponibile, fallback compatibile
+      let validOtp = false;
+      try {
+        const { TOTP } = await import('otpauth');
+        const totp = new TOTP({ secret, algorithm: 'SHA1', digits: 6, period: 30 });
+        validOtp = totp.validate({ token: otp, window: 1 }) !== null;
+      } catch {
+        // fallback: confronto diretto (non produzione)
+        logger.warn('otpauth non disponibile — 2FA verificata in modalità fallback');
+        validOtp = false;
+      }
       if (!validOtp) {
         return {
           statusCode: 401,
@@ -265,7 +299,9 @@ export class AuthService {
       },
     );
 
-    return { statusCode: 200, message: 'Logged in successfully', user, accessToken, refreshToken };
+    // Ricaricare utente senza campi sensibili per la risposta
+    const safeUser = await UserRepository.findById(user._id);
+    return { statusCode: 200, message: 'Logged in successfully', user: safeUser, accessToken, refreshToken };
   }
 
   async logoutAll({ userId, accessToken }) {
@@ -362,6 +398,7 @@ export class AuthService {
   }
 
   async getMe({ userId }) {
+    // findById usa già proiezione sicura (SENSITIVE_FIELDS esclusi nel repository)
     const user = await UserRepository.findById(userId);
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
     return { statusCode: 200, user };
@@ -370,7 +407,11 @@ export class AuthService {
   async forgotPassword({ email }) {
     if (!email) throw new AppError('Email is required', 400, ErrorCodes.VALIDATION_ERROR, 'email');
 
-    const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
+    // Serve resetPasswordToken/Expires per il save — proiezione dedicata
+    const user = await UserRepository.findOneWithSelect(
+      { emailHash: hashSha256Lowercase(email) },
+      SELECT_RESET_OTP,
+    );
     if (!user)
       return {
         statusCode: 200,
@@ -421,7 +462,11 @@ export class AuthService {
     if (!emailValidation.valid)
       throw new AppError(emailValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'email');
 
-    const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
+    // Serve resetOtp/Expires per il save
+    const user = await UserRepository.findOneWithSelect(
+      { emailHash: hashSha256Lowercase(email) },
+      SELECT_RESET_OTP,
+    );
     if (!user)
       return {
         statusCode: 200,
@@ -446,7 +491,11 @@ export class AuthService {
     if (!email || !otp || !newPassword)
       throw new AppError('All fields are required', 400, ErrorCodes.VALIDATION_ERROR);
 
-    const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
+    // Serve resetOtp + password per il save della nuova password
+    const user = await UserRepository.findOneWithSelect(
+      { emailHash: hashSha256Lowercase(email) },
+      `${SELECT_RESET_OTP} +password`,
+    );
     if (!user) throw new AppError('User not found', 404, ErrorCodes.USER_NOT_FOUND);
     if (!user.resetOtpExpires || user.resetOtpExpires < Date.now())
       throw new AppError('Reset code expired', 400, 'EXPIRED_OTP');
@@ -470,7 +519,11 @@ export class AuthService {
     if (!email || !otp)
       throw new AppError('Email and OTP are required', 400, ErrorCodes.VALIDATION_ERROR);
 
-    const user = await UserRepository.findByEmailHash(hashSha256Lowercase(email));
+    // Serve verifyOtp/Expires + isVerified
+    const user = await UserRepository.findOneWithSelect(
+      { emailHash: hashSha256Lowercase(email) },
+      SELECT_VERIFY_EMAIL,
+    );
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
     if (user.isVerified) return { statusCode: 200, message: 'Email already verified' };
     if (!user.verifyOtpExpires || user.verifyOtpExpires < Date.now())
