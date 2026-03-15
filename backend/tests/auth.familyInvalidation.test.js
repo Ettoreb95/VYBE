@@ -11,12 +11,9 @@
  * 4. Verifica che refreshToken2 (attivo) sia ora revocato
  * 5. Nessun token della family F è più usabile
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, jest } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import bcrypt from 'bcrypt';
-import UserRepository from '../repositories/user.repository.js';
-import RefreshTokenRepository from '../repositories/refreshToken.repository.js';
 import authService from '../services/auth.service.js';
 import RefreshToken from '../models/RefreshToken.js';
 import logger from '../utils/logger.js';
@@ -73,7 +70,7 @@ describe('A4 — Refresh Token Family Invalidation', () => {
     expect(doc1.family).toBe(doc2.family); // stessa family
 
     // Step 3: Reuse — usa rt1 (già revocato)
-    const warnSpy = vi.spyOn(logger, 'warn');
+    const warnSpy = jest.spyOn(logger, 'warn');
     const reuse = await authService.refresh({ oldToken: rt1, userAgent: 'vitest' });
 
     // Risposta corretta
