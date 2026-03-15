@@ -64,12 +64,16 @@ const parseCookies = (cookieHeader) => {
 io.use((socket, next) => {
   try {
     const cookies = parseCookies(socket.handshake.headers.cookie);
-    let token = cookies.token;
+    let token = cookies.access_token;
     if (!token) token = socket.handshake.auth?.token;
     if (!token) {
       return next(new Error('Authentication error: Token missing'));
     }
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const secret = process.env.JWT_ACCESS_SECRET;
+    if (!secret) {
+      return next(new Error('Authentication error: Server misconfiguration'));
+    }
+    const decoded = jwt.verify(token, secret);
     if (!decoded || !decoded.userId) {
       return next(new Error('Authentication error: Invalid token'));
     }

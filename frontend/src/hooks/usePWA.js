@@ -37,4 +37,3 @@ export function usePWA() {
 
   return { installPrompt, isInstalled, isOnline, installApp };
 }
-

@@ -3,7 +3,7 @@ import eslintConfigPrettier from 'eslint-config-prettier';
 
 export default [
   {
-    ignores: ['node_modules', 'coverage', '__mocks__'],
+    ignores: ['node_modules', 'coverage', '**/__mocks__/**'],
   },
   js.configs.recommended,
   {
@@ -41,6 +41,18 @@ export default [
     },
   },
   {
+    files: ['**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {
+        module: 'readonly',
+        require: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+      },
+    },
+  },
+  {
     files: ['tests/**/*.js', '**/*.test.js'],
     languageOptions: {
       globals: {
@@ -71,6 +83,20 @@ export default [
     files: ['utils/logger.js'],
     rules: {
       'no-console': 'off',
+    },
+  },
+  {
+    files: ['controllers/**/*.js'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 40, skipComments: true, skipBlankLines: true }],
+      'max-lines': ['warn', { max: 500, skipComments: true, skipBlankLines: true }],
+    },
+  },
+  {
+    files: ['controllers/auth.controllers.js', 'controllers/user.controllers.js'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 20, skipComments: true, skipBlankLines: true }],
+      'max-lines': ['warn', { max: 400, skipComments: true, skipBlankLines: true }],
     },
   },
   eslintConfigPrettier,

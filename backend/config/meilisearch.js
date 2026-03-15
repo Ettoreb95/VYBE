@@ -10,13 +10,21 @@ export async function initMeilisearch() {
   try {
     await client.health();
 
-    const usersIndex = client.index('users');
+    const ensureIndex = async (name, primaryKey) => {
+      try {
+        return await client.getIndex(name);
+      } catch {
+        return await client.createIndex(name, { primaryKey });
+      }
+    };
+
+    const usersIndex = await ensureIndex('users', 'id');
     await usersIndex.updateSettings({
       searchableAttributes: ['username', 'name', 'bio', 'profession'],
       filterableAttributes: ['isVerified', 'createdAt'],
       sortableAttributes: ['createdAt', 'followersCount'],
       displayedAttributes: [
-        '_id',
+        'id',
         'username',
         'name',
         'profileImage',
@@ -26,12 +34,19 @@ export async function initMeilisearch() {
       ],
     });
 
-    const postsIndex = client.index('posts');
+    const postsIndex = await ensureIndex('posts', 'id');
     await postsIndex.updateSettings({
       searchableAttributes: ['content', 'topic'],
-      filterableAttributes: ['createdAt', 'likesCount'],
+      filterableAttributes: ['createdAt', 'likesCount', 'engagementScore'],
       sortableAttributes: ['createdAt', 'likesCount', 'engagementScore'],
-      displayedAttributes: ['_id', 'content', 'author', 'createdAt', 'likesCount'],
+      displayedAttributes: [
+        'id',
+        'content',
+        'author',
+        'createdAt',
+        'likesCount',
+        'engagementScore',
+      ],
     });
 
     logger.info('Meilisearch initialized successfully');

@@ -5,6 +5,7 @@ import Report from '../models/report.model.js';
 import UserThreadStatus from '../models/userThreadStatus.model.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
+import { syncPostDelete } from '../utils/searchSync.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
@@ -273,6 +274,9 @@ export const deletePost = async (req, res, next) => {
     await UserThreadStatus.deleteMany({ post: id });
     await Post.findByIdAndDelete(id);
     await Report.updateMany({ targetType: 'post', targetId: id }, { $set: { status: 'actioned' } });
+    try {
+      await syncPostDelete(id);
+    } catch {}
 
     return res.status(200).json({ success: true, message: 'Post deleted by admin' });
   } catch (error) {

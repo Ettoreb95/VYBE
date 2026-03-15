@@ -34,6 +34,7 @@ export default [
         Image: "readonly",
         IntersectionObserver: "readonly",
         MutationObserver: "readonly",
+        Notification: "readonly",
         Promise: "readonly",
         Request: "readonly",
         ResizeObserver: "readonly",

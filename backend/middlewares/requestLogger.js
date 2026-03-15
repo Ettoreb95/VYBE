@@ -2,7 +2,7 @@ import logger from '../utils/logger.js';
 import { httpRequestDuration, httpRequestTotal } from '../utils/metrics.js';
 import crypto from 'crypto';
 
-export function requestLogger(req, res, next) {
+export default function requestLogger(req, res, next) {
   const start = Date.now();
   res.on('finish', () => {
     const route = req.route?.path || req.path;
@@ -25,3 +25,5 @@ export function requestLogger(req, res, next) {
   });
   next();
 }
+
+export { requestLogger };

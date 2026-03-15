@@ -8,19 +8,30 @@ import logger from './utils/logger.js';
 
 const { server } = await import('./socket.js');
 import './queues/mediaQueue.js';
+import { initMeilisearch } from './config/meilisearch.js';
+import { initialSyncMeili } from './utils/searchSync.js';
 
 const PORT = process.env.PORT || 5001;
 
+// FIX: connectToMongoDB non chiama più initialSyncMeili direttamente.
+// La sync Meili è non-blocking e separata: un suo eventuale fallimento
+// non impatta la connessione a MongoDB né il boot del server.
 const connectToMongoDB = async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+  logger.info('Connected to MongoDB');
+};
+
+await initMeilisearch();
+
+server.listen(PORT, async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    logger.info('Connected to MongoDB');
+    await connectToMongoDB();
+    // Sync Meili in modo non-blocking: se fallisce, il server è già up
+    initialSyncMeili().catch((err) =>
+      logger.warn('[Meili] Initial sync failed (non-blocking):', err.message),
+    );
   } catch (error) {
     logger.error('Error connecting to MongoDB', { error: error.message });
   }
-};
-
-server.listen(PORT, () => {
-  connectToMongoDB();
   logger.info(`Server running on port ${PORT}`);
 });

@@ -482,7 +482,9 @@ const TranslationsAdmin = () => {
               {history[showHistoryModal]?.map((entry, i) => (
                 <div key={i} className="border-b border-[var(--border)] pb-2 text-sm">
                   <div className="flex justify-between text-xs text-[var(--text-secondary)] mb-1">
-                    <span>{formatters.date(entry.timestamp, { dateStyle: 'short', timeStyle: 'short' })}</span>
+                    <span>
+                      {formatters.date(entry.timestamp, { dateStyle: 'short', timeStyle: 'short' })}
+                    </span>
                     <span className="uppercase">{entry.lang}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">

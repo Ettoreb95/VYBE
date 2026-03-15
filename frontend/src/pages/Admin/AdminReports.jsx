@@ -88,7 +88,10 @@ const AdminReports = () => {
                     )}
                   </td>
                   <td className="px-4 py-2">
-                    {formatters.date(r?.createdAt || Date.now(), { dateStyle: 'short', timeStyle: 'short' })}
+                    {formatters.date(r?.createdAt || Date.now(), {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })}
                   </td>
                   <td className="px-4 py-2 text-right">
                     <div className="inline-flex items-center gap-2">

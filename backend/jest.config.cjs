@@ -17,5 +17,26 @@ module.exports = {
     '^web-push$': '<rootDir>/tests/__mocks__/web-push.js',
     '^sharp$': '<rootDir>/tests/__mocks__/sharp.js',
     '^meilisearch$': '<rootDir>/tests/__mocks__/meilisearch.js',
+    '^bcrypt$': '<rootDir>/tests/__mocks__/bcrypt.js',
   },
+  collectCoverage: true,
+  collectCoverageFrom: [
+    '<rootDir>/middlewares/isAuth.js',
+    '<rootDir>/middlewares/csrf.js',
+    '<rootDir>/services/auth.service.js',
+    '!**/__mocks__/**',
+    '!<rootDir>/tests/**',
+  ],
+  coverageThreshold: {
+    global: {
+      branches: 75,
+      functions: 80,
+      lines: 80,
+      statements: 80,
+    },
+    'middlewares/isAuth.js': { lines: 95, branches: 95 },
+    'middlewares/csrf.js': { lines: 95, branches: 95 },
+    'services/auth.service.js': { lines: 90, branches: 90 },
+  },
+  coverageReporters: ['text', 'lcov', 'html'],
 };

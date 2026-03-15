@@ -1,83 +1,144 @@
 import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
+import meiliClient from '../config/meilisearch.js';
+import logger from '../utils/logger.js';
+import redisClient from '../config/redis.js';
+import { hashSha256Lowercase } from '../utils/crypto.js';
 
 export const searchAll = async (req, res) => {
   try {
     const { q, type = 'all', limit = 10, page = 1 } = req.query;
 
-    if (!q || q.length < 2) {
-      return res.status(400).json({ error: 'Query troppo corta' });
+    if (!q || q.trim().length === 0 || q.length > 100) {
+      return res.status(400).json({ error: 'Query non valida' });
     }
 
-    const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const safeQ = escapeRegex(q.trim());
-    const regex = new RegExp(safeQ, 'i');
-    const limitNum = Math.min(parseInt(limit), 50);
-    const skip = (parseInt(page) - 1) * limitNum;
+    const limitNum = Math.min(Math.max(parseInt(limit) || 10, 10), 50);
+    const skip = (Math.max(parseInt(page) || 1, 1) - 1) * limitNum;
 
     let users = [];
     let threads = [];
     let topics = [];
     const total = { users: 0, threads: 0, topics: 0 };
+    const normalizedType = type === 'posts' ? 'threads' : type;
 
-    if (type === 'all') {
-      // Find authors first for thread filtering
-      const matchingAuthors = await User.find({
-        $or: [{ username: regex }, { name: regex }],
-      }).select('_id');
-      const authorIds = matchingAuthors.map((u) => u._id);
+    const meiliTimeoutMs = 500;
+    const withTimeout = (p, ms) =>
+      Promise.race([
+        p,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('MEILI_TIMEOUT')), ms)),
+      ]);
 
-      const [foundUsers, foundThreads, foundTopics] = await Promise.all([
-        User.find({ $or: [{ username: regex }, { name: regex }] })
-          .select('username name profession profileImage _id')
-          .limit(limitNum),
-        Post.find({
-          $or: [{ title: regex }, { author: { $in: authorIds } }],
+    let usedSource = 'meili';
+    try {
+      await withTimeout(meiliClient.health(), 200);
+      if (normalizedType === 'all' || normalizedType === 'users') {
+        const usersRes = await withTimeout(
+          meiliClient.index('users').search(q, {
+            limit: limitNum,
+            offset: skip,
+            sort: ['followersCount:desc', 'createdAt:desc'],
+          }),
+          meiliTimeoutMs,
+        );
+        // Validate against Mongo privacy/banned before returning
+        const userIds = usersRes.hits.map((h) => h.id);
+        const userDocs = await User.find({
+          _id: { $in: userIds },
+          'privacy.indexableBySearch': true,
+          isBanned: false,
+        }).select('username name profession profileImage _id');
+        const usersById = new Map(userDocs.map((u) => [u._id.toString(), u]));
+        users = usersRes.hits
+          .map((h) => usersById.get(h.id))
+          .filter(Boolean)
+          .map((u) => ({
+            _id: u._id.toString(),
+            username: u.username,
+            name: u.name,
+            profession: u.profession,
+            profileImage: u.profileImage,
+          }));
+        total.users = users.length;
+      }
+      if (normalizedType === 'all' || normalizedType === 'threads' || normalizedType === 'topics') {
+        const postsRes = await withTimeout(
+          meiliClient.index('posts').search(q, {
+            limit: limitNum,
+            offset: skip,
+            sort: ['engagementScore:desc', 'createdAt:desc'],
+          }),
+          meiliTimeoutMs,
+        );
+        const postIds = postsRes.hits.map((h) => h.id);
+        const postsDocs = await Post.find({
+          _id: { $in: postIds },
+          status: 'published',
+          moderationFlag: false,
+        })
+          .populate('author', 'username name profileImage')
+          .select('content title topic createdAt likes comments engagementScore');
+        const postsById = new Map(postsDocs.map((p) => [p._id.toString(), p]));
+        threads = postIds.map((id) => postsById.get(id)).filter(Boolean);
+        total.threads = threads.length;
+        if (normalizedType === 'all' || normalizedType === 'topics') {
+          const topicSet = new Set(postsRes.hits.map((h) => h.topic).filter(Boolean));
+          const allTopics = Array.from(topicSet);
+          const sliced = allTopics.slice(0, limitNum);
+          topics = sliced.map((t) => ({ name: t, slug: t.toLowerCase() }));
+          total.topics = topics.length;
+        }
+      }
+    } catch (_e) {
+      usedSource = 'mongo';
+      const mongoLimit = Math.min(limitNum, 30);
+      if (normalizedType === 'all' || normalizedType === 'users') {
+        const usersDocs = await User.find({
+          $text: { $search: q },
+          'privacy.indexableBySearch': true,
+          isBanned: false,
+        })
+          .select('username name profession profileImage _id createdAt')
+          .sort({ score: { $meta: 'textScore' }, createdAt: -1 })
+          .skip(skip)
+          .limit(mongoLimit);
+        users = usersDocs;
+        total.users = users.length;
+      }
+      if (normalizedType === 'all' || normalizedType === 'threads' || normalizedType === 'topics') {
+        const threadsDocs = await Post.find({
+          $text: { $search: q },
+          status: 'published',
+          moderationFlag: false,
         })
           .populate('author', 'username name profileImage')
           .select('content title topic createdAt likes comments engagementScore')
-          .sort({ engagementScore: -1 })
-          .limit(limitNum),
-        Post.distinct('topic', { topic: regex }),
-      ]);
+          .sort({ engagementScore: -1, createdAt: -1 })
+          .skip(skip)
+          .limit(mongoLimit);
+        threads = threadsDocs;
+        total.threads = threads.length;
+        if (normalizedType === 'all' || normalizedType === 'topics') {
+          const agg = await Post.aggregate([
+            { $match: { $text: { $search: q }, status: 'published', moderationFlag: false } },
+            { $group: { _id: '$topic' } },
+            { $sort: { _id: 1 } },
+            { $skip: skip },
+            { $limit: mongoLimit },
+          ]);
+          topics = agg.map((t) => ({ name: t._id, slug: t._id.toLowerCase() }));
+          total.topics = topics.length;
+        }
+      }
+    }
 
-      users = foundUsers;
-      threads = foundThreads;
-      // Limit topics manually since distinct doesn't support limit/skip directly in the same way
-      topics = foundTopics.slice(0, limitNum).map((t) => ({ name: t, slug: t.toLowerCase() }));
-
-      total.users = users.length;
-      total.threads = threads.length;
-      total.topics = topics.length;
-    } else if (type === 'users') {
-      users = await User.find({ $or: [{ username: regex }, { name: regex }] })
-        .select('username name profession profileImage _id')
-        .limit(limitNum)
-        .skip(skip);
-      // Count total for pagination if needed, but for now just returning length of result
-      total.users = users.length;
-    } else if (type === 'threads') {
-      // Find authors first for thread filtering
-      const matchingAuthors = await User.find({
-        $or: [{ username: regex }, { name: regex }],
-      }).select('_id');
-      const authorIds = matchingAuthors.map((u) => u._id);
-
-      threads = await Post.find({
-        $or: [{ title: regex }, { author: { $in: authorIds } }],
-      })
-        .populate('author', 'username name profileImage')
-        .select('content title topic createdAt likes comments engagementScore')
-        .sort({ engagementScore: -1 })
-        .limit(limitNum)
-        .skip(skip);
-      total.threads = threads.length;
-    } else if (type === 'topics') {
-      // MongoDB distinct doesn't support skip/limit directly, so we filter in memory for topics
-      const distinctTopics = await Post.distinct('topic', { topic: regex });
-      const slicedTopics = distinctTopics.slice(skip, skip + limitNum);
-      topics = slicedTopics.map((t) => ({ name: t, slug: t.toLowerCase() }));
-      total.topics = topics.length;
+    logger.info('search.query', { type, q, limit: limitNum, page, source: usedSource });
+    try {
+      const key = `agg:search:${hashSha256Lowercase(q)}`;
+      await redisClient.incr(key);
+      await redisClient.expire(key, 300);
+    } catch (_e) {
+      // non-blocking
     }
 
     res.json({

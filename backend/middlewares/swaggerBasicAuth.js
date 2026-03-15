@@ -1,4 +1,5 @@
-import bcrypt from 'bcryptjs';
+// FIX: bcrypt importato staticamente (era import dinamico dentro l'handler — overhead per ogni request)
+import bcrypt from 'bcrypt';
 
 const unauthorized = (res) => {
   res.setHeader('WWW-Authenticate', 'Basic realm="API Docs"');

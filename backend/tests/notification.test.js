@@ -102,7 +102,7 @@ describe('Notification Endpoints', () => {
     expect(listRes.statusCode).toBe(200);
     expect(listRes.body.data.notifications.length).toBeGreaterThan(0);
   });
-  
+
   afterAll(async () => {
     await new Promise((r) => setTimeout(r, 500));
   });

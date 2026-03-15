@@ -2,10 +2,15 @@ import User from '../../models/user.model.js';
 import Post from '../../models/post.model.js';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
-import { uploadOnCloudinary } from '../../config/cloudinary.js';
 import { fetchUrlMetadata } from '../../utils/urlMetadata.js';
 import logger from '../../utils/logger.js';
-import { detectLanguage, translatePost as translatePostService, translateText } from '../../services/translator.js';
+import {
+  detectLanguage,
+  translatePost as translatePostService,
+  translateText,
+} from '../../services/translator.js';
+import sharp from 'sharp';
+import { uploadToCloudinary } from '../../services/media.service.js';
 
 export const updateProfilePicture = async (req, res, next) => {
   try {
@@ -13,16 +18,25 @@ export const updateProfilePicture = async (req, res, next) => {
     if (!req.file) {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
-    const uploadResult = await uploadOnCloudinary(req.file.path);
-    if (!uploadResult) {
+    const processed = await sharp(req.file.buffer)
+      .resize({ width: 400, height: 400, fit: 'cover' })
+      .webp({ quality: 85 })
+      .toBuffer();
+
+    const uploadResult = await uploadToCloudinary(processed, 'profiles');
+    if (!uploadResult?.url) {
       return next(
-        new AppError('Failed to upload profile picture. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
+        new AppError(
+          'Failed to upload profile picture. Please try again.',
+          500,
+          ErrorCodes.INTERNAL_ERROR,
+        ),
       );
     }
-    await User.findByIdAndUpdate(userId, { profileImage: uploadResult.secure_url }, { new: true });
+    await User.findByIdAndUpdate(userId, { profileImage: uploadResult.url }, { new: true });
     res.status(200).json({
       success: true,
-      profileImage: uploadResult.secure_url,
+      profileImage: uploadResult.url,
       message: 'Profile picture updated successfully',
     });
   } catch (error) {
@@ -67,7 +81,9 @@ export const translatePostController = async (req, res, next) => {
     }
     const translated = await translatePostService(post.toObject(), targetLang);
     const sourceLang =
-      post.language && post.language !== 'unknown' ? post.language : await detectLanguage(post.content || '');
+      post.language && post.language !== 'unknown'
+        ? post.language
+        : await detectLanguage(post.content || '');
     res.setHeader('X-Translation-Source', 'libretranslate');
     res.setHeader('X-Source-Lang', sourceLang || 'unknown');
     return res.status(200).json({
@@ -88,7 +104,9 @@ export const translateCommentController = async (req, res, next) => {
     if (!post) {
       return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
     }
-    const commentDoc = await (await import('../../models/comment.model.js')).default.findById(commentId);
+    const commentDoc = await (
+      await import('../../models/comment.model.js')
+    ).default.findById(commentId);
     if (!commentDoc || String(commentDoc.post) !== String(post._id)) {
       return next(new AppError('Comment not found', 404, ErrorCodes.NOT_FOUND));
     }
@@ -96,7 +114,8 @@ export const translateCommentController = async (req, res, next) => {
       commentDoc.language && commentDoc.language !== 'unknown'
         ? commentDoc.language
         : await detectLanguage(commentDoc.content || '');
-    const translated = await (await translateText(commentDoc.content || '', targetLang, sourceLang));
+    // FIX: rimosso doppio await (era: await await translateText(...))
+    const translated = await translateText(commentDoc.content || '', targetLang, sourceLang);
     res.setHeader('X-Translation-Source', 'libretranslate');
     res.setHeader('X-Source-Lang', sourceLang || 'unknown');
     return res.status(200).json({

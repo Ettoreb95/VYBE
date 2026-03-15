@@ -13,7 +13,7 @@ if [[ -f "$OUT_FILE" ]]; then
 fi
 
 {
-  echo "JWT_SECRET=$(gen)"
+  echo "JWT_ACCESS_SECRET=$(gen)"
   echo "JWT_REFRESH_SECRET=$(gen)"
   echo "MONGO_ROOT_PASSWORD=$(gen)"
   echo "REDIS_PASSWORD=$(gen)"
@@ -25,4 +25,3 @@ fi
 } > "$OUT_FILE"
 
 echo "Creato $OUT_FILE con segreti generati."
-

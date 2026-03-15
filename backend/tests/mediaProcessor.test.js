@@ -1,4 +1,3 @@
-import { jest } from '@jest/globals';
 import path from 'path';
 import os from 'os';
 import fs from 'fs/promises';

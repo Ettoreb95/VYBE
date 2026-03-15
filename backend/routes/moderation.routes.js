@@ -8,4 +8,3 @@ router.post('/report', isAuth, submitReport);
 router.post('/false-positive', isAuth, submitFalsePositive);
 
 export default router;
-

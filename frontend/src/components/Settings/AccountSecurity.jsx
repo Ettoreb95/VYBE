@@ -70,15 +70,15 @@ const AccountSecurity = () => {
         <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">
           {t('settings.tabs.account')}
         </h2>
-        <p className="text-[var(--text-secondary)] mb-6">
-          {t('accountSecurity.subtitle')}
-        </p>
+        <p className="text-[var(--text-secondary)] mb-6">{t('accountSecurity.subtitle')}</p>
       </div>
 
       <div className="space-y-6">
         {/* Change Password */}
         <div className="border-b border-[var(--border-subtle)] pb-6">
-          <h3 className="font-medium text-[var(--text-primary)] mb-4">{t('accountSecurity.changePassword')}</h3>
+          <h3 className="font-medium text-[var(--text-primary)] mb-4">
+            {t('accountSecurity.changePassword')}
+          </h3>
           <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)]">

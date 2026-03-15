@@ -62,7 +62,10 @@ export const createUserWithPlan = async (plan = 'free', emailPrefix = 'plan') =>
 };
 
 export const authedRequest = (method, url, session) => {
-  return request(app)[method](url).set('Cookie', session.cookieHeader).set('x-csrf-token', session.csrf);
+  return request(app)
+    [method](url)
+    .set('Cookie', session.cookieHeader)
+    .set('x-csrf-token', session.csrf);
 };
 
 export const seedActiveAd = async () => {
@@ -92,7 +95,13 @@ export const seedOffensiveTerms = async () => {
     await OffensiveTerm.deleteMany({ term: { $in: ['__test_hate__', '__test_irony__'] } });
     await OffensiveTerm.insertMany([
       { term: '__test_hate__', language: 'it', severity: 8, isActive: true, safeContexts: [] },
-      { term: '__test_irony__', language: 'it', severity: 6, isActive: true, safeContexts: ['irony'] },
+      {
+        term: '__test_irony__',
+        language: 'it',
+        severity: 6,
+        isActive: true,
+        safeContexts: ['irony'],
+      },
     ]);
     return { hate: '__test_hate__', irony: '__test_irony__' };
   } catch {

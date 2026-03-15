@@ -34,4 +34,3 @@ export function formatCurrency(amount, currency = 'EUR', locale = 'it-IT') {
     currency,
   }).format(amount);
 }
-

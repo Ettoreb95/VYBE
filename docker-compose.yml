@@ -2,10 +2,11 @@ services:
   mongo:
     image: mongo:7
     container_name: vybe-mongo
-    command: ["mongod", "--bind_ip", "0.0.0.0"]
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     restart: unless-stopped
     volumes:
       - mongo_data:/data/db
+      - ./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
@@ -17,11 +18,11 @@ services:
         max-size: "10m"
         max-file: "3"
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "--eval", "rs.status().ok"]
       interval: 30s
       timeout: 10s
-      retries: 3
-      start_period: 30s
+      retries: 5
+      start_period: 40s
 
   redis:
     image: redis:7-alpine
@@ -58,7 +59,7 @@ services:
     environment:
       - PORT=5001
       - MONGO_URI=mongodb://admin:${MONGO_ROOT_PASSWORD}@mongo:27017/vybe?authSource=admin
-      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
       - CORS_ORIGIN=https://localhost
       - NODE_ENV=production

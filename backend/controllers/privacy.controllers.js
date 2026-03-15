@@ -111,12 +111,18 @@ export const exportMyData = async (req, res, next) => {
 
     const posts = await Post.find({ author: userId }).lean();
     const comments = await Comment.find({ author: userId }).lean();
-    const followers = me.followers && me.followers.length
-      ? await User.find({ _id: { $in: me.followers } }).select('username').lean()
-      : [];
-    const following = me.following && me.following.length
-      ? await User.find({ _id: { $in: me.following } }).select('username').lean()
-      : [];
+    const followers =
+      me.followers && me.followers.length
+        ? await User.find({ _id: { $in: me.followers } })
+            .select('username')
+            .lean()
+        : [];
+    const following =
+      me.following && me.following.length
+        ? await User.find({ _id: { $in: me.following } })
+            .select('username')
+            .lean()
+        : [];
 
     const payload = {
       profile: {
@@ -170,4 +176,3 @@ export const updatePrivacy = async (req, res, next) => {
     next(error);
   }
 };
-

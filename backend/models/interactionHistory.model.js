@@ -15,4 +15,3 @@ interactionHistorySchema.index({ userId: 1, targetUserId: 1 }, { unique: true })
 interactionHistorySchema.index({ userId: 1, weeklyCount: -1 });
 
 export default mongoose.model('InteractionHistory', interactionHistorySchema);
-

@@ -26,14 +26,10 @@ export const moderateContent = async (text, options = {}) => {
 
   const normalized = normalizeLeetSpeak(text || '');
 
-  let langFilter = { language: 'all' };
-  if (language === 'auto') {
-    langFilter = { language: { $in: ['all', ...langList] } };
-  } else if (langList.includes(language)) {
-    langFilter = { language: { $in: ['all', language] } };
-  } else {
-    langFilter = { language: 'all' };
-  }
+  let langFilter;
+  if (language === 'auto') langFilter = { language: { $in: ['all', ...langList] } };
+  else if (langList.includes(language)) langFilter = { language: { $in: ['all', language] } };
+  else langFilter = { language: 'all' };
 
   const terms = await OffensiveTerm.find({ isActive: true, ...langFilter }).lean();
 
@@ -46,7 +42,12 @@ export const moderateContent = async (text, options = {}) => {
     const re = buildFuzzyRegex(t.term);
     if (re.test(normalized)) {
       score += typeof t.severity === 'number' ? t.severity : 0;
-      flaggedTerms.push({ term: t.term, language: t.language, category: t.category, severity: t.severity });
+      flaggedTerms.push({
+        term: t.term,
+        language: t.language,
+        category: t.category,
+        severity: t.severity,
+      });
     }
   }
 
@@ -63,7 +64,7 @@ export const moderateContent = async (text, options = {}) => {
   return { action, severity: score, flaggedTerms, warningMessage };
 };
 
-export const reportTerm = async (term, language, reporterId) => {
+export const reportTerm = async (term, language, _reporterId) => {
   const lang = langList.includes(language) ? language : 'all';
   const existing = await OffensiveTerm.findOne({ term: term.toLowerCase(), language: lang });
   if (existing) {
@@ -116,4 +117,3 @@ export default {
   markFalsePositive,
   getContextFromPost,
 };
-

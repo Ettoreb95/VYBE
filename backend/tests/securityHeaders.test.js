@@ -6,17 +6,22 @@ import express from 'express';
 import helmet from 'helmet';
 import { describe, it, expect } from '@jest/globals';
 import { getHealth } from '../controllers/health.controllers.js';
+import crypto from 'crypto';
 
 describe('Security Headers & CSP', () => {
   it('GET /health should include core security headers', async () => {
     const app = express();
+    app.use((req, res, next) => {
+      res.locals.nonce = crypto.randomBytes(16).toString('base64');
+      next();
+    });
     app.use(
       helmet({
         contentSecurityPolicy: {
           directives: {
             defaultSrc: ["'self'"],
-            scriptSrc: ["'self'"],
-            styleSrc: ["'self'", "'unsafe-inline'"],
+            scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.nonce}'`],
+            styleSrc: ["'self'", (req, res) => `'nonce-${res.locals.nonce}'`],
             imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
             connectSrc: ["'self'", process.env.FRONTEND_URL || 'http://localhost:5173'],
             fontSrc: ["'self'"],
@@ -57,6 +62,8 @@ describe('Security Headers & CSP', () => {
     const csp = res.headers['content-security-policy'];
     expect(csp).toBeDefined();
     expect(String(csp).toLowerCase()).toMatch(/default-src/);
+    expect(String(csp)).not.toMatch(/'unsafe-inline'/i);
+    expect(String(csp)).toMatch(/nonce-/i);
 
     expect(res.headers['x-powered-by']).toBeUndefined();
   });

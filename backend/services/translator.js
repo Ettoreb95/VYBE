@@ -102,4 +102,3 @@ export async function translatePost(post, targetLang) {
     comments: translatedComments,
   };
 }
-

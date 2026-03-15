@@ -1,6 +1,4 @@
-import request from 'supertest';
-import { app } from '../socket.js';
-import { getAuthSession, seedOffensiveTerms } from './sprintHelpers.js';
+import { seedOffensiveTerms } from './sprintHelpers.js';
 
 describe('S17 - Content Moderation Adattiva', () => {
   let seeds = null;
@@ -80,7 +78,13 @@ describe('S17 - Content Moderation Adattiva', () => {
         const { markFalsePositive } = await import('../services/contentModerator.js');
         const OffensiveTerm = (await import('../models/offensiveTerm.model.js')).default;
         const term = `fp_${Date.now()}`;
-        await OffensiveTerm.create({ term, isActive: true, severity: 5, reportCount: 10, language: 'it' });
+        await OffensiveTerm.create({
+          term,
+          isActive: true,
+          severity: 5,
+          reportCount: 10,
+          language: 'it',
+        });
         for (let i = 0; i < 5; i++) await markFalsePositive(term);
         const saved = await OffensiveTerm.findOne({ term });
         if (saved) expect(saved.isActive).toBe(false);

@@ -93,7 +93,10 @@ const AdminPosts = () => {
                     <div className="truncate">{p.content || p.text || '(media/allegato)'}</div>
                   </td>
                   <td className="px-4 py-2">
-                    {formatters.date(p.createdAt || Date.now(), { dateStyle: 'short', timeStyle: 'short' })}
+                    {formatters.date(p.createdAt || Date.now(), {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })}
                   </td>
                   <td className="px-4 py-2 text-right">
                     <button

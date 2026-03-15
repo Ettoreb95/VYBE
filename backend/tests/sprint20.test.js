@@ -1,20 +1,16 @@
 import request from 'supertest';
 import { app } from '../socket.js';
-import { getAuthSession, createUserWithPlan } from './sprintHelpers.js';
+import { getAuthSession } from './sprintHelpers.js';
 
 describe('S20 - Onboarding & Retention', () => {
-
   describe('Onboarding Flow', () => {
-
     it('nuovo utente: onboardingCompleted = false di default', async () => {
       const session = await getAuthSession({
         email: `onboard_${Date.now()}@test.com`,
-        username: `onboard${Date.now()}`
+        username: `onboard${Date.now()}`,
       });
-      const res = await request(app)
-        .get('/api/v1/users/me')
-        .set('Cookie', session.cookieHeader);
-      
+      const res = await request(app).get('/api/v1/users/me').set('Cookie', session.cookieHeader);
+
       if (res.status === 200) {
         const user = res.body.user || res.body;
         if ('onboardingCompleted' in user) {
@@ -30,7 +26,7 @@ describe('S20 - Onboarding & Retention', () => {
       const User = (await import('../models/user.model.js')).default;
       const schema = User.schema.paths;
       const fields = ['onboardingCompleted', 'interests', 'loginStreak', 'totalPoints'];
-      fields.forEach(f => {
+      fields.forEach((f) => {
         if (!(f in schema)) console.warn(`⚠️  S20: campo ${f} mancante in user.model.js`);
       });
       expect(true).toBe(true);
@@ -38,13 +34,12 @@ describe('S20 - Onboarding & Retention', () => {
   });
 
   describe('Suggested Users', () => {
-
     it('GET /api/v1/users/suggested → risponde (200 o 404 se non implementato)', async () => {
       const session = await getAuthSession();
       const res = await request(app)
         .get('/api/v1/users/suggested')
         .set('Cookie', session.cookieHeader);
-      
+
       if (res.status === 404) {
         console.warn('⚠️  S20: /users/suggested non ancora implementato');
       } else {
@@ -56,7 +51,6 @@ describe('S20 - Onboarding & Retention', () => {
   });
 
   describe('Gamification', () => {
-
     it('login incrementa totalPoints (se implementato)', async () => {
       const session = await getAuthSession();
       const User = (await import('../models/user.model.js')).default;
@@ -64,7 +58,9 @@ describe('S20 - Onboarding & Retention', () => {
       if (user && 'totalPoints' in user) {
         expect(user.totalPoints).toBeGreaterThanOrEqual(0);
         if (user.totalPoints === 0) {
-          console.warn('⚠️  S20: totalPoints non incrementato al login — da implementare in auth.controllers.js');
+          console.warn(
+            '⚠️  S20: totalPoints non incrementato al login — da implementare in auth.controllers.js',
+          );
         }
       } else {
         console.warn('⚠️  S20: campo totalPoints non in User model');
@@ -86,7 +82,6 @@ describe('S20 - Onboarding & Retention', () => {
   });
 
   describe('Re-Engagement Queue', () => {
-
     it('BullMQ queue reEngagement esiste (se implementata)', async () => {
       try {
         const reEngagementQueue = await import('../queues/reEngagementQueue.js');
@@ -98,4 +93,3 @@ describe('S20 - Onboarding & Retention', () => {
     });
   });
 });
-

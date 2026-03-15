@@ -50,6 +50,16 @@ jest.mock(
   { virtual: true },
 );
 
+jest.mock('nodemailer', () => {
+  const sendMail = jest.fn().mockResolvedValue(true);
+  const createTransport = jest.fn(() => ({ sendMail }));
+  return {
+    __esModule: true,
+    default: { createTransport },
+    createTransport,
+  };
+});
+
 // Mock Redis globally
 jest.mock('../config/redis.js', () => {
   const sendCommand = jest.fn((args) => {
@@ -174,20 +184,16 @@ if (!process.env.JWT_ACCESS_SECRET)
   process.env.JWT_ACCESS_SECRET = 'test-access-secret-for-sprint-tests-32chars';
 if (!process.env.JWT_REFRESH_SECRET)
   process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-for-sprint-tests-32chars';
-if (!process.env.MASTER_ENCRYPTION_KEY)
-  process.env.MASTER_ENCRYPTION_KEY = 'a'.repeat(64);
+if (!process.env.MASTER_ENCRYPTION_KEY) process.env.MASTER_ENCRYPTION_KEY = 'a'.repeat(64);
 if (!process.env.LOG_IP_SALT) process.env.LOG_IP_SALT = 'test-ip-salt';
-if (!process.env.ENCRYPTION_KEY_VERSION)
-  process.env.ENCRYPTION_KEY_VERSION = '1';
+if (!process.env.ENCRYPTION_KEY_VERSION) process.env.ENCRYPTION_KEY_VERSION = '1';
 
 // Mock per moduli S13-24 non ancora implementati
 // (evita crash import se file non ancora creato)
 jest.mock(
   '../services/aiDetector.js',
   () => ({
-    detectAIContent: jest
-      .fn()
-      .mockResolvedValue({ score: 0, isAI: false, label: null }),
+    detectAIContent: jest.fn().mockResolvedValue({ score: 0, isAI: false, label: null }),
   }),
   { virtual: true },
 );
@@ -206,9 +212,7 @@ jest.mock(
   '../services/contentModerator.js',
   () => ({
     normalizeLeetSpeak: jest.fn((t) => t),
-    moderateContent: jest
-      .fn()
-      .mockResolvedValue({ action: 'allow', requiresReview: false }),
+    moderateContent: jest.fn().mockResolvedValue({ action: 'allow', requiresReview: false }),
     reportTerm: jest.fn().mockResolvedValue(null),
     markFalsePositive: jest.fn().mockResolvedValue(null),
   }),
@@ -223,9 +227,7 @@ jest.mock(
       iv: 'testiv',
       authTag: 'testag',
     })),
-    decryptMessage: jest.fn((cipher, iv, tag, key) =>
-      Buffer.from(cipher, 'base64').toString(),
-    ),
+    decryptMessage: jest.fn((cipher, _iv, _tag, _key) => Buffer.from(cipher, 'base64').toString()),
     generateConversationKey: jest.fn(() => 'test-key-256bit-placeholder'),
   }),
   { virtual: true },
@@ -235,8 +237,7 @@ jest.mock(
   '../utils/fieldEncryption.js',
   () => ({
     encryptField: jest.fn((v) => `iv:${Buffer.from(v).toString('base64')}`),
-    decryptField: jest
-      .fn((v) => Buffer.from(v.split(':')[1], 'base64').toString()),
+    decryptField: jest.fn((v) => Buffer.from(v.split(':')[1], 'base64').toString()),
   }),
   { virtual: true },
 );

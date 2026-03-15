@@ -28,4 +28,3 @@ offensiveTermSchema.index({ term: 1, language: 1 }, { unique: true });
 
 const OffensiveTerm = mongoose.model('OffensiveTerm', offensiveTermSchema);
 export default OffensiveTerm;
-

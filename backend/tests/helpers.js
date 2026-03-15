@@ -54,6 +54,8 @@ export const createUserAndLogin = async (customData = {}) => {
     age: 25,
     country: 'IT',
     sex: 'M',
+    bio: '',
+    profession: 'dev',
   };
 
   const userData = { ...defaultData, ...customData };
@@ -91,8 +93,8 @@ export const createUserAndLogin = async (customData = {}) => {
         .split(',')
         .map((c) => c.split(';')[0].trim());
   const tokenPair =
-    allPairs.find((p) => p.startsWith('token=')) ||
     allPairs.find((p) => p.startsWith('access_token=')) ||
+    allPairs.find((p) => p.startsWith('token=')) ||
     null;
   const token = tokenPair || allPairs.join('; ');
 

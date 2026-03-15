@@ -12,8 +12,10 @@ describe('S18 - Multilingual + Translation', () => {
         .post('/api/v1/posts')
         .set('Cookie', session.cookieHeader)
         .set('x-csrf-token', session.csrf)
-        .send({ content: 'Ciao a tutti, questo è un post di test in italiano su VYBE con molte parole' });
-      
+        .send({
+          content: 'Ciao a tutti, questo è un post di test in italiano su VYBE con molte parole',
+        });
+
       if ([200, 201].includes(res.status)) {
         const post = res.body.post || res.body;
         if (post.language) {
@@ -31,8 +33,10 @@ describe('S18 - Multilingual + Translation', () => {
         .post('/api/v1/posts')
         .set('Cookie', session.cookieHeader)
         .set('x-csrf-token', session.csrf)
-        .send({ content: 'Hola mundo, esto es una prueba en español para el feed de VYBE social network' });
-      
+        .send({
+          content: 'Hola mundo, esto es una prueba en español para el feed de VYBE social network',
+        });
+
       if ([200, 201].includes(res.status)) {
         const post = res.body.post || res.body;
         if (post.language) {
@@ -58,20 +62,19 @@ describe('S18 - Multilingual + Translation', () => {
         console.log('ℹ️  S18: LIBRETRANSLATE_URL non configurato — translation tests saltati');
         return;
       }
-      
+
       const session = await getAuthSession();
       const post = await request(app)
         .post('/api/v1/posts')
         .set('Cookie', session.cookieHeader)
         .set('x-csrf-token', session.csrf)
         .send({ content: 'Hello world, this is a test post in English for translation' });
-      
+
       if (post.status !== 201) return;
       const postId = (post.body.post || post.body)._id;
-      
-      const res = await request(app)
-        .get(`/api/v1/posts/${postId}/translate?lang=it`);
-      
+
+      const res = await request(app).get(`/api/v1/posts/${postId}/translate?lang=it`);
+
       expect(res.status).toBe(200);
       expect(res.body.isTranslated).toBe(true);
       expect(res.body.translatedTo).toBe('it');
@@ -85,10 +88,10 @@ describe('S18 - Multilingual + Translation', () => {
         .set('Cookie', session.cookieHeader)
         .set('x-csrf-token', session.csrf)
         .send({ content: 'Test post for route existence check' });
-      
+
       if (post.status !== 201) return;
       const postId = (post.body.post || post.body)._id;
-      
+
       const res = await request(app).get(`/api/v1/posts/${postId}/translate?lang=it`);
       if (res.status === 404) {
         console.warn('⚠️  S18: route /translate non ancora implementata');
@@ -106,4 +109,3 @@ describe('S18 - Multilingual + Translation', () => {
     });
   });
 });
-

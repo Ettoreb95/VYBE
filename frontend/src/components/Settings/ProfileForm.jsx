@@ -23,18 +23,12 @@ const ProfileForm = () => {
           .string()
           .required(t('profileForm.validation.nameRequired'))
           .min(2, t('profileForm.validation.nameMin'))
-          .matches(
-            /^[a-zA-Z\s]+$/,
-            t('profileForm.validation.lettersOnly'),
-          ),
+          .matches(/^[a-zA-Z\s]+$/, t('profileForm.validation.lettersOnly')),
         surname: yup
           .string()
           .required(t('profileForm.validation.surnameRequired'))
           .min(2, t('profileForm.validation.surnameMin'))
-          .matches(
-            /^[a-zA-Z\s]+$/,
-            t('profileForm.validation.lettersOnly'),
-          ),
+          .matches(/^[a-zA-Z\s]+$/, t('profileForm.validation.lettersOnly')),
         age: yup
           .number()
           .typeError(t('profileForm.validation.ageNumber'))
@@ -176,7 +170,7 @@ const ProfileForm = () => {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Avatar Upload Placeholder */}
         <div className="mb-4">
-            <label className="block text-sm font-medium text-[var(--text-secondary)]">
+          <label className="block text-sm font-medium text-[var(--text-secondary)]">
             {t('profileForm.profilePhoto')}
           </label>
           <div className="mt-1 flex items-center space-x-4">
