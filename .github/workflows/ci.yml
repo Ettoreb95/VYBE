@@ -38,6 +38,7 @@ jobs:
         run: npm test -- --ci --coverage
         env:
           CI: true
+
       - name: Coverage gate
         working-directory: .
         run: |
@@ -143,8 +144,9 @@ jobs:
         env:
           MONGO_URI: ${{ secrets.CI_MONGO_URI }}
 
-  sprint-tests:
-    name: Backend • Sprint Suite 13-24
+  # Rinominato da sprint-tests: naming ora coerente con la struttura per dominio
+  backend-integration-tests:
+    name: Backend • Integration Tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -169,7 +171,7 @@ jobs:
         run: node scripts/validate-sprint-tests.js
         working-directory: .
 
-      - name: Esegui Sprint Tests (13-24)
+      - name: Esegui Integration Tests
         run: npm run test:sprints
         env:
           CI: true
