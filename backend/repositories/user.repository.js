@@ -3,34 +3,54 @@ import User from '../models/user.model.js';
 /**
  * UserRepository — unica via di accesso al model User per tutti i service.
  * I service NON devono importare User direttamente.
+ *
+ * SECURITY: findById e findOne escludono per default i campi sensibili.
+ * Usare findByIdWithSelect(id, '+twoFactorSecret') solo dove strettamente necessario
+ * (es. verifica 2FA in auth.service).
  */
+
+// Campi sensibili esclusi di default da tutte le query che tornano documenti utente
+const SENSITIVE_FIELDS = '-password -twoFactorSecret -resetPasswordToken -resetOtp -resetOtpExpires -verifyOtp';
+
 class UserRepository {
   async findByEmailHash(emailHash) {
-    return User.findOne({ emailHash });
+    return User.findOne({ emailHash }).select(SENSITIVE_FIELDS);
   }
 
   async findById(id) {
-    return User.findById(id);
+    return User.findById(id).select(SENSITIVE_FIELDS);
   }
 
   async findOne(filter) {
-    return User.findOne(filter);
+    return User.findOne(filter).select(SENSITIVE_FIELDS);
   }
 
+  /**
+   * Usare per query che richiedono campi sensibili (es. login, 2FA verify).
+   * Esempio: findByIdWithSelect(id, '+twoFactorSecret -password')
+   */
   async findByIdWithSelect(id, fields) {
     return User.findById(id).select(fields);
   }
 
+  /**
+   * Usare per login: serve password + campi sicurezza, NON twoFactorSecret.
+   * Esempio: findOneWithSelect({ emailHash }, '+password -twoFactorSecret')
+   */
+  async findOneWithSelect(filter, fields) {
+    return User.findOne(filter).select(fields);
+  }
+
   async findWithPopulate(id, populateField, selectFields) {
-    return User.findById(id).populate(populateField, selectFields);
+    return User.findById(id).populate(populateField, selectFields).select(SENSITIVE_FIELDS);
   }
 
   async findOneWithPopulate(filter, populateField, selectFields) {
-    return User.findOne(filter).populate(populateField, selectFields);
+    return User.findOne(filter).populate(populateField, selectFields).select(SENSITIVE_FIELDS);
   }
 
   async findByUsername(username) {
-    return User.findOne({ username });
+    return User.findOne({ username }).select(SENSITIVE_FIELDS);
   }
 
   async create(data) {
@@ -65,10 +85,10 @@ class UserRepository {
 
   /**
    * Incrementa i tentativi di login falliti.
-   * Se raggiunge la soglia (default 5), imposta il lock per lockDurationMs.
+   * Usa findByIdWithSelect per accedere ai campi sicurezza senza esporre twoFactorSecret.
    */
   async incrementLoginAttempts(userId, { threshold = 5, lockDurationMs = 15 * 60 * 1000 } = {}) {
-    const user = await this.findById(userId);
+    const user = await this.findByIdWithSelect(userId, '+loginAttempts +loginLockedUntil');
     if (!user) return null;
     const attempts = (user.loginAttempts || 0) + 1;
     user.loginAttempts = attempts;
