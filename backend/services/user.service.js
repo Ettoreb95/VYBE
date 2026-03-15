@@ -152,10 +152,23 @@ export class UserService {
       'username name profileImage profession',
     );
     if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-    try {
-      await cache.set(`followers:${id}`, user.followers, 120);
-    } catch {}
-    return { statusCode: 200, cache: 'MISS', users: user.followers };
+    const followerIds = (user.followers || []).map((uid) => uid.toString());
+    let idCursor = null;
+    if (cursor && typeof cursor === 'string') {
+      idCursor = cursor;
+    }
+    const match = { _id: { $in: followerIds } };
+    if (idCursor) match._id.$lt = idCursor;
+    const docs = await UserModel.find(match)
+      .sort({ _id: -1 })
+      .limit(Number(limit) + 1)
+      .select('username name profileImage profession')
+      .lean();
+    const hasMore = docs.length > limit;
+    const data = hasMore ? docs.slice(0, limit) : docs;
+    let nextCursor = null;
+    if (hasMore && data.length > 0) nextCursor = String(data[data.length - 1]._id);
+    return { statusCode: 200, users: data, hasMore, nextCursor };
   }
 
   async getFollowing({ id }) {
@@ -169,10 +182,23 @@ export class UserService {
       'username name profileImage profession',
     );
     if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-    try {
-      await cache.set(`following:${id}`, user.following, 120);
-    } catch {}
-    return { statusCode: 200, cache: 'MISS', users: user.following };
+    const followingIds = (user.following || []).map((uid) => uid.toString());
+    let idCursor = null;
+    if (cursor && typeof cursor === 'string') {
+      idCursor = cursor;
+    }
+    const match = { _id: { $in: followingIds } };
+    if (idCursor) match._id.$lt = idCursor;
+    const docs = await UserModel.find(match)
+      .sort({ _id: -1 })
+      .limit(Number(limit) + 1)
+      .select('username name profileImage profession')
+      .lean();
+    const hasMore = docs.length > limit;
+    const data = hasMore ? docs.slice(0, limit) : docs;
+    let nextCursor = null;
+    if (hasMore && data.length > 0) nextCursor = String(data[data.length - 1]._id);
+    return { statusCode: 200, users: data, hasMore, nextCursor };
   }
 
   async followUser({ targetUserId, currentUserId }) {
@@ -313,9 +339,49 @@ export class UserService {
     const users = await UserRepository.aggregate([
       { $match: { _id: { $nin: excludeIds } } },
       { $addFields: { followersCount: { $size: { $ifNull: ['$followers', []] } } } },
-      { $sort: { followersCount: -1 } },
-      { $skip: skip },
-      { $limit: limit },
+      { $sort: { followersCount: -1, _id: -1 } },
+    ];
+    if (page && Number(page) >= 1) {
+      const skip = (Number(page) - 1) * Number(limit);
+      const total = await UserModel.countDocuments({ _id: { $nin: excludeIds } });
+      const pagePipeline = [
+        ...pipeline,
+        { $skip: skip },
+        { $limit: Number(limit) },
+        {
+          $project: {
+            _id: 1,
+            username: 1,
+            name: 1,
+            profileImage: 1,
+            bio: 1,
+            profession: 1,
+            followersCount: 1,
+          },
+        },
+      ];
+      const users = await UserModel.aggregate(pagePipeline);
+      const hasMore = skip + users.length < total;
+      return {
+        statusCode: 200,
+        users,
+        hasMore,
+        nextCursor: null,
+        total,
+      };
+    }
+    if (followersCountCursor !== null && idCursor) {
+      pipeline.push({
+        $match: {
+          $or: [
+            { followersCount: { $lt: followersCountCursor } },
+            { $and: [{ followersCount: followersCountCursor }, { _id: { $lt: idCursor } }] },
+          ],
+        },
+      });
+    }
+    pipeline.push(
+      { $limit: Number(limit) + 1 },
       {
         $project: {
           _id: 1,

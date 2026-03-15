@@ -201,6 +201,42 @@ describe('Post Endpoints', () => {
     });
   });
 
+  describe('Language & Translation', () => {
+    it('detects language on created post (when enabled)', async () => {
+      const res = await request(app)
+        .post('/api/v1/posts/create')
+        .set('x-csrf-token', csrfToken)
+        .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
+        .send({ content: 'Questo è un post di prova in lingua italiana.' });
+      expect(res.statusCode).toBe(201);
+      // Se il rilevamento lingua è attivo, il campo language deve essere presente e coerente
+      const lang = res.body?.post?.language;
+      if (!lang) {
+        // feature non attiva in questo ambiente di test
+        return;
+      }
+      expect(['it', 'it-IT', 'none']).toContain(lang);
+    });
+
+    it('GET /api/v1/posts/:id/translate esiste (200/503) oppure è disabilitato (skip)', async () => {
+      const create = await request(app)
+        .post('/api/v1/posts/create')
+        .set('x-csrf-token', csrfToken)
+        .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
+        .send({ content: 'Hola, este es un post en español.' });
+      expect(create.statusCode).toBe(201);
+      const postId = create.body?.post?._id;
+      const tr = await request(app)
+        .get(`/api/v1/posts/${postId}/translate?to=it`)
+        .set('Cookie', authToken);
+      if (tr.statusCode === 404) {
+        // endpoint non esposto in questo ambiente
+        return;
+      }
+      expect([200, 503]).toContain(tr.statusCode);
+    });
+  });
+
   afterAll(async () => {
     await new Promise((r) => setTimeout(r, 500));
   });

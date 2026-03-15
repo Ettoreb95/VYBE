@@ -4,8 +4,8 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 import logger from '../utils/logger.js';
 
 import { invalidateProfileCache } from '../utils/cacheHelpers.js';
-import sharp from 'sharp';
 import { uploadToCloudinary } from '../services/media.service.js';
+import fs from 'fs/promises';
 import userService from '../services/user.service.js';
 
 export const uploadProfileImage = async (req, res, next) => {
@@ -14,12 +14,13 @@ export const uploadProfileImage = async (req, res, next) => {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
 
-    const processed = await sharp(req.file.buffer)
-      .resize({ width: 400, height: 400, fit: 'cover' })
-      .webp({ quality: 85 })
-      .toBuffer();
-
-    const uploadResult = await uploadToCloudinary(processed, 'profiles');
+    let uploadResult = null;
+    try {
+      const buffer = await fs.readFile(req.file.path);
+      uploadResult = await uploadToCloudinary(buffer, 'profiles');
+    } finally {
+      await fs.unlink(req.file.path).catch(() => {});
+    }
     if (!uploadResult?.url) {
       return next(
         new AppError(
@@ -153,10 +154,14 @@ export const unfollowUser = async (req, res) => {
 export const getFollowers = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await userService.getFollowers({ id });
+    const cursor = req.query.cursor || null;
+    const limit = parseInt(req.query.limit) || 20;
+    const result = await userService.getFollowers({ id, cursor, limit });
     if (result.cache) res.setHeader('X-Cache', result.cache);
     if (result.payload) return res.status(result.statusCode).json(result.payload);
-    return res.status(result.statusCode).json({ success: true, users: result.users });
+    return res
+      .status(result.statusCode)
+      .json({ success: true, users: result.users, nextCursor: result.nextCursor || null, hasMore: result.hasMore ?? false });
   } catch (error) {
     logger.error('Get Followers Error:', error.message);
     res.status(500).json({ success: false, message: 'Internal Server Error' });
@@ -166,10 +171,14 @@ export const getFollowers = async (req, res) => {
 export const getFollowing = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await userService.getFollowing({ id });
+    const cursor = req.query.cursor || null;
+    const limit = parseInt(req.query.limit) || 20;
+    const result = await userService.getFollowing({ id, cursor, limit });
     if (result.cache) res.setHeader('X-Cache', result.cache);
     if (result.payload) return res.status(result.statusCode).json(result.payload);
-    return res.status(result.statusCode).json({ success: true, users: result.users });
+    return res
+      .status(result.statusCode)
+      .json({ success: true, users: result.users, nextCursor: result.nextCursor || null, hasMore: result.hasMore ?? false });
   } catch (error) {
     logger.error('Get Following Error:', error.message);
     res.status(500).json({ success: false, message: 'Internal Server Error' });
@@ -229,12 +238,14 @@ export const removeFavorite = async (req, res, next) => {
 
 export const discoverUsers = async (req, res, next) => {
   try {
-    const page = parseInt(req.query.page) || 1;
+    const cursor = req.query.cursor || null;
     const limit = parseInt(req.query.limit) || 10;
-    const result = await userService.discoverUsers({ userId: req.userId, page, limit });
+    const page = req.query.page ? parseInt(req.query.page) : null;
+    const result = await userService.discoverUsers({ userId: req.userId, cursor, limit, page });
     res.status(result.statusCode).json({
       success: true,
       users: result.users,
+      nextCursor: result.nextCursor || null,
       hasMore: result.hasMore,
       total: result.total,
     });

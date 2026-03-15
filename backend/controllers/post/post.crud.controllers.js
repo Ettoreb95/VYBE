@@ -11,8 +11,7 @@ import { moderateContent, getContextFromPost } from '../../services/contentModer
 import { detectAIContent } from '../../services/aiDetector.js';
 import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
-import { buildAntiCartelFeed } from '../../services/engagementScore.js';
-import sharp from 'sharp';
+import { buildAntiCartelFeed, buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 /**
@@ -70,27 +69,23 @@ export const createPost = async (req, res, next) => {
     }
 
     if (req.file) {
-      const detectedMime = req.file.detectedMime || req.file.mimetype;
+      const detectedMime = req.file.mimetype;
       const isImage =
         detectedMime === 'image/jpeg' ||
         detectedMime === 'image/png' ||
         detectedMime === 'image/webp';
-      const isVideo = detectedMime === 'video/mp4';
+      const isVideo = detectedMime === 'video/mp4' || detectedMime === 'video/quicktime';
 
-      let uploadBuffer = req.file.buffer;
-      if (isImage) {
-        uploadBuffer = await sharp(req.file.buffer)
-          .resize({
-            width: 1200,
-            height: 1200,
-            fit: 'inside',
-            withoutEnlargement: true,
-          })
-          .webp({ quality: 85 })
-          .toBuffer();
+      const fs = await import('fs/promises');
+      let uploadResult = null;
+      try {
+        const buffer = await fs.readFile(req.file.path);
+        uploadResult = await uploadToCloudinary(buffer, 'posts');
+      } catch (e) {
+        // noop, gestito sotto
+      } finally {
+        await fs.unlink(req.file.path).catch(() => {});
       }
-
-      const uploadResult = await uploadToCloudinary(uploadBuffer, 'posts');
       if (!uploadResult?.url) {
         return next(
           new AppError('Failed to upload media. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
@@ -208,7 +203,7 @@ export const createPost = async (req, res, next) => {
 export const getPosts = async (req, res, next) => {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 20, 100);
-    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const cursor = req.query.cursor || null;
     const { username } = req.query;
 
     if (!req.userId) {
@@ -256,9 +251,10 @@ export const getPosts = async (req, res, next) => {
       });
     }
 
-    const feed = await buildAntiCartelFeed(req.userId, page, limit);
-    const hasMore = feed.length === limit;
-    const nextCursor = null;
+    const { data: feed, nextCursor, hasMore } = await buildAntiCartelFeedCursor(req.userId, {
+      cursor,
+      limit,
+    });
 
     const processedPosts = feed.map((post) => ({
       ...post,
