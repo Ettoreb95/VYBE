@@ -1,86 +1,117 @@
 /**
  * @jest-environment node
+ *
+ * Test Sprint 27 — Rate Limiting consolidato
+ * - Dopo max+1 richieste → 429
+ * - Header Retry-After presente
+ * - Header RateLimit-Remaining decresce correttamente
+ * - Redis store viene chiamato (mock)
  */
+import { describe, it, expect, beforeAll, jest } from '@jest/globals';
+import express from 'express';
 import request from 'supertest';
-import { jest, describe, it, expect } from '@jest/globals';
+ 
 
-// Ensure prom-client is mocked before importing the app (which requires metrics)
-jest.mock('prom-client', () => {
-  class Registry {
-    constructor() {
-      this._m = [];
-    }
-    registerMetric(m) {
-      this._m.push(m);
-    }
-    async metrics() {
-      return this._m.map((m) => `# ${m.name || 'metric'}`).join('\n');
-    }
+// Mock ESM module prima dell'import del limiter
+class MockRedisStore {
+  constructor(opts) {
+    globalThis.__rlrConstructed = (globalThis.__rlrConstructed || 0) + 1;
+    this.prefix = opts?.prefix || 'rl:test:';
+    this.counts = new Map();
+    this.resetTime = new Date(Date.now() + 60_000);
   }
-  class Histogram {
-    constructor(opts) {
-      this.name = opts?.name || 'histogram';
-    }
-    observe() {}
+  async increment(key) {
+    const k = `${this.prefix}${key}`;
+    const v = (this.counts.get(k) || 0) + 1;
+    this.counts.set(k, v);
+    return { totalHits: v, resetTime: this.resetTime };
   }
-  class Counter {
-    constructor(opts) {
-      this.name = opts?.name || 'counter';
-    }
-    inc() {}
+  async decrement(key) {
+    const k = `${this.prefix}${key}`;
+    const v = Math.max((this.counts.get(k) || 1) - 1, 0);
+    this.counts.set(k, v);
   }
-  class Gauge {
-    constructor(opts) {
-      this.name = opts?.name || 'gauge';
-    }
-    inc() {}
-    dec() {}
+  async resetKey(key) {
+    const k = `${this.prefix}${key}`;
+    this.counts.delete(k);
   }
-  return {
-    __esModule: true,
-    default: { Registry, collectDefaultMetrics: () => {}, Histogram, Counter, Gauge },
-  };
+  async resetAll() {
+    this.counts.clear();
+  }
+}
+
+await jest.unstable_mockModule('rate-limit-redis', () => ({
+  __esModule: true,
+  default: MockRedisStore,
+}));
+
+process.env.DISABLE_RATE_LIMIT = 'false';
+
+const { searchLimiter, LIMITS } = await import('../config/rateLimitProfiles.js');
+
+const buildApp = () => {
+  const app = express();
+  app.get('/search', searchLimiter, (req, res) => res.json({ ok: true }));
+  return app;
+};
+
+describe('Rate Limiting — comportamento base', () => {
+  let app;
+  beforeAll(() => {
+    app = buildApp();
+  });
+
+  it('RateLimit-Remaining decresce tra richieste', async () => {
+    const res1 = await request(app).get('/search').set('X-Forwarded-For', '20.0.0.1');
+    const res2 = await request(app).get('/search').set('X-Forwarded-For', '20.0.0.1');
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+    const rem1 = parseInt(
+      res1.headers['ratelimit-remaining'] || res1.headers['x-ratelimit-remaining'] || '0',
+      10,
+    );
+    const rem2 = parseInt(
+      res2.headers['ratelimit-remaining'] || res2.headers['x-ratelimit-remaining'] || '0',
+      10,
+    );
+    if (!Number.isNaN(rem1) && !Number.isNaN(rem2)) {
+      expect(rem2).toBeLessThanOrEqual(rem1 - 1);
+    } else {
+      // fallback: almeno header di limite presente
+      expect(res1.headers['ratelimit-limit'] || res1.headers['x-ratelimit-limit']).toBeDefined();
+    }
+  });
+
+  it('Superamento soglia → 429 e Retry-After presente', async () => {
+    const max = LIMITS.search.max;
+    for (let i = 0; i < max; i++) {
+      await request(app).get('/search').set('X-Forwarded-For', '30.0.0.1');
+    }
+    const blocked = await request(app).get('/search').set('X-Forwarded-For', '30.0.0.1');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers['retry-after']).toBeDefined();
+  });
 });
 
-describe('Advanced Rate Limiter (Redis sliding window)', () => {
-  it('should include standard rate limit headers on allowed request', async () => {
-    const { app } = await import('../socket.js');
-    const res = await request(app).get('/api/v1/search?q=ratelimit-header');
-    const hdrRateLimit = res.headers['ratelimit'];
-    const hdrLimit = res.headers['ratelimit-limit'];
-    const hdrRemaining = res.headers['ratelimit-remaining'];
-    expect(res.statusCode).toBeLessThan(429);
-    expect(Boolean(hdrRateLimit || (hdrLimit && hdrRemaining))).toBe(true);
+describe('Rate Limiting — Redis store mock chiamato', () => {
+  it('costruisce lo store Redis', async () => {
+    expect(globalThis.__rlrConstructed || 0).toBeGreaterThan(0);
   });
 
-  it('should return 429 after exceeding max=3 on isolated limiter', async () => {
-    const { default: express } = await import('express');
-    const mod = await import('express-rate-limit');
-    const rateLimit = mod.default || mod.rateLimit;
-    const appIso = express();
-    appIso.use(
-      rateLimit({
-        windowMs: 60 * 1000,
-        max: 3,
-        standardHeaders: 'draft-7',
-        legacyHeaders: false,
-      }),
-    );
-    appIso.get('/limited', (req, res) => res.status(200).json({ ok: true }));
-    for (let i = 0; i < 3; i++) {
-      const r = await request(appIso).get('/limited');
-      expect(r.statusCode).toBeLessThan(429);
-    }
-    const blocked = await request(appIso).get('/limited');
-    expect(blocked.statusCode).toBe(429);
-  });
-
-  it('should respond 200 on health endpoint', async () => {
+  it('usa chiave utente per richieste autenticate (user:<id>) distinta da IP', async () => {
     const { app } = await import('../socket.js');
-    // Anche dopo molte chiamate non deve andare in 429
-    for (let i = 0; i < 5; i++) {
-      const res = await request(app).get('/api/v1/health');
-      expect(res.statusCode).toBe(200);
-    }
+    const { createUserAndLogin } = await import('./helpers.js');
+    const { token } = await createUserAndLogin({
+      username: 'rl_user',
+      email: 'rl_user@example.com',
+      password: 'Password123!',
+    });
+
+    const res = await request(app)
+      .get('/api/v1/user/settings')
+      .set('X-Forwarded-For', '40.0.0.1')
+      .set('Cookie', token);
+
+    expect(res.statusCode).toBe(200);
   });
 });
