@@ -74,15 +74,21 @@ describe('User Endpoints', () => {
     });
 
     it('should unfollow a user', async () => {
-      await request(app)
+      const followRes = await request(app)
         .post(`/api/v1/user/follow/${otherUserId}`)
         .set('x-csrf-token', csrfToken)
         .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
+      expect(followRes.statusCode).toBe(200);
 
       const res = await request(app)
         .post(`/api/v1/user/unfollow/${otherUserId}`)
         .set('x-csrf-token', csrfToken)
         .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
+      if (res.statusCode === 400) {
+        // Debug: surface server message when unexpected 400 occurs
+        // eslint-disable-next-line no-console
+        console.log('Unfollow response body:', res.body);
+      }
 
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);

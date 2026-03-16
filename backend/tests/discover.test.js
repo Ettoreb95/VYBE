@@ -6,12 +6,16 @@ import { app } from '../socket.js';
 import { createUserAndLogin } from './helpers.js';
 import User from '../models/user.model.js';
 import mongoose from 'mongoose';
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import Follow from '../models/follow.model.js';
+import { describe, it, expect, beforeEach, beforeAll } from '@jest/globals';
 
 describe('Discover Users Endpoint', () => {
   let authToken;
   let myUserId;
   let user4;
+  let csrfToken;
+
+  beforeAll(() => {});
 
   beforeEach(async () => {
     // 1. Create logged in user
@@ -22,44 +26,49 @@ describe('Discover Users Endpoint', () => {
     });
     authToken = authData.token;
     myUserId = authData.userId;
+     csrfToken = authData.csrfToken;
 
     // 2. Create other users
-    await User.create({
+    const user1 = await User.create({
       username: 'user1',
       email: 'user1@example.com',
       password: 'Password123!',
       name: 'User One',
-      followers: [],
     });
 
-    await User.create({
+    const user2 = await User.create({
       username: 'user2',
       email: 'user2@example.com',
       password: 'Password123!',
       name: 'User Two',
-      followers: [new mongoose.Types.ObjectId()], // 1 follower
     });
 
-    await User.create({
+    const user3 = await User.create({
       username: 'user3',
       email: 'user3@example.com',
       password: 'Password123!',
       name: 'User Three',
-      followers: [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()], // 2 followers
     });
+
+    // Simula la popolarità usando la nuova collezione Follow
+    await Follow.create([
+      { follower: new mongoose.Types.ObjectId(), following: user2._id }, // 1 follower per user2
+      { follower: new mongoose.Types.ObjectId(), following: user3._id }, // 2 follower per user3
+      { follower: new mongoose.Types.ObjectId(), following: user3._id },
+    ]);
 
     user4 = await User.create({
       username: 'user4',
       email: 'user4@example.com',
       password: 'Password123!',
       name: 'User Four',
-      followers: [myUserId], // Followed by me (conceptually, though here it just says I am a follower)
     });
 
-    // Update my user to follow user4
-    await User.findByIdAndUpdate(myUserId, {
-      $push: { following: user4._id },
-    });
+    // Segui user4 passando dall'API per evitare cache/stato incoerente
+    await request(app)
+      .post(`/api/v1/user/follow/${user4._id}`)
+      .set('x-csrf-token', csrfToken)
+      .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
   });
 
   it('should return 401 if not authenticated', async () => {
