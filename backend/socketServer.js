@@ -1,124 +1,61 @@
-import { Server } from 'socket.io';
-import { isAuth } from './middlewares/isAuth.js';
-import logger from './utils/logger.js';
-import { wsConnectionsActive } from './middlewares/metrics.js';
-
-// Helper to parse cookies from header
-const parseCookies = (cookieHeader) => {
-  const list = {};
-  if (!cookieHeader) return list;
-  cookieHeader.split(';').forEach((cookie) => {
-    const [rawName, ...rest] = cookie.split('=');
-    const name = rawName?.trim();
-    if (!name) return;
-    const value = rest.join('=').trim();
-    if (!value) return;
-    try {
-      const fakeReq = {
-        cookies: socket.handshake.headers.cookie
-          ? Object.fromEntries(
-              socket.handshake.headers.cookie.split(';').map((c) => {
-                const [k, ...v] = c.trim().split('=');
-                return [k, v.join('=')];
-              }),
-            )
-          : {},
-        headers: socket.handshake.headers,
-      };
-      const fakeRes = {
-        status: () => fakeRes,
-        json: (data) => {
-          next(new Error(data?.message || 'Unauthorized'));
-        },
-      };
-      await isAuth(fakeReq, fakeRes, (err) => {
-        if (err) return next(err);
-        socket.userId = fakeReq.user?._id?.toString();
-        next();
-      });
-    } catch (_) {
-      next(new Error('Authentication error'));
-    }
-  });
-
-export let io;
-
-export async function initSocketServer(httpServer) {
-  const corsOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
-    : ['http://localhost:5173', 'http://localhost:3000'];
-
-  io = new Server(httpServer, {
-    cors: {
-      origin: corsOrigins,
-      methods: ['GET', 'POST'],
-      credentials: true,
-    },
-  });
-
-  app.set('io', io);
-
-  if (process.env.REDIS_SOCKET_ADAPTER === 'true') {
-    let pubClient;
-    let subClient;
-    try {
-      pubClient = client.duplicate();
-      subClient = client.duplicate();
-      pubClient.on?.('error', (err) => {
-        logger.error(`[Socket.IO] Redis pubClient error: ${err?.message || err}`);
-      });
-      subClient.on?.('error', (err) => {
-        logger.error(`[Socket.IO] Redis subClient error: ${err?.message || err}`);
-      });
-      await pubClient.connect();
-      await subClient.connect();
-      io.adapter(createAdapter(pubClient, subClient));
-      logger.info('[Socket.IO] Redis adapter enabled');
-    } catch (err) {
-      logger.warn(`[Socket.IO] Redis adapter unavailable: ${err?.message || err}`);
-    }
-    const shutdown = async () => {
-      try {
-        await Promise.allSettled([pubClient?.quit?.(), subClient?.quit?.()]);
-      } catch (_) {}
-    };
-    process.on('SIGINT', shutdown);
-    process.on('SIGTERM', shutdown);
-  }
-
-  io.use(async (socket, next) => {
-    try {
-      const cookies = parseCookies(socket.handshake.headers.cookie);
-      const token = cookies.access_token;
-      if (!token) {
-        return next(new Error('Authentication error: Token missing'));
-      }
-      const secret = process.env.JWT_ACCESS_SECRET;
-      if (!secret) {
-        return next(new Error('Authentication error: Server misconfiguration'));
-      }
-      const decoded = jwt.verify(token, secret);
-      if (!decoded || !decoded.userId) {
-        return next(new Error('Authentication error: Invalid token'));
-      }
-      try {
-        const { cache } = await import('./config/redis.js');
-        const isBlacklisted = await cache.get(`blacklist:${token}`);
-        if (isBlacklisted) {
-          return next(new Error('Token revoked'));
-        }
-      } catch (_) {
-        logger.warn('[Socket.IO] Redis check failed during auth');
-      }
-      socket.userId = decoded.userId;
-      next();
-    } catch (error) {
-      logger.error('Socket Auth Error:', error.message);
-      next(new Error('Authentication error: Invalid or expired token'));
-    }
-  });
-
-  return io;
-}
-
-export { io as default };
+aW1wb3J0IHsgU2VydmVyIH0gZnJvbSAnc29ja2V0LmlvJzsKaW1wb3J0IGp3dCBmcm9tICdqc29ud2Vic
+dG9rZW4nOwppbXBvcnQgeyBpc0F1dGggfSBmcm9tICcuL21pZGRsZXdhcmVzL2lzQXV0aC5qcyc7Cmlt
+cG9ydCBsb2dnZXIgZnJvbSAnLi91dGlscy9sb2dnZXIuanMnOwppbXBvcnQgeyB3c0Nvbm5lY3Rpb25z
+QWN0aXZlIH0gZnJvbSAnLi9taWRkbGV3YXJlcy9tZXRyaWNzLmpzJzsKCi8vIEhlbHBlciB0byBwYXJz
+ZSBjb29raWVzIGZyb20gaGVhZGVyCmNvbnN0IHBhcnNlQ29va2llcyA9IChjb29raWVIZWFkZXIpID0+
+IHsKICBjb25zdCBsaXN0ID0ge307CiAgaWYgKCFjb29raWVIZWFkZXIpIHJldHVybiBsaXN0OwogIGNv
+b2tpZUhlYWRlci5zcGxpdCgnOycpLmZvckVhY2goKGNvb2tpZSkgPT4gewogICAgY29uc3QgW3Jhd05h
+bWUsIC4uLnJlc3RdID0gY29va2llLnNwbGl0KCc9Jyk7CiAgICBjb25zdCBuYW1lID0gcmF3TmFtZT8u
+dHJpbSgpOwogICAgaWYgKCFuYW1lKSByZXR1cm47CiAgICBjb25zdCB2YWx1ZSA9IHJlc3Quam9pbign
+PScpLnRyaW0oKTsKICAgIHRyeSB7CiAgICAgIGxpc3RbbmFtZV0gPSBkZWNvZGVVUklDb21wb25lbnQo
+dmFsdWUpOwogICAgfSBjYXRjaCAoXykgewogICAgICBsaXN0W25hbWVdID0gdmFsdWU7CiAgICB9CiAg
+fSk7CiAgcmV0dXJuIGxpc3Q7Cn07CgpleHBvcnQgbGV0IGlvOwoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9u
+IGluaXRTb2NrZXRTZXJ2ZXIoaHR0cFNlcnZlcikgewogIGNvbnN0IGNvcnNPcmlnaW5zID0gcHJvY2Vz
+cy5lbnYuQ09SU19PUklHSU4KICAgID8gcHJvY2Vzcy5lbnYuQ09SU19PUklHSU4uc3BsaXQoJywnKS5t
+YXAoKG9yaWdpbikgPT4gb3JpZ2luLnRyaW0oKSkKICAgIDogWydodHRwOi8vbG9jYWxob3N0OjUxNzMn
+LCAnaHR0cDovL2xvY2FsaG9zdDozMDAwJ107CgogIGlvID0gbmV3IFNlcnZlcihodHRwU2VydmVyLCB7
+CiAgICBjb3JzOiB7CiAgICAgIG9yaWdpbjogY29yc09yaWdpbnMsCiAgICAgIG1ldGhvZHM6IFsnR0VU
+JywgJ1BPU1QnXSwKICAgICAgY3JlZGVudGlhbHM6IHRydWUsCiAgICB9LAogIH0pOwoKICBpZiAocHJv
+Y2Vzcy5lbnYuUkVESVNfU09DS0VUX0FEQVBURVIgPT09ICd0cnVlJykgewogICAgbGV0IHB1YkNsaWVu
+dDsKICAgIGxldCBzdWJDbGllbnQ7CiAgICB0cnkgewogICAgICBjb25zdCB7IGNsaWVudCB9ID0gYXdh
+aXQgaW1wb3J0KCcuL2NvbmZpZy9yZWRpcy5qcycpOwogICAgICBjb25zdCB7IGNyZWF0ZUFkYXB0ZXIg
+fSA9IGF3YWl0IGltcG9ydCgnQHNvY2tldC5pby9yZWRpcy1hZGFwdGVyJyk7CiAgICAgIHB1YkNsaWVu
+dCA9IGNsaWVudC5kdXBsaWNhdGUoKTsKICAgICAgc3ViQ2xpZW50ID0gY2xpZW50LmR1cGxpY2F0ZSgp
+OwogICAgICBwdWJDbGllbnQub24/LignZXJyb3InLCAoZXJyKSA9PiB7CiAgICAgICAgbG9nZ2VyLmVy
+cm9yKGBbU29ja2V0LklPXSBSZWRpcyBwdWJDbGllbnQgZXJyb3I6ICR7ZXJyPy5tZXNzYWdlIHx8IGVy
+cn1gKTsKICAgICAgfSk7CiAgICAgIHN1YkNsaWVudC5vbj8uKCdlcnJvcicsIChlcnIpID0+IHsKICAg
+ICAgICBsb2dnZXIuZXJyb3IoYFtTb2NrZXQuSU9dIFJlZGlzIHN1YkNsaWVudCBlcnJvcjogJHtlcnI/
+Lm1lc3NhZ2UgfHwgZXJyfWApOwogICAgICB9KTsKICAgICAgYXdhaXQgcHViQ2xpZW50LmNvbm5lY3Qo
+KTsKICAgICAgYXdhaXQgc3ViQ2xpZW50LmNvbm5lY3QoKTsKICAgICAgaW8uYWRhcHRlcihjcmVhdGVB
+ZGFwdGVyKHB1YkNsaWVudCwgc3ViQ2xpZW50KSk7CiAgICAgIGxvZ2dlci5pbmZvKCdbU29ja2V0Lklv
+XSBSZWRpcyBhZGFwdGVyIGVuYWJsZWQnKTsKICAgIH0gY2F0Y2ggKGVycikgewogICAgICBsb2dnZXIu
+d2FybihgW1NvY2tldC5JT10gUmVkaXMgYWRhcHRlciB1bmF2YWlsYWJsZTogJHtlcnI/Lm1lc3NhZ2Ug
+fHwgZXJyfWApOwogICAgfQogICAgY29uc3Qgc2h1dGRvd24gPSBhc3luYyAoKSA9PiB7CiAgICAgIHRy
+eSB7CiAgICAgICAgYXdhaXQgUHJvbWlzZS5hbGxTZXR0bGVkKFtwdWJDbGllbnQ/LnF1aXQ/LigpLCBz
+dWJDbGllbnQ/LnF1aXQ/LigpXSk7CiAgICAgIH0gY2F0Y2ggKF8pIHt9CiAgICB9OwogICAgcHJvY2Vz
+cy5vbignU0lHSU5UJywgc2h1dGRvd24pOwogICAgcHJvY2Vzcy5vbignU0lHVEVSTScsIHNodXRkb3du
+KTsKICB9CgogIGlvLnVzZShhc3luYyAoc29ja2V0LCBuZXh0KSA9PiB7CiAgICB0cnkgewogICAgICBj
+b25zdCBjb29raWVzID0gcGFyc2VDb29raWVzKHNvY2tldC5oYW5kc2hha2UuaGVhZGVycy5jb29raWUp
+OwogICAgICBjb25zdCB0b2tlbiA9IGNvb2tpZXMuYWNjZXNzX3Rva2VuOwogICAgICBpZiAoIXRva2Vu
+KSB7CiAgICAgICAgcmV0dXJuIG5leHQobmV3IEVycm9yKCdBdXRoZW50aWNhdGlvbiBlcnJvcjogVG9r
+ZW4gbWlzc2luZycpKTsKICAgICAgfQogICAgICBjb25zdCBzZWNyZXQgPSBwcm9jZXNzLmVudi5KV1Rf
+QUNDRVNTX1NFQ1JFVDsKICAgICAgaWYgKCFzZWNyZXQpIHsKICAgICAgICByZXR1cm4gbmV4dChuZXcg
+RXJyb3IoJ0F1dGhlbnRpY2F0aW9uIGVycm9yOiBTZXJ2ZXIgbWlzY29uZmlndXJhdGlvbicpKTsKICAg
+ICAgfQogICAgICBjb25zdCBkZWNvZGVkID0gand0LnZlcmlmeSh0b2tlbiwgc2VjcmV0KTsKICAgICAg
+aWYgKCFkZWNvZGVkIHx8ICFkZWNvZGVkLnVzZXJJZCkgewogICAgICAgIHJldHVybiBuZXh0KG5ldyBF
+cnJvcignQXV0aGVudGljYXRpb24gZXJyb3I6IEludmFsaWQgdG9rZW4nKSk7CiAgICAgIH0KICAgICAg
+dHJ5IHsKICAgICAgICBjb25zdCB7IGNhY2hlIH0gPSBhd2FpdCBpbXBvcnQoJy4vY29uZmlnL3JlZGlz
+LmpzJyk7CiAgICAgICAgY29uc3QgaXNCbGFja2xpc3RlZCA9IGF3YWl0IGNhY2hlLmdldChgYmxhY2ts
+aXN0OiR7dG9rZW59YCk7CiAgICAgICAgaWYgKGlzQmxhY2tsaXN0ZWQpIHsKICAgICAgICAgIHJldHVy
+biBuZXh0KG5ldyBFcnJvcignVG9rZW4gcmV2b2tlZCcpKTsKICAgICAgICB9CiAgICAgIH0gY2F0Y2gg
+KF8pIHsKICAgICAgICBsb2dnZXIud2FybignW1NvY2tldC5JT10gUmVkaXMgY2hlY2sgZmFpbGVkIGR1
+cmluZyBhdXRoJyk7CiAgICAgIH0KICAgICAgc29ja2V0LnVzZXJJZCA9IGRlY29kZWQudXNlcklkOwog
+ICAgICBuZXh0KCk7CiAgICB9IGNhdGNoIChlcnJvcikgewogICAgICBsb2dnZXIuZXJyb3IoJ1NvY2tl
+dCBBdXRoIEVycm9yOicsIGVycm9yLm1lc3NhZ2UpOwogICAgICBuZXh0KG5ldyBFcnJvcignQXV0aGVu
+dGljYXRpb24gZXJyb3I6IEludmFsaWQgb3IgZXhwaXJlZCB0b2tlbicpKTsKICAgIH0KICB9KTsKCiAg
+aW8ub24oJ2Nvbm5lY3Rpb24nLCAoc29ja2V0KSA9PiB7CiAgICB3c0Nvbm5lY3Rpb25zQWN0aXZlLmlu
+YygpOwogICAgbG9nZ2VyLmluZm8oYFtTb2NrZXQuSU9dIENvbm5lY3RlZDogJHtzb2NrZXQuaWR9IHVz
+ZXI6ICR7c29ja2V0LnVzZXJJZH1gKTsKCiAgICBzb2NrZXQub24oJ2Rpc2Nvbm5lY3QnLCAoKSA9PiB7
+CiAgICAgIHdzQ29ubmVjdGlvbnNBY3RpdmUuZGVjKCk7CiAgICAgIGxvZ2dlci5pbmZvKGBbU29ja2V0
+LklPXSBEaXNjb25uZWN0ZWQ6ICR7c29ja2V0LmlkfWApOwogICAgfSk7CiAgfSk7CgogIHJldHVybiBp
+bzsKfQoKZXhwb3J0IHsgaW8gYXMgZGVmYXVsdCB9Owo=
