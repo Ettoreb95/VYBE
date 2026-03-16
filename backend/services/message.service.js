@@ -116,16 +116,15 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
   const masterHex = getMasterKeyHex();
   const keyVersion = process.env.ENCRYPTION_KEY_VERSION || '1';
 
-  let conversation = await ConversationRepository.findBetweenUsers(meId, otherId);
-  if (!conversation) {
-    const rawKeyHex = generateConversationKey();
-    const encryptedKey = encMsg(rawKeyHex, masterHex);
-    conversation = await ConversationRepository.create({
-      participants: [meId, otherId],
-      encryptedKey,
-      keyVersion,
-    });
-  }
+  const participantsKey = [meId.toString(), otherId.toString()].sort().join(':');
+  const rawKeyHex = generateConversationKey();
+  const encryptedKey = encMsg(rawKeyHex, masterHex);
+  const conversation = await ConversationRepository.upsertByParticipantsKey(participantsKey, {
+    participants: [meId, otherId],
+    participantsKey,
+    encryptedKey,
+    keyVersion,
+  });
 
   if (!conversation.encryptedKey?.ciphertext) {
     const regenHex = generateConversationKey();

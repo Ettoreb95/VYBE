@@ -1,49 +1,103 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { MemoryRouter } from 'react-router-dom';
 import Home from '../Home';
-import useCurrentUser from '../../hooks/useCurrentUser';
 
-// Mock hook
-vi.mock('../../hooks/useCurrentUser');
+vi.mock('../../api/client', () => ({
+  default: {
+    get: vi.fn().mockResolvedValue({ data: { success: true, users: [] } }),
+  },
+}));
+
+vi.mock('../../redux/postSlice', () => ({
+  fetchMainFeedInitial: () => ({ type: 'posts/fetchMainFeedInitial' }),
+  fetchMainFeedMore: () => ({ type: 'posts/fetchMainFeedMore' }),
+}));
 
 // Mock child components
-vi.mock('../../components/Feed/CreatePost', () => () => (
-  <div data-testid="create-post">Create Post Component</div>
-));
-vi.mock('../../components/Feed/PostFeed', () => () => (
-  <div data-testid="post-feed">Post Feed Component</div>
-));
+vi.mock('../../components/Feed/CreatePost', () => ({
+  default: () => <div data-testid="create-post">Create Post Component</div>,
+}));
+vi.mock('../../components/Post/PostCard', () => ({
+  default: ({ post }) => <div data-testid="post-card">{post.content}</div>,
+}));
+
+const createStore = (preloadedState) =>
+  configureStore({
+    reducer: {
+      user: (state = {}) => state,
+      posts: (state = {}) => state,
+    },
+    preloadedState,
+  });
+
+const renderHome = (preloadedState) => {
+  const store = createStore(preloadedState);
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/']}>
+        <Home />
+      </MemoryRouter>
+    </Provider>,
+  );
+};
 
 describe('Home Page', () => {
-  it('renders the feed title', () => {
-    useCurrentUser.mockReturnValue({ currentUser: null });
-    render(<Home />);
-    expect(screen.getByText(/Bacheca/i)).toBeInTheDocument();
+  it('renders the suggestions section', () => {
+    renderHome({
+      user: { currentUser: null },
+      posts: {
+        posts: [],
+        initialLoading: false,
+        isRefreshing: false,
+        hasMore: false,
+        nextCursor: null,
+      },
+    });
+    expect(screen.getByText(/Chi seguire/i)).toBeInTheDocument();
   });
 
   it('renders CreatePost only when user is logged in', () => {
-    // Logged in
-    useCurrentUser.mockReturnValue({ currentUser: { id: '1', username: 'testuser' } });
-    const { rerender } = render(<Home />);
+    const { unmount } = renderHome({
+      user: { currentUser: { _id: '1', username: 'testuser' } },
+      posts: {
+        posts: [],
+        initialLoading: false,
+        isRefreshing: false,
+        hasMore: false,
+        nextCursor: null,
+      },
+    });
     expect(screen.getByTestId('create-post')).toBeInTheDocument();
 
-    // Logged out
-    useCurrentUser.mockReturnValue({ currentUser: null });
-    rerender(<Home />);
+    unmount();
+    renderHome({
+      user: { currentUser: null },
+      posts: {
+        posts: [],
+        initialLoading: false,
+        isRefreshing: false,
+        hasMore: false,
+        nextCursor: null,
+      },
+    });
     expect(screen.queryByTestId('create-post')).not.toBeInTheDocument();
   });
 
-  it('always renders PostFeed', () => {
-    useCurrentUser.mockReturnValue({ currentUser: null });
-    render(<Home />);
-    expect(screen.getByTestId('post-feed')).toBeInTheDocument();
-  });
-
-  it('renders both CreatePost and PostFeed when logged in', () => {
-    useCurrentUser.mockReturnValue({ currentUser: { id: '1', username: 'testuser' } });
-    render(<Home />);
-    expect(screen.getByTestId('create-post')).toBeInTheDocument();
-    expect(screen.getByTestId('post-feed')).toBeInTheDocument();
+  it('renders posts from store', () => {
+    renderHome({
+      user: { currentUser: null },
+      posts: {
+        posts: [{ _id: 'p1', content: 'Hello' }],
+        initialLoading: false,
+        isRefreshing: false,
+        hasMore: false,
+        nextCursor: null,
+      },
+    });
+    expect(screen.getByTestId('post-card')).toHaveTextContent('Hello');
   });
 });

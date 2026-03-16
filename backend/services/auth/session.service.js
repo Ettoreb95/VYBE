@@ -210,11 +210,32 @@ export async function signin({ email, password, ip, userAgent, otp }) {
   }
 
   if (user.twoFactorEnabled) {
-    if (!otp || typeof otp !== 'string')
+    if (!otp || typeof otp !== 'string') {
+      const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+      if (!secret) {
+        return {
+          statusCode: 500,
+          body: {
+            success: false,
+            message: 'Server misconfiguration',
+            code: ErrorCodes.INTERNAL_ERROR,
+          },
+        };
+      }
+      const tempToken = jwt.sign({ userId: String(user._id), type: '2fa-pending' }, secret, {
+        expiresIn: '5m',
+      });
       return {
-        statusCode: 401,
-        body: { success: false, message: '2FA OTP richiesta', code: ErrorCodes.OTP_REQUIRED },
+        statusCode: 200,
+        body: {
+          success: true,
+          requiresOtp: true,
+          tempToken,
+          message: '2FA OTP richiesta',
+          code: ErrorCodes.OTP_REQUIRED,
+        },
       };
+    }
 
     let secret = user.twoFactorSecret;
     if (secret?.includes(':')) {
@@ -367,5 +388,7 @@ export async function refresh({ oldToken, userAgent }) {
 export async function getMe({ userId }) {
   const user = await UserRepository.findById(userId);
   if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
-  return { statusCode: 200, user };
+  const userObj = typeof user.toObject === 'function' ? user.toObject() : user;
+  if (!userObj.privacySettings) userObj.privacySettings = {};
+  return { statusCode: 200, user: userObj };
 }

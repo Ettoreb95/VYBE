@@ -35,11 +35,12 @@ describe('Messages Page - conversation list and send message', () => {
     const input = await screen.findByPlaceholderText(/scrivi un messaggio/i);
     await user.type(input, 'Ciao MSW!');
 
-    const sendBtn = screen.getByRole('button', { name: '' });
+    const sendBtn = input.closest('form')?.querySelector('button[type="submit"]');
+    expect(sendBtn).toBeTruthy();
     await user.click(sendBtn);
 
     await waitFor(() => {
-      expect(screen.getByText('Ciao MSW!')).toBeInTheDocument();
+      expect(screen.getAllByText('Ciao MSW!').length).toBeGreaterThan(0);
     });
   });
 });

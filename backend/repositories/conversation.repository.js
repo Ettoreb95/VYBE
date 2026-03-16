@@ -24,6 +24,16 @@ class ConversationRepository {
   }
 
   // Domain-specific
+  findByParticipantsKey(participantsKey) {
+    return Conversation.findOne({ participantsKey });
+  }
+  upsertByParticipantsKey(participantsKey, insertDoc) {
+    return Conversation.findOneAndUpdate(
+      { participantsKey },
+      { $setOnInsert: insertDoc },
+      { upsert: true, new: true },
+    );
+  }
   findBetweenUsers(userAId, userBId) {
     return Conversation.findOne({ participants: { $all: [userAId, userBId] } });
   }

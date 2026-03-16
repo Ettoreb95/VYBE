@@ -37,6 +37,7 @@ export default {
     create_post: 'Nuovo Post',
     favorites: 'Preferiti',
     topics: 'Argomenti',
+    status: 'Stato',
   },
   feed: {
     relevant: 'Rilevanti',
@@ -210,7 +211,7 @@ export default {
     twoFactor: 'Autenticazione a Due Fattori',
     twoFactorDesc: 'Proteggi il tuo account con un secondo livello di sicurezza',
     twoFactorNote: "Usa un'app come Google Authenticator o Aegis",
-    comingSoon: null,
+    comingSoon: 'Prossimamente',
     twoFactorTitle: 'Autenticazione a Due Fattori (2FA)',
     enable2FA: 'Attiva Autenticazione 2FA',
     scanQR: 'Scannerizza con Google Authenticator / Aegis / Raivo:',
@@ -269,6 +270,8 @@ export default {
     followButton: 'Segui',
     unfollowButton: 'Non seguire più',
     messageButton: 'Messaggio',
+    followAction: 'Segui',
+    followingAction: 'Segui già',
     role: {
       m: 'Amministratore',
       f: 'Amministratrice',
@@ -295,6 +298,12 @@ export default {
     resultsFor: 'Risultati per',
     noResultsDesc: 'Nessun risultato trovato per "{{query}}"',
     resetFilters: 'Resetta filtri',
+    action: {
+      loadMore: 'Carica altri',
+    },
+    empty: {
+      noUsers: 'Nessun utente da scoprire al momento',
+    },
     timeRange: {
       all: 'Sempre',
       month: 'Mese',

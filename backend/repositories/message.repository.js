@@ -1,13 +1,13 @@
 import Message from '../models/message.model.js';
 
 class MessageRepository {
-  async findById(id, projection = null, options = {}) {
+  findById(id, projection = null, options = {}) {
     return Message.findById(id, projection, options);
   }
-  async findOne(filter, projection = null, options = {}) {
+  findOne(filter, projection = null, options = {}) {
     return Message.findOne(filter, projection, options);
   }
-  async find(filter, projection = null, options = {}) {
+  find(filter, projection = null, options = {}) {
     return Message.find(filter, projection, options);
   }
   async create(data) {
@@ -27,7 +27,7 @@ class MessageRepository {
   }
 
   // Domain-specific
-  async findByConversation(conversationId, { limit = 50, sort = { createdAt: -1 } } = {}) {
+  findByConversation(conversationId, { limit = 50, sort = { createdAt: -1 } } = {}) {
     return Message.find({ conversationId, deletedAt: { $exists: false } })
       .sort(sort)
       .limit(Number(limit));

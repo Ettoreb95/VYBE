@@ -24,9 +24,9 @@ describe('AuthService', () => {
   const password = 'Password123!';
 
   beforeEach(() => {
-    const ts = Date.now() + Math.random();
-    email = `authsvc_${ts}@test.com`;
-    username = `authsvc_${ts}`;
+    const ts = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    email = `authsvc${ts}@test.com`;
+    username = `authsvc${ts}`;
   });
 
   it('signup crea utente e token', async () => {
@@ -136,7 +136,7 @@ describe('AuthService', () => {
 
   it('signup gestisce collisioni emailHash con case diversa', async () => {
     await authService.signup({
-      username: 'case_user',
+      username: 'caseuser',
       email: 'Case@Test.com',
       password,
       name: 'Test',
@@ -151,7 +151,7 @@ describe('AuthService', () => {
 
     try {
       await authService.signup({
-        username: 'case_user',
+        username: 'caseuser',
         email: 'case@test.com',
         password,
         name: 'Test',
@@ -172,7 +172,7 @@ describe('AuthService', () => {
 
     try {
       await authService.signup({
-        username: 'case_user_2',
+        username: 'caseuser2',
         email: 'case@test.com',
         password,
         name: 'Test',
@@ -363,7 +363,7 @@ describe('AuthService', () => {
     await User.updateOne({ _id: user._id }, { $set: { isBanned: true } });
     const res = await authService.signin({ email, password, ip: '127.0.0.1', userAgent: 'jest' });
     expect(res.statusCode).toBe(403);
-    expect(res.body.code).toBe('FORBIDDEN');
+    expect(res.body.code).toBe('ACCOUNT_BANNED');
     // ripristina per i test successivi
     await User.updateOne({ _id: user._id }, { $set: { isBanned: false } });
   });
@@ -390,8 +390,10 @@ describe('AuthService', () => {
     );
     // Senza OTP → richiesta
     const noOtp = await authService.signin({ email, password, ip: '127.0.0.1', userAgent: 'jest' });
-    expect(noOtp.statusCode).toBe(401);
+    expect(noOtp.statusCode).toBe(200);
     expect(noOtp.body.code).toBe('OTP_REQUIRED');
+    expect(noOtp.body.requiresOtp).toBe(true);
+    expect(noOtp.body.tempToken).toBeTruthy();
     // OTP errata
     const badOtp = await authService.signin({
       email,
@@ -669,7 +671,7 @@ describe('AuthService', () => {
     });
     try {
       await authService.signup({
-        username: `${username}_2`,
+        username: `${username}2`,
         email,
         password,
         name: 'Test',
@@ -808,7 +810,7 @@ describe('AuthService', () => {
     await user.save();
     const res = await authService.verifyEmail({ email, otp });
     expect(res.statusCode).toBe(200);
-    const updated = await User.findById(user._id);
+    const updated = await User.findById(user._id).select('+verifyOtp');
     expect(updated.isVerified).toBe(true);
     expect(updated.verifyOtp).toBeNull();
   });
@@ -1023,7 +1025,9 @@ describe('AuthService', () => {
     const res = await authService.forgotPassword({ email });
     expect(res.statusCode).toBe(200);
     expect(nodemailer.createTransport).toHaveBeenCalled();
-    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) }).select(
+      '+resetPasswordToken +resetPasswordExpires',
+    );
     expect(user.resetPasswordToken).toBeTruthy();
     expect(user.resetPasswordExpires).toBeTruthy();
   });
@@ -1057,7 +1061,9 @@ describe('AuthService', () => {
       expect(err.statusCode).toBe(500);
       expect(err.code).toBe('INTERNAL_ERROR');
     }
-    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) }).select(
+      '+resetPasswordToken +resetPasswordExpires',
+    );
     expect(user.resetPasswordToken).toBeUndefined();
     expect(user.resetPasswordExpires).toBeUndefined();
   });

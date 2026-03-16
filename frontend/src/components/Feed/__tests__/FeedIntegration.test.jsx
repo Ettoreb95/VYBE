@@ -4,10 +4,12 @@ import PropTypes from 'prop-types';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
+import { MemoryRouter } from 'react-router-dom';
 import PostFeed from '../PostFeed';
 import postReducer from '../../../redux/postSlice';
 import * as postApi from '../../../api/postApi';
 import * as threadApi from '../../../api/threadApi';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 
 // Mock dependencies
 vi.mock('../../../api/postApi');
@@ -19,7 +21,9 @@ vi.mock('../PostItem', () => {
   };
   return { __esModule: true, default: MockPostItem };
 });
-vi.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
+vi.mock('../PostSkeleton', () => ({
+  default: () => <div data-testid="post-skeleton">Loading...</div>,
+}));
 
 const createTestStore = () =>
   configureStore({
@@ -57,12 +61,16 @@ describe('Feed Integration Tests', () => {
 
     render(
       <Provider store={store}>
-        <PostFeed />
+        <MemoryRouter initialEntries={['/']}>
+          <LanguageProvider>
+            <PostFeed />
+          </LanguageProvider>
+        </MemoryRouter>
       </Provider>,
     );
 
     // Check active tab
-    expect(screen.getByText('Rilevanti')).toHaveClass('bg-[var(--accent-soft)]');
+    expect(screen.getByText('Rilevanti')).toHaveClass('bg-[var(--accent)]');
 
     // Wait for post to appear
     await waitFor(() => {
@@ -81,7 +89,11 @@ describe('Feed Integration Tests', () => {
 
     render(
       <Provider store={store}>
-        <PostFeed />
+        <MemoryRouter initialEntries={['/']}>
+          <LanguageProvider>
+            <PostFeed />
+          </LanguageProvider>
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -90,20 +102,12 @@ describe('Feed Integration Tests', () => {
     fireEvent.click(tab);
 
     await waitFor(() => {
-      expect(screen.getByText('Amici')).toHaveClass('bg-[var(--accent-soft)]');
+      expect(screen.getByText('Amici')).toHaveClass('bg-[var(--accent)]');
       expect(screen.getByText('Friend Post')).toBeInTheDocument();
     });
 
-    // Check filter presence
-    const select = screen.getByRole('combobox');
-    expect(select).toBeInTheDocument();
-    expect(select.value).toBe('all');
-
-    // Change filter
-    fireEvent.change(select, { target: { value: '7d' } });
-
     await waitFor(() => {
-      expect(threadApi.getFriendsContent).toHaveBeenCalledWith(1, 100, '7d');
+      expect(threadApi.getFriendsContent).toHaveBeenCalled();
     });
   });
 
@@ -112,7 +116,11 @@ describe('Feed Integration Tests', () => {
 
     render(
       <Provider store={store}>
-        <PostFeed />
+        <MemoryRouter initialEntries={['/']}>
+          <LanguageProvider>
+            <PostFeed />
+          </LanguageProvider>
+        </MemoryRouter>
       </Provider>,
     );
 

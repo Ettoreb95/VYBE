@@ -18,7 +18,7 @@ export class UserService {
       statusCode: 200,
       settings: {
         privacy: user.privacy,
-        privacySettings: user.privacySettings,
+        privacySettings: user.privacySettings || {},
         notificationSettings: user.notificationSettings,
         uiPrefs: user.uiPrefs,
         preferredLanguage: user.preferredLanguage || 'auto',
@@ -92,7 +92,7 @@ export class UserService {
       statusCode: 200,
       settings: {
         privacy: user.privacy,
-        privacySettings: user.privacySettings,
+        privacySettings: user.privacySettings || {},
         notificationSettings: user.notificationSettings,
         uiPrefs: user.uiPrefs,
         preferredLanguage: user.preferredLanguage || 'auto',

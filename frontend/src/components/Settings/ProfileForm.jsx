@@ -9,6 +9,42 @@ import { debounce } from 'lodash';
 import { countries } from '../../data/countries';
 import { useLanguage } from '../../contexts/LanguageContext';
 
+export const createProfileSchema = (t) =>
+  yup.object().shape({
+    name: yup
+      .string()
+      .required(t('profileForm.validation.nameRequired'))
+      .min(2, t('profileForm.validation.nameMin'))
+      .matches(/^[a-zA-Z\s]+$/, t('profileForm.validation.lettersOnly')),
+    surname: yup
+      .string()
+      .required(t('profileForm.validation.surnameRequired'))
+      .min(2, t('profileForm.validation.surnameMin'))
+      .matches(/^[a-zA-Z\s]+$/, t('profileForm.validation.lettersOnly')),
+    age: yup
+      .number()
+      .typeError(t('profileForm.validation.ageNumber'))
+      .required(t('profileForm.validation.ageRequired'))
+      .min(16, t('profileForm.validation.ageMin'))
+      .max(120, t('profileForm.validation.ageMax'))
+      .integer(t('profileForm.validation.ageInteger')),
+    country: yup
+      .string()
+      .required(t('profileForm.validation.countryRequired'))
+      .length(2, t('profileForm.validation.countryInvalid')),
+    sex: yup
+      .string()
+      .required(t('profileForm.validation.sexRequired'))
+      .oneOf(['M', 'F', 'O'], t('profileForm.validation.sexInvalid')),
+    username: yup
+      .string()
+      .required(t('profileForm.validation.usernameRequired'))
+      .min(3, t('profileForm.validation.usernameMin')),
+    bio: yup.string().max(160, t('profileForm.validation.bioMax')),
+    profession: yup.string(),
+    gender: yup.string(),
+  });
+
 const ProfileForm = () => {
   const dispatch = useDispatch();
   const { currentUser, updateStatus, updateError } = useSelector((state) => state.user);
@@ -16,45 +52,7 @@ const ProfileForm = () => {
   const [checkingUsername, setCheckingUsername] = useState(false);
   const { t } = useLanguage();
 
-  const profileSchema = useMemo(
-    () =>
-      yup.object().shape({
-        name: yup
-          .string()
-          .required(t('profileForm.validation.nameRequired'))
-          .min(2, t('profileForm.validation.nameMin'))
-          .matches(/^[a-zA-Z\s]+$/, t('profileForm.validation.lettersOnly')),
-        surname: yup
-          .string()
-          .required(t('profileForm.validation.surnameRequired'))
-          .min(2, t('profileForm.validation.surnameMin'))
-          .matches(/^[a-zA-Z\s]+$/, t('profileForm.validation.lettersOnly')),
-        age: yup
-          .number()
-          .typeError(t('profileForm.validation.ageNumber'))
-          .required(t('profileForm.validation.ageRequired'))
-          .min(16, t('profileForm.validation.ageMin'))
-          .max(120, t('profileForm.validation.ageMax'))
-          .integer(t('profileForm.validation.ageInteger')),
-        country: yup
-          .string()
-          .required(t('profileForm.validation.countryRequired'))
-          .length(2, t('profileForm.validation.countryInvalid')),
-        sex: yup
-          .string()
-          .required(t('profileForm.validation.sexRequired'))
-          .oneOf(['M', 'F', 'O'], t('profileForm.validation.sexInvalid')),
-        username: yup
-          .string()
-          .required(t('profileForm.validation.usernameRequired'))
-          .min(3, t('profileForm.validation.usernameMin')),
-        bio: yup.string().max(160, t('profileForm.validation.bioMax')),
-        profession: yup.string(),
-        // Legacy or optional
-        gender: yup.string(),
-      }),
-    [t],
-  );
+  const profileSchema = useMemo(() => createProfileSchema(t), [t]);
 
   const {
     register,

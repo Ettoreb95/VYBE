@@ -6,6 +6,7 @@ import Header from '../Header';
 import useCurrentUser from '../../../hooks/useCurrentUser';
 import { useDispatch, useSelector } from 'react-redux';
 import '@testing-library/jest-dom';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 
 // Mock hooks
 vi.mock('../../../hooks/useCurrentUser');
@@ -20,7 +21,7 @@ vi.mock('../../icons/VybeIcons', () => ({
   ProfileIcon: () => <span>Profile</span>,
   SettingsIcon: () => <span>Settings</span>,
 }));
-vi.mock('../ThemeToggle', () => () => <button>ThemeToggle</button>);
+vi.mock('../ThemeToggle', () => ({ default: () => <button>ThemeToggle</button> }));
 
 describe('Header Component - Status Indicators', () => {
   const mockDispatch = jest.fn();
@@ -52,7 +53,9 @@ describe('Header Component - Status Indicators', () => {
   test('renders user avatar with online status indicator initially', () => {
     render(
       <BrowserRouter>
-        <Header />
+        <LanguageProvider>
+          <Header />
+        </LanguageProvider>
       </BrowserRouter>,
     );
 
@@ -69,7 +72,9 @@ describe('Header Component - Status Indicators', () => {
   test('updates status indicator to away after 10 seconds', () => {
     render(
       <BrowserRouter>
-        <Header />
+        <LanguageProvider>
+          <Header />
+        </LanguageProvider>
       </BrowserRouter>,
     );
 
@@ -86,7 +91,9 @@ describe('Header Component - Status Indicators', () => {
   test('updates status indicator to offline after 20 seconds (10s online -> 10s away -> offline)', () => {
     render(
       <BrowserRouter>
-        <Header />
+        <LanguageProvider>
+          <Header />
+        </LanguageProvider>
       </BrowserRouter>,
     );
 
@@ -103,7 +110,9 @@ describe('Header Component - Status Indicators', () => {
   test('dispatches incrementNotificationCount periodically', () => {
     render(
       <BrowserRouter>
-        <Header />
+        <LanguageProvider>
+          <Header />
+        </LanguageProvider>
       </BrowserRouter>,
     );
 

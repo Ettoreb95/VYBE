@@ -178,21 +178,21 @@ describe('Auth Endpoints', () => {
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: validUser.email, password: validUser.password });
       const authCookie = signin.headers['set-cookie'].find((c) => c.includes('access_token='));
-      const spy = jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,AAA');
+      const spy = jest.spyOn(QRCode, 'toString').mockResolvedValue('<svg></svg>');
       const csrf3 = await getCsrfToken(app);
       const setup = await request(app)
         .post('/api/v1/auth/2fa/setup')
         .set('x-csrf-token', csrf3)
         .set('Cookie', `${authCookie}; csrf-token=${csrf3}`);
       expect(setup.statusCode).toBe(200);
-      const secret = setup.body.secret;
+      const secret = setup.body.data.secretBase32;
       const token = speakeasy.totp({ secret, encoding: 'base32' });
       const csrf4 = await getCsrfToken(app);
       const verify = await request(app)
         .post('/api/v1/auth/2fa/verify')
         .set('x-csrf-token', csrf4)
         .set('Cookie', `${authCookie}; csrf-token=${csrf4}`)
-        .send({ token });
+        .send({ otp: token });
       expect(verify.statusCode).toBe(200);
       expect(spy).toHaveBeenCalled();
     });
@@ -211,7 +211,7 @@ describe('Auth Endpoints', () => {
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: 't2@example.com', password: validUser.password });
       const authCookie = signin.headers['set-cookie'].find((c) => c.includes('access_token='));
-      jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,BBB');
+      jest.spyOn(QRCode, 'toString').mockResolvedValue('<svg></svg>');
       const csrf3 = await getCsrfToken(app);
       await request(app)
         .post('/api/v1/auth/2fa/setup')
@@ -222,8 +222,8 @@ describe('Auth Endpoints', () => {
         .post('/api/v1/auth/2fa/verify')
         .set('x-csrf-token', csrf4)
         .set('Cookie', `${authCookie}; csrf-token=${csrf4}`)
-        .send({ token: '000000' });
-      expect(verify.statusCode).toBe(400);
+        .send({ otp: '000000' });
+      expect(verify.statusCode).toBe(401);
     });
   });
 });

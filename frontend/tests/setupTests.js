@@ -1,4 +1,11 @@
 import '@testing-library/jest-dom';
+import { vi } from 'vitest';
+
+vi.mock('@/hooks/useSocket', () => ({
+  SocketProvider: ({ children }) => children,
+  useSocket: () => ({ socket: null, onlineUsers: [] }),
+  default: () => ({ socket: null, onlineUsers: [] }),
+}));
 
 // Mock IntersectionObserver
 global.IntersectionObserver = class IntersectionObserver {
@@ -10,17 +17,7 @@ global.IntersectionObserver = class IntersectionObserver {
     disconnect() {}
 };
 
-// Vitest compatibility for existing Jest-style tests
-// Map global jest API to Vitest's vi implementation
-try {
-  const { vi } = await import('vitest');
-  // Provide basic jest alias for mock, fn, spyOn, useFakeTimers, etc.
-  // This keeps legacy tests that call jest.* working under Vitest.
-  // If running under Jest, this is a no-op.
-  global.jest = vi;
-} catch (_) {
-  // Running under Jest or another runner; ignore
-}
+global.jest = vi;
 
 // MSW: set up request interception for axios/fetch used in tests
 try {
@@ -44,12 +41,78 @@ if (!global.navigator.clipboard) {
   };
 }
 
-// Mock socket hook globally to avoid real-time side effects in component tests
-try {
-  const { vi } = await import('vitest');
-  vi.mock('@/hooks/useSocket', () => ({
-    useSocket: () => ({ socket: null, onlineUsers: [] }),
-  }));
-} catch (_) {
-  // Ignore if not under Vitest
-}
+const getValue = (obj, key) => {
+  if (!obj || !key) return undefined;
+  return key.split('.').reduce((acc, part) => {
+    if (acc && typeof acc === 'object' && Object.prototype.hasOwnProperty.call(acc, part)) {
+      return acc[part];
+    }
+    return undefined;
+  }, obj);
+};
+
+const interpolate = (str, vars) => {
+  if (typeof str !== 'string') return str;
+  if (!vars) return str;
+  return str.replace(/{{\s*([a-zA-Z0-9_]+)\s*}}/g, (_, k) => {
+    const v = vars[k];
+    return v === undefined || v === null ? '' : String(v);
+  });
+};
+
+const resolveKeyVariant = (key, vars, data) => {
+  if (!vars) return key;
+
+  if (typeof vars.count === 'number') {
+    const count = vars.count;
+    const zeroKey = `${key}.zero`;
+    const oneKey = `${key}.one`;
+    const otherKey = `${key}.other`;
+
+    if (count === 0 && getValue(data, zeroKey) !== undefined) return zeroKey;
+    if (count === 1 && getValue(data, oneKey) !== undefined) return oneKey;
+    if (getValue(data, otherKey) !== undefined) return otherKey;
+  }
+
+  if (vars.gender) {
+    const genderKey = `${key}.${vars.gender}`;
+    if (getValue(data, genderKey) !== undefined) return genderKey;
+  }
+
+  return key;
+};
+
+const translate = (resources, language, fallbackLanguage) => (key, vars) => {
+  const primary = resources?.[language] || {};
+  const fallback = resources?.[fallbackLanguage] || {};
+
+  const primaryVariantKey = resolveKeyVariant(key, vars, primary);
+  const fallbackVariantKey = resolveKeyVariant(key, vars, fallback);
+
+  const primaryValue = getValue(primary, primaryVariantKey);
+  if (primaryValue !== undefined) {
+    if (typeof primaryValue === 'object') return key;
+    return interpolate(primaryValue, vars);
+  }
+
+  const fallbackValue = getValue(fallback, fallbackVariantKey);
+  if (fallbackValue !== undefined) {
+    if (typeof fallbackValue === 'object') return key;
+    return interpolate(fallbackValue, vars);
+  }
+
+  return key;
+};
+
+const { default: it } = await import('../src/locales/it.js');
+const { default: en } = await import('../src/locales/en.js');
+
+globalThis.__VYBE_TEST_I18N__ = {
+  language: 'it',
+  fallbackLanguage: 'en',
+  resources: {
+    it,
+    en,
+  },
+  t: translate({ it, en }, 'it', 'en'),
+};

@@ -3,7 +3,7 @@ import { cache } from '../config/redis.js';
 import logger from '../utils/logger.js';
 import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
-import { refreshService } from '../services/auth.service.js';
+import authService from '../services/auth.service.js';
 
 /** Estrae il JWT esclusivamente dal cookie httpOnly 'access_token' */
 function extractToken(req) {
@@ -30,26 +30,9 @@ export const isAuth = async (req, res, next) => {
       return res.status(500).json({ success: false, message: 'Server misconfiguration' });
     }
 
-    const isBlacklisted = await cache.get(`blacklist:${token}`);
-    if (isBlacklisted) {
-      return res.status(401).json({
-        success: false,
-        code: ErrorCodes.TOKEN_REVOKED,
-        message: 'Token revoked',
-      });
-    }
-
+    let decoded;
     try {
-      const decoded = jwt.verify(token, secret);
-      if (!decoded?.userId) {
-        return res.status(401).json({
-          success: false,
-          message: 'Invalid token structure',
-        });
-      }
-
-      req.userId = decoded.userId;
-      return next();
+      decoded = jwt.verify(token, secret);
     } catch (err) {
       if (err.name !== 'TokenExpiredError') {
         return res.status(401).json({ success: false, message: 'Invalid token' });
@@ -65,7 +48,7 @@ export const isAuth = async (req, res, next) => {
       }
 
       try {
-        const result = await refreshService({
+        const result = await authService.refresh({
           oldToken: oldRefresh,
           userAgent: req.get?.('user-agent') || '',
         });
@@ -98,6 +81,33 @@ export const isAuth = async (req, res, next) => {
       }
       return next();
     }
+
+    if (!decoded?.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token structure',
+      });
+    }
+
+    try {
+      const isBlacklisted = await cache.get(`blacklist:${token}`);
+      if (isBlacklisted) {
+        return res.status(401).json({
+          success: false,
+          code: ErrorCodes.TOKEN_REVOKED,
+          message: 'Token revoked',
+        });
+      }
+    } catch (e) {
+      logger.error('Auth Middleware Error:', e.message);
+      return res.status(500).json({
+        success: false,
+        message: 'Internal server error during authentication',
+      });
+    }
+
+    req.userId = decoded.userId;
+    return next();
   } catch (error) {
     logger.error('Auth Middleware Error:', error.message);
     return res.status(500).json({
