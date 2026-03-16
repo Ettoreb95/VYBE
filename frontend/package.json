@@ -52,7 +52,7 @@
     "identity-obj-proxy": "^3.0.0",
     "jsdom": "^28.1.0",
     "msw": "^2.12.11",
-    "postcss": "^8.4.35",
+    "postcss": "^8.5.8",
     "prettier": "^3.8.1",
     "rollup-plugin-visualizer": "^7.0.1",
     "tailwindcss": "^3.4.1",
