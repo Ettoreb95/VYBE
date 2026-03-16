@@ -1,0 +1,75 @@
+import rateLimit from 'express-rate-limit';
+import { RedisStore } from 'rate-limit-redis';
+import redisClient from '../config/redis.js';
+import logger from '../utils/logger.js';
+
+/**
+ * Crea un'istanza RedisStore compatibile con express-rate-limit v7.
+ * Fallback a memory store se Redis non è disponibile.
+ */
+function createStore(prefix) {
+  try {
+    return new RedisStore({
+      sendCommand: (...args) => redisClient.sendCommand(args),
+      prefix: `rl:${prefix}:`,
+    });
+  } catch {
+    logger.warn(`[RateLimit] Redis store non disponibile per '${prefix}', uso memory store`);
+    return undefined; // express-rate-limit usa memory store come fallback
+  }
+}
+
+const LIMITS = {
+  global:        { windowMs: 15 * 60 * 1000, max: 500 },   // 500 req/15min per IP
+  auth:          { windowMs: 15 * 60 * 1000, max: 20 },    // 20 tentativi auth/15min
+  signin:        { windowMs: 15 * 60 * 1000, max: 10 },    // 10 signin/15min (brute force)
+  passwordReset: { windowMs: 60 * 60 * 1000, max: 5 },     // 5 reset/ora
+  upload:        { windowMs: 60 * 60 * 1000, max: 30 },    // 30 upload/ora
+};
+
+function buildLimiter(key, options = {}) {
+  const { windowMs, max } = LIMITS[key];
+  return rateLimit({
+    windowMs,
+    max,
+    standardHeaders: 'draft-7', // Invia header RateLimit-*
+    legacyHeaders: false,
+    store: createStore(key),
+    handler: (req, res) => {
+      const retryAfter = Math.ceil(windowMs / 1000);
+      logger.warn(`[RateLimit] ${key} limit reached for IP ${req.ip}`);
+      res
+        .status(429)
+        .set('Retry-After', String(retryAfter))
+        .json({
+          success: false,
+          message: 'Troppe richieste. Riprova più tardi.',
+          retryAfter,
+        });
+    },
+    ...options,
+  });
+}
+
+// Limiter globale (tutte le route)
+export const globalLimiter = buildLimiter('global');
+
+// Limiter per tutto /api/auth/*
+export const authLimiter = buildLimiter('auth');
+
+// Limiter specifico per POST /api/auth/signin
+export const signinLimiter = buildLimiter('signin');
+
+// Limiter per reset password
+export const passwordResetLimiter = buildLimiter('passwordReset');
+
+// Limiter per upload
+export const uploadLimiter = buildLimiter('upload');
+
+export default {
+  globalLimiter,
+  authLimiter,
+  signinLimiter,
+  passwordResetLimiter,
+  uploadLimiter,
+};
