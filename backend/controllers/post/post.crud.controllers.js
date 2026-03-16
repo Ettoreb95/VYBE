@@ -11,8 +11,9 @@ import { moderateContent, getContextFromPost } from '../../services/contentModer
 import { detectAIContent } from '../../services/aiDetector.js';
 import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
-import { buildAntiCartelFeed, buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
+import { buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
+import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 /**
  * Crea un nuovo post con contenuti e media.
@@ -46,6 +47,7 @@ export const createPost = async (req, res, next) => {
     let linkData = null;
     let parsedTargetThreads = [];
     let parsedPoll = null;
+    let asyncUpload = null;
 
     if (targetThreads) {
       try {
@@ -80,19 +82,29 @@ export const createPost = async (req, res, next) => {
       let uploadResult = null;
       try {
         const buffer = await fs.readFile(req.file.path);
-        uploadResult = await uploadToCloudinary(buffer, 'posts');
-      } catch (e) {
+        if (process.env.ASYNC_UPLOAD === 'true') {
+          asyncUpload = {
+            fileBuffer: buffer.toString('base64'),
+            mimetype: detectedMime,
+            originalname: req.file.originalname,
+          };
+        } else {
+          uploadResult = await uploadToCloudinary(buffer, 'posts');
+        }
+      } catch (_e) {
         // noop, gestito sotto
       } finally {
         await fs.unlink(req.file.path).catch(() => {});
       }
-      if (!uploadResult?.url) {
+      if (!asyncUpload && !uploadResult?.url) {
         return next(
           new AppError('Failed to upload media. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
         );
       }
 
-      mediaUrl = uploadResult.url;
+      if (!asyncUpload) {
+        mediaUrl = uploadResult.url;
+      }
       if (isImage) mediaType = 'image';
       else if (isVideo) mediaType = 'video';
       else mediaType = 'file';
@@ -169,6 +181,39 @@ export const createPost = async (req, res, next) => {
     }
 
     await newPost.save();
+    if (asyncUpload) {
+      try {
+        const job = await mediaUploadQueue.add(
+          'upload',
+          {
+            postId: String(newPost._id),
+            userId,
+            fileBuffer: asyncUpload.fileBuffer,
+            mimetype: asyncUpload.mimetype,
+            originalname: asyncUpload.originalname,
+          },
+          {
+            attempts: 3,
+            backoff: { type: 'exponential', delay: 2000 },
+            jobId: String(newPost._id),
+          },
+        );
+        return res.status(202).json({
+          success: true,
+          status: 'processing',
+          jobId: job?.id,
+          postId: String(newPost._id),
+        });
+      } catch (err) {
+        return next(
+          new AppError(
+            err?.message || 'Failed to enqueue media upload',
+            500,
+            ErrorCodes.INTERNAL_ERROR,
+          ),
+        );
+      }
+    }
     try {
       await syncPostCreateOrUpdate(newPost);
     } catch {}
@@ -251,7 +296,11 @@ export const getPosts = async (req, res, next) => {
       });
     }
 
-    const { data: feed, nextCursor, hasMore } = await buildAntiCartelFeedCursor(req.userId, {
+    const {
+      data: feed,
+      nextCursor,
+      hasMore,
+    } = await buildAntiCartelFeedCursor(req.userId, {
       cursor,
       limit,
     });

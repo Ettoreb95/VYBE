@@ -7,6 +7,9 @@ export class Queue {
   add(name, data, opts) {
     return Promise.resolve({ name, data, opts, id: 'mock-job-id' });
   }
+  getJob(id) {
+    return Promise.resolve(null);
+  }
   close() {
     return Promise.resolve();
   }

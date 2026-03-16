@@ -5,11 +5,9 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import * as sessionService from '../services/auth/session.service.js';
 import RefreshToken from '../models/RefreshToken.js';
 
-let mongod;
 const BASE_USER = {
   name: 'Test',
   surname: 'User',
@@ -30,14 +28,8 @@ function makeUser(suffix = Date.now()) {
   };
 }
 
-beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
-});
-afterAll(async () => {
-  await mongoose.disconnect();
-  await mongod.stop();
-});
+beforeAll(async () => {});
+afterAll(async () => {});
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
 });

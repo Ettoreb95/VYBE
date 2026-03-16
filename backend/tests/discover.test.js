@@ -26,10 +26,10 @@ describe('Discover Users Endpoint', () => {
     });
     authToken = authData.token;
     myUserId = authData.userId;
-     csrfToken = authData.csrfToken;
+    csrfToken = authData.csrfToken;
 
     // 2. Create other users
-    const user1 = await User.create({
+    await User.create({
       username: 'user1',
       email: 'user1@example.com',
       password: 'Password123!',

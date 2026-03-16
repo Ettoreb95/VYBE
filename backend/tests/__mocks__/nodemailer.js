@@ -1,3 +1,5 @@
+import { jest } from '@jest/globals';
+
 const calls = {
   createTransport: [],
   sendMail: [],
@@ -5,7 +7,7 @@ const calls = {
 
 const state = { fail: false };
 
-function createTransport() {
+const createTransport = jest.fn(() => {
   const transport = {
     sendMail: async (options) => {
       if (state.fail) {
@@ -18,7 +20,7 @@ function createTransport() {
   };
   calls.createTransport.push({});
   return transport;
-}
+});
 
 export default { createTransport };
 export { createTransport, calls, state };

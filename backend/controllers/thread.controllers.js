@@ -28,16 +28,18 @@ export const getSubscribedThreads = async (req, res, next) => {
       return acc;
     }, {});
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(
       Post,
       { _id: { $in: postIds } },
       {
         cursor,
         limit,
         sort: { updatedAt: -1 },
-        populate: [
-          { path: 'author', select: 'username profileImage' },
-        ],
+        populate: [{ path: 'author', select: 'username profileImage' }],
       },
     );
 
@@ -68,7 +70,11 @@ export const getSubscribedThreads = async (req, res, next) => {
                 post: 1,
                 content: 1,
                 createdAt: 1,
-                author: { _id: '$author._id', username: '$author.username', profileImage: '$author.profileImage' },
+                author: {
+                  _id: '$author._id',
+                  username: '$author.username',
+                  profileImage: '$author.profileImage',
+                },
               },
             },
           ],
@@ -118,7 +124,11 @@ export const getFriendThreads = async (req, res, next) => {
 
     const following = user.following;
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(
       Post,
       { author: { $in: following } },
       {
@@ -245,7 +255,11 @@ export const getSubscribedThreadsByEngagement = async (req, res, next) => {
       return acc;
     }, {});
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(
       Post,
       { _id: { $in: postIds } },
       {
@@ -313,23 +327,23 @@ export const getFriendsContent = async (req, res, next) => {
       }
     }
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
-      Post,
-      query,
-      {
-        cursor,
-        limit,
-        sort: { createdAt: -1 },
-        populate: [
-          { path: 'author', select: 'username profileImage' },
-          {
-            path: 'comments',
-            options: { sort: { createdAt: -1 }, limit: 1 },
-            populate: { path: 'author', select: 'username' },
-          },
-        ],
-      },
-    );
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(Post, query, {
+      cursor,
+      limit,
+      sort: { createdAt: -1 },
+      populate: [
+        { path: 'author', select: 'username profileImage' },
+        {
+          path: 'comments',
+          options: { sort: { createdAt: -1 }, limit: 1 },
+          populate: { path: 'author', select: 'username' },
+        },
+      ],
+    });
 
     // Check read status
     const threadIds = threads.map((t) => t._id);

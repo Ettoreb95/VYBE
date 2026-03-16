@@ -13,4 +13,3 @@ bookmarkSchema.index({ user: 1, post: 1 }, { unique: true });
 
 const Bookmark = mongoose.model('Bookmark', bookmarkSchema);
 export default Bookmark;
-

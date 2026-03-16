@@ -26,6 +26,11 @@ const LanguageContext = createContext();
  * Includes caching and performance optimizations.
  */
 export const LanguageProvider = ({ children }) => {
+  const testResources =
+    process.env.NODE_ENV === 'test' && !globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__
+      ? globalThis.__VYBE_TEST_I18N__?.resources
+      : null;
+
   // Initial state: read from localStorage or use default
   const [language, setLanguageState] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -35,12 +40,17 @@ export const LanguageProvider = ({ children }) => {
     return DEFAULT_LANGUAGE;
   });
 
-  const [translations, setTranslations] = useState({ lang: DEFAULT_LANGUAGE, data: {} });
-  const [fallbackTranslations, setFallbackTranslations] = useState({});
-  const [isLoading, setIsLoading] = useState(true);
+  const [translations, setTranslations] = useState(() => ({
+    lang: DEFAULT_LANGUAGE,
+    data: testResources?.[DEFAULT_LANGUAGE] || {},
+  }));
+  const [fallbackTranslations, setFallbackTranslations] = useState(
+    () => testResources?.[FALLBACK_LANGUAGE] || {},
+  );
+  const [isLoading, setIsLoading] = useState(() => !testResources);
 
   // Ref to store loaded locales to avoid re-parsing/re-fetching
-  const loadedLocalesRef = useRef({});
+  const loadedLocalesRef = useRef(testResources ? { ...testResources } : {});
 
   const LOCALE_IMPORTS = useMemo(
     () => ({
@@ -86,6 +96,15 @@ export const LanguageProvider = ({ children }) => {
     let isMounted = true;
 
     const loadTranslations = async () => {
+      if (testResources) {
+        if (isMounted) {
+          setTranslations({ lang: language, data: testResources?.[language] || {} });
+          setFallbackTranslations(testResources?.[FALLBACK_LANGUAGE] || {});
+          setIsLoading(false);
+        }
+        return;
+      }
+
       setIsLoading(true);
 
       // Load current language
@@ -111,7 +130,7 @@ export const LanguageProvider = ({ children }) => {
     return () => {
       isMounted = false;
     };
-  }, [language, loadLocale]);
+  }, [language, loadLocale, testResources]);
 
   // Function to change language
   const setLanguage = useCallback(

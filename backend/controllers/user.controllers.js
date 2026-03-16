@@ -159,9 +159,12 @@ export const getFollowers = async (req, res) => {
     const result = await userService.getFollowers({ id, cursor, limit });
     if (result.cache) res.setHeader('X-Cache', result.cache);
     if (result.payload) return res.status(result.statusCode).json(result.payload);
-    return res
-      .status(result.statusCode)
-      .json({ success: true, users: result.users, nextCursor: result.nextCursor || null, hasMore: result.hasMore ?? false });
+    return res.status(result.statusCode).json({
+      success: true,
+      users: result.users,
+      nextCursor: result.nextCursor || null,
+      hasMore: result.hasMore ?? false,
+    });
   } catch (error) {
     logger.error('Get Followers Error:', error.message);
     res.status(500).json({ success: false, message: 'Internal Server Error' });
@@ -176,9 +179,12 @@ export const getFollowing = async (req, res) => {
     const result = await userService.getFollowing({ id, cursor, limit });
     if (result.cache) res.setHeader('X-Cache', result.cache);
     if (result.payload) return res.status(result.statusCode).json(result.payload);
-    return res
-      .status(result.statusCode)
-      .json({ success: true, users: result.users, nextCursor: result.nextCursor || null, hasMore: result.hasMore ?? false });
+    return res.status(result.statusCode).json({
+      success: true,
+      users: result.users,
+      nextCursor: result.nextCursor || null,
+      hasMore: result.hasMore ?? false,
+    });
   } catch (error) {
     logger.error('Get Following Error:', error.message);
     res.status(500).json({ success: false, message: 'Internal Server Error' });

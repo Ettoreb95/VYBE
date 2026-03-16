@@ -12,6 +12,7 @@ import {
   exportPollToCSV,
   votePoll,
   getLinkPreview,
+  getUploadStatus,
   searchPosts,
   translatePostController,
   translateCommentController,
@@ -40,6 +41,7 @@ router.get('/feed/following', isAuth, getFollowingPosts);
 router.get('/feed/top', isAuth, getTopInteractionsPosts);
 router.put('/profile-picture', isAuth, upload.single('file'), updateProfilePicture);
 router.put('/:id/like', isAuth, writeLimiter, likePost);
+router.get('/:id/upload-status', isAuth, getUploadStatus);
 router.get('/:id/likes', isAuth, getPostLikes);
 router.get('/:id/poll/export', isAuth, exportPollToCSV);
 router.post('/:id/poll/vote', isAuth, writeLimiter, votePoll);

@@ -111,7 +111,9 @@ app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
-app.use(mongoSanitize());
+if (process.env.NODE_ENV !== 'test') {
+  app.use(mongoSanitize());
+}
 
 // ─── 1.6 Swagger UI ───────────────────────────────────────────────────
 if (process.env.NODE_ENV === 'production') {
@@ -138,7 +140,6 @@ app.use(cors({ origin: corsOrigins, credentials: true }));
 app.use(cookieParser());
 
 app.use(languageDetector);
-app.get('/api/users/me', isAuth, getMe);
 
 // ─── 3.5 Bot & IP Protection ──────────────────────────────────────────
 app.use(botProtection);
@@ -148,6 +149,7 @@ app.use(ipReputation);
 app.use(express.json({ limit: '1mb' }));
 
 // Protected user info (must pass bot & IP protections)
+// DEDUP: unica registrazione /api/users/me [sprint-2]
 app.get('/api/users/me', isAuth, getMe);
 
 app.use(

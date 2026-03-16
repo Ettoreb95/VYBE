@@ -1,5 +1,6 @@
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
+import mongoose from 'mongoose';
 import UserRepository from '../repositories/user.repository.js';
 import PostRepository from '../repositories/post.repository.js';
 import { validatePersonalData } from '../utils/validators.js';
@@ -45,16 +46,16 @@ export class UserService {
           privacy.profileVisibility === 'private'
             ? 'Private'
             : privacy.profileVisibility === 'followers_only'
-            ? 'Private' // non esiste mapping esatto; mantieni più restrittivo
-            : 'Public';
+              ? 'Private' // non esiste mapping esatto; mantieni più restrittivo
+              : 'Public';
       }
       if (privacy.allowMessageFrom) {
         user.privacySettings.directMessageVisibility =
           privacy.allowMessageFrom === 'nobody'
             ? 'Nobody'
             : privacy.allowMessageFrom === 'following'
-            ? 'Followers'
-            : 'Everyone';
+              ? 'Followers'
+              : 'Everyone';
       }
     }
     if (privacySettings && typeof privacySettings === 'object') {
@@ -66,16 +67,16 @@ export class UserService {
           privacySettings.accountVisibility === 'Private'
             ? 'private'
             : privacySettings.accountVisibility === 'Followers'
-            ? 'followers_only'
-            : 'public';
+              ? 'followers_only'
+              : 'public';
       }
       if (privacySettings.directMessageVisibility) {
         mapped.allowMessageFrom =
           privacySettings.directMessageVisibility === 'Nobody'
             ? 'nobody'
             : privacySettings.directMessageVisibility === 'Followers'
-            ? 'following'
-            : 'everyone';
+              ? 'following'
+              : 'everyone';
       }
       user.privacy = { ...user.privacy, ...mapped };
     }
@@ -187,73 +188,91 @@ export class UserService {
     return { statusCode: 200, cache: 'MISS', payload };
   }
 
-  async getFollowers({ id }) {
+  async getFollowers({ id, cursor = null, limit = 20 } = {}) {
     try {
-      const cached = await cache.get(`followers:${id}`);
-      if (cached) return { statusCode: 200, cache: 'HIT', users: cached };
+      if (!cursor) {
+        const cached = await cache.get(`followers:${id}`);
+        if (cached) return { statusCode: 200, cache: 'HIT', users: cached, hasMore: false };
+      }
     } catch {}
-    const user = await UserRepository.findWithPopulate(
-      id,
-      'followers',
-      'username name profileImage profession',
-    );
+
+    const user = await UserRepository.findById(id);
     if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-    const followerIds = (user.followers || []).map((uid) => uid.toString());
-    let idCursor = null;
-    if (cursor && typeof cursor === 'string') {
-      idCursor = cursor;
+
+    const allIds = (user.followers || []).map((uid) => String(uid)).reverse();
+    const safeLimit = Math.min(Number(limit) || 20, 100);
+
+    let start = 0;
+    if (cursor) {
+      const idx = allIds.indexOf(String(cursor));
+      if (idx >= 0) start = idx + 1;
     }
-    const followDocs = await FollowModel.find(match)
-      .sort({ _id: -1 })
-      .limit(Number(limit) + 1)
-      .select('follower')
-      .lean();
-    const hasMore = followDocs.length > limit;
-    const pageDocs = hasMore ? followDocs.slice(0, limit) : followDocs;
-    const followerIds = pageDocs.map((d) => d.follower);
-    const users = await UserModel.find({ _id: { $in: followerIds } })
-      .select('username name profileImage profession')
-      .lean();
-    const map = new Map(users.map((u) => [u._id.toString(), u]));
-    const data = followerIds
-      .map((id) => map.get(id.toString()))
-      .filter(Boolean);
-    const nextCursor = hasMore ? String(pageDocs[pageDocs.length - 1]._id) : null;
+
+    const pageIds = allIds.slice(start, start + safeLimit + 1);
+    const hasMore = pageIds.length > safeLimit;
+    const ids = hasMore ? pageIds.slice(0, safeLimit) : pageIds;
+
+    const objIds = ids
+      .filter((v) => mongoose.Types.ObjectId.isValid(v))
+      .map((v) => new mongoose.Types.ObjectId(v));
+
+    const users = await UserRepository.aggregate([
+      { $match: { _id: { $in: objIds } } },
+      { $project: { username: 1, name: 1, profileImage: 1, profession: 1 } },
+    ]);
+
+    const map = new Map(users.map((u) => [String(u._id), u]));
+    const data = ids.map((uid) => map.get(String(uid))).filter(Boolean);
+    const nextCursor = hasMore ? String(ids[ids.length - 1]) : null;
+
+    try {
+      if (!cursor) await cache.set(`followers:${id}`, data, 60);
+    } catch {}
+
     return { statusCode: 200, users: data, hasMore, nextCursor };
   }
 
-  async getFollowing({ id }) {
+  async getFollowing({ id, cursor = null, limit = 20 } = {}) {
     try {
-      const cached = await cache.get(`following:${id}`);
-      if (cached) return { statusCode: 200, cache: 'HIT', users: cached };
+      if (!cursor) {
+        const cached = await cache.get(`following:${id}`);
+        if (cached) return { statusCode: 200, cache: 'HIT', users: cached, hasMore: false };
+      }
     } catch {}
-    const user = await UserRepository.findWithPopulate(
-      id,
-      'following',
-      'username name profileImage profession',
-    );
+
+    const user = await UserRepository.findById(id);
     if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-    const followingIds = (user.following || []).map((uid) => uid.toString());
-    let idCursor = null;
-    if (cursor && typeof cursor === 'string') {
-      idCursor = cursor;
+
+    const allIds = (user.following || []).map((uid) => String(uid)).reverse();
+    const safeLimit = Math.min(Number(limit) || 20, 100);
+
+    let start = 0;
+    if (cursor) {
+      const idx = allIds.indexOf(String(cursor));
+      if (idx >= 0) start = idx + 1;
     }
-    const followDocs = await FollowModel.find(match)
-      .sort({ _id: -1 })
-      .limit(Number(limit) + 1)
-      .select('following')
-      .lean();
-    const hasMore = followDocs.length > limit;
-    const pageDocs = hasMore ? followDocs.slice(0, limit) : followDocs;
-    const followingIds = pageDocs.map((d) => d.following);
-    const users = await UserModel.find({ _id: { $in: followingIds } })
-      .select('username name profileImage profession')
-      .lean();
-    const map = new Map(users.map((u) => [u._id.toString(), u]));
-    const data = followingIds
-      .map((id) => map.get(id.toString()))
-      .filter(Boolean);
-    const nextCursor = hasMore ? String(pageDocs[pageDocs.length - 1]._id) : null;
+
+    const pageIds = allIds.slice(start, start + safeLimit + 1);
+    const hasMore = pageIds.length > safeLimit;
+    const ids = hasMore ? pageIds.slice(0, safeLimit) : pageIds;
+
+    const objIds = ids
+      .filter((v) => mongoose.Types.ObjectId.isValid(v))
+      .map((v) => new mongoose.Types.ObjectId(v));
+
+    const users = await UserRepository.aggregate([
+      { $match: { _id: { $in: objIds } } },
+      { $project: { username: 1, name: 1, profileImage: 1, profession: 1 } },
+    ]);
+
+    const map = new Map(users.map((u) => [String(u._id), u]));
+    const data = ids.map((uid) => map.get(String(uid))).filter(Boolean);
+    const nextCursor = hasMore ? String(ids[ids.length - 1]) : null;
+
+    try {
+      if (!cursor) await cache.set(`following:${id}`, data, 60);
+    } catch {}
+
     return { statusCode: 200, users: data, hasMore, nextCursor };
   }
 
@@ -387,23 +406,35 @@ export class UserService {
     return { statusCode: 200, users };
   }
 
-  async discoverUsers({ userId, page = 1, limit = 10 }) {
-    const skip = (page - 1) * limit;
+  async discoverUsers({ userId, cursor = null, limit = 10, page = null } = {}) {
     const currentUser = await UserRepository.findByIdWithSelect(userId, 'following');
     if (!currentUser) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
+
     const excludeIds = [currentUser._id, ...(currentUser.following || [])];
-    const users = await UserRepository.aggregate([
-      { $match: { _id: { $nin: excludeIds } } },
-      { $addFields: { followersCount: { $size: { $ifNull: ['$followers', []] } } } },
+    const safeLimit = Math.min(Number(limit) || 10, 50);
+
+    const baseMatch = { _id: { $nin: excludeIds }, isBanned: { $ne: true } };
+    const pipeline = [
+      { $match: baseMatch },
+      {
+        $lookup: {
+          from: 'follows',
+          localField: '_id',
+          foreignField: 'following',
+          as: 'follows',
+        },
+      },
+      { $addFields: { followersCount: { $size: '$follows' } } },
       { $sort: { followersCount: -1, _id: -1 } },
     ];
+
     if (page && Number(page) >= 1) {
-      const skip = (Number(page) - 1) * Number(limit);
-      const total = await UserModel.countDocuments({ _id: { $nin: excludeIds } });
-      const pagePipeline = [
+      const skip = (Number(page) - 1) * safeLimit;
+      const total = await UserRepository.countDocuments(baseMatch);
+      const users = await UserRepository.aggregate([
         ...pipeline,
         { $skip: skip },
-        { $limit: Number(limit) },
+        { $limit: safeLimit },
         {
           $project: {
             _id: 1,
@@ -415,17 +446,25 @@ export class UserService {
             followersCount: 1,
           },
         },
-      ];
-      const users = await UserModel.aggregate(pagePipeline);
+      ]);
       const hasMore = skip + users.length < total;
-      return {
-        statusCode: 200,
-        users,
-        hasMore,
-        nextCursor: null,
-        total,
-      };
+      return { statusCode: 200, users, hasMore, nextCursor: null, total };
     }
+
+    let followersCountCursor = null;
+    let idCursor = null;
+    if (cursor && typeof cursor === 'string') {
+      const parts = cursor.split('|');
+      if (parts.length >= 2) {
+        const fc = Number(parts[0]);
+        followersCountCursor = Number.isFinite(fc) ? fc : null;
+        const idStr = parts[1];
+        if (mongoose.Types.ObjectId.isValid(idStr)) {
+          idCursor = new mongoose.Types.ObjectId(idStr);
+        }
+      }
+    }
+
     if (followersCountCursor !== null && idCursor) {
       pipeline.push({
         $match: {
@@ -436,8 +475,10 @@ export class UserService {
         },
       });
     }
-    pipeline.push(
-      { $limit: Number(limit) + 1 },
+
+    const docs = await UserRepository.aggregate([
+      ...pipeline,
+      { $limit: safeLimit + 1 },
       {
         $project: {
           _id: 1,
@@ -450,8 +491,15 @@ export class UserService {
         },
       },
     ]);
-    const total = await UserRepository.countDocuments({ _id: { $nin: excludeIds } });
-    return { statusCode: 200, users, hasMore: total > skip + users.length, total };
+
+    const hasMore = docs.length > safeLimit;
+    const users = hasMore ? docs.slice(0, safeLimit) : docs;
+    const nextCursor = hasMore
+      ? `${users[users.length - 1].followersCount}|${users[users.length - 1]._id}`
+      : null;
+    const total = await UserRepository.countDocuments(baseMatch);
+
+    return { statusCode: 200, users, hasMore, nextCursor, total };
   }
 }
 

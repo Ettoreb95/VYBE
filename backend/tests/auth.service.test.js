@@ -611,7 +611,10 @@ describe('AuthService', () => {
     expect(original).toBeTruthy();
     const family = original.family;
     // Esegui refresh silente (stessa logica usata dal middleware)
-    const refreshed = await authService.refresh({ oldToken: login.refreshToken, userAgent: 'jest' });
+    const refreshed = await authService.refresh({
+      oldToken: login.refreshToken,
+      userAgent: 'jest',
+    });
     expect(refreshed.statusCode).toBe(200);
     expect(refreshed.refreshToken).toBeDefined();
     // Vecchio revocato

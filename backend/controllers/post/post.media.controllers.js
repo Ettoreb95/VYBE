@@ -10,6 +10,7 @@ import {
   translateText,
 } from '../../services/translator.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
+import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import fs from 'fs/promises';
 
 export const updateProfilePicture = async (req, res, next) => {
@@ -63,6 +64,20 @@ export const getLinkPreview = async (req, res, next) => {
       message: 'Could not fetch link preview',
       metadata: { url: req.body.url },
     });
+  }
+};
+
+export const getUploadStatus = async (req, res, next) => {
+  try {
+    const postId = req.params.id;
+    const job = await mediaUploadQueue.getJob(postId);
+    if (!job) {
+      return res.status(404).json({ success: false, status: 'not_found', postId });
+    }
+    const status = await job.getState();
+    return res.status(200).json({ success: true, status, postId });
+  } catch (error) {
+    return next(new AppError(error.message, 500, ErrorCodes.INTERNAL_ERROR));
   }
 };
 

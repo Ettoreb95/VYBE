@@ -113,42 +113,38 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
     return { status: 403, body: { success: false, message: 'Utente bloccato' } };
   }
 
-  const rawKeyHex = generateConversationKey();
   const masterHex = getMasterKeyHex();
-  const encryptedKey = encMsg(rawKeyHex, masterHex);
   const keyVersion = process.env.ENCRYPTION_KEY_VERSION || '1';
 
-  let conversation = await ConversationRepository.findOne({
-    { participants: { $all: [meId, otherId] } },
-    { $setOnInsert: { participants: [meId, otherId], encryptedKey, keyVersion } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+  let conversation = await ConversationRepository.findBetweenUsers(meId, otherId);
+  if (!conversation) {
+    const rawKeyHex = generateConversationKey();
+    const encryptedKey = encMsg(rawKeyHex, masterHex);
     conversation = await ConversationRepository.create({
+      participants: [meId, otherId],
+      encryptedKey,
+      keyVersion,
+    });
+  }
 
   if (!conversation.encryptedKey?.ciphertext) {
     const regenHex = generateConversationKey();
     const regenEncrypted = encMsg(regenHex, masterHex);
-    await Conversation.updateOne(
-      { _id: conversation._id },
-      { $set: { encryptedKey: regenEncrypted, keyVersion } },
-    );
-    conversation.encryptedKey = regenEncrypted;
     await ConversationRepository.updateById(conversation._id, {
       $set: { encryptedKey: regenEncrypted, keyVersion },
     });
+  }
+
+  const populated = await ConversationRepository.findById(conversation._id)
     .populate({ path: 'participants', select: 'username name surname profileImage' })
     .populate({ path: 'lastMessage', select: 'content text sender createdAt' });
-
-  return {
-  conversation = await ConversationRepository.findById(conversation._id)
-    body: {
-      success: true,
 
   return {
     status: 200,
     body: {
       success: true,
       message: 'Conversazione pronta',
-      data: conversation,
+      data: populated,
     },
   };
 }

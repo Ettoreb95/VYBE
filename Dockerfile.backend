@@ -3,13 +3,11 @@ FROM node:20-alpine
 WORKDIR /app/backend
 
 # Copia i file di dipendenze
-COPY backend/package*.json ./
-
-# Installa PM2 globalmente
-RUN npm install -g pm2
+COPY backend/package.json ./
+COPY backend/package-lock.json ./
 
 # Installa solo le dipendenze di produzione
-RUN npm install --production
+RUN npm ci --omit=dev # deterministic build
 
 # Copia il codice sorgente
 COPY backend/ .
@@ -18,4 +16,4 @@ COPY backend/ .
 EXPOSE 5001
 
 # Avvia l'applicazione con PM2 in cluster mode
-CMD ["pm2-runtime", "start", "ecosystem.config.cjs", "--env", "production"]
+CMD ["./node_modules/.bin/pm2-runtime", "start", "ecosystem.config.cjs", "--env", "production"]
