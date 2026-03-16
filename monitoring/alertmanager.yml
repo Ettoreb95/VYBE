@@ -1,0 +1,75 @@
+# alertmanager.yml — Routing alert verso Slack / email
+# Documentazione: https://prometheus.io/docs/alerting/latest/configuration/
+
+global:
+  resolve_timeout: 5m
+  smtp_from: 'alerts@vybe.app'
+  smtp_smarthost: '${SMTP_HOST}:${SMTP_PORT}'
+  smtp_auth_username: '${SMTP_USER}'
+  smtp_auth_password: '${SMTP_PASS}'
+
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+route:
+  group_by: ['alertname', 'severity', 'team']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'slack-default'
+
+  routes:
+    # Critical → Slack #incidents + email immediato
+    - match:
+        severity: critical
+      receiver: 'slack-critical'
+      repeat_interval: 1h
+      continue: true
+
+    # Security → Slack #security
+    - match:
+        team: security
+      receiver: 'slack-security'
+      repeat_interval: 2h
+
+    # Warning → solo Slack #monitoring
+    - match:
+        severity: warning
+      receiver: 'slack-default'
+
+receivers:
+  - name: 'slack-default'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_MONITORING}'
+        channel: '#monitoring'
+        title: '[{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        send_resolved: true
+
+  - name: 'slack-critical'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_INCIDENTS}'
+        channel: '#incidents'
+        title: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}\nRunbook: {{ .Annotations.runbook }}{{ end }}'
+        send_resolved: true
+    email_configs:
+      - to: '${ALERT_EMAIL_CRITICAL}'
+        subject: '[VYBE CRITICAL] {{ .GroupLabels.alertname }}'
+        body: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+
+  - name: 'slack-security'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_SECURITY}'
+        channel: '#security'
+        title: '🔒 SECURITY: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        send_resolved: true
+
+inhibit_rules:
+  # Se API è down, silenzia SlowAPI e HighErrorRate (ovvio)
+  - source_match:
+      alertname: APIInstanceDown
+    target_match_re:
+      alertname: 'SlowAPI|HighErrorRate|High4xxRate'
+    equal: ['job']
