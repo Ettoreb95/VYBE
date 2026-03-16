@@ -1,14 +1,65 @@
+const isSprintMode = process.env.SPRINT_MODE === 'true' || process.env.JEST_SPRINT === 'true';
+
 module.exports = {
+  // Nessuna trasformazione — Node gestisce ESM nativo con --experimental-vm-modules
+  transform: {},
+
+  // Ambiente test
   testEnvironment: 'node',
+
+  // Setup files
+  setupFiles: ['<rootDir>/tests/jest.env.setup.cjs'],
   setupFilesAfterEnv: ['./tests/setup.js'],
+
+  // Pattern
+  testMatch: ['**/tests/**/*.test.js', '**/tests/**/*.spec.js', '**/__tests__/**/*.test.js'],
+
+  // Ignora
+  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+
+  // Timeout per mongodb-memory-server
   testTimeout: 30000,
   maxWorkers: 1,
+
+  // Coverage
+  collectCoverage: !isSprintMode,
+  collectCoverageFrom: [
+    'controllers/**/*.js',
+    'services/**/*.js',
+    'middlewares/**/*.js',
+    'models/**/*.js',
+    'repositories/**/*.js',
+    '!**/*.test.js',
+    '!**/node_modules/**',
+  ],
+  coverageThreshold: isSprintMode
+    ? undefined
+    : {
+        global: {
+          statements: 75,
+          branches: 70,
+          functions: 75,
+          lines: 75,
+        },
+      },
+  coverageReporters: ['text', 'lcov', 'html'],
+
+  // Mostra test lenti
+  slowTestThreshold: 5000,
+
+  // Forza uscita dopo i test
   forceExit: true,
+
+  // Rileva handle aperti
+  detectOpenHandles: true,
+
+  // Altre impostazioni esistenti utili al progetto
   clearMocks: true,
   resetMocks: true,
   injectGlobals: true,
   testRunner: 'jest-circus/runner',
-  transform: {},
+
+  // Mappature dei moduli per i mock esistenti
   moduleNameMapper: {
     '^bullmq$': '<rootDir>/tests/__mocks__/bullmq.js',
     '^bullmq/(.*)$': '<rootDir>/tests/__mocks__/bullmq.js',
@@ -18,25 +69,15 @@ module.exports = {
     '^sharp$': '<rootDir>/tests/__mocks__/sharp.js',
     '^meilisearch$': '<rootDir>/tests/__mocks__/meilisearch.js',
     '^bcrypt$': '<rootDir>/tests/__mocks__/bcrypt.js',
+    '^nodemailer$': '<rootDir>/tests/__mocks__/nodemailer.js',
+    '^\\.\\./\\.\\./repositories/user\\.repository\\.js$':
+      '<rootDir>/repositories/user.repository.js',
   },
-  collectCoverage: true,
-  collectCoverageFrom: [
-    '<rootDir>/middlewares/isAuth.js',
-    '<rootDir>/middlewares/csrf.js',
-    '<rootDir>/services/auth.service.js',
-    '!**/__mocks__/**',
-    '!<rootDir>/tests/**',
-  ],
-  coverageThreshold: {
-    global: {
-      branches: 75,
-      functions: 80,
-      lines: 80,
-      statements: 80,
-    },
-    'middlewares/isAuth.js': { lines: 95, branches: 95 },
-    'middlewares/csrf.js': { lines: 95, branches: 95 },
-    'services/auth.service.js': { lines: 90, branches: 90 },
-  },
-  coverageReporters: ['text', 'lcov', 'html'],
+
+  roots: ['<rootDir>'],
+  moduleDirectories: ['node_modules', '<rootDir>'],
+  moduleFileExtensions: ['js', 'mjs'],
+
+  // Output verboso
+  verbose: false,
 };

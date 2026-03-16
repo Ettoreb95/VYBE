@@ -1,16 +1,17 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import Home from '../Home';
 import useCurrentUser from '../../hooks/useCurrentUser';
 
 // Mock hook
-jest.mock('../../hooks/useCurrentUser');
+vi.mock('../../hooks/useCurrentUser');
 
 // Mock child components
-jest.mock('../../components/Feed/CreatePost', () => () => (
+vi.mock('../../components/Feed/CreatePost', () => () => (
   <div data-testid="create-post">Create Post Component</div>
 ));
-jest.mock('../../components/Feed/PostFeed', () => () => (
+vi.mock('../../components/Feed/PostFeed', () => () => (
   <div data-testid="post-feed">Post Feed Component</div>
 ));
 

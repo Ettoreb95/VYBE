@@ -77,7 +77,7 @@ export const handlers = [
     });
   }),
   http.put('*/posts/:postId/like', ({ params }) => {
-    const { postId } = params;
+    const { postId: _postId } = params;
     // Return a fake likes array
     return HttpResponse.json({ likes: [{ _id: 'u1' }] });
   }),
@@ -102,8 +102,8 @@ export const handlers = [
     ];
     return HttpResponse.json({ conversation, messages, hasMore: false });
   }),
-  http.get('*/messages/:conversationId/messages', ({ params, request }) => {
-    const { conversationId } = params;
+  http.get('*/messages/:conversationId/messages', ({ params, request: _request }) => {
+    const { conversationId: _conversationId } = params;
     return HttpResponse.json({ messages: [], hasMore: false });
   }),
   http.post('*/messages/send', async ({ request }) => {

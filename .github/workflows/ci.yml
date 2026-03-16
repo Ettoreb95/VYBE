@@ -34,10 +34,18 @@ jobs:
         env:
           CI: true
 
-      - name: Run tests (Jest)
-        run: npm test -- --ci --coverage
+      - name: Backend tests
+        run: |
+          NODE_OPTIONS='--experimental-vm-modules' npx jest \
+            --forceExit \
+            --runInBand \
+            --coverage \
+            --coverageReporters=text,lcov
         env:
-          CI: true
+          NODE_ENV: test
+          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET || 'ci-test-access-secret-32chars' }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-32chars' }}
+          # MONGO_URI viene impostato da globalSetup.cjs automaticamente
 
       - name: Coverage gate
         working-directory: .
@@ -182,3 +190,26 @@ jobs:
           name: sprint-test-report
           path: backend/sprint-test-report.json
           if-no-files-found: warn
+
+  e2e-tests:
+    name: E2E • Playwright
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright test runner
+        run: npm i -D @playwright/test
+
+      - name: Install browsers (Chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests
+        run: npx playwright test
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:5173

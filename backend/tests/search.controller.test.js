@@ -2,10 +2,10 @@ import { jest } from '@jest/globals';
 jest.mock('bcrypt', () => ({
   compareSync: () => true,
 }));
-jest.mock('../middlewares/swaggerBasicAuth.js', () => ({
+await jest.unstable_mockModule('../middlewares/swaggerBasicAuth.js', () => ({
   default: () => (req, res, next) => next(),
 }));
-jest.unstable_mockModule('../middlewares/isAuth.js', () => ({
+await jest.unstable_mockModule('../middlewares/isAuth.js', () => ({
   isAuth: (req, res, next) => {
     req.userId = 'test-user';
     next();

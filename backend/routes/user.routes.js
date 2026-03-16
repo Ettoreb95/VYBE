@@ -1,6 +1,7 @@
 import express from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
 import { upload } from '../middlewares/multer.js';
+import privacyRouter from './privacy.routes.js';
 import {
   getSettings,
   updateSettings,
@@ -26,6 +27,7 @@ import cacheRoute from '../middlewares/cacheMiddleware.js';
 const router = express.Router();
 
 router.use(isAuth); // Protect all routes
+router.use('/privacy', privacyRouter);
 
 router.get('/settings', getSettings);
 router.post('/settings', updateSettings);

@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Header from '../Header';
@@ -6,27 +7,30 @@ import { useDispatch, useSelector } from 'react-redux';
 import useCurrentUser from '../../../hooks/useCurrentUser';
 
 // Mock hooks
-jest.mock('../../../hooks/useCurrentUser');
-jest.mock('react-redux', () => ({
-  useDispatch: jest.fn(),
-  useSelector: jest.fn(),
+vi.mock('../../../hooks/useCurrentUser');
+vi.mock('react-redux', () => ({
+  useDispatch: vi.fn(),
+  useSelector: vi.fn(),
 }));
 
-const mockedNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
-  useNavigate: () => mockedNavigate,
-  useLocation: () => ({ pathname: '/', search: '' }),
-}));
+const mockedNavigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => mockedNavigate,
+    useLocation: () => ({ pathname: '/', search: '' }),
+  };
+});
 
-jest.mock('../../icons/VybeIcons', () => ({
+vi.mock('../../icons/VybeIcons', () => ({
   SearchIcon: () => <span data-testid="search-icon">SearchIcon</span>,
   NotificationsIcon: () => <span data-testid="notifications-icon">NotificationsIcon</span>,
   LogoutIcon: () => <span>Logout</span>,
   ProfileIcon: () => <span>Profile</span>,
   SettingsIcon: () => <span>Settings</span>,
 }));
-jest.mock('../ThemeToggle', () => () => <button>ThemeToggle</button>);
+vi.mock('../ThemeToggle', () => () => <button>ThemeToggle</button>);
 
 describe('Header Search Navigation', () => {
   beforeEach(() => {

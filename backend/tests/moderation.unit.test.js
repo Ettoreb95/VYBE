@@ -8,6 +8,8 @@ import request from 'supertest';
 import { app } from '../socket.js';
 import { createUserAndLogin, getCsrfToken } from './helpers.js';
 import User from '../models/user.model.js';
+import { detectAIContent } from '../services/aiDetector.js';
+import { getUserTier } from '../services/engagementScore.js';
 
 describe('Content Moderator', () => {
   it('normalizza leet e rileva "h4t3 th1s" con termine "hate"', async () => {
@@ -32,7 +34,6 @@ describe('Content Moderator', () => {
       isActive: true,
     });
     for (let i = 0; i < 5; i++) {
-      // eslint-disable-next-line no-await-in-loop
       await markFalsePositive('fooword');
     }
     const term = await OffensiveTerm.findOne({ term: 'fooword' }).lean();
@@ -83,5 +84,95 @@ describe('Admin Moderation Endpoints', () => {
     const list = res.body?.data?.terms || [];
     expect(list.length).toBeGreaterThanOrEqual(2);
     expect(list.every((t) => t.category === 'pending_review' && t.reportCount >= 3)).toBe(true);
+  });
+});
+
+describe('Regole Moderation Adattiva (S17)', () => {
+  it('severity >= 7 → action: hide', async () => {
+    await OffensiveTerm.deleteMany({});
+    await OffensiveTerm.create({
+      term: 'superbad',
+      language: 'en',
+      category: 'explicit',
+      severity: 8,
+      isActive: true,
+    });
+    const res = await moderateContent('This is superbad content', {
+      language: 'auto',
+      context: 'general',
+    });
+    expect(res.action).toBe('hide');
+  });
+
+  it('safeContext: irony → action: allow/warn', async () => {
+    await OffensiveTerm.deleteMany({});
+    await OffensiveTerm.create({
+      term: 'dumb',
+      language: 'en',
+      category: 'slang',
+      severity: 6,
+      isActive: true,
+    });
+    const res = await moderateContent('That was dumb (jk)', {
+      language: 'auto',
+      context: 'irony',
+    });
+    expect(['allow', 'warn']).toContain(res.action);
+  });
+
+  it('attivazione termine dopo 10 report → isActive = true', async () => {
+    await OffensiveTerm.deleteMany({});
+    const term = await OffensiveTerm.create({
+      term: 'foo_new',
+      language: 'all',
+      category: 'pending_review',
+      severity: 4,
+      isActive: false,
+      reportCount: 9,
+    });
+    await OffensiveTerm.findByIdAndUpdate(term._id, { $inc: { reportCount: 1 }, isActive: true });
+    const updated = await OffensiveTerm.findById(term._id).lean();
+    expect(updated.isActive).toBe(true);
+    expect(updated.reportCount).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe('AI Content Detection (S16)', () => {
+  it('testo AI classico → score > 60, isAI=true', async () => {
+    const text =
+      'It is worth noting that, moreover, we can leverage synergy to further improve our results.';
+    const det = await detectAIContent(text);
+    expect(det.score).toBeGreaterThan(60);
+    expect(det.isAI).toBe(true);
+  });
+
+  it('testo umano informale → score < 40, isAI=false', async () => {
+    const det = await detectAIContent('boh raga, oggi piove e vado a prendere un caffè al volo');
+    expect(det.score).toBeLessThan(40);
+    expect(det.isAI).toBe(false);
+  });
+
+  it('frase "as an AI language model" → score elevato', async () => {
+    const det = await detectAIContent(
+      'As an AI language model, I must inform you that this is a demo.',
+    );
+    expect(det.score).toBeGreaterThanOrEqual(25);
+  });
+});
+
+describe('Engagement Score Anti-Cartello (S16)', () => {
+  it('getUserTier: account appena creato → newbie', () => {
+    const user = { createdAt: new Date() };
+    expect(getUserTier(user)).toBe('newbie');
+  });
+
+  it('getUserTier: account 60gg → rising', () => {
+    const user = { createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000) };
+    expect(getUserTier(user)).toBe('rising');
+  });
+
+  it('getUserTier: account 100gg → veteran', () => {
+    const user = { createdAt: new Date(Date.now() - 100 * 24 * 60 * 60 * 1000) };
+    expect(getUserTier(user)).toBe('veteran');
   });
 });

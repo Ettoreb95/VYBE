@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
-import Conversation from '../models/conversation.model.js';
-import Message from '../models/message.model.js';
+import ConversationRepository from '../repositories/conversation.repository.js';
+import MessageRepository from '../repositories/message.repository.js';
 import User from '../models/user.model.js';
 import {
   decryptConversationKey,
@@ -34,7 +34,7 @@ export async function getConversationsService({ userId }) {
   const me = await User.findById(userId).select('blockedUsers');
   const blocked = new Set((me?.blockedUsers || []).map((id) => id.toString()));
 
-  const conversations = await Conversation.find({ participants: userId })
+  const conversations = await ConversationRepository.find({ participants: userId })
     .populate({
       path: 'participants',
       select: 'username name surname profileImage',
@@ -45,18 +45,19 @@ export async function getConversationsService({ userId }) {
     })
     .sort({ updatedAt: -1 });
 
+  const conversationIds = conversations.map((c) => c._id);
+  const unreadMap = await MessageRepository.unreadCounts(
+    conversationIds,
+    new mongoose.Types.ObjectId(userId),
+  );
+
   const filtered = [];
   for (const conv of conversations) {
     const other = conv.participants.find((p) => p._id.toString() !== userId);
     if (!other) continue;
     if (blocked.has(other._id.toString())) continue;
 
-    const unreadCount = await Message.countDocuments({
-      conversationId: conv._id,
-      sender: { $ne: new mongoose.Types.ObjectId(userId) },
-      'readBy.user': { $ne: new mongoose.Types.ObjectId(userId) },
-      deletedAt: { $exists: false },
-    });
+    const unreadCount = unreadMap[conv._id.toString()] || 0;
 
     let lastMessage = null;
     if (conv.lastMessage) {
@@ -117,16 +118,11 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
   const encryptedKey = encMsg(rawKeyHex, masterHex);
   const keyVersion = process.env.ENCRYPTION_KEY_VERSION || '1';
 
-  let conversation = await Conversation.findOne({
-    participants: { $all: [meId, otherId] },
-  });
-  if (!conversation) {
-    conversation = await Conversation.create({
-      participants: [meId, otherId],
-      encryptedKey,
-      keyVersion,
-    });
-  }
+  let conversation = await ConversationRepository.findOne({
+    { participants: { $all: [meId, otherId] } },
+    { $setOnInsert: { participants: [meId, otherId], encryptedKey, keyVersion } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+    conversation = await ConversationRepository.create({
 
   if (!conversation.encryptedKey?.ciphertext) {
     const regenHex = generateConversationKey();
@@ -136,12 +132,16 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
       { $set: { encryptedKey: regenEncrypted, keyVersion } },
     );
     conversation.encryptedKey = regenEncrypted;
-    conversation.keyVersion = keyVersion;
-  }
-
-  conversation = await Conversation.findById(conversation._id)
+    await ConversationRepository.updateById(conversation._id, {
+      $set: { encryptedKey: regenEncrypted, keyVersion },
+    });
     .populate({ path: 'participants', select: 'username name surname profileImage' })
     .populate({ path: 'lastMessage', select: 'content text sender createdAt' });
+
+  return {
+  conversation = await ConversationRepository.findById(conversation._id)
+    body: {
+      success: true,
 
   return {
     status: 200,
@@ -154,7 +154,7 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
 }
 
 export async function getMessagesService({ userId, conversationId, cursor }) {
-  const conversation = await Conversation.findById(conversationId).select(
+  const conversation = await ConversationRepository.findById(conversationId).select(
     'participants encryptedKey keyVersion',
   );
   if (
@@ -176,7 +176,7 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
     }
   }
 
-  const messages = await Message.find(query).sort({ createdAt: -1 }).limit(limit);
+  const messages = await MessageRepository.find(query).sort({ createdAt: -1 }).limit(limit);
 
   const hasMore = messages.length === limit;
   const nextCursor = hasMore ? messages[messages.length - 1].createdAt.toISOString() : null;
@@ -212,7 +212,7 @@ export async function sendMessageService({ userId, conversationId, text, io }) {
     return { status: 400, body: { success: false, message: 'Testo obbligatorio' } };
   }
 
-  const conversation = await Conversation.findById(conversationId).select(
+  const conversation = await ConversationRepository.findById(conversationId).select(
     'participants encryptedKey keyVersion',
   );
   if (
@@ -225,7 +225,7 @@ export async function sendMessageService({ userId, conversationId, text, io }) {
   const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
   const keyForEnc = ck || getMasterKeyHex();
   const { ciphertext, iv, authTag } = encMsg(text.trim(), keyForEnc);
-  const msg = await Message.create({
+  const msg = await MessageRepository.create({
     conversationId,
     sender: userId,
     content: { ciphertext, iv, authTag },
@@ -234,10 +234,7 @@ export async function sendMessageService({ userId, conversationId, text, io }) {
   });
 
   try {
-    await Conversation.findByIdAndUpdate(conversationId, {
-      lastMessage: msg._id,
-      updatedAt: new Date(),
-    });
+    await ConversationRepository.updateLastMessage(conversationId, msg._id);
   } catch {}
 
   const otherId = conversation.participants
@@ -276,7 +273,7 @@ export async function sendMessageService({ userId, conversationId, text, io }) {
 }
 
 export async function deleteMessageService({ userId, conversationId, messageId }) {
-  const message = await Message.findOne({
+  const message = await MessageRepository.findOne({
     _id: messageId,
     conversationId,
   }).select('sender');
@@ -288,11 +285,7 @@ export async function deleteMessageService({ userId, conversationId, messageId }
     return { status: 403, body: { success: false, message: 'Non autorizzato' } };
   }
 
-  await Message.updateOne(
-    { _id: messageId },
-    { $set: { deletedAt: new Date() } },
-    { strict: false },
-  );
+  await MessageRepository.softDeleteById(messageId);
 
   return {
     status: 200,
@@ -301,7 +294,7 @@ export async function deleteMessageService({ userId, conversationId, messageId }
 }
 
 export async function markAsReadService({ userId, conversationId, io }) {
-  const conversation = await Conversation.findById(conversationId).select('participants');
+  const conversation = await ConversationRepository.findById(conversationId).select('participants');
   if (
     !conversation ||
     !conversation.participants.map((id) => id.toString()).includes(userId.toString())
@@ -309,19 +302,7 @@ export async function markAsReadService({ userId, conversationId, io }) {
     return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
   }
 
-  await Message.updateMany(
-    {
-      conversationId,
-      'readBy.user': { $ne: userId },
-      sender: { $ne: userId },
-      deletedAt: { $exists: false },
-    },
-    {
-      $addToSet: {
-        readBy: { user: userId, readAt: new Date() },
-      },
-    },
-  );
+  await MessageRepository.markAsRead(conversationId, userId);
 
   const otherId = conversation.participants
     .map((id) => id.toString())
@@ -336,12 +317,10 @@ export async function markAsReadService({ userId, conversationId, io }) {
     }
   } catch {}
 
-  const unreadCount = await Message.countDocuments({
+  const unreadCount = await MessageRepository.unreadCount(
     conversationId,
-    sender: { $ne: new mongoose.Types.ObjectId(userId) },
-    'readBy.user': { $ne: new mongoose.Types.ObjectId(userId) },
-    deletedAt: { $exists: false },
-  });
+    new mongoose.Types.ObjectId(userId),
+  );
 
   return {
     status: 200,

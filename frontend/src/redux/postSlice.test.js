@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { vi } from 'vitest';
 import postReducer, {
   fetchSubscribedByEngagement,
   fetchFriendsContent,
@@ -7,7 +8,7 @@ import postReducer, {
 import * as threadApi from '../api/threadApi';
 
 // Mock threadApi
-jest.mock('../api/threadApi');
+vi.mock('../api/threadApi');
 
 describe('postSlice', () => {
   let store;
@@ -19,7 +20,7 @@ describe('postSlice', () => {
         user: (state = {}) => state, // Mock user reducer
       },
     });
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('fetchSubscribedByEngagement', () => {

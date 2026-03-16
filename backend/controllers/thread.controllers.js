@@ -1,16 +1,17 @@
 import Post from '../models/post.model.js';
+import escapeStringRegexp from 'escape-string-regexp';
 import UserThreadStatus from '../models/userThreadStatus.model.js';
 import User from '../models/user.model.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
+import { cursorPaginate } from '../utils/cursorPagination.js';
 
 // Get threads user is subscribed to (commented or author)
 export const getSubscribedThreads = async (req, res, next) => {
   try {
     const userId = req.userId;
-    const page = parseInt(req.query.page) || 1;
+    const cursor = req.query.cursor || null;
     const limit = parseInt(req.query.limit) || 20;
-    const skip = (page - 1) * limit;
 
     // Find subscribed thread statuses (excluding hidden)
     const statuses = await UserThreadStatus.find({
@@ -27,18 +28,58 @@ export const getSubscribedThreads = async (req, res, next) => {
       return acc;
     }, {});
 
-    // Fetch posts
-    const threads = await Post.find({ _id: { $in: postIds } })
-      .sort({ updatedAt: -1 }) // Sort by last activity
-      .skip(skip)
-      .limit(limit)
-      .populate('author', 'username profileImage')
-      .populate({
-        path: 'comments',
-        options: { sort: { createdAt: -1 }, limit: 1 },
-        populate: { path: 'author', select: 'username' },
-      })
-      .lean();
+    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+      Post,
+      { _id: { $in: postIds } },
+      {
+        cursor,
+        limit,
+        sort: { updatedAt: -1 },
+        populate: [
+          { path: 'author', select: 'username profileImage' },
+        ],
+      },
+    );
+
+    // Recupera l'ultimo commento via aggregation ($lookup) per evitare populate pesante
+    const postIdsArr = threads.map((t) => t._id);
+    const lastCommentsAgg = await Post.aggregate([
+      { $match: { _id: { $in: postIdsArr } } },
+      {
+        $lookup: {
+          from: 'comments',
+          let: { postId: '$_id' },
+          pipeline: [
+            { $match: { $expr: { $eq: ['$post', '$$postId'] }, deletedAt: { $exists: false } } },
+            { $sort: { createdAt: -1 } },
+            { $limit: 1 },
+            {
+              $lookup: {
+                from: 'users',
+                localField: 'author',
+                foreignField: '_id',
+                as: 'author',
+              },
+            },
+            { $unwind: { path: '$author', preserveNullAndEmptyArrays: true } },
+            {
+              $project: {
+                _id: 1,
+                post: 1,
+                content: 1,
+                createdAt: 1,
+                author: { _id: '$author._id', username: '$author.username', profileImage: '$author.profileImage' },
+              },
+            },
+          ],
+          as: 'lastComment',
+        },
+      },
+      { $project: { _id: 1, lastComment: 1 } },
+    ]);
+    const lastCommentMap = new Map(
+      lastCommentsAgg.map((d) => [d._id.toString(), (d.lastComment && d.lastComment[0]) || null]),
+    );
 
     // Add unread status
     const processedThreads = threads.map((thread) => {
@@ -49,15 +90,16 @@ export const getSubscribedThreads = async (req, res, next) => {
         ...thread,
         isUnread,
         lastActivityAt: thread.updatedAt,
-        lastComment: thread.comments[0] || null,
-        comments: undefined, // Remove full array
+        lastComment: lastCommentMap.get(thread._id.toString()) || null,
+        comments: undefined,
       };
     });
 
     res.status(200).json({
       success: true,
       threads: processedThreads,
-      hasMore: processedThreads.length === limit,
+      nextCursor,
+      hasMore,
     });
   } catch (error) {
     next(error);
@@ -68,27 +110,31 @@ export const getSubscribedThreads = async (req, res, next) => {
 export const getFriendThreads = async (req, res, next) => {
   try {
     const userId = req.userId;
-    const page = parseInt(req.query.page) || 1;
+    const cursor = req.query.cursor || null;
     const limit = parseInt(req.query.limit) || 20;
-    const skip = (page - 1) * limit;
 
     const user = await User.findById(userId);
     if (!user) return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
 
     const following = user.following;
 
-    // Fetch posts from following
-    const threads = await Post.find({ author: { $in: following } })
-      .sort({ updatedAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .populate('author', 'username profileImage')
-      .populate({
-        path: 'comments',
-        options: { sort: { createdAt: -1 }, limit: 1 },
-        populate: { path: 'author', select: 'username' },
-      })
-      .lean();
+    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+      Post,
+      { author: { $in: following } },
+      {
+        cursor,
+        limit,
+        sort: { updatedAt: -1 },
+        populate: [
+          { path: 'author', select: 'username profileImage' },
+          {
+            path: 'comments',
+            options: { sort: { createdAt: -1 }, limit: 1 },
+            populate: { path: 'author', select: 'username' },
+          },
+        ],
+      },
+    );
 
     // Check read status for these threads (optional, but good for UX)
     // We only check if there is a status entry
@@ -118,7 +164,8 @@ export const getFriendThreads = async (req, res, next) => {
     res.status(200).json({
       success: true,
       threads: processedThreads,
-      hasMore: processedThreads.length === limit,
+      nextCursor,
+      hasMore,
     });
   } catch (error) {
     next(error);
@@ -180,9 +227,8 @@ export const unhideThread = async (req, res, next) => {
 export const getSubscribedThreadsByEngagement = async (req, res, next) => {
   try {
     const userId = req.userId;
-    const page = parseInt(req.query.page) || 1;
+    const cursor = req.query.cursor || null;
     const limit = parseInt(req.query.limit) || 50; // Max 50 per user request
-    const skip = (page - 1) * limit;
 
     // Get subscribed post IDs
     const statuses = await UserThreadStatus.find({
@@ -199,18 +245,23 @@ export const getSubscribedThreadsByEngagement = async (req, res, next) => {
       return acc;
     }, {});
 
-    // Fetch posts sorted by engagementScore
-    const threads = await Post.find({ _id: { $in: postIds } })
-      .sort({ engagementScore: -1 })
-      .skip(skip)
-      .limit(limit)
-      .populate('author', 'username profileImage')
-      .populate({
-        path: 'comments',
-        options: { sort: { createdAt: -1 }, limit: 1 },
-        populate: { path: 'author', select: 'username' },
-      })
-      .lean();
+    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+      Post,
+      { _id: { $in: postIds } },
+      {
+        cursor,
+        limit,
+        sort: { engagementScore: -1, createdAt: -1 },
+        populate: [
+          { path: 'author', select: 'username profileImage' },
+          {
+            path: 'comments',
+            options: { sort: { createdAt: -1 }, limit: 1 },
+            populate: { path: 'author', select: 'username' },
+          },
+        ],
+      },
+    );
 
     const processedThreads = threads.map((thread) => {
       const lastRead = lastReadMap[thread._id.toString()] || new Date(0);
@@ -227,7 +278,8 @@ export const getSubscribedThreadsByEngagement = async (req, res, next) => {
     res.status(200).json({
       success: true,
       threads: processedThreads,
-      hasMore: processedThreads.length === limit,
+      nextCursor,
+      hasMore,
     });
   } catch (error) {
     next(error);
@@ -238,9 +290,9 @@ export const getSubscribedThreadsByEngagement = async (req, res, next) => {
 export const getFriendsContent = async (req, res, next) => {
   try {
     const userId = req.userId;
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 100; // Max 100
-    const skip = (page - 1) * limit;
+    if (!userId) return next(new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED));
+    const cursor = req.query.cursor || null;
+    const limit = Math.min(parseInt(req.query.limit) || 20, 30);
     const { timeRange } = req.query; // e.g., '7d', '30d'
 
     const user = await User.findById(userId);
@@ -261,17 +313,23 @@ export const getFriendsContent = async (req, res, next) => {
       }
     }
 
-    const threads = await Post.find(query)
-      .sort({ createdAt: -1 }) // Timestamp descending
-      .skip(skip)
-      .limit(limit)
-      .populate('author', 'username profileImage')
-      .populate({
-        path: 'comments',
-        options: { sort: { createdAt: -1 }, limit: 1 },
-        populate: { path: 'author', select: 'username' },
-      })
-      .lean();
+    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+      Post,
+      query,
+      {
+        cursor,
+        limit,
+        sort: { createdAt: -1 },
+        populate: [
+          { path: 'author', select: 'username profileImage' },
+          {
+            path: 'comments',
+            options: { sort: { createdAt: -1 }, limit: 1 },
+            populate: { path: 'author', select: 'username' },
+          },
+        ],
+      },
+    );
 
     // Check read status
     const threadIds = threads.map((t) => t._id);
@@ -300,7 +358,8 @@ export const getFriendsContent = async (req, res, next) => {
     res.status(200).json({
       success: true,
       threads: processedThreads,
-      hasMore: processedThreads.length === limit,
+      nextCursor,
+      hasMore,
     });
   } catch (error) {
     next(error);
@@ -310,14 +369,13 @@ export const getFriendsContent = async (req, res, next) => {
 // Search threads
 export const searchThreads = async (req, res, next) => {
   try {
-    const { q } = req.query;
-
-    if (!q) {
-      return res.status(200).json({ threads: [], total: 0 });
+    const raw = String(req.query.q || '').trim();
+    if (!raw || raw.length > 100) {
+      return res.status(400).json({ error: 'Query non valida' });
     }
-
     const limit = parseInt(req.query.limit) || 20;
-    const regex = new RegExp(q, 'i');
+    const safe = escapeStringRegexp(raw);
+    const regex = new RegExp('^' + safe, 'i');
 
     // Query: title OR content matches regex
     const query = {

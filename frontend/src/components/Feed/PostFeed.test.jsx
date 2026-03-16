@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -8,13 +9,13 @@ import postReducer from '../../redux/postSlice';
 import * as postActions from '../../redux/postSlice';
 
 // Mock child components to simplify testing
-jest.mock('./PostItem', () => () => <div data-testid="post-item">Post Item</div>);
-jest.mock('./PostSkeleton', () => () => <div data-testid="post-skeleton">Skeleton</div>);
+vi.mock('./PostItem', () => () => <div data-testid="post-item">Post Item</div>);
+vi.mock('./PostSkeleton', () => () => <div data-testid="post-skeleton">Skeleton</div>);
 
 // Mock IntersectionObserver
 beforeEach(() => {
   // IntersectionObserver isn't available in test environment
-  const mockIntersectionObserver = jest.fn();
+  const mockIntersectionObserver = vi.fn();
   mockIntersectionObserver.mockReturnValue({
     observe: () => null,
     unobserve: () => null,
@@ -33,7 +34,7 @@ describe('PostFeed', () => {
         user: (state = { currentUser: { _id: '1' } }) => state,
       },
     });
-    jest.spyOn(postActions, 'changeFeedType');
+    vi.spyOn(postActions, 'changeFeedType');
   });
 
   const renderComponent = () =>

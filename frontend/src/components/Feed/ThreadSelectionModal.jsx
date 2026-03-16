@@ -11,18 +11,10 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
   const [selected, setSelected] = useState(new Set(initialSelection));
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchThreads();
-      setSelected(new Set(initialSelection));
-    }
-  }, [isOpen, fetchThreads, initialSelection]);
-
   const fetchThreads = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      // Using the endpoint that returns subscribed threads
       const response = await client.get('/threads/subscribed?limit=100');
       if (response.data.success) {
         setThreads(response.data.threads);
@@ -34,6 +26,13 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
       setLoading(false);
     }
   }, [t]);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchThreads();
+      setSelected(new Set(initialSelection));
+    }
+  }, [isOpen, fetchThreads, initialSelection]);
 
   const toggleSelection = (threadId) => {
     const newSelected = new Set(selected);

@@ -5,7 +5,7 @@ import eslintConfigPrettier from "eslint-config-prettier";
 
 export default [
   {
-    ignores: ["dist/**", "coverage/**", "node_modules/**", "**/*.cjs"],
+    ignores: ["dist/**", "coverage/**", "node_modules/**", "**/*.cjs", "dev-dist/**"],
   },
   js.configs.recommended,
   eslintConfigPrettier,
@@ -82,10 +82,87 @@ export default [
         "error",
         {
           argsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
           varsIgnorePattern: "^(React|_)",
           ignoreRestSiblings: true,
         },
       ],
+    },
+  },
+  {
+    files: [
+      "src/**/*.test.{js,jsx}",
+      "tests/**/*.{js,jsx}",
+      "**/__tests__/**/*.{js,jsx}",
+      "**/*.test.{js,jsx}",
+    ],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+      globals: {
+        describe: "readonly",
+        it: "readonly",
+        test: "readonly",
+        expect: "readonly",
+        beforeAll: "readonly",
+        afterAll: "readonly",
+        beforeEach: "readonly",
+        afterEach: "readonly",
+        jest: "readonly",
+        vi: "readonly",
+        window: "readonly",
+        document: "readonly",
+        navigator: "readonly",
+        global: "readonly",
+        module: "readonly",
+      },
+    },
+    plugins: {
+      react: reactPlugin,
+    },
+    settings: {
+      react: { version: "detect" },
+    },
+    rules: {
+      "react/jsx-uses-vars": "error",
+      "react/jsx-uses-react": "off",
+      "no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+          varsIgnorePattern: "^(React|_)",
+          ignoreRestSiblings: true,
+        },
+      ],
+    },
+  },
+  {
+    files: ["scripts/**/*.{js,mjs}"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        module: "readonly",
+      },
+    },
+    rules: {
+      "no-console": "off",
+    },
+  },
+  {
+    files: ["vite.config.js", "vite.config.mjs", "*.config.js", "*.config.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        console: "readonly",
+        module: "readonly",
+      },
+    },
+    rules: {
+      "no-unused-vars": "off",
+      "no-console": "off",
     },
   },
   {
@@ -99,12 +176,7 @@ export default [
     },
   },
   {
-    files: [
-      "src/**/*.test.{js,jsx}",
-      "tests/**/*.js",
-      "**/__tests__/**/*.{js,jsx}",
-      "**/*.test.{js,jsx}",
-    ],
+    files: ["tests/**/*.js"],
     languageOptions: {
       globals: {
         describe: "readonly",
@@ -117,6 +189,11 @@ export default [
         afterEach: "readonly",
         jest: "readonly",
         vi: "readonly",
+        window: "readonly",
+        document: "readonly",
+        navigator: "readonly",
+        global: "readonly",
+        module: "readonly",
       },
     },
   },

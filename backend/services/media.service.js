@@ -13,7 +13,16 @@ cloudinary.config({
  * @param {string} folder - 'profiles' | 'posts' | 'stories'
  * @returns {Promise<{url: string, publicId: string}>}
  */
-export async function uploadToCloudinary(buffer, folder = 'posts') {
+export async function uploadToCloudinary(input, folder = 'posts') {
+  if (typeof input === 'string') {
+    const result = await cloudinary.uploader.upload(input, {
+      folder: `vybe/${folder}`,
+      resource_type: 'auto',
+      transformation: [{ quality: 'auto:good', fetch_format: 'auto' }],
+      invalidate: true,
+    });
+    return { url: result.secure_url, publicId: result.public_id };
+  }
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
@@ -27,7 +36,7 @@ export async function uploadToCloudinary(buffer, folder = 'posts') {
         resolve({ url: result.secure_url, publicId: result.public_id });
       },
     );
-    stream.end(buffer);
+    stream.end(input);
   });
 }
 

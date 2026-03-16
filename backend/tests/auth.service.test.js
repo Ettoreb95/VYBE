@@ -9,7 +9,7 @@
 // - logout/logout-all: blacklist access + revoca refresh, test di revoca/assert 401 su token blacklisted
 // - reset password (forgot/request/confirm): implementato, test unit da aggiungere
 // - banned/blocked user: impedire login se isBanned=true, test negativo da aggiungere
-import { describe, it, expect, jest } from '@jest/globals';
+import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import authService from '../services/auth.service.js';
 import User from '../models/user.model.js';
 import { hashSha256Lowercase } from '../utils/crypto.js';
@@ -19,9 +19,15 @@ import bcrypt from 'bcrypt';
 import nodemailer from 'nodemailer';
 
 describe('AuthService', () => {
-  const email = `authsvc_${Date.now()}@test.com`;
-  const username = `authsvc_${Date.now()}`;
+  let email;
+  let username;
   const password = 'Password123!';
+
+  beforeEach(() => {
+    const ts = Date.now() + Math.random();
+    email = `authsvc_${ts}@test.com`;
+    username = `authsvc_${ts}`;
+  });
 
   it('signup crea utente e token', async () => {
     const res = await authService.signup({
@@ -583,6 +589,39 @@ describe('AuthService', () => {
       expect(err.statusCode).toBe(400);
       expect(err.code).toBe('INVALID_OTP');
     }
+  });
+
+  it('silent refresh ruota il refresh token e mantiene la stessa family', async () => {
+    // Signup + Signin per ottenere refresh token iniziale
+    await authService.signup({
+      username,
+      email,
+      password,
+      name: 'Test',
+      surname: 'User',
+      age: 30,
+      country: 'IT',
+      sex: 'M',
+      bio: 'bio',
+      profession: 'dev',
+      userAgent: 'jest',
+    });
+    const login = await authService.signin({ email, password, ip: '127.0.0.1', userAgent: 'jest' });
+    const original = await RefreshToken.findOne({ token: login.refreshToken });
+    expect(original).toBeTruthy();
+    const family = original.family;
+    // Esegui refresh silente (stessa logica usata dal middleware)
+    const refreshed = await authService.refresh({ oldToken: login.refreshToken, userAgent: 'jest' });
+    expect(refreshed.statusCode).toBe(200);
+    expect(refreshed.refreshToken).toBeDefined();
+    // Vecchio revocato
+    const oldDoc = await RefreshToken.findOne({ token: login.refreshToken });
+    expect(oldDoc.revoked).toBe(true);
+    expect(oldDoc.revokedAt).toBeTruthy();
+    // Nuovo con stessa family
+    const newDoc = await RefreshToken.findOne({ token: refreshed.refreshToken });
+    expect(newDoc).toBeTruthy();
+    expect(String(newDoc.family)).toBe(String(family));
   });
 
   it('logout revoca refresh token fornito', async () => {

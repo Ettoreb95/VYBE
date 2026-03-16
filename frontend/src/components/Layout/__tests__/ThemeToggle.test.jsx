@@ -1,14 +1,15 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ThemeToggle from '../ThemeToggle';
 import useTheme from '../../../hooks/useTheme';
 import '@testing-library/jest-dom';
 
 // Mock hook
-jest.mock('../../../hooks/useTheme');
+vi.mock('../../../hooks/useTheme');
 
 describe('ThemeToggle Component', () => {
-  const mockToggleTheme = jest.fn();
+  const mockToggleTheme = vi.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();

@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Favorites from '../Favorites';
@@ -10,16 +11,19 @@ import * as userSlice from '../../redux/userSlice';
 import { ToastProvider } from '../../components/ToastProvider';
 
 // Mock dependencies
-jest.mock('../../api/favoritesApi');
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
-  useNavigate: () => jest.fn(),
-  useLocation: jest.fn(),
-}));
+vi.mock('../../api/favoritesApi');
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useLocation: vi.fn(),
+  };
+});
 
 // Mock userSlice actions
-jest.mock('../../redux/userSlice', () => ({
-  removePostFromFavorites: jest.fn(),
+vi.mock('../../redux/userSlice', () => ({
+  removePostFromFavorites: vi.fn(),
 }));
 
 // Mock Data
@@ -63,7 +67,7 @@ const createMockStore = () =>
 
 describe('Favorites Page', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Setup default mock return
     favoritesApi.getFavorites.mockResolvedValue(mockFavorites);
     // Setup default location
@@ -131,7 +135,7 @@ describe('Favorites Page', () => {
     favoritesApi.getFavorites.mockRejectedValue(new Error('API Error'));
 
     // Suppress console.error for this test
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     renderWithProviders(<Favorites />);
 

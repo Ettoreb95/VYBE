@@ -1,10 +1,9 @@
 import jwt from 'jsonwebtoken';
 import { cache } from '../config/redis.js';
 import logger from '../utils/logger.js';
-import RefreshToken from '../models/RefreshToken.js';
-import { genToken } from '../config/token.js';
 import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
+import { refreshService } from '../services/auth.service.js';
 
 /** Estrae il JWT esclusivamente dal cookie httpOnly 'access_token' */
 function extractToken(req) {
@@ -65,24 +64,38 @@ export const isAuth = async (req, res, next) => {
         });
       }
 
-      const tokenDoc = await RefreshToken.findOne({
-        token: oldRefresh,
-        revoked: false,
-        revokedAt: null,
-        expiresAt: { $gt: new Date() },
-      });
-
-      if (!tokenDoc) {
+      try {
+        const result = await refreshService({
+          oldToken: oldRefresh,
+          userAgent: req.get?.('user-agent') || '',
+        });
+        if (result.clearCookies) {
+          return res
+            .status(result.statusCode)
+            .json(result.body || { success: false, message: 'Session expired' });
+        }
+        if (result.body && result.statusCode !== 200) {
+          return res.status(result.statusCode).json(result.body);
+        }
+        setAuthCookies(res, result.accessToken, result.refreshToken);
+        try {
+          const decodedNew = jwt.verify(result.accessToken, secret);
+          req.userId = decodedNew?.userId ? String(decodedNew.userId) : undefined;
+        } catch {
+          // Se per qualche motivo il nuovo access non è verificabile, fall back 401
+          return res.status(401).json({
+            success: false,
+            code: ErrorCodes.SESSION_EXPIRED,
+            message: 'Session expired',
+          });
+        }
+      } catch (_e) {
         return res.status(401).json({
           success: false,
           code: ErrorCodes.SESSION_EXPIRED,
           message: 'Session expired',
         });
       }
-
-      const newAccess = genToken(tokenDoc.userId);
-      setAuthCookies(res, newAccess, null);
-      req.userId = String(tokenDoc.userId);
       return next();
     }
   } catch (error) {

@@ -1,34 +1,35 @@
 import React from 'react';
+import { vi } from 'vitest';
 import PropTypes from 'prop-types';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useDispatch, useSelector } from 'react-redux';
 import PostFeed from '../PostFeed';
 
 // Mock react-redux
-jest.mock('react-redux', () => ({
-  useDispatch: jest.fn(),
-  useSelector: jest.fn(),
+vi.mock('react-redux', () => ({
+  useDispatch: vi.fn(),
+  useSelector: vi.fn(),
 }));
 
 // Mock actions
-jest.mock('../../../redux/postSlice', () => ({
-  fetchAllPosts: jest.fn(),
-  fetchFollowingPosts: jest.fn(),
-  fetchMorePosts: jest.fn(),
+vi.mock('../../../redux/postSlice', () => ({
+  fetchAllPosts: vi.fn(),
+  fetchFollowingPosts: vi.fn(),
+  fetchMorePosts: vi.fn(),
 }));
 
 // Mock child components to simplify testing
-jest.mock('../PostItem', () => {
+vi.mock('../PostItem', () => {
   const MockPostItem = ({ post }) => <div data-testid="post-item">{post.content}</div>;
   MockPostItem.propTypes = {
     post: PropTypes.object,
   };
   return { __esModule: true, default: MockPostItem };
 });
-jest.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
+vi.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
 
 describe('PostFeed Component', () => {
-  const mockDispatch = jest.fn();
+  const mockDispatch = vi.fn();
   const mockPosts = [
     { _id: '1', content: 'Post 1', author: { username: 'user1' } },
     { _id: '2', content: 'Post 2', author: { username: 'user2' } },

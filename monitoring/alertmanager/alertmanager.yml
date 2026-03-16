@@ -1,0 +1,58 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: "smtp.example.com:587"
+  smtp_from: "alertmanager@vybe.example.com"
+  smtp_require_tls: true
+
+route:
+  receiver: slack-monitoring
+  group_by: ["alertname"]
+  group_wait: 5m
+  group_interval: 10m
+  repeat_interval: 1h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: slack-incidents
+    - matchers:
+        - severity="critical"
+      receiver: email-oncall
+    - matchers:
+        - severity="warning"
+      receiver: slack-monitoring
+
+receivers:
+  - name: slack-incidents
+    slack_configs:
+      - api_url_file: /etc/alertmanager/secrets/slack_incidents_webhook_url
+        channel: "#incidents"
+        send_resolved: true
+        title: "[CRITICAL] {{ .CommonLabels.alertname }} — {{ .CommonLabels.service }}"
+        text: >-
+          {{ range .Alerts }}
+          • {{ .Annotations.summary }}
+          {{ .Annotations.description }}
+          Labels: {{ .Labels }}
+          {{ end }}
+
+  - name: slack-monitoring
+    slack_configs:
+      - api_url_file: /etc/alertmanager/secrets/slack_monitoring_webhook_url
+        channel: "#monitoring"
+        send_resolved: true
+        title: "[{{ .CommonLabels.severity | toUpper }}] {{ .CommonLabels.alertname }} — {{ .CommonLabels.service }}"
+        text: >-
+          {{ range .Alerts }}
+          • {{ .Annotations.summary }}
+          {{ .Annotations.description }}
+          Labels: {{ .Labels }}
+          {{ end }}
+
+  - name: email-oncall
+    email_configs:
+      - to: "oncall@vybe.example.com"
+        send_resolved: true
+        auth_username: "alertmanager@vybe.example.com"
+        auth_password_file: /etc/alertmanager/secrets/smtp_password
+
+templates: []

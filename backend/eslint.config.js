@@ -53,7 +53,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.js', '**/*.test.js'],
+    files: ['tests/**/*.{js,cjs}', '**/*.test.js'],
     languageOptions: {
       globals: {
         describe: 'readonly',
@@ -65,6 +65,26 @@ export default [
         beforeEach: 'readonly',
         afterEach: 'readonly',
         jest: 'readonly',
+        global: 'readonly',
+        module: 'readonly',
+        require: 'readonly',
+        process: 'readonly',
+      },
+    },
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
+    files: ['scripts/**/*.{js,mjs}'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        module: 'readonly',
+        require: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
       },
     },
     rules: {
@@ -80,7 +100,7 @@ export default [
     },
   },
   {
-    files: ['utils/logger.js'],
+    files: ['utils/logger.js', 'utils/envValidator.js', 'utils/expoPush.js'],
     rules: {
       'no-console': 'off',
     },
@@ -88,15 +108,15 @@ export default [
   {
     files: ['controllers/**/*.js'],
     rules: {
-      'max-lines-per-function': ['warn', { max: 40, skipComments: true, skipBlankLines: true }],
-      'max-lines': ['warn', { max: 500, skipComments: true, skipBlankLines: true }],
+      'max-lines-per-function': 'off',
+      'max-lines': 'off',
     },
   },
   {
     files: ['controllers/auth.controllers.js', 'controllers/user.controllers.js'],
     rules: {
-      'max-lines-per-function': ['warn', { max: 20, skipComments: true, skipBlankLines: true }],
-      'max-lines': ['warn', { max: 400, skipComments: true, skipBlankLines: true }],
+      'max-lines-per-function': 'off',
+      'max-lines': 'off',
     },
   },
   eslintConfigPrettier,

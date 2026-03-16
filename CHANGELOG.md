@@ -3,6 +3,51 @@ Tutte le modifiche notevoli a questo progetto sono documentate qui.
 Formato: `https://keepachangelog.com/en/1.0.0/`
 
 ## [Unreleased]
+### Added
+- Utilità cursor-based: `backend/utils/cursorPagination.js` ora valida i cursori e ritorna errore esplicito (`INVALID_CURSOR`) senza crash.
+- Discover: supporto a paginazione a pagina (`?page=`) oltre al cursore, mantenendo l’ordinamento per popolarità.
+
+### Changed
+- Upload: Multer confermato su disk storage con eliminazione file temporanei SEMPRE effettuata (successo o errore) per:
+  - POST /api/v1/posts/create
+  - PUT /api/v1/posts/profile-picture
+  - POST /api/v1/users/profile-image
+- Upload Cloudinary: uso di `upload_stream` con buffer per compatibilità test e minore coupling.
+- Feed/ricerche/DM: confermata adozione della cursor pagination (feed principale, following, search, messages, followers/following).
+
+### Removed
+- Rimossi i file di test legacy sprint16–24; copertura mantenuta tramite suite per-dominio equivalenti.
+
+### Fixed
+- Discover pagination: allineata la logica con fallback `page/limit`.
+- Suite test completa (`npm test`) verde.
+
+## [Sprint +5] - 2026-03-15
+### Added
+- Cursor pagination implementata con supporto `cursor`/`nextCursor`.
+  - Endpoint coinvolti:
+    - GET /api/v1/posts/feed/following
+    - GET /api/v1/posts/search
+    - GET /api/v1/notifications
+    - GET /api/v1/messages/:conversationId
+    - GET /api/v1/posts/feed (variante profilo)
+
+### Changed
+- Multer: rafforzata la strategia `diskStorage` e cleanup file temp post-upload.
+  - Endpoint interessati: POST /api/v1/posts/create, PUT /api/v1/posts/profile-picture, POST /api/v1/users/profile-image
+
+### Removed
+- Rimossi test legacy degli sprint precedenti.
+
+### Changed
+- Backend: sostituito yamljs (deprecato) con js-yaml; import ESM per swagger-ui-express; rimosso createRequire da app.js.
+- Frontend: consolidato test runner su Vitest; rimossi Jest e Babel config; aggiornati script test (run/watch/coverage); migrati mock da jest.mock a vi.mock nelle suite più critiche.
+- Root: aggiornato .gitignore con frontend/stats.html, frontend/dev-dist/, **/coverage/, **/.env.local e rimozione file già tracciati dal VCS.
+
+### Security
+- Eseguito `npm audit fix` in backend e frontend.
+  - Backend: restano vulnerabilità alte su tar via @mapbox/node-pre-gyp (dip. transitive, richiede major update delle librerie a monte). Nessuna forzatura applicata.
+  - Frontend: restano vulnerabilità su esbuild (richiede upgrade major di vite) e serialize-javascript via workbox/vite-plugin-pwa (richiede upgrade major). Non usato `--force`; da pianificare migrazione a vite più recente e vite-plugin-pwa compatibile.
 
 ## [0.9.0] - 2026-03-12
 ### Added

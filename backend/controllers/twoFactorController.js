@@ -3,10 +3,11 @@ import {
   verify2FAService,
   disable2FAService,
   confirmOtpLoginService,
-} from '../services/auth/twoFactor.service.js';
+} from '../services/auth/index.js';
 import { setAuthCookies } from '../utils/cookies.js';
 import { genToken } from '../config/token.js';
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import RefreshTokenRepository from '../repositories/refreshToken.repository.js';
 
 /**
@@ -61,15 +62,36 @@ export async function disable2FA(req, res, next) {
  */
 export async function confirmOtp(req, res, next) {
   try {
-    const { otp } = req.body;
-    const result = await confirmOtpLoginService({ userId: req.userId, otp });
+    const { otp, tempToken } = req.body;
+
+    if (!tempToken) {
+      return res.status(401).json({ success: false, message: 'Temp token mancante' });
+    }
+
+    const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+    if (!secret) {
+      return res.status(500).json({ success: false, message: 'Server misconfiguration' });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(tempToken, secret);
+    } catch {
+      return res.status(401).json({ success: false, message: 'Temp token non valido o scaduto' });
+    }
+    if (!decoded?.userId || decoded?.type !== '2fa-pending') {
+      return res.status(401).json({ success: false, message: 'Temp token non valido' });
+    }
+
+    const userId = String(decoded.userId);
+    const result = await confirmOtpLoginService({ userId, otp });
 
     if (!result.valid) {
       return res.status(401).json({ success: false, message: 'OTP non valida' });
     }
 
     // OTP valida: emetti token definitivi
-    const accessToken = genToken(req.userId);
+    const accessToken = genToken(userId);
     const refreshToken = crypto.randomBytes(64).toString('hex');
     const familyId =
       (crypto.randomUUID && crypto.randomUUID()) || crypto.randomBytes(16).toString('hex');
@@ -77,17 +99,19 @@ export async function confirmOtp(req, res, next) {
     await RefreshTokenRepository.create({
       token: refreshToken,
       family: familyId,
-      userId: req.userId,
+      userId,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       deviceInfo: req.headers['user-agent'] || '',
     });
+    const delta = totp.validate({ token, window: 1 });
+    const valid = Number.isInteger(delta);
 
     setAuthCookies(res, accessToken, refreshToken);
 
     return res.status(200).json({
       success: true,
       message: '2FA verificata. Accesso completato.',
-      data: { userId: req.userId },
+      data: { userId },
     });
   } catch (err) {
     next(err);

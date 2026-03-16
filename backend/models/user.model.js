@@ -157,6 +157,24 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Include virtuals during JSON/Object conversion to preserve backward compatibility in APIs
+userSchema.set('toJSON', { virtuals: true });
+userSchema.set('toObject', { virtuals: true });
+
+// Virtual counters backed by Follow collection (transition from embedded arrays)
+userSchema.virtual('followersCount', {
+  ref: 'Follow',
+  localField: '_id',
+  foreignField: 'following',
+  count: true,
+});
+userSchema.virtual('followingCount', {
+  ref: 'Follow',
+  localField: '_id',
+  foreignField: 'follower',
+  count: true,
+});
+
 function decryptDocSensitive(doc) {
   if (!doc) return;
   try {
@@ -169,6 +187,16 @@ function decryptDocSensitive(doc) {
     if (doc.phoneNumber && typeof doc.phoneNumber === 'string' && doc.phoneNumber.includes(':')) {
       const dec = decryptField(doc.phoneNumber);
       if (dec) doc.phoneNumber = dec;
+    }
+  } catch {}
+  try {
+    if (
+      doc.twoFactorSecret &&
+      typeof doc.twoFactorSecret === 'string' &&
+      doc.twoFactorSecret.includes(':')
+    ) {
+      const dec = decryptField(doc.twoFactorSecret);
+      if (dec) doc.twoFactorSecret = dec;
     }
   } catch {}
 }
@@ -195,6 +223,31 @@ userSchema.pre('save', function (next) {
 
 userSchema.post('init', function (doc) {
   decryptDocSensitive(doc);
+  // Lazy migration: privacySettings -> privacy (best-effort)
+  try {
+    if (doc?.privacySettings) {
+      const ps = doc.privacySettings || {};
+      const mapped = {};
+      if (ps.accountVisibility) {
+        mapped.profileVisibility =
+          ps.accountVisibility === 'Private'
+            ? 'private'
+            : ps.accountVisibility === 'Followers'
+            ? 'followers_only'
+            : 'public';
+      }
+      if (ps.directMessageVisibility) {
+        mapped.allowMessageFrom =
+          ps.directMessageVisibility === 'Nobody'
+            ? 'nobody'
+            : ps.directMessageVisibility === 'Followers'
+            ? 'following'
+            : 'everyone';
+      }
+      doc.privacy = { ...(doc.privacy || {}), ...mapped };
+      doc.privacySettings = null;
+    }
+  } catch {}
 });
 
 userSchema.post('save', function (doc) {
@@ -203,9 +256,59 @@ userSchema.post('save', function (doc) {
 
 userSchema.post('find', function (docs) {
   if (Array.isArray(docs)) {
-    docs.forEach((d) => decryptDocSensitive(d));
+    docs.forEach((d) => {
+      decryptDocSensitive(d);
+      try {
+        if (d?.privacySettings) {
+          const ps = d.privacySettings || {};
+          const mapped = {};
+          if (ps.accountVisibility) {
+            mapped.profileVisibility =
+              ps.accountVisibility === 'Private'
+                ? 'private'
+                : ps.accountVisibility === 'Followers'
+                ? 'followers_only'
+                : 'public';
+          }
+          if (ps.directMessageVisibility) {
+            mapped.allowMessageFrom =
+              ps.directMessageVisibility === 'Nobody'
+                ? 'nobody'
+                : ps.directMessageVisibility === 'Followers'
+                ? 'following'
+                : 'everyone';
+          }
+          d.privacy = { ...(d.privacy || {}), ...mapped };
+          d.privacySettings = null;
+        }
+      } catch {}
+    });
   } else {
     decryptDocSensitive(docs);
+    try {
+      if (docs?.privacySettings) {
+        const ps = docs.privacySettings || {};
+        const mapped = {};
+        if (ps.accountVisibility) {
+          mapped.profileVisibility =
+            ps.accountVisibility === 'Private'
+              ? 'private'
+              : ps.accountVisibility === 'Followers'
+              ? 'followers_only'
+              : 'public';
+        }
+        if (ps.directMessageVisibility) {
+          mapped.allowMessageFrom =
+            ps.directMessageVisibility === 'Nobody'
+              ? 'nobody'
+              : ps.directMessageVisibility === 'Followers'
+              ? 'following'
+              : 'everyone';
+        }
+        docs.privacy = { ...(docs.privacy || {}), ...mapped };
+        docs.privacySettings = null;
+      }
+    } catch {}
   }
 });
 

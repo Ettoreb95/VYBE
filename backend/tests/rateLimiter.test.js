@@ -60,6 +60,10 @@ describe('Rate Limiting — comportamento base', () => {
   beforeAll(() => {
     app = buildApp();
   });
+  app.use(limiter);
+  app.get('/test', (req, res) => res.json({ ok: true }));
+  return app;
+}
 
   it('RateLimit-Remaining decresce tra richieste', async () => {
     const res1 = await request(app).get('/search').set('X-Forwarded-For', '20.0.0.1');
@@ -113,5 +117,24 @@ describe('Rate Limiting — Redis store mock chiamato', () => {
       .set('Cookie', token);
 
     expect(res.statusCode).toBe(200);
+  });
+
+  it('usa chiave utente per richieste autenticate (user:<id>) distinta da IP', async () => {
+    const { app } = await import('../socket.js');
+    // Effettua alcune chiamate anonime per popolare la chiave IP
+    for (let i = 0; i < 10; i++) {
+      const res = await request(app).get('/api/v1/search?q=vybe-keygen');
+      expect(res.statusCode).toBeLessThan(429);
+    }
+    // Effettua una chiamata autenticata: deve essere conteggiata su chiave user:<id>, quindi non influenzata dalle precedenti anonime
+    const { token } = await createUserAndLogin({
+      email: 'rate_keygen@example.com',
+      username: 'rate_keygen_user',
+      password: 'Password123!',
+    });
+    const authed = await request(app)
+      .get('/api/v1/search?q=vybe-keygen-auth')
+      .set('Cookie', token);
+    expect(authed.statusCode).toBeLessThan(429);
   });
 });

@@ -1,11 +1,7 @@
 import { Server } from 'socket.io';
-import jwt from 'jsonwebtoken';
-import dotenv from 'dotenv';
+import { isAuth } from './middlewares/isAuth.js';
 import logger from './utils/logger.js';
-import { app } from './app.js';
-import { createAdapter } from '@socket.io/redis-adapter';
-import client from './config/redis.js';
-dotenv.config();
+import { wsConnectionsActive } from './middlewares/metrics.js';
 
 // Helper to parse cookies from header
 const parseCookies = (cookieHeader) => {
@@ -18,13 +14,32 @@ const parseCookies = (cookieHeader) => {
     const value = rest.join('=').trim();
     if (!value) return;
     try {
-      list[name] = decodeURIComponent(value);
-    } catch (_e) {
-      list[name] = value;
+      const fakeReq = {
+        cookies: socket.handshake.headers.cookie
+          ? Object.fromEntries(
+              socket.handshake.headers.cookie.split(';').map((c) => {
+                const [k, ...v] = c.trim().split('=');
+                return [k, v.join('=')];
+              }),
+            )
+          : {},
+        headers: socket.handshake.headers,
+      };
+      const fakeRes = {
+        status: () => fakeRes,
+        json: (data) => {
+          next(new Error(data?.message || 'Unauthorized'));
+        },
+      };
+      await isAuth(fakeReq, fakeRes, (err) => {
+        if (err) return next(err);
+        socket.userId = fakeReq.user?._id?.toString();
+        next();
+      });
+    } catch (_) {
+      next(new Error('Authentication error'));
     }
   });
-  return list;
-};
 
 export let io;
 

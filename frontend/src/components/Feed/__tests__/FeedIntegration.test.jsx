@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import PropTypes from 'prop-types';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
@@ -9,16 +10,16 @@ import * as postApi from '../../../api/postApi';
 import * as threadApi from '../../../api/threadApi';
 
 // Mock dependencies
-jest.mock('../../../api/postApi');
-jest.mock('../../../api/threadApi');
-jest.mock('../PostItem', () => {
+vi.mock('../../../api/postApi');
+vi.mock('../../../api/threadApi');
+vi.mock('../PostItem', () => {
   const MockPostItem = ({ post }) => <div data-testid="post-item">{post.content}</div>;
   MockPostItem.propTypes = {
     post: PropTypes.object,
   };
   return { __esModule: true, default: MockPostItem };
 });
-jest.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
+vi.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
 
 const createTestStore = () =>
   configureStore({

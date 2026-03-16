@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useDispatch, useSelector } from 'react-redux';
@@ -6,27 +7,30 @@ import { BrowserRouter } from 'react-router-dom';
 import Login from '../Login';
 
 // Mock react-redux hooks
-jest.mock('react-redux', () => ({
-  useDispatch: jest.fn(),
-  useSelector: jest.fn(),
+vi.mock('react-redux', () => ({
+  useDispatch: vi.fn(),
+  useSelector: vi.fn(),
 }));
 
 // Mock actions
-jest.mock('../../redux/userSlice', () => ({
-  loginUser: jest.fn(),
-  resetAuthStatus: jest.fn(),
+vi.mock('../../redux/userSlice', () => ({
+  loginUser: vi.fn(),
+  resetAuthStatus: vi.fn(),
 }));
 
 // Mock react-router-dom hooks
-const mockedNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
-  useNavigate: () => mockedNavigate,
-  useLocation: () => ({ state: null }),
-}));
+const mockedNavigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => mockedNavigate,
+    useLocation: () => ({ state: null }),
+  };
+});
 
 describe('Login Page', () => {
-  const mockDispatch = jest.fn();
+  const mockDispatch = vi.fn();
 
   beforeEach(() => {
     useDispatch.mockReturnValue(mockDispatch);

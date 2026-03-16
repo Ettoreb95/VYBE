@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
@@ -122,6 +122,8 @@ jobs:
       name: production
       url: ${{ secrets.PRODUCTION_URL }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Deploy to Production via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -141,18 +143,23 @@ jobs:
             fi
         env:
           COMPOSE_FILE_PATH: ${{ secrets.VYBE_DOCKER_COMPOSE_PATH }}
-
-      - name: Health check production
+      - name: Health check post-deploy
         run: |
           sleep 15
-          for i in 1 2 3 4 5; do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" ${{ secrets.PRODUCTION_URL }}/health || echo "000")
-            if [ "$STATUS" = "200" ]; then
-              echo "✅ Production UP"
-              exit 0
-            fi
-            echo "Attempt $i: HTTP $STATUS, retry in 10s..."
-            sleep 10
-          done
-          echo "❌ Production health check failed"
-          exit 1
+          STATUS=$(curl -sf -o /dev/null -w "%{http_code}" ${{ secrets.DEPLOY_URL }}/api/v1/health || echo "000")
+          if [ "$STATUS" != "200" ]; then
+            echo "Health check FAILED (status: $STATUS) — triggering rollback"
+            git config user.name "vybe-bot"
+            git config user.email "ci@vybe.app"
+            git revert HEAD --no-edit || exit 1
+            git push origin main
+            exit 1
+          fi
+          echo "Health check OK (status: $STATUS)"
+
+      - name: Notify deploy status
+        if: always()
+        run: |
+          curl -X POST ${{ secrets.SLACK_WEBHOOK_MONITORING }} \
+            -H 'Content-type: application/json' \
+            --data '{"text":"Deploy '${{ job.status }}': '${{ github.sha }}'"}'

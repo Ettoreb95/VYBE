@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import bcrypt from 'bcrypt';
@@ -54,7 +54,10 @@ describe('2FA — Setup', () => {
     expect(res.body.data.otpauthUrl).toContain('otpauth://totp/');
     expect(res.body.data.qrCodeSvg).toContain('<svg');
     // twoFactorEnabled deve essere ancora false
-    const user = await UserRepository.findByIdWithSelect(testUserId, '+twoFactorEnabled +twoFactorSecret');
+    const user = await UserRepository.findByIdWithSelect(
+      testUserId,
+      '+twoFactorEnabled +twoFactorSecret',
+    );
     expect(user.twoFactorEnabled).toBe(false);
     expect(user.twoFactorSecret).toBeTruthy();
   });
@@ -81,11 +84,15 @@ describe('2FA — Verify (attivazione)', () => {
 
   it('rifiuta OTP errata', async () => {
     await setup2FAService({ userId: testUserId });
-    await expect(verify2FAService({ userId: testUserId, otp: '000000' })).rejects.toThrow('OTP non valida');
+    await expect(verify2FAService({ userId: testUserId, otp: '000000' })).rejects.toThrow(
+      'OTP non valida',
+    );
   });
 
   it('fallisce se setup non eseguito', async () => {
-    await expect(verify2FAService({ userId: testUserId, otp: '123456' })).rejects.toThrow('setup 2FA');
+    await expect(verify2FAService({ userId: testUserId, otp: '123456' })).rejects.toThrow(
+      'setup 2FA',
+    );
   });
 });
 
@@ -93,14 +100,16 @@ describe('2FA — Disable', () => {
   it('disabilita 2FA con password + OTP corrette', async () => {
     const setup = await setup2FAService({ userId: testUserId });
     const secretBase32 = setup.body.data.secretBase32;
-    const otp = generateValidOtp(secretBase32);
     await verify2FAService({ userId: testUserId, otp: generateValidOtp(secretBase32) });
 
     const otp2 = generateValidOtp(secretBase32);
     const res = await disable2FAService({ userId: testUserId, password: 'TestPass1!', otp: otp2 });
     expect(res.statusCode).toBe(200);
 
-    const user = await UserRepository.findByIdWithSelect(testUserId, '+twoFactorEnabled +twoFactorSecret');
+    const user = await UserRepository.findByIdWithSelect(
+      testUserId,
+      '+twoFactorEnabled +twoFactorSecret',
+    );
     expect(user.twoFactorEnabled).toBe(false);
     expect(user.twoFactorSecret).toBeFalsy();
   });
@@ -108,9 +117,12 @@ describe('2FA — Disable', () => {
   it('rifiuta password errata', async () => {
     const setup = await setup2FAService({ userId: testUserId });
     const otp = generateValidOtp(setup.body.data.secretBase32);
-    await verify2FAService({ userId: testUserId, otp: generateValidOtp(setup.body.data.secretBase32) });
+    await verify2FAService({
+      userId: testUserId,
+      otp: generateValidOtp(setup.body.data.secretBase32),
+    });
     await expect(
-      disable2FAService({ userId: testUserId, password: 'WrongPass!', otp })
+      disable2FAService({ userId: testUserId, password: 'WrongPass!', otp }),
     ).rejects.toThrow('Password non corretta');
   });
 });
@@ -130,7 +142,10 @@ describe('2FA — confirmOtpLogin', () => {
   it('accetta backup code valido e lo consuma', async () => {
     const setup = await setup2FAService({ userId: testUserId });
     const secretBase32 = setup.body.data.secretBase32;
-    const verifyRes = await verify2FAService({ userId: testUserId, otp: generateValidOtp(secretBase32) });
+    const verifyRes = await verify2FAService({
+      userId: testUserId,
+      otp: generateValidOtp(secretBase32),
+    });
     const backupCode = verifyRes.body.data.backupCodes[0];
 
     const res = await confirmOtpLoginService({ userId: testUserId, otp: backupCode });
@@ -143,9 +158,12 @@ describe('2FA — confirmOtpLogin', () => {
 
   it('rifiuta OTP invalida e backup code errato', async () => {
     const setup = await setup2FAService({ userId: testUserId });
-    await verify2FAService({ userId: testUserId, otp: generateValidOtp(setup.body.data.secretBase32) });
-    await expect(
-      confirmOtpLoginService({ userId: testUserId, otp: 'XXXXXXXXXX' })
-    ).rejects.toThrow('OTP non valida');
+    await verify2FAService({
+      userId: testUserId,
+      otp: generateValidOtp(setup.body.data.secretBase32),
+    });
+    await expect(confirmOtpLoginService({ userId: testUserId, otp: 'XXXXXXXXXX' })).rejects.toThrow(
+      'OTP non valida',
+    );
   });
 });

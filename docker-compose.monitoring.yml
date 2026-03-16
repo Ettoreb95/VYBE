@@ -1,6 +1,6 @@
 services:
   prometheus:
-    image: prom/prometheus:v2.50.1
+    image: prom/prometheus:v2.50.0
     container_name: vybe_prometheus
     restart: unless-stopped
     ports:
@@ -34,7 +34,7 @@ services:
       - ./monitoring/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/dashboards:/var/lib/grafana/dashboards:ro
     networks:
-      - monitoring
+      - vybe-internal
     depends_on:
       - prometheus
 

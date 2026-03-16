@@ -9,8 +9,8 @@ import {
   translatePost as translatePostService,
   translateText,
 } from '../../services/translator.js';
-import sharp from 'sharp';
 import { uploadToCloudinary } from '../../services/media.service.js';
+import fs from 'fs/promises';
 
 export const updateProfilePicture = async (req, res, next) => {
   try {
@@ -18,12 +18,13 @@ export const updateProfilePicture = async (req, res, next) => {
     if (!req.file) {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
-    const processed = await sharp(req.file.buffer)
-      .resize({ width: 400, height: 400, fit: 'cover' })
-      .webp({ quality: 85 })
-      .toBuffer();
-
-    const uploadResult = await uploadToCloudinary(processed, 'profiles');
+    let uploadResult = null;
+    try {
+      const buffer = await fs.readFile(req.file.path);
+      uploadResult = await uploadToCloudinary(buffer, 'profiles');
+    } finally {
+      await fs.unlink(req.file.path).catch(() => {});
+    }
     if (!uploadResult?.url) {
       return next(
         new AppError(

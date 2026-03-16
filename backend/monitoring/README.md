@@ -1,6 +1,7 @@
 # VYBE Monitoring Stack
 
 ## Stack
+
 - **Prometheus** — scraping metriche + alerting rules
 - **Grafana** — dashboard visuale (opzionale, porta 3001)
 - **redis_exporter** — espone metriche Redis per Prometheus
@@ -14,14 +15,14 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ## Alert configurati
 
-| Alert | Condizione | Severity |
-|-------|-----------|----------|
-| HighErrorRate | HTTP 5xx > 5% per 2min | critical |
-| HighLatencyP95 | p95 > 800ms per 5min | warning |
-| HighLoginFailureRate | > 10 login falliti/s per 1min | warning |
-| RedisDown | Redis irraggiungibile > 1min | critical |
-| MeilisearchDown | Meili irraggiungibile > 2min | warning |
-| RefreshTokenReuseDetected | Reuse token > 0 in 5min | critical |
+| Alert                     | Condizione                    | Severity |
+| ------------------------- | ----------------------------- | -------- |
+| HighErrorRate             | HTTP 5xx > 5% per 2min        | critical |
+| HighLatencyP95            | p95 > 800ms per 5min          | warning  |
+| HighLoginFailureRate      | > 10 login falliti/s per 1min | warning  |
+| RedisDown                 | Redis irraggiungibile > 1min  | critical |
+| MeilisearchDown           | Meili irraggiungibile > 2min  | warning  |
+| RefreshTokenReuseDetected | Reuse token > 0 in 5min       | critical |
 
 ## Metriche custom backend (prom-client)
 

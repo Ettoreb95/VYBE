@@ -11,7 +11,7 @@ alerting:
             - alertmanager:9093
 
 rule_files:
-  - "alerts.rules.yml"
+  - 'alerts.rules.yml'
 
 scrape_configs:
   - job_name: vybe-backend
@@ -26,4 +26,4 @@ scrape_configs:
 
   - job_name: redis
     static_configs:
-      - targets: ['localhost:9121']   # redis_exporter
+      - targets: ['localhost:9121'] # redis_exporter
