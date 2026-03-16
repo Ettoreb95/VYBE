@@ -52,7 +52,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.0.3",
     "multer": "^2.0.2",
-    "nodemailer": "^8.0.1",
+    "nodemailer": "^8.0.2",
     "pdf-parse": "^2.4.5",
     "qrcode": "^1.5.4",
     "rate-limit-redis": "^4.3.1",
