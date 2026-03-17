@@ -1,4 +1,5 @@
 import Message from '../models/message.model.js';
+import { observeMessageOp } from '../monitoring/dbMetrics.js';
 
 class MessageRepository {
   findById(id, projection = null, options = {}) {
@@ -11,7 +12,13 @@ class MessageRepository {
     return Message.find(filter, projection, options);
   }
   async create(data) {
-    return Message.create(data);
+    const start = Date.now();
+    try {
+      const res = await Message.create(data);
+      return res;
+    } finally {
+      observeMessageOp(start);
+    }
   }
   async updateById(id, update, options = { new: true }) {
     return Message.findByIdAndUpdate(id, update, { new: true, ...options });
@@ -56,6 +63,7 @@ class MessageRepository {
     });
   }
   async unreadCounts(conversationIds, userId) {
+    const start = Date.now();
     const res = await Message.aggregate([
       {
         $match: {
@@ -67,6 +75,7 @@ class MessageRepository {
       },
       { $group: { _id: '$conversationId', count: { $sum: 1 } } },
     ]);
+    observeMessageOp(start);
     return Object.fromEntries(res.map((r) => [r._id.toString(), r.count]));
   }
 }

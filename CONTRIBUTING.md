@@ -25,6 +25,33 @@ cd backend && npm test
 cd frontend && npm test
 ```
 
+## PR Checks
+Su ogni Pull Request vengono eseguiti i seguenti check:
+- Lint backend e frontend
+- Test unit/integration con coverage ≥85%
+- E2E (Playwright) sui branch protetti o PR “ready”
+- Security/CodeQL
+
+Riproduzione locale:
+```bash
+# Backend
+cd backend
+npm ci
+npm run lint
+npm run test:coverage
+
+# Frontend
+cd ../frontend
+npm ci
+npm run lint
+npm run test:coverage
+
+# E2E (richiede browser Playwright)
+cd ..
+npx playwright install --with-deps
+npx playwright test
+```
+
 ## Pull Request
 - Compila il template PR e spunta la checklist
 - Mantieni PR piccole e focalizzate

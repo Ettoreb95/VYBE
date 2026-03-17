@@ -37,10 +37,12 @@ module.exports = {
     isCI && !isSprintMode
       ? {
           global: {
-            statements: 75,
-            branches: 70,
-            functions: 75,
-            lines: 75,
+            // Target V1.1: alzato il gate di coverage per aree critiche
+            // statements/lines/functions: 85%, branches: 80%
+            statements: 85,
+            branches: 80,
+            functions: 85,
+            lines: 85,
           },
         }
       : undefined,

@@ -407,99 +407,111 @@ export class UserService {
   }
 
   async discoverUsers({ userId, cursor = null, limit = 10, page = null } = {}) {
-    const currentUser = await UserRepository.findByIdWithSelect(userId, 'following');
-    if (!currentUser) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
+    const { withSpan } = await import('../monitoring/tracing-config.js');
+    return withSpan(
+      'RecommendationsService.discoverUsers',
+      async (span) => {
+        span.setAttribute('vybe.component', 'service');
+        if (userId) span.setAttribute('user.id', String(userId));
+        const currentUser = await UserRepository.findByIdWithSelect(userId, 'following');
+        if (!currentUser) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
 
-    const excludeIds = [currentUser._id, ...(currentUser.following || [])];
-    const safeLimit = Math.min(Number(limit) || 10, 50);
+        const excludeIds = [currentUser._id, ...(currentUser.following || [])];
+        const safeLimit = Math.min(Number(limit) || 10, 50);
+        span.setAttribute('paging.limit', safeLimit);
+        if (page) span.setAttribute('paging.page', Number(page));
+        if (cursor) span.setAttribute('paging.cursor.present', true);
 
-    const baseMatch = { _id: { $nin: excludeIds }, isBanned: { $ne: true } };
-    const pipeline = [
-      { $match: baseMatch },
-      {
-        $lookup: {
-          from: 'follows',
-          localField: '_id',
-          foreignField: 'following',
-          as: 'follows',
-        },
-      },
-      { $addFields: { followersCount: { $size: '$follows' } } },
-      { $sort: { followersCount: -1, _id: -1 } },
-    ];
-
-    if (page && Number(page) >= 1) {
-      const skip = (Number(page) - 1) * safeLimit;
-      const total = await UserRepository.countDocuments(baseMatch);
-      const users = await UserRepository.aggregate([
-        ...pipeline,
-        { $skip: skip },
-        { $limit: safeLimit },
-        {
-          $project: {
-            _id: 1,
-            username: 1,
-            name: 1,
-            profileImage: 1,
-            bio: 1,
-            profession: 1,
-            followersCount: 1,
+        const baseMatch = { _id: { $nin: excludeIds }, isBanned: { $ne: true } };
+        const pipeline = [
+          { $match: baseMatch },
+          {
+            $lookup: {
+              from: 'follows',
+              localField: '_id',
+              foreignField: 'following',
+              as: 'follows',
+            },
           },
-        },
-      ]);
-      const hasMore = skip + users.length < total;
-      return { statusCode: 200, users, hasMore, nextCursor: null, total };
-    }
+          { $addFields: { followersCount: { $size: '$follows' } } },
+          { $sort: { followersCount: -1, _id: -1 } },
+        ];
 
-    let followersCountCursor = null;
-    let idCursor = null;
-    if (cursor && typeof cursor === 'string') {
-      const parts = cursor.split('|');
-      if (parts.length >= 2) {
-        const fc = Number(parts[0]);
-        followersCountCursor = Number.isFinite(fc) ? fc : null;
-        const idStr = parts[1];
-        if (mongoose.Types.ObjectId.isValid(idStr)) {
-          idCursor = new mongoose.Types.ObjectId(idStr);
+        if (page && Number(page) >= 1) {
+          const skip = (Number(page) - 1) * safeLimit;
+          const total = await UserRepository.countDocuments(baseMatch);
+          const users = await UserRepository.aggregate([
+            ...pipeline,
+            { $skip: skip },
+            { $limit: safeLimit },
+            {
+              $project: {
+                _id: 1,
+                username: 1,
+                name: 1,
+                profileImage: 1,
+                bio: 1,
+                profession: 1,
+                followersCount: 1,
+              },
+            },
+          ]);
+          const hasMore = skip + users.length < total;
+          return { statusCode: 200, users, hasMore, nextCursor: null, total };
         }
-      }
-    }
 
-    if (followersCountCursor !== null && idCursor) {
-      pipeline.push({
-        $match: {
-          $or: [
-            { followersCount: { $lt: followersCountCursor } },
-            { $and: [{ followersCount: followersCountCursor }, { _id: { $lt: idCursor } }] },
-          ],
-        },
-      });
-    }
+        let followersCountCursor = null;
+        let idCursor = null;
+        if (cursor && typeof cursor === 'string') {
+          const parts = cursor.split('|');
+          if (parts.length >= 2) {
+            const fc = Number(parts[0]);
+            followersCountCursor = Number.isFinite(fc) ? fc : null;
+            const idStr = parts[1];
+            if (mongoose.Types.ObjectId.isValid(idStr)) {
+              idCursor = new mongoose.Types.ObjectId(idStr);
+            }
+          }
+        }
 
-    const docs = await UserRepository.aggregate([
-      ...pipeline,
-      { $limit: safeLimit + 1 },
-      {
-        $project: {
-          _id: 1,
-          username: 1,
-          name: 1,
-          profileImage: 1,
-          bio: 1,
-          profession: 1,
-          followersCount: 1,
-        },
+        if (followersCountCursor !== null && idCursor) {
+          pipeline.push({
+            $match: {
+              $or: [
+                { followersCount: { $lt: followersCountCursor } },
+                { $and: [{ followersCount: followersCountCursor }, { _id: { $lt: idCursor } }] },
+              ],
+            },
+          });
+        }
+
+        const docs = await UserRepository.aggregate([
+          ...pipeline,
+          { $limit: safeLimit + 1 },
+          {
+            $project: {
+              _id: 1,
+              username: 1,
+              name: 1,
+              profileImage: 1,
+              bio: 1,
+              profession: 1,
+              followersCount: 1,
+            },
+          },
+        ]);
+
+        const hasMore = docs.length > safeLimit;
+        const users = hasMore ? docs.slice(0, safeLimit) : docs;
+        const nextCursor = hasMore
+          ? `${users[users.length - 1].followersCount}|${users[users.length - 1]._id}`
+          : null;
+        const total = await UserRepository.countDocuments(baseMatch);
+
+        return { statusCode: 200, users, hasMore, nextCursor, total };
       },
-    ]);
-
-    const hasMore = docs.length > safeLimit;
-    const users = hasMore ? docs.slice(0, safeLimit) : docs;
-    const nextCursor = hasMore
-      ? `${users[users.length - 1].followersCount}|${users[users.length - 1]._id}`
-      : null;
-    const total = await UserRepository.countDocuments(baseMatch);
-
-    return { statusCode: 200, users, hasMore, nextCursor, total };
+      { 'db.collection': 'users' },
+    );
   }
 }
 

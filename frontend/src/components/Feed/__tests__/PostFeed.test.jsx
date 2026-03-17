@@ -163,7 +163,10 @@ describe('PostFeed Component', () => {
     expect(relevantTab).toHaveClass('bg-[var(--accent)]');
     fireEvent.click(friendsTab);
     await waitFor(() => {
-      expect(friendsTab).toHaveClass('bg-[var(--accent)]');
+      const rel = screen.getByText('Rilevanti');
+      const fri = screen.getByText('Amici');
+      expect(rel).not.toHaveClass('bg-[var(--accent)]');
+      expect(fri).toHaveClass('bg-[var(--accent)]');
     });
   });
 });

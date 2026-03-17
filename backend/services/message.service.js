@@ -8,6 +8,7 @@ import {
   decryptMessage as decMsg,
   generateConversationKey,
 } from '../utils/crypto.js';
+import { withSpan } from '../monitoring/tracing-config.js';
 
 function getMasterKeyHex() {
   return (process.env.MASTER_ENCRYPTION_KEY || 'a'.repeat(64)).slice(0, 64);
@@ -203,68 +204,74 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
 }
 
 export async function sendMessageService({ userId, conversationId, text, io }) {
-  if (!text || typeof text !== 'string' || text.trim().length === 0) {
-    return { status: 400, body: { success: false, message: 'Testo obbligatorio' } };
-  }
+  return withSpan('MessageService.sendMessage', async (span) => {
+    if (span) {
+      span.setAttribute('message.user_id', String(userId));
+      span.setAttribute('message.conversation_id', String(conversationId));
+    }
+    if (!text || typeof text !== 'string' || text.trim().length === 0) {
+      return { status: 400, body: { success: false, message: 'Testo obbligatorio' } };
+    }
 
-  const conversation = await ConversationRepository.findById(conversationId).select(
-    'participants encryptedKey keyVersion',
-  );
-  if (
-    !conversation ||
-    !conversation.participants.map((id) => id.toString()).includes(userId.toString())
-  ) {
-    return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
-  }
+    const conversation = await ConversationRepository.findById(conversationId).select(
+      'participants encryptedKey keyVersion',
+    );
+    if (
+      !conversation ||
+      !conversation.participants.map((id) => id.toString()).includes(userId.toString())
+    ) {
+      return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
+    }
 
-  const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
-  const keyForEnc = ck || getMasterKeyHex();
-  const { ciphertext, iv, authTag } = encMsg(text.trim(), keyForEnc);
-  const msg = await MessageRepository.create({
-    conversationId,
-    sender: userId,
-    content: { ciphertext, iv, authTag },
-    isEncrypted: Boolean(ck),
-    readBy: [{ user: userId, readAt: new Date() }],
-  });
+    const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
+    const keyForEnc = ck || getMasterKeyHex();
+    const { ciphertext, iv, authTag } = encMsg(text.trim(), keyForEnc);
+    const msg = await MessageRepository.create({
+      conversationId,
+      sender: userId,
+      content: { ciphertext, iv, authTag },
+      isEncrypted: Boolean(ck),
+      readBy: [{ user: userId, readAt: new Date() }],
+    });
 
-  try {
-    await ConversationRepository.updateLastMessage(conversationId, msg._id);
-  } catch {}
+    try {
+      await ConversationRepository.updateLastMessage(conversationId, msg._id);
+    } catch {}
 
-  const otherId = conversation.participants
-    .map((id) => id.toString())
-    .find((id) => id !== userId.toString());
+    const otherId = conversation.participants
+      .map((id) => id.toString())
+      .find((id) => id !== userId.toString());
 
-  try {
-    if (io && otherId) {
-      io.to(otherId).emit('sendMessage', {
-        conversationId,
-        message: {
+    try {
+      if (io && otherId) {
+        io.to(otherId).emit('sendMessage', {
+          conversationId,
+          message: {
+            _id: msg._id,
+            conversationId,
+            sender: userId,
+            text: text.trim(),
+            createdAt: msg.createdAt,
+          },
+        });
+      }
+    } catch {}
+
+    return {
+      status: 201,
+      body: {
+        success: true,
+        message: 'Messaggio inviato',
+        data: {
           _id: msg._id,
           conversationId,
           sender: userId,
           text: text.trim(),
           createdAt: msg.createdAt,
         },
-      });
-    }
-  } catch {}
-
-  return {
-    status: 201,
-    body: {
-      success: true,
-      message: 'Messaggio inviato',
-      data: {
-        _id: msg._id,
-        conversationId,
-        sender: userId,
-        text: text.trim(),
-        createdAt: msg.createdAt,
       },
-    },
-  };
+    };
+  });
 }
 
 export async function deleteMessageService({ userId, conversationId, messageId }) {

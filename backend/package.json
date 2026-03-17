@@ -12,6 +12,7 @@
     "start": "node index.js",
     "seed": "node scripts/seedUser.js",
     "create-user": "node scripts/create-user.js",
+    "worker:notifications": "node scripts/notificationWorker.js",
     "test": "NODE_OPTIONS='--experimental-vm-modules' npx jest --forceExit",
     "test:watch": "NODE_OPTIONS='--experimental-vm-modules' npx jest --watch",
     "test:coverage": "NODE_OPTIONS='--experimental-vm-modules' npx jest --coverage --forceExit --runInBand",
@@ -39,6 +40,9 @@
   "dependencies": {
     "@sentry/node": "^8.55.0",
     "@socket.io/redis-adapter": "^8.3.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.54.0",
+    "@opentelemetry/exporter-otlp-http": "^0.54.0",
+    "@opentelemetry/sdk-node": "^0.54.0",
     "bcrypt": "^5.1.1",
     "bullmq": "^5.70.4",
     "cloudinary": "^2.9.0",
@@ -67,7 +71,8 @@
     "sharp": "^0.34.5",
     "socket.io": "^4.7.2",
     "speakeasy": "^2.0.0",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "unleash-client": "^5.7.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

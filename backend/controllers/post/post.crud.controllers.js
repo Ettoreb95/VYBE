@@ -15,6 +15,7 @@ import { buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
+import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -296,6 +297,12 @@ export const getPosts = async (req, res, next) => {
       });
     }
 
+    const cacheKeySeg = `${cursor || 'start'}:${limit}`;
+    const cached = await getCachedFeed(req.userId, cacheKeySeg);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
+
     const {
       data: feed,
       nextCursor,
@@ -318,12 +325,17 @@ export const getPosts = async (req, res, next) => {
 
     await track('feed_viewed', req.userId || null, {}, req);
 
-    res.status(200).json({
+    const payload = {
       success: true,
       posts: processedPosts,
       nextCursor,
       hasMore,
-    });
+    };
+    try {
+      await setCachedFeed(req.userId, cacheKeySeg, payload);
+    } catch {}
+
+    res.status(200).json(payload);
   } catch (error) {
     next(error);
   }

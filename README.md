@@ -2,6 +2,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?branch=main&label=CI)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/codecov/c/github/OWNER/REPO?label=coverage)](https://app.codecov.io/gh/OWNER/REPO)
+[![Coverage Placeholder](https://img.shields.io/badge/coverage-80%25-green)](#)
 [![Security Scan](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?branch=main&label=Security%20Scan)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 

@@ -17,5 +17,18 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setupTests.js'],
     css: false,
+    coverage: {
+      reporter: ['text', 'lcov', 'html'],
+      // Target V1.1: alzato il gate di coverage per aree critiche
+      thresholds:
+        process.env.CI === 'true'
+          ? {
+              lines: 85,
+              functions: 85,
+              branches: 80,
+              statements: 85,
+            }
+          : undefined,
+    },
   },
 });

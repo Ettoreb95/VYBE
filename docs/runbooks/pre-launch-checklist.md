@@ -55,3 +55,4 @@
 - [ ] CNAME www → dominio principale
 - [ ] MX record configurato (se email transazionale)
 - [ ] SPF/DKIM configurati per email
+

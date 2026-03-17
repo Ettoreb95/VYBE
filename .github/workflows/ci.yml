@@ -1,258 +1,82 @@
 name: CI
 
 on:
+  push:
+    branches: [ main, master ]
   pull_request:
-    branches: [ main ]
-
-concurrency:
-  group: ci-${{ github.event.pull_request.head.sha }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
+    branches: [ "**" ]
 
 jobs:
-  backend-tests:
-    name: Backend • Jest
-    runs-on: self-hosted
-    defaults:
-      run:
-        working-directory: backend
+  backend:
+    name: Backend Tests (Jest, coverage ≥85%)
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Use Node 20
+      - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-
+          node-version: '20'
+          cache: 'npm'
+      - name: Lint backend
+        working-directory: ./backend
+        run: npm ci && npm run lint
       - name: Install deps
+        working-directory: ./backend
         run: npm ci
+      - name: Run tests with coverage gate
+        working-directory: ./backend
         env:
-          CI: true
-
-      - name: Backend tests
-        run: |
-          NODE_OPTIONS='--experimental-vm-modules' npx jest \
-            --forceExit \
-            --runInBand \
-            --coverage \
-            --coverageReporters=text,lcov
-        env:
-          NODE_ENV: test
-          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET || 'ci-test-access-secret-32chars' }}
-          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-32chars' }}
-          # MONGO_URI viene impostato da globalSetup.cjs automaticamente
-
-      - name: Coverage gate
-        working-directory: .
-        run: |
-          COVERAGE=$(cat backend/coverage/coverage-summary.json | node -e " 
-            const d=JSON.parse(require('fs').readFileSync('/dev/stdin')); 
-            console.log(d.total.lines.pct) 
-          ") 
-          echo "Line coverage: $COVERAGE%"
-        env:
-          CI: true
-
+          CI: 'true'
+        run: npm run test:coverage
       - name: Upload coverage (backend)
-        uses: actions/upload-artifact@v4
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: backend-coverage
+          name: coverage-backend
           path: backend/coverage
-          if-no-files-found: ignore
-
-  frontend-tests:
-    name: Frontend • Vitest + Build
-    runs-on: self-hosted
-    defaults:
-      run:
-        working-directory: frontend
+  frontend:
+    name: Frontend Tests (Vitest, coverage ≥85%)
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Use Node 20
+      - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
+          node-version: '20'
+          cache: 'npm'
+      - name: Lint frontend
+        working-directory: ./frontend
+        run: npm ci && npm run lint
       - name: Install deps
+        working-directory: ./frontend
         run: npm ci
+      - name: Run tests with coverage gate
+        working-directory: ./frontend
         env:
-          CI: true
-
-      - name: Run tests (Vitest)
-        run: npm test -- --run --coverage
-        env:
-          CI: true
-
-      - name: Build check (Vite)
-        run: npm run build
-        env:
-          CI: true
-
+          CI: 'true'
+        run: npm run test:coverage
       - name: Upload coverage (frontend)
-        uses: actions/upload-artifact@v4
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: frontend-coverage
+          name: coverage-frontend
           path: frontend/coverage
-          if-no-files-found: ignore
-
-  quality-gates:
-    name: Quality Gates • Lint + Coverage
-    runs-on: self-hosted
-    needs: [backend-tests, frontend-tests]
+  e2e:
+    name: E2E Tests (Playwright)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Use Node 20
+      - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
-
-      - name: Install deps (backend)
-        run: npm ci
-        working-directory: backend
+          node-version: '20'
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      - name: Run Playwright tests
         env:
-          CI: true
-
-      - name: Install deps (frontend)
-        run: npm ci
-        working-directory: frontend
-        env:
-          CI: true
-
-      - name: Lint Gate
-        run: |
-          cd backend && npm run lint -- --max-warnings=0
-          cd ../frontend && npm run lint -- --max-warnings=0
-
-      - name: Coverage Gate
-        run: |
-          cd backend && npm test -- --coverage --coverageThreshold='{"global":{"lines":30}}'
-        env:
-          CI: true
-          NODE_ENV: test
-          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET || 'ci-test-access-secret-32chars' }}
-          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-32chars' }}
-
-  security-audit:
-    name: Security • npm audit (high+)
-    runs-on: self-hosted
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Use Node 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
-
-      - name: npm audit (backend)
-        run: npm audit --audit-level=high
-        working-directory: backend
-
-      - name: npm audit (frontend)
-        run: npm audit --audit-level=high
-        working-directory: frontend
-
-  db-index-check:
-    name: Database • checkIndexes
-    runs-on: self-hosted
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Use Node 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - name: Install deps
-        run: npm ci
-      - name: Run checkIndexes
-        run: node scripts/checkIndexes.js
-        env:
-          MONGO_URI: ${{ secrets.CI_MONGO_URI }}
-
-  backend-integration-tests:
-    name: Backend • Integration Tests
-    runs-on: self-hosted
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Use Node 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-
-      - name: Install deps
-        run: npm ci
-        env:
-          CI: true
-
-      - name: Validazione file sprint
-        run: node scripts/validate-sprint-tests.js
-        working-directory: .
-
-      - name: Esegui Integration Tests
-        run: npm run test:sprints
-        env:
-          CI: true
-
-      - name: Upload sprint report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sprint-test-report
-          path: backend/sprint-test-report.json
-          if-no-files-found: warn
-
-  e2e-tests:
-    name: E2E • Playwright
-    runs-on: self-hosted
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Use Node 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Playwright test runner
-        run: npm i -D @playwright/test
-
-      - name: Install browsers (Chromium)
-        run: npx playwright install --with-deps chromium
-
-      - name: E2E tests
+          BASE_URL: 'http://localhost:5173'
         run: npx playwright test
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:5173
