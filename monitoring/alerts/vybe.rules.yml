@@ -69,3 +69,72 @@ groups:
         annotations:
           summary: High backend memory usage
           description: Process RSS exceeds 512MB for 10 minutes
+
+  - name: vybe_slo
+    interval: 30s
+    rules:
+      - alert: HighAPILatency
+        expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p99 latency > 500ms"
+          description: "p99 latency is {{ $value }}s on {{ $labels.route }}"
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Error rate > 1%"
+          description: "Error rate is {{ $value | humanizePercentage }}"
+
+      - alert: PythonQueueDepth
+        expr: bullmq_queue_waiting{queue="python-tasks"} > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Python queue depth > 100 jobs"
+          description: "{{ $value }} jobs waiting in python-tasks queue"
+
+      - alert: RedisMemoryHigh
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis memory usage > 80%"
+          description: "Redis is using {{ $value | humanizePercentage }} of max memory"
+
+      - alert: MongoDBConnectionPoolSaturated
+        expr: mongodb_connections{state="current"} / mongodb_connections{state="available"} > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MongoDB connection pool > 80% saturated"
+          description: "{{ $value | humanizePercentage }} of connections in use"
+
+      - alert: ServiceDown
+        expr: up{job="vybe-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "VYBE backend is down"
+          description: "Backend has been down for more than 1 minute"
+
+  - name: vybe_follow_like_consistency
+    interval: 60s
+    rules:
+      - alert: FollowCollectionEmpty
+        expr: mongodb_collection_count{collection="follows"} == 0 and mongodb_collection_count{collection="users"} > 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Follow collection vuota con utenti presenti"
+          description: "Possibile problema post-migrazione Follow"

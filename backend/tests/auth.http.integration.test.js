@@ -42,7 +42,7 @@ describe('Auth HTTP Integration', () => {
     expect(signinRes.body?.user).toBeDefined();
     const setCookie = signinRes.headers['set-cookie'] || [];
     const cookieStr = Array.isArray(setCookie) ? setCookie.join('; ') : String(setCookie || '');
-    expect(cookieStr).toMatch(/(access_token|token)=/);
+    expect(cookieStr).toMatch(/(access-token|token)=/);
     const apiVersion2 = signinRes.headers['x-api-version'];
     if (apiVersion2 !== undefined) {
       expect(String(apiVersion2).toLowerCase()).toMatch(/^v?1/);

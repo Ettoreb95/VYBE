@@ -77,7 +77,7 @@ export const searchAll = async (req, res) => {
           moderationFlag: false,
         })
           .populate('author', 'username name profileImage')
-          .select('content title topic createdAt likes comments engagementScore');
+          .select('content title topic createdAt comments engagementScore');
         const postsById = new Map(postsDocs.map((p) => [p._id.toString(), p]));
         threads = postIds.map((id) => postsById.get(id)).filter(Boolean);
         total.threads = threads.length;
@@ -112,7 +112,7 @@ export const searchAll = async (req, res) => {
           moderationFlag: false,
         })
           .populate('author', 'username name profileImage')
-          .select('content title topic createdAt likes comments engagementScore')
+          .select('content title topic createdAt comments engagementScore')
           .sort({ engagementScore: -1, createdAt: -1 })
           .skip(skip)
           .limit(mongoLimit);

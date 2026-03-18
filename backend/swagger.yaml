@@ -604,6 +604,7 @@ paths:
     get:
       tags: [Users]
       summary: Lista followers
+      description: Restituisce la lista dei follower dell’utente dalle relazioni nella Follow collection.
       security: [{ cookieAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:
@@ -615,6 +616,7 @@ paths:
     get:
       tags: [Users]
       summary: Lista following
+      description: Restituisce la lista degli utenti seguiti dalle relazioni nella Follow collection.
       security: [{ cookieAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:

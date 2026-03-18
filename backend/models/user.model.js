@@ -72,8 +72,6 @@ const userSchema = new mongoose.Schema(
         savedAt: { type: Date, default: Date.now },
       },
     ],
-    followers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-    following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     mutedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     bookmarks: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Post' }],
@@ -322,8 +320,6 @@ userSchema.pre('validate', function (next) {
 });
 
 // Indexes
-userSchema.index({ following: 1 });
-userSchema.index({ followers: 1 });
 userSchema.index({ username: 'text', name: 'text' });
 userSchema.index({ engagementScore: -1 });
 userSchema.index({ isBanned: 1, createdAt: -1 });

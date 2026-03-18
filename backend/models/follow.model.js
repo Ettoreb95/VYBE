@@ -11,5 +11,12 @@ const followSchema = new mongoose.Schema(
 
 followSchema.index({ follower: 1, following: 1 }, { unique: true });
 
+followSchema.pre('save', function (next) {
+  if (this.follower.toString() === this.following.toString()) {
+    return next(new Error('Non puoi seguire te stesso'));
+  }
+  next();
+});
+
 const Follow = mongoose.model('Follow', followSchema);
 export default Follow;

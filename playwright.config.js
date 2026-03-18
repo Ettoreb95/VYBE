@@ -9,11 +9,9 @@ export default defineConfig({
     : [['html', { open: 'never' }]],
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173',
-    storageState: 'e2e/storageState.json',
     trace: 'on-first-retry',
     headless: true,
   },
-  globalSetup: './e2e/helpers/auth.js',
   projects: [
     {
       name: 'chromium',
@@ -21,4 +19,3 @@ export default defineConfig({
     },
   ],
 });
-

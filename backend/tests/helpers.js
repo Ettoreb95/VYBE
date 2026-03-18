@@ -58,7 +58,11 @@ export const createUserAndLogin = async (customData = {}) => {
     profession: 'dev',
   };
 
-  const userData = { ...defaultData, ...customData };
+  const signupPayload = { ...defaultData, ...customData };
+  const loginPayload = {
+    email: signupPayload.email,
+    password: signupPayload.password,
+  };
   const csrf = await getCsrfToken(app);
 
   // Signup
@@ -66,7 +70,7 @@ export const createUserAndLogin = async (customData = {}) => {
     .post('/api/v1/auth/signup')
     .set('x-csrf-token', csrf)
     .set('Cookie', `csrf-token=${csrf}`)
-    .send(userData);
+    .send(signupPayload);
 
   if (signupRes.status !== 201) {
     // If user already exists (400), we proceed to login
@@ -80,10 +84,7 @@ export const createUserAndLogin = async (customData = {}) => {
     .post('/api/v1/auth/signin')
     .set('x-csrf-token', csrf)
     .set('Cookie', `csrf-token=${csrf}`)
-    .send({
-      email: userData.email,
-      password: userData.password,
-    });
+    .send(loginPayload);
 
   // Extract cookie
   const cookies = res.headers['set-cookie'];
@@ -93,7 +94,7 @@ export const createUserAndLogin = async (customData = {}) => {
         .split(',')
         .map((c) => c.split(';')[0].trim());
   const tokenPair =
-    allPairs.find((p) => p.startsWith('access_token=')) ||
+    allPairs.find((p) => p.startsWith('access-token=')) ||
     allPairs.find((p) => p.startsWith('token=')) ||
     null;
   const token = tokenPair || allPairs.join('; ');
@@ -104,5 +105,12 @@ export const createUserAndLogin = async (customData = {}) => {
 
   const userId = res.body.user._id;
 
-  return { token, rawSetCookie: cookies, userId, userData, csrfToken: csrf };
+  return {
+    token,
+    rawSetCookie: cookies,
+    cookies,
+    userId,
+    userData: signupPayload,
+    csrfToken: csrf,
+  };
 };

@@ -3,6 +3,7 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 import mongoose from 'mongoose';
 import UserRepository from '../repositories/user.repository.js';
 import PostRepository from '../repositories/post.repository.js';
+import Follow from '../models/follow.model.js';
 import { validatePersonalData } from '../utils/validators.js';
 import { sanitizeUser } from '../utils/sanitizeUser.js';
 import { cache } from '../config/redis.js';
@@ -173,13 +174,13 @@ export class UserService {
     if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
     const stats = {
       postsCount: 0,
-      followersCount: user.followers ? user.followers.length : 0,
-      followingCount: user.following ? user.following.length : 0,
+      followersCount: await Follow.countDocuments({ following: user._id }),
+      followingCount: await Follow.countDocuments({ follower: user._id }),
     };
     let isFollowing = false;
     if (currentUserId) {
-      const currentUser = await UserRepository.findById(currentUserId);
-      if (currentUser && currentUser.following.includes(user._id)) isFollowing = true;
+      const exists = await Follow.exists({ follower: currentUserId, following: user._id });
+      if (exists) isFollowing = true;
     }
     const payload = { success: true, user: sanitizeUser(user), stats, isFollowing };
     try {
@@ -196,34 +197,20 @@ export class UserService {
       }
     } catch {}
 
-    const user = await UserRepository.findById(id);
-    if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-
-    const allIds = (user.followers || []).map((uid) => String(uid)).reverse();
     const safeLimit = Math.min(Number(limit) || 20, 100);
-
-    let start = 0;
-    if (cursor) {
-      const idx = allIds.indexOf(String(cursor));
-      if (idx >= 0) start = idx + 1;
+    const filter = { following: id };
+    if (cursor && mongoose.Types.ObjectId.isValid(cursor)) {
+      filter._id = { $lt: new mongoose.Types.ObjectId(cursor) };
     }
-
-    const pageIds = allIds.slice(start, start + safeLimit + 1);
-    const hasMore = pageIds.length > safeLimit;
-    const ids = hasMore ? pageIds.slice(0, safeLimit) : pageIds;
-
-    const objIds = ids
-      .filter((v) => mongoose.Types.ObjectId.isValid(v))
-      .map((v) => new mongoose.Types.ObjectId(v));
-
-    const users = await UserRepository.aggregate([
-      { $match: { _id: { $in: objIds } } },
-      { $project: { username: 1, name: 1, profileImage: 1, profession: 1 } },
-    ]);
-
-    const map = new Map(users.map((u) => [String(u._id), u]));
-    const data = ids.map((uid) => map.get(String(uid))).filter(Boolean);
-    const nextCursor = hasMore ? String(ids[ids.length - 1]) : null;
+    const follows = await Follow.find(filter)
+      .sort({ _id: -1 })
+      .limit(safeLimit + 1)
+      .populate('follower', 'username name profileImage profession')
+      .lean();
+    const hasMore = follows.length > safeLimit;
+    const page = hasMore ? follows.slice(0, safeLimit) : follows;
+    const data = page.map((f) => f.follower).filter(Boolean);
+    const nextCursor = hasMore ? String(page[page.length - 1]._id) : null;
 
     try {
       if (!cursor) await cache.set(`followers:${id}`, data, 60);
@@ -240,34 +227,20 @@ export class UserService {
       }
     } catch {}
 
-    const user = await UserRepository.findById(id);
-    if (!user) return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-
-    const allIds = (user.following || []).map((uid) => String(uid)).reverse();
     const safeLimit = Math.min(Number(limit) || 20, 100);
-
-    let start = 0;
-    if (cursor) {
-      const idx = allIds.indexOf(String(cursor));
-      if (idx >= 0) start = idx + 1;
+    const filter = { follower: id };
+    if (cursor && mongoose.Types.ObjectId.isValid(cursor)) {
+      filter._id = { $lt: new mongoose.Types.ObjectId(cursor) };
     }
-
-    const pageIds = allIds.slice(start, start + safeLimit + 1);
-    const hasMore = pageIds.length > safeLimit;
-    const ids = hasMore ? pageIds.slice(0, safeLimit) : pageIds;
-
-    const objIds = ids
-      .filter((v) => mongoose.Types.ObjectId.isValid(v))
-      .map((v) => new mongoose.Types.ObjectId(v));
-
-    const users = await UserRepository.aggregate([
-      { $match: { _id: { $in: objIds } } },
-      { $project: { username: 1, name: 1, profileImage: 1, profession: 1 } },
-    ]);
-
-    const map = new Map(users.map((u) => [String(u._id), u]));
-    const data = ids.map((uid) => map.get(String(uid))).filter(Boolean);
-    const nextCursor = hasMore ? String(ids[ids.length - 1]) : null;
+    const follows = await Follow.find(filter)
+      .sort({ _id: -1 })
+      .limit(safeLimit + 1)
+      .populate('following', 'username name profileImage profession')
+      .lean();
+    const hasMore = follows.length > safeLimit;
+    const page = hasMore ? follows.slice(0, safeLimit) : follows;
+    const data = page.map((f) => f.following).filter(Boolean);
+    const nextCursor = hasMore ? String(page[page.length - 1]._id) : null;
 
     try {
       if (!cursor) await cache.set(`following:${id}`, data, 60);
@@ -286,14 +259,12 @@ export class UserService {
     const currentUser = await UserRepository.findById(currentUserId);
     if (!userToFollow || !currentUser)
       return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-    if (currentUser.following.includes(targetUserId))
+    if (await Follow.exists({ follower: currentUserId, following: targetUserId }))
       return {
         statusCode: 400,
         payload: { success: false, message: 'You are already following this user' },
       };
-    currentUser.following.push(targetUserId);
-    userToFollow.followers.push(currentUserId);
-    await Promise.all([UserRepository.save(currentUser), UserRepository.save(userToFollow)]);
+    // relazione gestita esclusivamente tramite Follow collection
     createNotification('follow', currentUserId, userToFollow._id, currentUserId, 'User').catch(
       () => {},
     );
@@ -302,6 +273,9 @@ export class UserService {
       await cache.del(`followers:${userToFollow._id}`);
       await cache.del(`following:${currentUser._id}`);
     } catch {}
+    await Follow.create({ follower: currentUserId, following: targetUserId }).catch((err) => {
+      if (err?.code !== 11000) throw err;
+    });
     return { statusCode: 200, message: 'User followed successfully' };
   }
 
@@ -310,21 +284,18 @@ export class UserService {
     const currentUser = await UserRepository.findById(currentUserId);
     if (!userToUnfollow || !currentUser)
       return { statusCode: 404, payload: { success: false, message: 'User not found' } };
-    if (!currentUser.following.includes(targetUserId))
+    if (!(await Follow.exists({ follower: currentUserId, following: targetUserId })))
       return {
         statusCode: 400,
         payload: { success: false, message: 'You are not following this user' },
       };
-    currentUser.following = currentUser.following.filter((uid) => uid.toString() !== targetUserId);
-    userToUnfollow.followers = userToUnfollow.followers.filter(
-      (uid) => uid.toString() !== currentUserId,
-    );
-    await Promise.all([UserRepository.save(currentUser), UserRepository.save(userToUnfollow)]);
+    // rimuovi relazione esclusivamente tramite Follow collection
     try {
       if (userToUnfollow.username) await cache.del(`profile:${userToUnfollow.username}`);
       await cache.del(`followers:${userToUnfollow._id}`);
       await cache.del(`following:${currentUser._id}`);
     } catch {}
+    await Follow.deleteOne({ follower: currentUserId, following: targetUserId });
     return { statusCode: 200, message: 'User unfollowed successfully' };
   }
 
@@ -413,10 +384,13 @@ export class UserService {
       async (span) => {
         span.setAttribute('vybe.component', 'service');
         if (userId) span.setAttribute('user.id', String(userId));
-        const currentUser = await UserRepository.findByIdWithSelect(userId, 'following');
+        const currentUser = await UserRepository.findById(userId);
         if (!currentUser) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
-
-        const excludeIds = [currentUser._id, ...(currentUser.following || [])];
+        const followDocs = await Follow.find({ follower: currentUser._id })
+          .select('following')
+          .lean();
+        const followingIds = followDocs.map((f) => f.following);
+        const excludeIds = [currentUser._id, ...followingIds];
         const safeLimit = Math.min(Number(limit) || 10, 50);
         span.setAttribute('paging.limit', safeLimit);
         if (page) span.setAttribute('paging.page', Number(page));

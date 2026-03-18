@@ -66,7 +66,7 @@ export async function initSocketServer(httpServer) {
   io.use(async (socket, next) => {
     try {
       const cookies = parseCookies(socket.handshake.headers?.cookie);
-      const token = cookies.access_token;
+      const token = cookies['access-token'];
       if (!token) return next(new Error('Authentication token missing'));
 
       const secret = process.env.JWT_ACCESS_SECRET;

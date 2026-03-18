@@ -6,9 +6,9 @@ import { getCsrfToken } from './helpers.js';
 describe('S13 - Auth Hardening', () => {
   // ─── REFRESH TOKEN ROTATION ───────────────────────────────────
   describe('Refresh Token Rotation', () => {
-    it('login emette cookie httpOnly (token o access_token)', async () => {
+    it('login emette cookie httpOnly (token o access-token)', async () => {
       const session = await getAuthSession();
-      // Compatibile pre e post S13: accetta sia "token=" sia "access_token="
+      // Compatibile pre e post S13: accetta sia "token=" sia "access-token="
       const res = await request(app)
         .post('/api/v1/auth/signin')
         .set('x-csrf-token', session.csrf)
@@ -16,7 +16,7 @@ describe('S13 - Auth Hardening', () => {
         .send({ email: session.userData.email, password: session.userData.password });
       const setCookies = res.headers['set-cookie'] || [];
       const jwtCookie = setCookies.find(
-        (c) => c?.startsWith('token=') || c?.startsWith('access_token='),
+        (c) => c?.startsWith('token=') || c?.startsWith('access-token='),
       );
       expect(Boolean(jwtCookie)).toBe(true);
       expect(jwtCookie).toContain('HttpOnly');

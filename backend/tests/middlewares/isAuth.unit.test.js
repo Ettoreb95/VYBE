@@ -28,7 +28,7 @@ describe('isAuth middleware', () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
-    const req = { cookies: { access_token: 'valid.jwt.token' } };
+    const req = { cookies: { 'access-token': 'valid.jwt.token' } };
     const res = mockRes();
     const next = mockNext();
 
@@ -56,7 +56,7 @@ describe('isAuth middleware', () => {
   it('restituisce 500 se JWT_ACCESS_SECRET mancante', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     process.env.JWT_ACCESS_SECRET = '';
-    const req = { cookies: { access_token: 'x'.repeat(12) } };
+    const req = { cookies: { 'access-token': 'x'.repeat(12) } };
     const res = mockRes();
     const next = mockNext();
 
@@ -70,7 +70,7 @@ describe('isAuth middleware', () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
-    const req = { cookies: { access_token: 'revoked.token' } };
+    const req = { cookies: { 'access-token': 'revoked.token' } };
     const res = mockRes();
     const next = mockNext();
 
@@ -86,7 +86,7 @@ describe('isAuth middleware', () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
-    const req = { cookies: { access_token: 'valid.jwt' } };
+    const req = { cookies: { 'access-token': 'valid.jwt' } };
     const res = mockRes();
     const next = mockNext();
 
@@ -102,7 +102,7 @@ describe('isAuth middleware', () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
-    const req = { cookies: { access_token: 'malformed' } };
+    const req = { cookies: { 'access-token': 'malformed' } };
     const res = mockRes();
     const next = mockNext();
 
@@ -123,7 +123,7 @@ describe('isAuth middleware', () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
-    const req = { cookies: { access_token: 'expiredtoken000' } };
+    const req = { cookies: { 'access-token': 'expiredtoken000' } };
     const res = mockRes();
     const next = mockNext();
 
@@ -151,7 +151,7 @@ describe('isAuth middleware', () => {
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
     const authService = (await import('../../services/auth.service.js')).default;
-    const req = { cookies: { access_token: 'expiredtoken000', refresh_token: 'rt.valid' } };
+    const req = { cookies: { 'access-token': 'expiredtoken000', 'refresh-token': 'rt.valid' } };
     const res = mockRes();
     const next = mockNext();
 
@@ -170,7 +170,7 @@ describe('isAuth middleware', () => {
     expect(refresh).toHaveBeenCalled();
     expect(res.cookie).toHaveBeenCalled();
     const cookieCalls = res.cookie.mock.calls.map((c) => c[0]);
-    expect(cookieCalls).toContain('access_token');
+    expect(cookieCalls).toContain('access-token');
     expect(req.userId).toBe('user-999');
     expect(next).toHaveBeenCalled();
   });
@@ -179,7 +179,7 @@ describe('isAuth middleware', () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
-    const req = { cookies: { access_token: 'validtoken000' } };
+    const req = { cookies: { 'access-token': 'validtoken000' } };
     const res = mockRes();
     const next = mockNext();
 

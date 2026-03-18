@@ -1,8 +1,10 @@
 import Post from '../../models/post.model.js';
 import User from '../../models/user.model.js';
+import Follow from '../../models/follow.model.js';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
 import { cache } from '../../config/redis.js';
+import Like from '../../models/like.model.js';
 
 export const getFollowingPosts = async (req, res, next) => {
   try {
@@ -16,7 +18,8 @@ export const getFollowingPosts = async (req, res, next) => {
       return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
     }
 
-    const following = user.following;
+    const followDocs = await Follow.find({ follower: userId }).select('following').lean();
+    const following = followDocs.map((f) => f.following);
     let filter = { author: { $in: following }, status: 'published' };
 
     if (cursor) {
@@ -38,15 +41,23 @@ export const getFollowingPosts = async (req, res, next) => {
     if (hasMore) posts.pop();
     const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
 
-    const processedPosts = posts.map((post) => ({
-      ...post,
-      likesCount: post.likes ? post.likes.length : 0,
-      isLikedByMe: post.likes
-        ? post.likes.some((id) => id.toString() === userId.toString())
-        : false,
-      recentLikes: post.likes ? post.likes.slice(-3) : [],
-      likes: undefined,
-    }));
+    const processedPosts = await Promise.all(
+      posts.map(async (post) => {
+        const [likesCount, likedByMe, recentLikeDocs] = await Promise.all([
+          Like.countDocuments({ post: post._id }),
+          Like.exists({ liker: userId, post: post._id }),
+          Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+        ]);
+        const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
+        return {
+          ...post,
+          likesCount,
+          isLikedByMe: Boolean(likedByMe),
+          recentLikes,
+          likes: undefined,
+        };
+      }),
+    );
 
     res.status(200).json({
       success: true,
@@ -73,36 +84,43 @@ export const getTopInteractionsPosts = async (req, res, next) => {
       return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
     }
 
-    const following = user.following;
+    const followDocs = await Follow.find({ follower: userId }).select('following').lean();
+    const following = followDocs.map((f) => f.following);
 
-    const posts = await Post.aggregate([
-      { $match: { author: { $in: following } } },
-      {
-        $addFields: {
-          likesCount: { $size: '$likes' },
-          commentsCount: { $size: '$comments' },
-          interactionScore: { $add: [{ $size: '$likes' }, { $size: '$comments' }] },
-        },
-      },
-      { $sort: { interactionScore: -1 } },
-      { $limit: 20 },
-    ]);
-
-    const populatedPosts = await Post.populate(posts, [
-      { path: 'author', select: 'username profileImage' },
-      {
+    const candidates = await Post.find({ author: { $in: following }, status: 'published' })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .populate('author', 'username profileImage')
+      .populate({
         path: 'comments',
         options: { sort: { createdAt: -1 }, limit: 2 },
         populate: { path: 'author', select: 'username profileImage' },
-      },
-    ]);
-
-    const processedPosts = populatedPosts.map((post) => ({
-      ...post,
-      isLikedByMe: post.likes.some((id) => id.toString() === userId.toString()),
-      recentLikes: post.likes.slice(-3),
-      likes: undefined,
-    }));
+      })
+      .lean();
+    const withScores = await Promise.all(
+      candidates.map(async (post) => {
+        const [likesCount] = await Promise.all([Like.countDocuments({ post: post._id })]);
+        const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
+        return { post, interactionScore: likesCount + commentsCount, likesCount };
+      }),
+    );
+    withScores.sort((a, b) => b.interactionScore - a.interactionScore);
+    const topPosts = withScores.slice(0, 20).map((x) => x.post);
+    const processedPosts = await Promise.all(
+      topPosts.map(async (post) => {
+        const [likedByMe, recentLikeDocs] = await Promise.all([
+          Like.exists({ liker: userId, post: post._id }),
+          Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+        ]);
+        const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
+        return {
+          ...post,
+          isLikedByMe: Boolean(likedByMe),
+          recentLikes,
+          likes: undefined,
+        };
+      }),
+    );
 
     await cache.set(cacheKey, processedPosts, 60);
     res.status(200).json({

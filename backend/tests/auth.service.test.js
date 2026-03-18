@@ -13,7 +13,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import authService from '../services/auth.service.js';
 import User from '../models/user.model.js';
 import { hashSha256Lowercase } from '../utils/crypto.js';
-import speakeasy from 'speakeasy';
+import { authenticator, totp } from 'otplib';
 import RefreshToken from '../models/RefreshToken.js';
 import bcrypt from 'bcrypt';
 import nodemailer from 'nodemailer';
@@ -383,10 +383,10 @@ describe('AuthService', () => {
       userAgent: 'jest',
     });
     const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
-    const secret = speakeasy.generateSecret();
+    const secret = authenticator.generateSecret();
     await User.updateOne(
       { _id: user._id },
-      { $set: { twoFactorEnabled: true, twoFactorSecret: secret.base32 } },
+      { $set: { twoFactorEnabled: true, twoFactorSecret: secret } },
     );
     // Senza OTP → richiesta
     const noOtp = await authService.signin({ email, password, ip: '127.0.0.1', userAgent: 'jest' });
@@ -405,7 +405,7 @@ describe('AuthService', () => {
     expect(badOtp.statusCode).toBe(401);
     expect(badOtp.body.code).toBe('INVALID_OTP');
     // OTP valida
-    const goodToken = speakeasy.totp({ secret: secret.base32, encoding: 'base32' });
+    const goodToken = totp.generate(secret);
     const ok = await authService.signin({
       email,
       password,
@@ -452,17 +452,13 @@ describe('AuthService', () => {
       userAgent: 'jest',
     });
     const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
-    const secret = speakeasy.generateSecret();
+    const secret = authenticator.generateSecret();
     await User.updateOne(
       { _id: user._id },
-      { $set: { twoFactorEnabled: true, twoFactorSecret: secret.base32 } },
+      { $set: { twoFactorEnabled: true, twoFactorSecret: secret } },
     );
     // genera un OTP per un time passato oltre la finestra
-    const pastToken = speakeasy.totp({
-      secret: secret.base32,
-      encoding: 'base32',
-      time: Math.floor((Date.now() - 120000) / 1000),
-    });
+    const pastToken = totp.generate(secret, { epoch: Date.now() - 120000 });
     const res = await authService.signin({
       email,
       password,

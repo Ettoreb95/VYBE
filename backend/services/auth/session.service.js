@@ -16,7 +16,7 @@ import { hashSha256Lowercase } from '../../utils/crypto.js';
 import { decryptField } from '../../utils/fieldEncryption.js';
 import UserRepository from '../../repositories/user.repository.js';
 import RefreshTokenRepository from '../../repositories/refreshToken.repository.js';
-import { syncUserCreateOrUpdate } from '../../utils/searchSync.js';
+import RefreshToken from '../../models/RefreshToken.js';
 import { sendVerificationEmail } from './email.service.js';
 
 const SELECT_LOGIN =
@@ -34,6 +34,16 @@ async function issueTokens(userId, userAgent) {
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     deviceInfo: userAgent || '',
   });
+  try {
+    const hashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
+    await RefreshToken.create({
+      token: hashed,
+      family: familyId,
+      userId,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      deviceInfo: userAgent || '',
+    });
+  } catch {}
   return { accessToken, refreshToken };
 }
 
@@ -132,6 +142,7 @@ export async function signup({
   await UserRepository.save(newUser);
 
   try {
+    const { syncUserCreateOrUpdate } = await import('../../utils/searchSync.js');
     await syncUserCreateOrUpdate(newUser);
   } catch {}
   sendVerificationEmail(newUser.email, verifyOtp).catch((e) =>
@@ -392,3 +403,53 @@ export async function getMe({ userId }) {
   if (!userObj.privacySettings) userObj.privacySettings = {};
   return { statusCode: 200, user: userObj };
 }
+
+export const generateTokenPair = async (userId, existingFamily = null, storeHashed = true) => {
+  const family = existingFamily || (crypto.randomUUID?.() || crypto.randomBytes(16).toString('hex'));
+  const accessToken = genToken(String(userId));
+  const refreshTokenRaw = crypto.randomBytes(40).toString('hex');
+  const refreshTokenHashed = crypto.createHash('sha256').update(refreshTokenRaw).digest('hex');
+  const refreshTtlSec = Number(process.env.REFRESH_TOKEN_EXPIRY || 7 * 24 * 60 * 60);
+  await RefreshToken.create({
+    token: storeHashed ? refreshTokenHashed : refreshTokenRaw,
+    userId,
+    family,
+    expiresAt: new Date(Date.now() + refreshTtlSec * 1000),
+  });
+  return { accessToken, refreshToken: refreshTokenRaw, family };
+};
+
+export const refreshTokens = async (rawToken) => {
+  const hashed = crypto.createHash('sha256').update(rawToken).digest('hex');
+  let storedToken = await RefreshToken.findOne({ token: hashed });
+  if (!storedToken) {
+    storedToken = await RefreshToken.findOne({ token: rawToken });
+  }
+  if (!storedToken) throw new AppError('INVALID_REFRESH_TOKEN', 401, 'INVALID_REFRESH_TOKEN');
+  if (storedToken.revokedAt) {
+    await RefreshToken.updateMany(
+      { userId: storedToken.userId, family: storedToken.family },
+      { $set: { revokedAt: new Date() } },
+    );
+    throw new AppError('TOKEN_REUSE_DETECTED', 401, 'TOKEN_REUSE_DETECTED');
+  }
+  if (storedToken.expiresAt < new Date()) {
+    throw new AppError('REFRESH_TOKEN_EXPIRED', 401, 'REFRESH_TOKEN_EXPIRED');
+  }
+  storedToken.revokedAt = new Date();
+  await storedToken.save();
+  const originalWasHashed = storedToken.token === hashed;
+  const result = await generateTokenPair(storedToken.userId, storedToken.family, originalWasHashed);
+  try {
+    const newHashed = crypto.createHash('sha256').update(result.refreshToken).digest('hex');
+    await RefreshToken.updateOne(
+      { _id: storedToken._id },
+      { $set: { replacedByToken: originalWasHashed ? newHashed : result.refreshToken } },
+    );
+  } catch {}
+  return result;
+};
+
+export const revokeAllUserTokens = async (userId) => {
+  await RefreshToken.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: new Date() } });
+};

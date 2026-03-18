@@ -17,6 +17,7 @@ import MainLayout from './components/Layout/MainLayout';
 import PublicLayout from './components/Layout/PublicLayout';
 import SimpleLayout from './components/Layout/SimpleLayout';
 import ErrorBoundary from './components/ErrorBoundary';
+import CookieBanner from './components/CookieBanner';
 
 // Lazy Pages
 const TranslationsAdmin = lazy(() => import('./pages/Admin/TranslationsAdmin'));
@@ -42,6 +43,8 @@ const Favorites = lazy(() => import('./pages/Favorites'));
 const TopicDetail = lazy(() => import('./pages/TopicDetail'));
 const Topics = lazy(() => import('./pages/Topics'));
 const ThreadDetail = lazy(() => import('./pages/ThreadDetail'));
+const Offline = lazy(() => import('./pages/Offline'));
+const DesignPreview = lazy(() => import('./pages/DesignPreview'));
 
 // --- Components Helpers ---
 
@@ -230,6 +233,38 @@ const App = () => {
                   }
                 >
                   <Contact />
+                </Suspense>
+              </SimpleLayout>
+            }
+          />
+          <Route
+            path="/offline"
+            element={
+              <SimpleLayout>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <Offline />
+                </Suspense>
+              </SimpleLayout>
+            }
+          />
+          <Route
+            path="/design-preview"
+            element={
+              <SimpleLayout>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <DesignPreview />
                 </Suspense>
               </SimpleLayout>
             }
@@ -570,6 +605,7 @@ const App = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ErrorBoundary>
+      <CookieBanner />
     </ThemeProvider>
   );
 };

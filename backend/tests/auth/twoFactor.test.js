@@ -58,7 +58,7 @@ describe('2FA TOTP Flow', () => {
     // Signin to get cookies
     const signRes = await agent.post('/api/v1/auth/signin').send({ email, password });
     expect(signRes.status).toBe(200);
-    const accessToken = getCookie(signRes, 'access_token');
+    const accessToken = getCookie(signRes, 'access-token');
     expect(accessToken).toBeTruthy();
 
     const csrf = await getCsrf(agent);
@@ -155,8 +155,8 @@ describe('2FA TOTP Flow', () => {
       .set('x-csrf-token', csrf)
       .send({ tempToken, otp });
     expect(res.status).toBe(200);
-    const at = getCookie(res, 'access_token');
-    const rt = getCookie(res, 'refresh_token');
+    const at = getCookie(res, 'access-token');
+    const rt = getCookie(res, 'refresh-token');
     expect(at).toBeTruthy();
     expect(rt).toBeTruthy();
   });
@@ -265,17 +265,17 @@ describe('2FA TOTP Flow', () => {
       .send({ tempToken, otp: generateOtpFromBase32(secretBase32) });
     expect(confirmRes.status).toBe(200);
 
-    const oldRefresh = getCookie(confirmRes, 'refresh_token');
+    const oldRefresh = getCookie(confirmRes, 'refresh-token');
     expect(oldRefresh).toBeTruthy();
 
     const first = await agent.post('/api/v1/auth/refresh').send({});
     expect(first.status).toBe(200);
-    const newRefresh = getCookie(first, 'refresh_token');
+    const newRefresh = getCookie(first, 'refresh-token');
     expect(newRefresh).toBeTruthy();
 
     const reuse = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Cookie', `refresh_token=${oldRefresh}`)
+      .set('Cookie', `refresh-token=${oldRefresh}`)
       .send({});
     expect(reuse.status).toBe(401);
     expect(reuse.body.success).toBe(false);

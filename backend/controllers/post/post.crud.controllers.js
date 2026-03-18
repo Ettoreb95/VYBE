@@ -16,6 +16,7 @@ import { uploadToCloudinary } from '../../services/media.service.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
+import Like from '../../models/like.model.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -276,16 +277,23 @@ export const getPosts = async (req, res, next) => {
       if (hasMore) posts.pop();
       const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
 
-      const processedPosts = posts.map((post) => ({
-        ...post,
-        likesCount: post.likes ? post.likes.length : 0,
-        isLikedByMe:
-          req.userId && post.likes
-            ? post.likes.some((id) => id.toString() === req.userId.toString())
-            : false,
-        recentLikes: post.likes ? post.likes.slice(-3) : [],
-        likes: undefined,
-      }));
+      const processedPosts = await Promise.all(
+        posts.map(async (post) => {
+          const [likesCount, likedByMe, recentLikeDocs] = await Promise.all([
+            Like.countDocuments({ post: post._id }),
+            Like.exists({ liker: req.userId, post: post._id }),
+            Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+          ]);
+          const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
+          return {
+            ...post,
+            likesCount,
+            isLikedByMe: Boolean(likedByMe),
+            recentLikes,
+            likes: undefined,
+          };
+        }),
+      );
 
       await track('feed_viewed', req.userId || null, {}, req);
 
@@ -312,16 +320,23 @@ export const getPosts = async (req, res, next) => {
       limit,
     });
 
-    const processedPosts = feed.map((post) => ({
-      ...post,
-      likesCount: post.likes ? post.likes.length : 0,
-      isLikedByMe:
-        req.userId && post.likes
-          ? post.likes.some((id) => id.toString() === req.userId.toString())
-          : false,
-      recentLikes: post.likes ? post.likes.slice(-3) : [],
-      likes: undefined,
-    }));
+    const processedPosts = await Promise.all(
+      feed.map(async (post) => {
+        const [likesCount, likedByMe, recentLikeDocs] = await Promise.all([
+          Like.countDocuments({ post: post._id }),
+          Like.exists({ liker: req.userId, post: post._id }),
+          Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+        ]);
+        const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
+        return {
+          ...post,
+          likesCount,
+          isLikedByMe: Boolean(likedByMe),
+          recentLikes,
+          likes: undefined,
+        };
+      }),
+    );
 
     await track('feed_viewed', req.userId || null, {}, req);
 

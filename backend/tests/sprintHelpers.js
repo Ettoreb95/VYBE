@@ -24,7 +24,7 @@ export const getAuthSession = async (customData = {}) => {
   }
 
   const hasAuthCookie =
-    cookieArr.some((c) => c?.startsWith('access_token=')) ||
+    cookieArr.some((c) => c?.startsWith('access-token=')) ||
     cookieArr.some((c) => c?.startsWith('token='));
 
   if (!hasAuthCookie) {

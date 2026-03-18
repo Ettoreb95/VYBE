@@ -5,9 +5,9 @@ import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import authService from '../services/auth.service.js';
 
-/** Estrae il JWT esclusivamente dal cookie httpOnly 'access_token' */
+/** Estrae il JWT esclusivamente dal cookie httpOnly 'access-token' */
 function extractToken(req) {
-  const token = req.cookies?.access_token;
+  const token = req.cookies?.['access-token'];
   if (token && typeof token === 'string' && token.length > 10) return token;
   return null;
 }
@@ -38,7 +38,7 @@ export const isAuth = async (req, res, next) => {
         return res.status(401).json({ success: false, message: 'Invalid token' });
       }
 
-      const oldRefresh = req.cookies?.refresh_token;
+      const oldRefresh = req.cookies?.['refresh-token'];
       if (!oldRefresh) {
         return res.status(401).json({
           success: false,

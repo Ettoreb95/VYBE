@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import logger from '../utils/logger.js';
 import redisClient from '../config/redis.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -49,63 +50,59 @@ const withTimeout = async (promise, ms = 3000) => {
     const result = await Promise.race([promise, timeoutPromise]);
     clearTimeout(timeoutId);
     return result;
-  } catch (_) {
+  } catch (err) {
     clearTimeout(timeoutId);
-    throw _;
+    throw err;
   }
 };
 
 export const getDeepHealth = async (req, res) => {
-  // In ambiente di test evitiamo dipendenze esterne per prevenire timeout/flakiness
-  if (process.env.NODE_ENV === 'test') {
-    const dbOkTest = mongoose.connection?.readyState === 1;
-    return res.status(200).json({
-      status: dbOkTest ? 'ok' : 'degraded',
-      checks: { db: dbOkTest, redis: true },
-      redis_cache_hits: null,
-      redis_cache_misses: null,
-    });
-  }
-  let dbOk = false;
-  let redisOk = false;
-  const redisStats = { redis_cache_hits: null, redis_cache_misses: null };
+  const checks = {};
+  const startTime = Date.now();
 
   try {
-    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
-      await withTimeout(mongoose.connection.db.command({ ping: 1 }), 3000);
-      dbOk = true;
-    }
-  } catch (_) {
-    dbOk = false;
+    await mongoose.connection.db.admin().ping();
+    checks.mongodb = { status: 'ok', latencyMs: Date.now() - startTime };
+  } catch (err) {
+    logger.warn({ msg: 'MongoDB health check failed', error: err.message });
+    checks.mongodb = { status: 'error', error: err.message };
   }
 
   try {
-    if (!redisClient.isOpen) {
-      await withTimeout(redisClient.connect(), 3000).catch(() => {});
+    const redisStart = Date.now();
+    // Assicura connessione in ambienti non-test
+    if (!redisClient.isOpen && process.env.NODE_ENV !== 'test') {
+      await withTimeout(redisClient.connect(), 2000).catch(() => {});
     }
-    if (redisClient.isOpen) {
-      await withTimeout(redisClient.ping(), 3000);
-      redisOk = true;
-      try {
-        const info = await withTimeout(redisClient.info('stats'), 3000);
-        // Parse keyspace hits/misses from INFO
-        // Lines example: keyspace_hits:12345, keyspace_misses:67
-        const hitsMatch = /keyspace_hits:(\d+)/.exec(info);
-        const missesMatch = /keyspace_misses:(\d+)/.exec(info);
-        redisStats.redis_cache_hits = hitsMatch ? Number(hitsMatch[1]) : null;
-        redisStats.redis_cache_misses = missesMatch ? Number(missesMatch[1]) : null;
-      } catch (_) {
-        // ignore stats errors
-      }
-    }
-  } catch (_) {
-    redisOk = false;
+    await withTimeout(redisClient.ping(), 1000);
+    checks.redis = { status: 'ok', latencyMs: Date.now() - redisStart };
+  } catch (err) {
+    logger.warn({ msg: 'Redis health check failed', error: err.message });
+    checks.redis = { status: 'error', error: err.message };
   }
 
-  const status = dbOk && redisOk ? 'ok' : 'degraded';
-  res.status(200).json({
-    status,
-    checks: { db: dbOk, redis: redisOk },
-    ...redisStats,
+  try {
+    const { pythonQueue } = await import('../queues/pythonQueue.js');
+    const waiting = await pythonQueue.getWaitingCount();
+    const failed = await pythonQueue.getFailedCount();
+    checks.pythonQueue = {
+      status: waiting < 100 ? 'ok' : 'degraded',
+      waitingJobs: waiting,
+      failedJobs: failed,
+    };
+  } catch (err) {
+    logger.warn({ msg: 'Python queue health check failed', error: err.message });
+    checks.pythonQueue = { status: 'error', error: err.message };
+  }
+
+  const hasError = Object.values(checks).some((c) => c.status === 'error');
+  const hasDegraded = Object.values(checks).some((c) => c.status === 'degraded');
+  const overallStatus = hasError ? 'error' : hasDegraded ? 'degraded' : 'ok';
+
+  res.status(hasError ? 503 : 200).json({
+    status: overallStatus,
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    checks,
   });
 };

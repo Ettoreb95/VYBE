@@ -144,18 +144,19 @@ afterEach(async () => {
   try {
     const key = '::ffff:127.0.0.1';
     const cfg = await import('../config/rateLimiter.js');
-    const mid = await import('../middlewares/rateLimit.js');
+    const mid = await import('../middlewares/rateLimiter.js');
     const all = [
       cfg.signInLimiter,
       cfg.signUpLimiter,
       cfg.apiLimiter,
       cfg.uploadLimiter,
       cfg.searchLimiter,
+      mid.globalLimiter,
       mid.authLimiter,
-      mid.writeLimiter,
-      mid.generalLimiter,
-      mid.emailTargetLimiter,
-      mid.translationLimiter,
+      mid.signinLimiter,
+      mid.passwordResetLimiter,
+      mid.uploadLimiter,
+      mid.searchLimiter,
     ].filter(Boolean);
     for (const lim of all) {
       if (typeof lim?.resetKey === 'function') {

@@ -74,6 +74,7 @@ module.exports = {
     '^meilisearch$': '<rootDir>/tests/__mocks__/meilisearch.js',
     '^bcrypt$': '<rootDir>/tests/__mocks__/bcrypt.js',
     '^nodemailer$': '<rootDir>/tests/__mocks__/nodemailer.js',
+    '^otplib$': '<rootDir>/tests/__mocks__/otplib.js',
     '^\\.\\./\\.\\./repositories/user\\.repository\\.js$':
       '<rootDir>/repositories/user.repository.js',
   },
