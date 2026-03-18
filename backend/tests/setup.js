@@ -83,6 +83,7 @@ jest.mock('../config/redis.js', () => {
       set: jest.fn().mockResolvedValue(),
       del: jest.fn().mockResolvedValue(),
     },
+    redisConnection: {},
   };
 });
 

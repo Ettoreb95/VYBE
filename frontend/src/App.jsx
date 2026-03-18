@@ -2,7 +2,7 @@ import React, { useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Helmet } from 'react-helmet-async';
-import { fetchCurrentUser } from './redux/userSlice';
+import { fetchCurrentUser, logoutUser } from './redux/userSlice';
 import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
 import { useLanguage } from './contexts/LanguageContext';
@@ -137,6 +137,15 @@ const App = () => {
     // Skip fetching user on preview routes to avoid errors
     if (window.location.pathname.startsWith('/preview-')) return;
     dispatch(fetchCurrentUser());
+  }, [dispatch]);
+
+  useEffect(() => {
+    const handleLogout = () => {
+      dispatch(logoutUser());
+      window.location.href = '/login';
+    };
+    window.addEventListener('auth:logout', handleLogout);
+    return () => window.removeEventListener('auth:logout', handleLogout);
   }, [dispatch]);
 
   return (
