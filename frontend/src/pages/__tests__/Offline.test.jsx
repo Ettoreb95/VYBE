@@ -12,7 +12,7 @@ describe('Offline', () => {
         <MemoryRouter>
           <Offline />
         </MemoryRouter>
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText(/Sei offline/i)).toBeDefined();
   });

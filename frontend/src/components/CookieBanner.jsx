@@ -24,7 +24,10 @@ const CookieBanner = () => {
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-gray-900 text-white p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
       <p className="text-sm">
         Utilizziamo cookie tecnici per il funzionamento del servizio. Consulta la nostra{' '}
-        <a href="/privacy" className="underline text-blue-400">Privacy Policy</a>.
+        <a href="/privacy" className="underline text-blue-400">
+          Privacy Policy
+        </a>
+        .
       </p>
       <div className="flex gap-2">
         <button

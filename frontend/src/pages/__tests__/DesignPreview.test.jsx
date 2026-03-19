@@ -12,7 +12,7 @@ describe('DesignPreview', () => {
         <MemoryRouter>
           <DesignPreview />
         </MemoryRouter>
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText(/Design Preview/i)).toBeDefined();
   });

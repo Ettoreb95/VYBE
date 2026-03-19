@@ -44,8 +44,7 @@ api.interceptors.response.use(
 
       try {
         const csrfRes = await axios.get('/api/v1/auth/csrf-token', { withCredentials: true });
-        const csrfToken =
-          csrfRes.data?.csrfToken || csrfRes.headers['x-csrf-token'] || '';
+        const csrfToken = csrfRes.data?.csrfToken || csrfRes.headers['x-csrf-token'] || '';
 
         await axios.post(
           '/api/v1/auth/refresh-token',

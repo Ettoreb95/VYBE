@@ -103,8 +103,6 @@ export async function confirmOtp(req, res, next) {
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       deviceInfo: req.headers['user-agent'] || '',
     });
-    const delta = totp.validate({ token, window: 1 });
-    const valid = Number.isInteger(delta);
 
     setAuthCookies(res, accessToken, refreshToken);
 
