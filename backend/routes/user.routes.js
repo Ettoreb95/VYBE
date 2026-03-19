@@ -21,7 +21,7 @@ import {
 } from '../controllers/user.controllers.js';
 import { deleteAccount } from '../controllers/user.delete.controllers.js';
 import { blockUser, unblockUser, muteUser, unmuteUser } from '../controllers/block.controllers.js';
-import { writeLimiter } from '../middlewares/rateLimit.js';
+import { authLimiter } from '../middlewares/rateLimiter.js';
 import cacheRoute from '../middlewares/cacheMiddleware.js';
 
 const router = express.Router();
@@ -34,8 +34,8 @@ router.post('/settings', updateSettings);
 router.put('/profile', updateProfile);
 router.post('/profile-image', upload.single('profileImage'), uploadProfileImage);
 router.get('/check-username', checkUsername);
-router.post('/follow/:id', writeLimiter, followUser);
-router.post('/unfollow/:id', writeLimiter, unfollowUser);
+router.post('/follow/:id', authLimiter, followUser);
+router.post('/unfollow/:id', authLimiter, unfollowUser);
 router.get('/followers/:id', getFollowers);
 router.get('/following/:id', getFollowing);
 router.get('/search', searchUsers);

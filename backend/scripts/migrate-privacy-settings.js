@@ -14,16 +14,16 @@ function mapPrivacySettingsToPrivacy(ps = {}) {
       ps.accountVisibility === 'Private'
         ? 'private'
         : ps.accountVisibility === 'Followers'
-        ? 'followers_only'
-        : 'public';
+          ? 'followers_only'
+          : 'public';
   }
   if (ps.directMessageVisibility) {
     out.allowMessageFrom =
       ps.directMessageVisibility === 'Nobody'
         ? 'nobody'
         : ps.directMessageVisibility === 'Followers'
-        ? 'following'
-        : 'everyone';
+          ? 'following'
+          : 'everyone';
   }
   return out;
 }
@@ -40,7 +40,10 @@ async function run() {
     const cursor = User.find({ privacySettings: { $ne: null } }).cursor();
     let migrated = 0;
     for await (const user of cursor) {
-      const merged = { ...(user.privacy || {}), ...mapPrivacySettingsToPrivacy(user.privacySettings) };
+      const merged = {
+        ...(user.privacy || {}),
+        ...mapPrivacySettingsToPrivacy(user.privacySettings),
+      };
       user.privacy = merged;
       user.privacySettings = null;
       await user.save();
@@ -57,4 +60,3 @@ async function run() {
 }
 
 run();
-

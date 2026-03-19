@@ -53,8 +53,8 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const notificationCount = useSelector((state) => state.user.notificationCount);
-  const posts = useSelector((state) => state.posts.posts); // Access posts from Redux
+  const notificationCount = useSelector((state) => state.user?.notificationCount ?? 0);
+  const posts = useSelector((state) => state.posts?.posts ?? []);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Autocomplete State

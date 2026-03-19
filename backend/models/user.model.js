@@ -72,8 +72,6 @@ const userSchema = new mongoose.Schema(
         savedAt: { type: Date, default: Date.now },
       },
     ],
-    followers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-    following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     mutedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     bookmarks: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Post' }],
@@ -233,16 +231,16 @@ userSchema.post('init', function (doc) {
           ps.accountVisibility === 'Private'
             ? 'private'
             : ps.accountVisibility === 'Followers'
-            ? 'followers_only'
-            : 'public';
+              ? 'followers_only'
+              : 'public';
       }
       if (ps.directMessageVisibility) {
         mapped.allowMessageFrom =
           ps.directMessageVisibility === 'Nobody'
             ? 'nobody'
             : ps.directMessageVisibility === 'Followers'
-            ? 'following'
-            : 'everyone';
+              ? 'following'
+              : 'everyone';
       }
       doc.privacy = { ...(doc.privacy || {}), ...mapped };
       doc.privacySettings = null;
@@ -267,16 +265,16 @@ userSchema.post('find', function (docs) {
               ps.accountVisibility === 'Private'
                 ? 'private'
                 : ps.accountVisibility === 'Followers'
-                ? 'followers_only'
-                : 'public';
+                  ? 'followers_only'
+                  : 'public';
           }
           if (ps.directMessageVisibility) {
             mapped.allowMessageFrom =
               ps.directMessageVisibility === 'Nobody'
                 ? 'nobody'
                 : ps.directMessageVisibility === 'Followers'
-                ? 'following'
-                : 'everyone';
+                  ? 'following'
+                  : 'everyone';
           }
           d.privacy = { ...(d.privacy || {}), ...mapped };
           d.privacySettings = null;
@@ -294,16 +292,16 @@ userSchema.post('find', function (docs) {
             ps.accountVisibility === 'Private'
               ? 'private'
               : ps.accountVisibility === 'Followers'
-              ? 'followers_only'
-              : 'public';
+                ? 'followers_only'
+                : 'public';
         }
         if (ps.directMessageVisibility) {
           mapped.allowMessageFrom =
             ps.directMessageVisibility === 'Nobody'
               ? 'nobody'
               : ps.directMessageVisibility === 'Followers'
-              ? 'following'
-              : 'everyone';
+                ? 'following'
+                : 'everyone';
         }
         docs.privacy = { ...(docs.privacy || {}), ...mapped };
         docs.privacySettings = null;
@@ -322,8 +320,6 @@ userSchema.pre('validate', function (next) {
 });
 
 // Indexes
-userSchema.index({ following: 1 });
-userSchema.index({ followers: 1 });
 userSchema.index({ username: 'text', name: 'text' });
 userSchema.index({ engagementScore: -1 });
 userSchema.index({ isBanned: 1, createdAt: -1 });

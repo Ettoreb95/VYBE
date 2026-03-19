@@ -113,10 +113,10 @@ const Login = () => {
               className={`appearance-none block w-full px-3 py-3 border ${errors.email ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
               placeholder={t('auth.email')}
               {...register('email', {
-                required: t('auth.emailRequired'),
+                required: t('auth.validation.required'),
                 pattern: {
                   value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                  message: t('auth.emailInvalid'),
+                  message: t('auth.validation.email_invalid'),
                 },
               })}
             />
@@ -140,7 +140,7 @@ const Login = () => {
                 required
                 className={`appearance-none block w-full px-3 py-3 border ${errors.password ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 pr-10`}
                 placeholder="••••••••"
-                {...register('password', { required: t('auth.passwordRequired') })}
+                {...register('password', { required: t('auth.validation.required') })}
               />
               <button
                 type="button"
@@ -245,7 +245,7 @@ const Login = () => {
                 </svg>
               </span>
             ) : null}
-            {authStatus === 'loading' ? t('auth.loggingIn') : t('auth.login')}
+            {authStatus === 'loading' ? t('common.loading') : t('auth.login')}
           </button>
 
           {isDev && (

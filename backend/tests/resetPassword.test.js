@@ -19,7 +19,7 @@ describe('Password Reset Flow', () => {
 
     const hashedPassword = await bcrypt.hash(userPassword, 10);
     const user = await User.create({
-      username: 'reset_user',
+      username: 'resetuser',
       email: userEmail,
       password: hashedPassword,
     });
@@ -41,7 +41,7 @@ describe('Password Reset Flow', () => {
       expect(res.body.debugOtp).toMatch(/^\d{6}$/);
 
       // Verify DB update
-      const updatedUser = await User.findById(userId);
+      const updatedUser = await User.findById(userId).select('+resetOtp +resetOtpExpires');
       expect(updatedUser.resetOtp).toBeDefined();
       expect(updatedUser.resetOtpExpires).toBeDefined();
     });
@@ -103,7 +103,7 @@ describe('Password Reset Flow', () => {
       expect(loginRes.body.success).toBe(true);
 
       // 4. Verify OTP fields cleared
-      const updatedUser = await User.findById(userId);
+      const updatedUser = await User.findById(userId).select('+resetOtp +resetOtpExpires');
       expect(updatedUser.resetOtp).toBeUndefined();
       expect(updatedUser.resetOtpExpires).toBeUndefined();
     });

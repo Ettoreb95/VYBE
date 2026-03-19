@@ -9,6 +9,7 @@ import AuditLog, { saveAuditLog, hashWithSalt } from '../models/auditLog.model.j
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import { clearAuthCookies } from '../utils/cookie.helper.js';
+import Follow from '../models/follow.model.js';
 
 async function getOrCreateDeletedUser(session) {
   let u = await User.findOne({ username: '[utente eliminato]' }).session(session);
@@ -110,23 +111,19 @@ export const exportMyData = async (req, res, next) => {
     }
 
     const posts = await Post.find({ author: userId, status: { $ne: 'hidden' } })
-      .select('content topic title createdAt updatedAt likes comments')
+      .select('content topic title createdAt updatedAt comments')
       .lean();
     const comments = await Comment.find({ author: userId })
       .select('content post createdAt isEdited editedAt')
       .lean();
-    const followers =
-      me.followers && me.followers.length
-        ? await User.find({ _id: { $in: me.followers } })
-            .select('username')
-            .lean()
-        : [];
-    const following =
-      me.following && me.following.length
-        ? await User.find({ _id: { $in: me.following } })
-            .select('username')
-            .lean()
-        : [];
+    const followerFollows = await Follow.find({ following: userId })
+      .populate('follower', 'username')
+      .lean();
+    const followingFollows = await Follow.find({ follower: userId })
+      .populate('following', 'username')
+      .lean();
+    const followers = followerFollows.map((f) => f.follower).filter(Boolean);
+    const following = followingFollows.map((f) => f.following).filter(Boolean);
 
     const payload = {
       profile: {

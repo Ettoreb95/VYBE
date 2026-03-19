@@ -78,3 +78,9 @@ export const cache = {
 };
 
 export default client;
+export const redisConnection = {
+  host: process.env.REDIS_HOST || 'localhost',
+  port: parseInt(process.env.REDIS_PORT || '6379', 10),
+  password: redisPassword,
+  tls: useTls ? {} : undefined,
+};

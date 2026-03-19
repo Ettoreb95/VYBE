@@ -1,3 +1,4 @@
+import './tracing.js';
 import dotenv from 'dotenv';
 dotenv.config();
 import validateEnv from './utils/envValidator.js';
@@ -10,6 +11,7 @@ const { server } = await import('./socket.js');
 import './queues/mediaQueue.js';
 import { initMeilisearch } from './config/meilisearch.js';
 import { initialSyncMeili } from './utils/searchSync.js';
+import { startPythonWorker } from './workers/pythonWorker.js';
 
 const PORT = process.env.PORT || 5001;
 
@@ -26,6 +28,7 @@ await initMeilisearch();
 server.listen(PORT, async () => {
   try {
     await connectToMongoDB();
+    startPythonWorker();
     // Sync Meili in modo non-blocking: se fallisce, il server è già up
     initialSyncMeili().catch((err) =>
       logger.warn('[Meili] Initial sync failed (non-blocking):', err.message),

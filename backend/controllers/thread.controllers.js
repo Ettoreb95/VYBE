@@ -1,7 +1,9 @@
 import Post from '../models/post.model.js';
+import Like from '../models/like.model.js';
 import escapeStringRegexp from 'escape-string-regexp';
 import UserThreadStatus from '../models/userThreadStatus.model.js';
 import User from '../models/user.model.js';
+import Follow from '../models/follow.model.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import { cursorPaginate } from '../utils/cursorPagination.js';
@@ -28,16 +30,18 @@ export const getSubscribedThreads = async (req, res, next) => {
       return acc;
     }, {});
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(
       Post,
       { _id: { $in: postIds } },
       {
         cursor,
         limit,
         sort: { updatedAt: -1 },
-        populate: [
-          { path: 'author', select: 'username profileImage' },
-        ],
+        populate: [{ path: 'author', select: 'username profileImage' }],
       },
     );
 
@@ -68,7 +72,11 @@ export const getSubscribedThreads = async (req, res, next) => {
                 post: 1,
                 content: 1,
                 createdAt: 1,
-                author: { _id: '$author._id', username: '$author.username', profileImage: '$author.profileImage' },
+                author: {
+                  _id: '$author._id',
+                  username: '$author.username',
+                  profileImage: '$author.profileImage',
+                },
               },
             },
           ],
@@ -116,9 +124,14 @@ export const getFriendThreads = async (req, res, next) => {
     const user = await User.findById(userId);
     if (!user) return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
 
-    const following = user.following;
+    const followDocs = await Follow.find({ follower: userId }).select('following').lean();
+    const following = followDocs.map((f) => f.following);
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(
       Post,
       { author: { $in: following } },
       {
@@ -245,7 +258,11 @@ export const getSubscribedThreadsByEngagement = async (req, res, next) => {
       return acc;
     }, {});
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(
       Post,
       { _id: { $in: postIds } },
       {
@@ -298,7 +315,8 @@ export const getFriendsContent = async (req, res, next) => {
     const user = await User.findById(userId);
     if (!user) return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
 
-    const following = user.following;
+    const followDocs = await Follow.find({ follower: userId }).select('following').lean();
+    const following = followDocs.map((f) => f.following);
 
     const query = { author: { $in: following } };
 
@@ -313,23 +331,23 @@ export const getFriendsContent = async (req, res, next) => {
       }
     }
 
-    const { data: threads, nextCursor, hasMore } = await cursorPaginate(
-      Post,
-      query,
-      {
-        cursor,
-        limit,
-        sort: { createdAt: -1 },
-        populate: [
-          { path: 'author', select: 'username profileImage' },
-          {
-            path: 'comments',
-            options: { sort: { createdAt: -1 }, limit: 1 },
-            populate: { path: 'author', select: 'username' },
-          },
-        ],
-      },
-    );
+    const {
+      data: threads,
+      nextCursor,
+      hasMore,
+    } = await cursorPaginate(Post, query, {
+      cursor,
+      limit,
+      sort: { createdAt: -1 },
+      populate: [
+        { path: 'author', select: 'username profileImage' },
+        {
+          path: 'comments',
+          options: { sort: { createdAt: -1 }, limit: 1 },
+          populate: { path: 'author', select: 'username' },
+        },
+      ],
+    });
 
     // Check read status
     const threadIds = threads.map((t) => t._id);
@@ -386,25 +404,26 @@ export const searchThreads = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .limit(limit)
       .populate('author', 'username profileImage')
-      .select('title content author likes createdAt')
+      .select('title content author createdAt')
       .lean();
 
     const total = await Post.countDocuments(query);
 
-    const processedThreads = threads.map((thread) => {
+    const processedThreads = await Promise.all(threads.map(async (thread) => {
       // Extract hashtags from content (simple regex)
       const hashtags = thread.content.match(/#[a-z0-9_]+/gi) || [];
 
+      const likesCount = await Like.countDocuments({ post: thread._id });
       return {
         _id: thread._id,
         title: thread.title,
         content: thread.content,
         author: thread.author,
         hashtags: hashtags,
-        likesCount: thread.likes ? thread.likes.length : 0,
+        likesCount,
         createdAt: thread.createdAt,
       };
-    });
+    }));
 
     res.status(200).json({
       threads: processedThreads,

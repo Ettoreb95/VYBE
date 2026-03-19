@@ -13,7 +13,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import authService from '../services/auth.service.js';
 import User from '../models/user.model.js';
 import { hashSha256Lowercase } from '../utils/crypto.js';
-import speakeasy from 'speakeasy';
+import { authenticator, totp } from 'otplib';
 import RefreshToken from '../models/RefreshToken.js';
 import bcrypt from 'bcrypt';
 import nodemailer from 'nodemailer';
@@ -24,9 +24,9 @@ describe('AuthService', () => {
   const password = 'Password123!';
 
   beforeEach(() => {
-    const ts = Date.now() + Math.random();
-    email = `authsvc_${ts}@test.com`;
-    username = `authsvc_${ts}`;
+    const ts = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    email = `authsvc${ts}@test.com`;
+    username = `authsvc${ts}`;
   });
 
   it('signup crea utente e token', async () => {
@@ -136,7 +136,7 @@ describe('AuthService', () => {
 
   it('signup gestisce collisioni emailHash con case diversa', async () => {
     await authService.signup({
-      username: 'case_user',
+      username: 'caseuser',
       email: 'Case@Test.com',
       password,
       name: 'Test',
@@ -151,7 +151,7 @@ describe('AuthService', () => {
 
     try {
       await authService.signup({
-        username: 'case_user',
+        username: 'caseuser',
         email: 'case@test.com',
         password,
         name: 'Test',
@@ -172,7 +172,7 @@ describe('AuthService', () => {
 
     try {
       await authService.signup({
-        username: 'case_user_2',
+        username: 'caseuser2',
         email: 'case@test.com',
         password,
         name: 'Test',
@@ -363,7 +363,7 @@ describe('AuthService', () => {
     await User.updateOne({ _id: user._id }, { $set: { isBanned: true } });
     const res = await authService.signin({ email, password, ip: '127.0.0.1', userAgent: 'jest' });
     expect(res.statusCode).toBe(403);
-    expect(res.body.code).toBe('FORBIDDEN');
+    expect(res.body.code).toBe('ACCOUNT_BANNED');
     // ripristina per i test successivi
     await User.updateOne({ _id: user._id }, { $set: { isBanned: false } });
   });
@@ -383,15 +383,17 @@ describe('AuthService', () => {
       userAgent: 'jest',
     });
     const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
-    const secret = speakeasy.generateSecret();
+    const secret = authenticator.generateSecret();
     await User.updateOne(
       { _id: user._id },
-      { $set: { twoFactorEnabled: true, twoFactorSecret: secret.base32 } },
+      { $set: { twoFactorEnabled: true, twoFactorSecret: secret } },
     );
     // Senza OTP → richiesta
     const noOtp = await authService.signin({ email, password, ip: '127.0.0.1', userAgent: 'jest' });
-    expect(noOtp.statusCode).toBe(401);
+    expect(noOtp.statusCode).toBe(200);
     expect(noOtp.body.code).toBe('OTP_REQUIRED');
+    expect(noOtp.body.requiresOtp).toBe(true);
+    expect(noOtp.body.tempToken).toBeTruthy();
     // OTP errata
     const badOtp = await authService.signin({
       email,
@@ -403,7 +405,7 @@ describe('AuthService', () => {
     expect(badOtp.statusCode).toBe(401);
     expect(badOtp.body.code).toBe('INVALID_OTP');
     // OTP valida
-    const goodToken = speakeasy.totp({ secret: secret.base32, encoding: 'base32' });
+    const goodToken = totp.generate(secret);
     const ok = await authService.signin({
       email,
       password,
@@ -450,17 +452,13 @@ describe('AuthService', () => {
       userAgent: 'jest',
     });
     const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
-    const secret = speakeasy.generateSecret();
+    const secret = authenticator.generateSecret();
     await User.updateOne(
       { _id: user._id },
-      { $set: { twoFactorEnabled: true, twoFactorSecret: secret.base32 } },
+      { $set: { twoFactorEnabled: true, twoFactorSecret: secret } },
     );
     // genera un OTP per un time passato oltre la finestra
-    const pastToken = speakeasy.totp({
-      secret: secret.base32,
-      encoding: 'base32',
-      time: Math.floor((Date.now() - 120000) / 1000),
-    });
+    const pastToken = totp.generate(secret, { epoch: Date.now() - 120000 });
     const res = await authService.signin({
       email,
       password,
@@ -611,7 +609,10 @@ describe('AuthService', () => {
     expect(original).toBeTruthy();
     const family = original.family;
     // Esegui refresh silente (stessa logica usata dal middleware)
-    const refreshed = await authService.refresh({ oldToken: login.refreshToken, userAgent: 'jest' });
+    const refreshed = await authService.refresh({
+      oldToken: login.refreshToken,
+      userAgent: 'jest',
+    });
     expect(refreshed.statusCode).toBe(200);
     expect(refreshed.refreshToken).toBeDefined();
     // Vecchio revocato
@@ -666,7 +667,7 @@ describe('AuthService', () => {
     });
     try {
       await authService.signup({
-        username: `${username}_2`,
+        username: `${username}2`,
         email,
         password,
         name: 'Test',
@@ -805,7 +806,7 @@ describe('AuthService', () => {
     await user.save();
     const res = await authService.verifyEmail({ email, otp });
     expect(res.statusCode).toBe(200);
-    const updated = await User.findById(user._id);
+    const updated = await User.findById(user._id).select('+verifyOtp');
     expect(updated.isVerified).toBe(true);
     expect(updated.verifyOtp).toBeNull();
   });
@@ -1020,7 +1021,9 @@ describe('AuthService', () => {
     const res = await authService.forgotPassword({ email });
     expect(res.statusCode).toBe(200);
     expect(nodemailer.createTransport).toHaveBeenCalled();
-    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) }).select(
+      '+resetPasswordToken +resetPasswordExpires',
+    );
     expect(user.resetPasswordToken).toBeTruthy();
     expect(user.resetPasswordExpires).toBeTruthy();
   });
@@ -1054,7 +1057,9 @@ describe('AuthService', () => {
       expect(err.statusCode).toBe(500);
       expect(err.code).toBe('INTERNAL_ERROR');
     }
-    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) }).select(
+      '+resetPasswordToken +resetPasswordExpires',
+    );
     expect(user.resetPasswordToken).toBeUndefined();
     expect(user.resetPasswordExpires).toBeUndefined();
   });

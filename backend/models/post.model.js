@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import Like from './like.model.js';
 import { getEngagementConfig } from '../config/engagement.js';
 
 const postSchema = new mongoose.Schema(
@@ -24,12 +25,6 @@ const postSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
-    likes: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-      },
-    ],
     shares: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -106,12 +101,18 @@ postSchema.index(
   { weights: { title: 10, content: 5, topic: 1 }, name: 'post_text_index' },
 );
 postSchema.index({ tags: 1, createdAt: -1 });
-postSchema.index({ likes: 1 });
 
-postSchema.methods.updateEngagementScore = function () {
+postSchema.virtual('likesCount', {
+  ref: 'Like',
+  localField: '_id',
+  foreignField: 'post',
+  count: true,
+});
+
+postSchema.methods.updateEngagementScore = async function () {
   const { weights, decay } = getEngagementConfig();
 
-  const likesCount = this.likes ? this.likes.length : 0;
+  const likesCount = await Like.countDocuments({ post: this._id });
   const commentsCount = this.comments ? this.comments.length : 0;
   const sharesCount = this.shares ? this.shares.length : 0;
 

@@ -44,7 +44,7 @@ export const signUp = async (req, res, next) => {
 export const logoutAll = async (req, res, next) => {
   try {
     const userId = req.userId;
-    const accessToken = req.cookies?.access_token;
+    const accessToken = req.cookies?.['access-token'];
     const result = await authService.logoutAll({ userId, accessToken });
     clearAuthCookies(res);
     return res.status(result.statusCode).json({ success: true, message: result.message });
@@ -78,6 +78,7 @@ export const signIn = async (req, res, next) => {
       success: true,
       user: sanitizeUser(result.user),
       message: result.message,
+      accessToken: result.accessToken,
     });
   } catch (error) {
     next(error);
@@ -86,8 +87,8 @@ export const signIn = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    const accessToken = req.cookies?.access_token;
-    const refreshToken = req.cookies?.refresh_token;
+    const accessToken = req.cookies?.['access-token'];
+    const refreshToken = req.cookies?.['refresh-token'];
     await authService.logout({ userId: req.userId, accessToken, refreshToken });
     await saveAuditLog({ action: 'LOGOUT', req, userId: req.userId || 'anonymous', success: true });
     clearAuthCookies(res);
@@ -100,7 +101,7 @@ export const logout = async (req, res, next) => {
 
 export const refresh = async (req, res, next) => {
   try {
-    const oldToken = req.cookies?.refresh_token;
+    const oldToken = req.cookies?.['refresh-token'];
     const result = await authService.refresh({
       oldToken,
       userAgent: req.get('user-agent') || '',

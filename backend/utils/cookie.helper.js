@@ -11,13 +11,13 @@ export const setAuthCookies = (res, accessToken, refreshToken) => {
       ...baseOptions(),
       maxAge: 15 * 60 * 1000,
     });
-    res.cookie('access_token', accessToken, {
+    res.cookie('access-token', accessToken, {
       ...baseOptions(),
       maxAge: 15 * 60 * 1000,
     });
   }
   if (refreshToken) {
-    res.cookie('refresh_token', refreshToken, {
+    res.cookie('refresh-token', refreshToken, {
       ...baseOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
@@ -27,6 +27,6 @@ export const setAuthCookies = (res, accessToken, refreshToken) => {
 export const clearAuthCookies = (res) => {
   const opts = baseOptions();
   res.clearCookie('token', opts);
-  res.clearCookie('access_token', opts);
-  res.clearCookie('refresh_token', opts);
+  res.clearCookie('access-token', opts);
+  res.clearCookie('refresh-token', opts);
 };

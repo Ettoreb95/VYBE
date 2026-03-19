@@ -1,4 +1,5 @@
 const isSprintMode = process.env.SPRINT_MODE === 'true' || process.env.JEST_SPRINT === 'true';
+const isCI = process.env.CI === 'true';
 
 module.exports = {
   // Nessuna trasformazione — Node gestisce ESM nativo con --experimental-vm-modules
@@ -22,7 +23,7 @@ module.exports = {
   maxWorkers: 1,
 
   // Coverage
-  collectCoverage: !isSprintMode,
+  collectCoverage: isCI && !isSprintMode,
   collectCoverageFrom: [
     'controllers/**/*.js',
     'services/**/*.js',
@@ -32,16 +33,19 @@ module.exports = {
     '!**/*.test.js',
     '!**/node_modules/**',
   ],
-  coverageThreshold: isSprintMode
-    ? undefined
-    : {
-        global: {
-          statements: 75,
-          branches: 70,
-          functions: 75,
-          lines: 75,
-        },
-      },
+  coverageThreshold:
+    isCI && !isSprintMode
+      ? {
+          global: {
+            // Target V1.1: alzato il gate di coverage per aree critiche
+            // statements/lines/functions: 85%, branches: 80%
+            statements: 85,
+            branches: 80,
+            functions: 85,
+            lines: 85,
+          },
+        }
+      : undefined,
   coverageReporters: ['text', 'lcov', 'html'],
 
   // Mostra test lenti
@@ -55,7 +59,7 @@ module.exports = {
 
   // Altre impostazioni esistenti utili al progetto
   clearMocks: true,
-  resetMocks: true,
+  resetMocks: false,
   injectGlobals: true,
   testRunner: 'jest-circus/runner',
 
@@ -70,6 +74,7 @@ module.exports = {
     '^meilisearch$': '<rootDir>/tests/__mocks__/meilisearch.js',
     '^bcrypt$': '<rootDir>/tests/__mocks__/bcrypt.js',
     '^nodemailer$': '<rootDir>/tests/__mocks__/nodemailer.js',
+    '^otplib$': '<rootDir>/tests/__mocks__/otplib.js',
     '^\\.\\./\\.\\./repositories/user\\.repository\\.js$':
       '<rootDir>/repositories/user.repository.js',
   },

@@ -13,7 +13,7 @@ describe('Mobile API Compatibility (S24)', () => {
       email: `mobile_${Date.now()}@example.com`,
     });
     const cookies = rawSetCookie || [];
-    const accessCookie = cookies.find((c) => c.startsWith('access_token=')) || '';
+    const accessCookie = cookies.find((c) => c.startsWith('access-token=')) || '';
     const accessToken = accessCookie.split(';')[0].split('=')[1];
     const res = await request(app)
       .get('/api/v1/user/settings')

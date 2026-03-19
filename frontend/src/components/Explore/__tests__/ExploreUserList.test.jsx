@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ExploreUserList from '../ExploreUserList';
 import { BrowserRouter } from 'react-router-dom';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 
 const mockUsers = [
   {
@@ -25,7 +26,11 @@ const mockUsers = [
 ];
 
 const renderWithRouter = (ui) => {
-  return render(<BrowserRouter>{ui}</BrowserRouter>);
+  return render(
+    <LanguageProvider>
+      <BrowserRouter>{ui}</BrowserRouter>
+    </LanguageProvider>,
+  );
 };
 
 describe('ExploreUserList Component', () => {

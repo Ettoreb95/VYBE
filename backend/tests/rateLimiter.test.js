@@ -50,6 +50,7 @@ const { searchLimiter, LIMITS } = await import('../config/rateLimitProfiles.js')
 
 const buildApp = () => {
   const app = express();
+  app.set('trust proxy', 1);
   app.get('/search', searchLimiter, (req, res) => res.json({ ok: true }));
   return app;
 };
@@ -65,18 +66,30 @@ describe('Rate Limiting — comportamento base', () => {
     const res2 = await request(app).get('/search').set('X-Forwarded-For', '20.0.0.1');
     expect(res1.status).toBe(200);
     expect(res2.status).toBe(200);
-    const rem1 = parseInt(
-      res1.headers['ratelimit-remaining'] || res1.headers['x-ratelimit-remaining'] || '0',
-      10,
-    );
-    const rem2 = parseInt(
-      res2.headers['ratelimit-remaining'] || res2.headers['x-ratelimit-remaining'] || '0',
-      10,
-    );
+    const draft7Remaining = (hdr) => {
+      if (!hdr) return Number.NaN;
+      const m = /remaining=(\d+)/i.exec(String(hdr));
+      return m ? parseInt(m[1], 10) : Number.NaN;
+    };
+
+    let rem1 = draft7Remaining(res1.headers.ratelimit);
+    if (Number.isNaN(rem1) && res1.headers['ratelimit-remaining']) {
+      rem1 = parseInt(String(res1.headers['ratelimit-remaining']), 10);
+    }
+    let rem2 = draft7Remaining(res2.headers.ratelimit);
+    if (Number.isNaN(rem2) && res2.headers['ratelimit-remaining']) {
+      rem2 = parseInt(String(res2.headers['ratelimit-remaining']), 10);
+    }
     if (!Number.isNaN(rem1) && !Number.isNaN(rem2)) {
       expect(rem2).toBeLessThanOrEqual(rem1 - 1);
     } else {
-      expect(res1.headers['ratelimit-limit'] || res1.headers['x-ratelimit-limit']).toBeDefined();
+      // fallback: almeno header di limite presente
+      expect(
+        res1.headers.ratelimit ||
+          res1.headers['ratelimit-limit'] ||
+          res1.headers['x-ratelimit-limit'] ||
+          res1.headers['ratelimit-policy'],
+      ).toBeDefined();
     }
   });
 
@@ -113,23 +126,21 @@ describe('Rate Limiting — Redis store mock chiamato', () => {
     expect(res.statusCode).toBe(200);
   });
 
-  it('chiave IP e chiave utente sono indipendenti', async () => {
+  it('usa chiave utente per richieste autenticate (user:<id>) distinta da IP', async () => {
     const { app } = await import('../socket.js');
     const { createUserAndLogin } = await import('./helpers.js');
-
+    // Effettua alcune chiamate anonime per popolare la chiave IP
     for (let i = 0; i < 10; i++) {
       const res = await request(app).get('/api/v1/search?q=vybe-keygen');
       expect(res.statusCode).toBeLessThan(429);
     }
-
+    // Effettua una chiamata autenticata: deve essere conteggiata su chiave user:<id>, quindi non influenzata dalle precedenti anonime
     const { token } = await createUserAndLogin({
       email: 'rate_keygen@example.com',
       username: 'rate_keygen_user',
       password: 'Password123!',
     });
-    const authed = await request(app)
-      .get('/api/v1/search?q=vybe-keygen-auth')
-      .set('Cookie', token);
+    const authed = await request(app).get('/api/v1/search?q=vybe-keygen-auth').set('Cookie', token);
     expect(authed.statusCode).toBeLessThan(429);
   });
 });

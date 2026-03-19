@@ -1,4 +1,20 @@
-export default {
+import itBase from './it';
+
+const merge = (base, overrides) => {
+  if (Array.isArray(base) || Array.isArray(overrides)) return overrides ?? base;
+  if (base && typeof base === 'object') {
+    const result = { ...base };
+    if (overrides && typeof overrides === 'object') {
+      for (const k of Object.keys(overrides)) {
+        result[k] = merge(base[k], overrides[k]);
+      }
+    }
+    return result;
+  }
+  return overrides ?? base;
+};
+
+const frOverrides = {
   settings: {
     title: 'Paramètres',
     loading: 'Chargement des paramètres...',
@@ -217,6 +233,10 @@ export default {
   },
   profile: {
     editProfile: 'Modifier le profil',
+    profilePhotoAlt: 'Photo de profil',
+    coverAlt: 'Image de couverture',
+    mediaAlt: 'Médias du profil',
+    noMedia: 'Aucun média à afficher',
     followers: 'Abonnés',
     following: 'Abonnements',
     posts: 'Publications',
@@ -226,6 +246,8 @@ export default {
     followButton: 'Suivre',
     unfollowButton: 'Ne plus suivre',
     messageButton: 'Message',
+    followAction: 'Suivre',
+    followingAction: 'Abonné',
     role: {
       m: 'Administrateur',
       f: 'Administratrice',
@@ -252,6 +274,12 @@ export default {
     resultsFor: 'Résultats pour',
     noResultsDesc: 'Aucun résultat trouvé pour "{{query}}"',
     resetFilters: 'Réinitialiser les filtres',
+    action: {
+      loadMore: 'Charger plus',
+    },
+    empty: {
+      noUsers: 'Aucun utilisateur à découvrir pour le moment',
+    },
     timeRange: {
       all: 'Tout le temps',
       month: 'Ce mois-ci',
@@ -361,3 +389,5 @@ export default {
     topics: 'Sujets',
   },
 };
+
+export default merge(itBase, frOverrides);

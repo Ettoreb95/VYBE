@@ -11,9 +11,12 @@ import { moderateContent, getContextFromPost } from '../../services/contentModer
 import { detectAIContent } from '../../services/aiDetector.js';
 import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
-import { buildAntiCartelFeed, buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
+import { buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
+import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
+import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
+import Like from '../../models/like.model.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -46,6 +49,7 @@ export const createPost = async (req, res, next) => {
     let linkData = null;
     let parsedTargetThreads = [];
     let parsedPoll = null;
+    let asyncUpload = null;
 
     if (targetThreads) {
       try {
@@ -80,19 +84,29 @@ export const createPost = async (req, res, next) => {
       let uploadResult = null;
       try {
         const buffer = await fs.readFile(req.file.path);
-        uploadResult = await uploadToCloudinary(buffer, 'posts');
-      } catch (e) {
+        if (process.env.ASYNC_UPLOAD === 'true') {
+          asyncUpload = {
+            fileBuffer: buffer.toString('base64'),
+            mimetype: detectedMime,
+            originalname: req.file.originalname,
+          };
+        } else {
+          uploadResult = await uploadToCloudinary(buffer, 'posts');
+        }
+      } catch (_e) {
         // noop, gestito sotto
       } finally {
         await fs.unlink(req.file.path).catch(() => {});
       }
-      if (!uploadResult?.url) {
+      if (!asyncUpload && !uploadResult?.url) {
         return next(
           new AppError('Failed to upload media. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
         );
       }
 
-      mediaUrl = uploadResult.url;
+      if (!asyncUpload) {
+        mediaUrl = uploadResult.url;
+      }
       if (isImage) mediaType = 'image';
       else if (isVideo) mediaType = 'video';
       else mediaType = 'file';
@@ -169,6 +183,39 @@ export const createPost = async (req, res, next) => {
     }
 
     await newPost.save();
+    if (asyncUpload) {
+      try {
+        const job = await mediaUploadQueue.add(
+          'upload',
+          {
+            postId: String(newPost._id),
+            userId,
+            fileBuffer: asyncUpload.fileBuffer,
+            mimetype: asyncUpload.mimetype,
+            originalname: asyncUpload.originalname,
+          },
+          {
+            attempts: 3,
+            backoff: { type: 'exponential', delay: 2000 },
+            jobId: String(newPost._id),
+          },
+        );
+        return res.status(202).json({
+          success: true,
+          status: 'processing',
+          jobId: job?.id,
+          postId: String(newPost._id),
+        });
+      } catch (err) {
+        return next(
+          new AppError(
+            err?.message || 'Failed to enqueue media upload',
+            500,
+            ErrorCodes.INTERNAL_ERROR,
+          ),
+        );
+      }
+    }
     try {
       await syncPostCreateOrUpdate(newPost);
     } catch {}
@@ -230,16 +277,23 @@ export const getPosts = async (req, res, next) => {
       if (hasMore) posts.pop();
       const nextCursor = hasMore ? posts[posts.length - 1]._id : null;
 
-      const processedPosts = posts.map((post) => ({
-        ...post,
-        likesCount: post.likes ? post.likes.length : 0,
-        isLikedByMe:
-          req.userId && post.likes
-            ? post.likes.some((id) => id.toString() === req.userId.toString())
-            : false,
-        recentLikes: post.likes ? post.likes.slice(-3) : [],
-        likes: undefined,
-      }));
+      const processedPosts = await Promise.all(
+        posts.map(async (post) => {
+          const [likesCount, likedByMe, recentLikeDocs] = await Promise.all([
+            Like.countDocuments({ post: post._id }),
+            Like.exists({ liker: req.userId, post: post._id }),
+            Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+          ]);
+          const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
+          return {
+            ...post,
+            likesCount,
+            isLikedByMe: Boolean(likedByMe),
+            recentLikes,
+            likes: undefined,
+          };
+        }),
+      );
 
       await track('feed_viewed', req.userId || null, {}, req);
 
@@ -251,30 +305,52 @@ export const getPosts = async (req, res, next) => {
       });
     }
 
-    const { data: feed, nextCursor, hasMore } = await buildAntiCartelFeedCursor(req.userId, {
+    const cacheKeySeg = `${cursor || 'start'}:${limit}`;
+    const cached = await getCachedFeed(req.userId, cacheKeySeg);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
+
+    const {
+      data: feed,
+      nextCursor,
+      hasMore,
+    } = await buildAntiCartelFeedCursor(req.userId, {
       cursor,
       limit,
     });
 
-    const processedPosts = feed.map((post) => ({
-      ...post,
-      likesCount: post.likes ? post.likes.length : 0,
-      isLikedByMe:
-        req.userId && post.likes
-          ? post.likes.some((id) => id.toString() === req.userId.toString())
-          : false,
-      recentLikes: post.likes ? post.likes.slice(-3) : [],
-      likes: undefined,
-    }));
+    const processedPosts = await Promise.all(
+      feed.map(async (post) => {
+        const [likesCount, likedByMe, recentLikeDocs] = await Promise.all([
+          Like.countDocuments({ post: post._id }),
+          Like.exists({ liker: req.userId, post: post._id }),
+          Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+        ]);
+        const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
+        return {
+          ...post,
+          likesCount,
+          isLikedByMe: Boolean(likedByMe),
+          recentLikes,
+          likes: undefined,
+        };
+      }),
+    );
 
     await track('feed_viewed', req.userId || null, {}, req);
 
-    res.status(200).json({
+    const payload = {
       success: true,
       posts: processedPosts,
       nextCursor,
       hasMore,
-    });
+    };
+    try {
+      await setCachedFeed(req.userId, cacheKeySeg, payload);
+    } catch {}
+
+    res.status(200).json(payload);
   } catch (error) {
     next(error);
   }

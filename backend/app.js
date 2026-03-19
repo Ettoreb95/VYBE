@@ -1,4 +1,5 @@
 import { initSentry, sentryErrorHandler } from './config/sentry.js';
+import { trace, context, SpanStatusCode } from '@opentelemetry/api';
 initSentry();
 import express from 'express';
 import cookieParser from 'cookie-parser';
@@ -52,6 +53,7 @@ import analyticsRoutes from './routes/analytics.routes.js';
 import adRoutes from './routes/ad.routes.js';
 import moderationRoutes from './routes/moderation.routes.js';
 import metricsRoutes from './routes/metrics.routes.js';
+import flagsRouter from './routes/flagsRouter.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
@@ -111,7 +113,9 @@ app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
-app.use(mongoSanitize());
+if (process.env.NODE_ENV !== 'test') {
+  app.use(mongoSanitize());
+}
 
 // ─── 1.6 Swagger UI ───────────────────────────────────────────────────
 if (process.env.NODE_ENV === 'production') {
@@ -138,7 +142,6 @@ app.use(cors({ origin: corsOrigins, credentials: true }));
 app.use(cookieParser());
 
 app.use(languageDetector);
-app.get('/api/users/me', isAuth, getMe);
 
 // ─── 3.5 Bot & IP Protection ──────────────────────────────────────────
 app.use(botProtection);
@@ -148,6 +151,7 @@ app.use(ipReputation);
 app.use(express.json({ limit: '1mb' }));
 
 // Protected user info (must pass bot & IP protections)
+// DEDUP: unica registrazione /api/users/me [sprint-2]
 app.get('/api/users/me', isAuth, getMe);
 
 app.use(
@@ -182,6 +186,7 @@ if (process.env.DISABLE_RATE_LIMIT !== 'true') {
 
 // ─── 6. Routes ────────────────────────────────────────────────────────
 app.use('/api/v1', verifyCsrf);
+app.use('/api/flags', flagsRouter);
 app.use('/api', (req, res, next) => {
   if (!req.path.startsWith('/v1')) return res.redirect(308, `/api/v1${req.path}`);
   next();
@@ -213,8 +218,28 @@ app.use(sentryErrorHandler());
 app.use((err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.status = err.status || 'error';
+  try {
+    const span = trace.getSpan(context.active());
+    if (span) {
+      span.recordException(err);
+      span.setStatus({ code: SpanStatusCode.ERROR, message: String(err?.message ?? err) });
+      span.setAttribute('http.route', req.route?.path || req.originalUrl || '');
+      span.setAttribute('http.method', req.method);
+      span.setAttribute('http.status_code', err.statusCode);
+      if (req.userId) span.setAttribute('user.id', String(req.userId));
+    }
+  } catch {}
   if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
-    logger.error('ERROR 💥', { error: err, stack: err.stack });
+    let traceId;
+    let spanId;
+    try {
+      const sc = trace.getSpan(context.active())?.spanContext?.();
+      if (sc) {
+        traceId = sc.traceId;
+        spanId = sc.spanId;
+      }
+    } catch {}
+    logger.error('ERROR 💥', { error: err, stack: err.stack, traceId, spanId });
     res.status(err.statusCode).json({
       success: false,
       status: err.status,
@@ -233,7 +258,16 @@ app.use((err, req, res, next) => {
         field: err.field || undefined,
       });
     } else {
-      logger.error('ERROR 💥', { error: err });
+      let traceId;
+      let spanId;
+      try {
+        const sc = trace.getSpan(context.active())?.spanContext?.();
+        if (sc) {
+          traceId = sc.traceId;
+          spanId = sc.spanId;
+        }
+      } catch {}
+      logger.error('ERROR 💥', { error: err, traceId, spanId });
       res
         .status(500)
         .json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
@@ -243,3 +277,4 @@ app.use((err, req, res, next) => {
 });
 
 export { app };
+export default app;

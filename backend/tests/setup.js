@@ -50,18 +50,6 @@ jest.mock(
   { virtual: true },
 );
 
-jest.mock('nodemailer', () => {
-  const sendMail = jest.fn().mockResolvedValue({ messageId: 'mock-id' });
-  const createTransport = jest.fn(() => ({ sendMail }));
-  return {
-    __esModule: true,
-    default: { createTransport },
-    createTransport,
-  };
-});
-
-// nodemailer mock is configured in jest.env.setup.cjs to ensure ESM linking sees it early
-
 // Mock Redis globally
 jest.mock('../config/redis.js', () => {
   const sendCommand = jest.fn((args) => {
@@ -95,10 +83,9 @@ jest.mock('../config/redis.js', () => {
       set: jest.fn().mockResolvedValue(),
       del: jest.fn().mockResolvedValue(),
     },
+    redisConnection: {},
   };
 });
-
-let mongoServer;
 
 beforeAll(async () => {
   // Only use external MONGO_URI if explicitly in CI environment or forced
@@ -110,31 +97,38 @@ beforeAll(async () => {
       await mongoose.connect(process.env.MONGO_URI);
     }
   } else {
+    const state = (globalThis.__mongoMemoryServerState ||= { server: null, refs: 0 });
+    state.refs += 1;
     // Local testing with MongoMemoryServer
     // We need to unset MONGO_URI if it was loaded from .env to avoid confusion
     // But we can just ignore it and use the memory server URI
-    mongoServer = await MongoMemoryServer.create();
-    const uri = mongoServer.getUri();
+    if (!state.server) {
+      state.server = await MongoMemoryServer.create({ instance: { port: 0 } });
+    }
+    const uri = state.server.getUri();
     // Override the process.env.MONGO_URI with the memory server URI for the application to use
     process.env.MONGO_URI = uri;
-    await mongoose.connect(uri);
+    if (mongoose.connection.readyState === 0) {
+      await mongoose.connect(uri);
+    }
   }
 });
 
 afterAll(async () => {
+  const state = globalThis.__mongoMemoryServerState;
+  if (!state?.server) return;
+  state.refs -= 1;
+  if (state.refs > 0) return;
   try {
     if (mongoose.connection.readyState !== 0) {
       await mongoose.disconnect();
     }
-  } catch (_) {
-    // ignore teardown errors
-  }
-  if (mongoServer) {
-    try {
-      await mongoServer.stop();
-    } catch (_) {}
-    delete process.env.MONGO_URI;
-  }
+  } catch (_) {}
+  try {
+    await state.server.stop();
+  } catch (_) {}
+  delete process.env.MONGO_URI;
+  globalThis.__mongoMemoryServerState = { server: null, refs: 0 };
 });
 
 afterEach(async () => {
@@ -151,18 +145,19 @@ afterEach(async () => {
   try {
     const key = '::ffff:127.0.0.1';
     const cfg = await import('../config/rateLimiter.js');
-    const mid = await import('../middlewares/rateLimit.js');
+    const mid = await import('../middlewares/rateLimiter.js');
     const all = [
       cfg.signInLimiter,
       cfg.signUpLimiter,
       cfg.apiLimiter,
       cfg.uploadLimiter,
       cfg.searchLimiter,
+      mid.globalLimiter,
       mid.authLimiter,
-      mid.writeLimiter,
-      mid.generalLimiter,
-      mid.emailTargetLimiter,
-      mid.translationLimiter,
+      mid.signinLimiter,
+      mid.passwordResetLimiter,
+      mid.uploadLimiter,
+      mid.searchLimiter,
     ].filter(Boolean);
     for (const lim of all) {
       if (typeof lim?.resetKey === 'function') {
@@ -230,6 +225,11 @@ jest.mock(
       authTag: 'testag',
     })),
     decryptMessage: jest.fn((cipher, _iv, _tag, _key) => Buffer.from(cipher, 'base64').toString()),
+    decryptConversationKey: jest.fn((encryptedKey) => {
+      const ciphertext = encryptedKey?.ciphertext;
+      if (!ciphertext) return null;
+      return Buffer.from(ciphertext, 'base64').toString();
+    }),
     generateConversationKey: jest.fn(() => 'test-key-256bit-placeholder'),
   }),
   { virtual: true },

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useDispatch, useSelector } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import Login from '../Login';
+import { LanguageProvider } from '../../contexts/LanguageContext';
 
 // Mock react-redux hooks
 vi.mock('react-redux', () => ({
@@ -46,27 +47,29 @@ describe('Login Page', () => {
   const renderLogin = () => {
     return render(
       <BrowserRouter>
-        <Login />
+        <LanguageProvider>
+          <Login />
+        </LanguageProvider>
       </BrowserRouter>,
     );
   };
 
   it('renders login form', () => {
     renderLogin();
-    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /accedi/i })).toBeInTheDocument();
   });
 
   it('shows validation errors when submitting empty form', async () => {
     const user = userEvent.setup();
     renderLogin();
 
-    const submitButton = screen.getByRole('button', { name: /sign in/i });
+    const submitButton = screen.getByRole('button', { name: /accedi/i });
     await user.click(submitButton);
 
-    expect(await screen.findByText(/email is required/i)).toBeInTheDocument();
-    expect(await screen.findByText(/password is required/i)).toBeInTheDocument();
+    const requiredErrors = await screen.findAllByText(/campo obbligatorio/i);
+    expect(requiredErrors.length).toBeGreaterThanOrEqual(2);
   });
 
   it('shows error message when authStatus is failed', () => {
@@ -84,10 +87,10 @@ describe('Login Page', () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText(/email address/i), 'test@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'password123');
+    await user.type(screen.getByLabelText(/^email$/i), 'test@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'password123');
 
-    const submitButton = screen.getByRole('button', { name: /sign in/i });
+    const submitButton = screen.getByRole('button', { name: /accedi/i });
     await user.click(submitButton);
 
     await waitFor(() => {

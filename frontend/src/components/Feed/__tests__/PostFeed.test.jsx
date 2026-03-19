@@ -1,9 +1,11 @@
 import React from 'react';
 import { vi } from 'vitest';
 import PropTypes from 'prop-types';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useDispatch, useSelector } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 import PostFeed from '../PostFeed';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 
 // Mock react-redux
 vi.mock('react-redux', () => ({
@@ -16,6 +18,7 @@ vi.mock('../../../redux/postSlice', () => ({
   fetchAllPosts: vi.fn(),
   fetchFollowingPosts: vi.fn(),
   fetchMorePosts: vi.fn(),
+  changeFeedType: vi.fn(),
 }));
 
 // Mock child components to simplify testing
@@ -26,7 +29,9 @@ vi.mock('../PostItem', () => {
   };
   return { __esModule: true, default: MockPostItem };
 });
-vi.mock('../PostSkeleton', () => () => <div data-testid="post-skeleton">Loading...</div>);
+vi.mock('../PostSkeleton', () => ({
+  default: () => <div data-testid="post-skeleton">Loading...</div>,
+}));
 
 describe('PostFeed Component', () => {
   const mockDispatch = vi.fn();
@@ -59,7 +64,13 @@ describe('PostFeed Component', () => {
       error: null,
     });
 
-    render(<PostFeed />);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LanguageProvider>
+          <PostFeed />
+        </LanguageProvider>
+      </MemoryRouter>,
+    );
     const skeletons = screen.getAllByTestId('post-skeleton');
     expect(skeletons).toHaveLength(3);
   });
@@ -74,7 +85,13 @@ describe('PostFeed Component', () => {
       error: null,
     });
 
-    render(<PostFeed />);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LanguageProvider>
+          <PostFeed />
+        </LanguageProvider>
+      </MemoryRouter>,
+    );
     expect(screen.getAllByTestId('post-item')).toHaveLength(2);
     expect(screen.getByText('Post 1')).toBeInTheDocument();
     expect(screen.getByText('Post 2')).toBeInTheDocument();
@@ -90,8 +107,15 @@ describe('PostFeed Component', () => {
       error: null,
     });
 
-    render(<PostFeed />);
-    expect(screen.getByText(/nessun post ancora presente/i)).toBeInTheDocument();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LanguageProvider>
+          <PostFeed />
+        </LanguageProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/nessun risultato/i)).toBeInTheDocument();
+    expect(screen.getByText(/nessun thread rilevante trovato/i)).toBeInTheDocument();
   });
 
   it('renders error message', () => {
@@ -104,11 +128,18 @@ describe('PostFeed Component', () => {
       error: 'Network Error',
     });
 
-    render(<PostFeed />);
-    expect(screen.getByText(/errore nel caricamento dei post: Network Error/i)).toBeInTheDocument();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LanguageProvider>
+          <PostFeed />
+        </LanguageProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/impossibile caricare i post/i)).toBeInTheDocument();
+    expect(screen.getByText(/Network Error/i)).toBeInTheDocument();
   });
 
-  it('switches feed tabs', () => {
+  it('switches feed tabs', async () => {
     useSelector.mockReturnValue({
       posts: mockPosts,
       loading: false,
@@ -118,14 +149,24 @@ describe('PostFeed Component', () => {
       error: null,
     });
 
-    render(<PostFeed />);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LanguageProvider>
+          <PostFeed />
+        </LanguageProvider>
+      </MemoryRouter>,
+    );
 
-    const followingTab = screen.getByText('Seguiti');
-    fireEvent.click(followingTab);
+    const relevantTab = screen.getByText('Rilevanti');
+    const friendsTab = screen.getByText('Amici');
 
-    // Should dispatch fetchFollowingPosts
-    // Note: checking if dispatch was called with the result of fetchFollowingPosts
-    // Since we mocked fetchFollowingPosts, we can just check if dispatch was called
-    expect(mockDispatch).toHaveBeenCalled();
+    expect(relevantTab).toHaveClass('bg-[var(--accent)]');
+    fireEvent.click(friendsTab);
+    await waitFor(() => {
+      const rel = screen.getByText('Rilevanti');
+      const fri = screen.getByText('Amici');
+      expect(rel).not.toHaveClass('bg-[var(--accent)]');
+      expect(fri).toHaveClass('bg-[var(--accent)]');
+    });
   });
 });

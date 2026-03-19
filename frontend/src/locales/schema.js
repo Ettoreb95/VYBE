@@ -42,6 +42,7 @@ export const localeSchema = {
     create_post: '',
     favorites: '',
     topics: '',
+    status: '',
   },
   common: {
     save: '',
@@ -144,6 +145,8 @@ export const localeSchema = {
     followButton: '',
     unfollowButton: '',
     messageButton: '',
+    followAction: '',
+    followingAction: '',
     role: {
       m: '',
       f: '',
@@ -210,6 +213,12 @@ export const localeSchema = {
     resultsFor: '',
     noResultsDesc: '',
     resetFilters: '',
+    action: {
+      loadMore: '',
+    },
+    empty: {
+      noUsers: '',
+    },
     timeRange: {
       all: '',
       month: '',

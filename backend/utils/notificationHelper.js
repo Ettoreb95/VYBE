@@ -1,6 +1,7 @@
 import Notification from '../models/notification.model.js';
 import { getSocketIds } from '../socketHandlers/presenceHandler.js';
 import { cache } from '../config/redis.js';
+import { withSpan } from '../monitoring/tracing-config.js';
 
 const DEFAULT_MESSAGES = {
   like: 'ha messo Mi Piace al tuo post',
@@ -11,16 +12,13 @@ const DEFAULT_MESSAGES = {
   reply: 'ha risposto al tuo commento',
 };
 
-export const createNotification = async (
+export async function persistAndEmitNotification({
   type,
   senderId,
   receiverId,
   refId = null,
   refModel = null,
-) => {
-  if (!type || !senderId || !receiverId) return null;
-  if (senderId.toString() === receiverId.toString()) return null;
-
+}) {
   const payload = {
     recipient: receiverId,
     sender: senderId,
@@ -60,4 +58,34 @@ export const createNotification = async (
   } catch (_) {}
 
   return notification;
+}
+
+export const createNotification = async (
+  type,
+  senderId,
+  receiverId,
+  refId = null,
+  refModel = null,
+) => {
+  return withSpan('NotificationService.createNotification', async (span) => {
+    if (span) {
+      span.setAttribute('notification.type', String(type));
+      span.setAttribute('notification.sender_id', String(senderId));
+      span.setAttribute('notification.receiver_id', String(receiverId));
+    }
+    if (!type || !senderId || !receiverId) return null;
+    if (senderId.toString() === receiverId.toString()) return null;
+
+    // Offload su BullMQ; fallback a persistenza diretta se la queue non è disponibile
+    if (process.env.NODE_ENV === 'test') {
+      return persistAndEmitNotification({ type, senderId, receiverId, refId, refModel });
+    }
+    try {
+      const { enqueueNotification } = await import('../queues/notificationQueue.js');
+      await enqueueNotification({ type, senderId, receiverId, refId, refModel });
+      return null;
+    } catch (_err) {
+      return persistAndEmitNotification({ type, senderId, receiverId, refId, refModel });
+    }
+  });
 };

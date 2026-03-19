@@ -2,36 +2,26 @@
  * Test per password.service.js (Blocco B)
  * Copre forgotPassword, requestReset, confirmReset, verifyEmail.
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach } from '@jest/globals';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import bcrypt from 'bcrypt';
 import * as passwordService from '../services/auth/password.service.js';
 import * as sessionService from '../services/auth/session.service.js';
 import UserRepository from '../repositories/user.repository.js';
 import { hashSha256Lowercase } from '../utils/crypto.js';
 
-let mongod;
 const BASE_USER = {
-  name: 'T',
-  surname: 'U',
+  name: 'Test',
+  surname: 'User',
   age: 25,
   country: 'IT',
   sex: 'M',
   userAgent: 'vitest',
 };
 function makeUser(s = Date.now()) {
-  return { ...BASE_USER, username: `pw_${s}`, email: `pw_${s}@test.com`, password: 'TestPass1!' };
+  return { ...BASE_USER, username: `pw${s}`, email: `pw${s}@test.com`, password: 'TestPass1!' };
 }
 
-beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
-});
-afterAll(async () => {
-  await mongoose.disconnect();
-  await mongod.stop();
-});
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
 });

@@ -159,7 +159,9 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
       },
     },
     {
-      $addFields: { score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] } },
+      $addFields: {
+        score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
+      },
     },
     { $sort: { score: -1, createdAt: -1 } },
     { $skip: skip },
@@ -226,7 +228,6 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
   // Decode cursor: "score|createdAtISO|id"
   let scoreCursor = null;
   let createdAtCursor = null;
-  let idCursor = null;
   if (cursor && typeof cursor === 'string') {
     const parts = cursor.split('|');
     if (parts.length >= 3) {
@@ -234,7 +235,6 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
       scoreCursor = isNaN(s) ? null : s;
       const d = new Date(parts[1]);
       createdAtCursor = isNaN(d.getTime()) ? null : d;
-      idCursor = parts[2];
     }
   }
 
@@ -313,7 +313,9 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
       },
     },
     {
-      $addFields: { score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] } },
+      $addFields: {
+        score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
+      },
     },
     { $sort: { score: -1, createdAt: -1 } },
   );

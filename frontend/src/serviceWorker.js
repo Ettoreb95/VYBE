@@ -5,7 +5,7 @@ cleanupOutdatedCaches();
 
 const API_CACHE = 'vybe-api-v1';
 const ASSETS_CACHE = 'vybe-assets-v1';
-const OFFLINE_URL = '/offline.html';
+const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

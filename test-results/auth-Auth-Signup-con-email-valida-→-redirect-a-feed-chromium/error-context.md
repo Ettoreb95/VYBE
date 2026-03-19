@@ -1,0 +1,299 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - img
+      - generic [ref=e5]:
+        - heading "VYBE" [level=1] [ref=e6]
+        - paragraph [ref=e7]: auth.tagline
+    - generic [ref=e8]:
+      - main [ref=e9]:
+        - generic [ref=e10]:
+          - generic [ref=e12]: VYBE
+          - generic [ref=e13]:
+            - heading "Registrati" [level=2] [ref=e14]
+            - paragraph [ref=e15]:
+              - text: Hai già un account?
+              - link "Accedi" [ref=e16] [cursor=pointer]:
+                - /url: /login
+          - generic [ref=e18]:
+            - generic [ref=e19]:
+              - generic [ref=e20]: Username
+              - textbox "Username" [ref=e21]: e2e_1773875343499
+            - generic [ref=e22]:
+              - generic [ref=e23]: Email
+              - textbox "Email" [ref=e24]: e2e.user+1773875343499@vybe.local
+            - generic [ref=e25]:
+              - generic [ref=e26]: Password
+              - generic [ref=e27]:
+                - textbox "Password" [ref=e28]: Playwright1!
+                - button [ref=e29] [cursor=pointer]:
+                  - img [ref=e30]
+              - paragraph [ref=e38]: Forte
+            - generic [ref=e39]:
+              - generic [ref=e40]: Conferma Password
+              - generic [ref=e41]:
+                - textbox "Conferma Password" [ref=e42]: Playwright1!
+                - button [ref=e43] [cursor=pointer]:
+                  - img [ref=e44]
+            - generic [ref=e47]:
+              - heading "Dati Personali" [level=3] [ref=e48]
+              - generic [ref=e49]:
+                - generic [ref=e50]:
+                  - generic [ref=e51]: Nome
+                  - textbox "Nome" [active] [ref=e52]
+                  - paragraph [ref=e53]: Nome obbligatorio
+                - generic [ref=e54]:
+                  - generic [ref=e55]: Cognome
+                  - textbox "Cognome" [ref=e56]
+                  - paragraph [ref=e57]: Cognome obbligatorio
+              - generic [ref=e58]:
+                - generic [ref=e59]:
+                  - generic [ref=e60]: Età
+                  - spinbutton "Età" [ref=e61]
+                  - paragraph [ref=e62]: Età obbligatoria
+                - generic [ref=e63]:
+                  - generic [ref=e64]: Sesso
+                  - combobox "Sesso" [ref=e65]:
+                    - option "Seleziona..." [selected]
+                    - option "Uomo"
+                    - option "Donna"
+                    - option "Altro"
+                  - paragraph [ref=e66]: Sesso obbligatorio
+              - generic [ref=e67]:
+                - generic [ref=e68]: Paese
+                - combobox "Paese" [ref=e69]:
+                  - option "Seleziona..." [selected]
+                  - option "Afghanistan"
+                  - option "Albania"
+                  - option "Algeria"
+                  - option "Andorra"
+                  - option "Angola"
+                  - option "Argentina"
+                  - option "Armenia"
+                  - option "Australia"
+                  - option "Austria"
+                  - option "Azerbaijan"
+                  - option "Bahamas"
+                  - option "Bahrain"
+                  - option "Bangladesh"
+                  - option "Barbados"
+                  - option "Belarus"
+                  - option "Belgium"
+                  - option "Belize"
+                  - option "Benin"
+                  - option "Bhutan"
+                  - option "Bolivia"
+                  - option "Bosnia and Herzegovina"
+                  - option "Botswana"
+                  - option "Brazil"
+                  - option "Brunei"
+                  - option "Bulgaria"
+                  - option "Burkina Faso"
+                  - option "Burundi"
+                  - option "Cambodia"
+                  - option "Cameroon"
+                  - option "Canada"
+                  - option "Cape Verde"
+                  - option "Central African Republic"
+                  - option "Chad"
+                  - option "Chile"
+                  - option "China"
+                  - option "Colombia"
+                  - option "Comoros"
+                  - option "Congo"
+                  - option "Costa Rica"
+                  - option "Croatia"
+                  - option "Cuba"
+                  - option "Cyprus"
+                  - option "Czech Republic"
+                  - option "Denmark"
+                  - option "Djibouti"
+                  - option "Dominica"
+                  - option "Dominican Republic"
+                  - option "Ecuador"
+                  - option "Egypt"
+                  - option "El Salvador"
+                  - option "Equatorial Guinea"
+                  - option "Eritrea"
+                  - option "Estonia"
+                  - option "Ethiopia"
+                  - option "Fiji"
+                  - option "Finland"
+                  - option "France"
+                  - option "Gabon"
+                  - option "Gambia"
+                  - option "Georgia"
+                  - option "Germany"
+                  - option "Ghana"
+                  - option "Greece"
+                  - option "Grenada"
+                  - option "Guatemala"
+                  - option "Guinea"
+                  - option "Guinea-Bissau"
+                  - option "Guyana"
+                  - option "Haiti"
+                  - option "Honduras"
+                  - option "Hungary"
+                  - option "Iceland"
+                  - option "India"
+                  - option "Indonesia"
+                  - option "Iran"
+                  - option "Iraq"
+                  - option "Ireland"
+                  - option "Israel"
+                  - option "Italy"
+                  - option "Jamaica"
+                  - option "Japan"
+                  - option "Jordan"
+                  - option "Kazakhstan"
+                  - option "Kenya"
+                  - option "Kiribati"
+                  - option "North Korea"
+                  - option "South Korea"
+                  - option "Kuwait"
+                  - option "Kyrgyzstan"
+                  - option "Laos"
+                  - option "Latvia"
+                  - option "Lebanon"
+                  - option "Lesotho"
+                  - option "Liberia"
+                  - option "Libya"
+                  - option "Liechtenstein"
+                  - option "Lithuania"
+                  - option "Luxembourg"
+                  - option "North Macedonia"
+                  - option "Madagascar"
+                  - option "Malawi"
+                  - option "Malaysia"
+                  - option "Maldives"
+                  - option "Mali"
+                  - option "Malta"
+                  - option "Marshall Islands"
+                  - option "Mauritania"
+                  - option "Mauritius"
+                  - option "Mexico"
+                  - option "Micronesia"
+                  - option "Moldova"
+                  - option "Monaco"
+                  - option "Mongolia"
+                  - option "Montenegro"
+                  - option "Morocco"
+                  - option "Mozambique"
+                  - option "Myanmar"
+                  - option "Namibia"
+                  - option "Nauru"
+                  - option "Nepal"
+                  - option "Netherlands"
+                  - option "New Zealand"
+                  - option "Nicaragua"
+                  - option "Niger"
+                  - option "Nigeria"
+                  - option "Norway"
+                  - option "Oman"
+                  - option "Pakistan"
+                  - option "Palau"
+                  - option "Panama"
+                  - option "Papua New Guinea"
+                  - option "Paraguay"
+                  - option "Peru"
+                  - option "Philippines"
+                  - option "Poland"
+                  - option "Portugal"
+                  - option "Qatar"
+                  - option "Romania"
+                  - option "Russia"
+                  - option "Rwanda"
+                  - option "Saint Kitts and Nevis"
+                  - option "Saint Lucia"
+                  - option "Saint Vincent and the Grenadines"
+                  - option "Samoa"
+                  - option "San Marino"
+                  - option "Sao Tome and Principe"
+                  - option "Saudi Arabia"
+                  - option "Senegal"
+                  - option "Serbia"
+                  - option "Seychelles"
+                  - option "Sierra Leone"
+                  - option "Singapore"
+                  - option "Slovakia"
+                  - option "Slovenia"
+                  - option "Solomon Islands"
+                  - option "Somalia"
+                  - option "South Africa"
+                  - option "South Sudan"
+                  - option "Spain"
+                  - option "Sri Lanka"
+                  - option "Sudan"
+                  - option "Suriname"
+                  - option "Sweden"
+                  - option "Switzerland"
+                  - option "Syria"
+                  - option "Taiwan"
+                  - option "Tajikistan"
+                  - option "Tanzania"
+                  - option "Thailand"
+                  - option "Timor-Leste"
+                  - option "Togo"
+                  - option "Tonga"
+                  - option "Trinidad and Tobago"
+                  - option "Tunisia"
+                  - option "Turkey"
+                  - option "Turkmenistan"
+                  - option "Tuvalu"
+                  - option "Uganda"
+                  - option "Ukraine"
+                  - option "United Arab Emirates"
+                  - option "United Kingdom"
+                  - option "United States"
+                  - option "Uruguay"
+                  - option "Uzbekistan"
+                  - option "Vanuatu"
+                  - option "Vatican City"
+                  - option "Venezuela"
+                  - option "Vietnam"
+                  - option "Yemen"
+                  - option "Zambia"
+                  - option "Zimbabwe"
+                - paragraph [ref=e70]: Paese obbligatorio
+              - generic [ref=e71]:
+                - generic [ref=e72]:
+                  - text: Professione
+                  - generic [ref=e73]: (Opzionale)
+                - textbox "Professione (Opzionale)" [ref=e74]:
+                  - /placeholder: Professione
+              - generic [ref=e75]:
+                - generic [ref=e76]:
+                  - text: Bio
+                  - generic [ref=e77]: (Opzionale)
+                - textbox "Bio (Opzionale)" [ref=e78]:
+                  - /placeholder: Bio
+            - button "Registrati" [ref=e80] [cursor=pointer]
+      - contentinfo [ref=e82]:
+        - generic [ref=e84]:
+          - generic [ref=e85]:
+            - generic [ref=e86]: VYBE
+            - generic [ref=e87]: © 2026
+          - generic [ref=e88]:
+            - link "common.privacyPolicy" [ref=e89] [cursor=pointer]:
+              - /url: /privacy
+            - link "common.serviceTerms" [ref=e90] [cursor=pointer]:
+              - /url: /terms
+            - link "common.contact" [ref=e91] [cursor=pointer]:
+              - /url: /contact
+    - button "common.backToTop" [ref=e92] [cursor=pointer]:
+      - img [ref=e93]
+    - button "Analizza Pagina" [ref=e95] [cursor=pointer]:
+      - img [ref=e96]
+  - generic [ref=e98]:
+    - paragraph [ref=e99]:
+      - text: Utilizziamo cookie tecnici per il funzionamento del servizio. Consulta la nostra
+      - link "Privacy Policy" [ref=e100] [cursor=pointer]:
+        - /url: /privacy
+      - text: .
+    - generic [ref=e101]:
+      - button "Rifiuta" [ref=e102] [cursor=pointer]
+      - button "Accetta" [ref=e103] [cursor=pointer]
+```

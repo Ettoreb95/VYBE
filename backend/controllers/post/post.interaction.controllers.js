@@ -10,6 +10,7 @@ import {
   updateInteractionHistory,
   calculateInteractionScore,
 } from '../../services/engagementScore.js';
+import Like from '../../models/like.model.js';
 
 export const likePost = async (req, res, next) => {
   try {
@@ -21,12 +22,14 @@ export const likePost = async (req, res, next) => {
       return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
     }
 
-    const isLiked = post.likes.some((id) => id.toString() === userId.toString());
+    const isLiked = await Like.exists({ liker: userId, post: post._id });
 
     if (isLiked) {
-      post.likes = post.likes.filter((id) => id.toString() !== userId);
+      await Like.deleteOne({ liker: userId, post: post._id });
     } else {
-      post.likes.push(userId);
+      await Like.create({ liker: userId, post: post._id }).catch((err) => {
+        if (err && err.code !== 11000) throw err;
+      });
       await track('post_liked', userId, { postId: post._id.toString() }, req);
       if (post.author.toString() !== userId.toString()) {
         createNotification('like', userId, post.author, post._id, 'Post').catch(() => {});
@@ -40,14 +43,17 @@ export const likePost = async (req, res, next) => {
       } catch (_) {}
     }
 
-    await post.save();
     engagementQueue.add('update', { postId: post._id.toString() });
     await cache.del(`top_posts:${req.userId}`);
-    await post.populate('likes', 'username profileImage');
+    const likeDocs = await Like.find({ post: post._id })
+      .sort({ createdAt: 1 })
+      .populate('liker', 'username profileImage')
+      .lean();
+    const likesUsers = likeDocs.map((d) => d.liker).filter(Boolean);
 
     res.status(200).json({
       success: true,
-      likes: post.likes,
+      likes: likesUsers,
       message: isLiked ? 'Post unliked' : 'Post liked',
     });
   } catch (error) {
@@ -58,13 +64,18 @@ export const likePost = async (req, res, next) => {
 export const getPostLikes = async (req, res, next) => {
   try {
     const postId = req.params.id;
-    const post = await Post.findById(postId).populate('likes', 'username profileImage name');
+    const post = await Post.findById(postId);
     if (!post) {
       return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
     }
+    const likeDocs = await Like.find({ post: post._id })
+      .sort({ createdAt: 1 })
+      .populate('liker', 'username profileImage name')
+      .lean();
+    const likesUsers = likeDocs.map((d) => d.liker).filter(Boolean);
     res.status(200).json({
       success: true,
-      likes: post.likes,
+      likes: likesUsers,
     });
   } catch (error) {
     next(error);

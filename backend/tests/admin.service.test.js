@@ -2,9 +2,15 @@
  * @jest-environment node
  */
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import mongoose from 'mongoose';
 import { Types } from 'mongoose';
-import { getUsers, banUser, unbanUser, resolveReport, getPendingReports, getDashboardStats } from '../controllers/admin.controller.js';
+import {
+  getUsers,
+  banUser,
+  unbanUser,
+  resolveReport,
+  getPendingReports,
+  getDashboardStats,
+} from '../controllers/admin.controller.js';
 import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
 import Comment from '../models/comment.model.js';
@@ -18,7 +24,7 @@ const mockRes = () => {
   res.status = (c) => {
     res.statusCode = c;
     return res;
-    };
+  };
   res.jsonPayload = null;
   res.json = (p) => {
     res.jsonPayload = p;
@@ -28,7 +34,7 @@ const mockRes = () => {
 };
 
 describe('Admin Controllers (unit/integration)', () => {
-  let adminUser;
+  let _adminUser;
   let normalUser;
 
   beforeEach(async () => {
@@ -36,7 +42,7 @@ describe('Admin Controllers (unit/integration)', () => {
     await Post.deleteMany({});
     await Comment.deleteMany({});
     await Report.deleteMany({});
-    adminUser = await User.create({
+    _adminUser = await User.create({
       username: 'admin_user',
       email: 'admin@test.com',
       password: 'Password123!',
@@ -140,7 +146,12 @@ describe('Admin Controllers (unit/integration)', () => {
       role: 'user',
     });
     const post = await Post.create({ content: 'hello', author: author._id, language: 'none' });
-    const comment = await Comment.create({ content: 'c1', author: author._id, post: post._id, language: 'none' });
+    const comment = await Comment.create({
+      content: 'c1',
+      author: author._id,
+      post: post._id,
+      language: 'none',
+    });
     await Post.updateOne({ _id: post._id }, { $push: { comments: comment._id } });
 
     const rDismiss = await Report.create({
@@ -166,15 +177,23 @@ describe('Admin Controllers (unit/integration)', () => {
     });
 
     const resD = mockRes();
-    await resolveReport({ params: { id: String(rDismiss._id) }, body: { action: 'dismiss' } }, resD, (e) => {
-      throw e;
-    });
+    await resolveReport(
+      { params: { id: String(rDismiss._id) }, body: { action: 'dismiss' } },
+      resD,
+      (e) => {
+        throw e;
+      },
+    );
     expect(resD.statusCode).toBe(200);
 
     const resW = mockRes();
-    await resolveReport({ params: { id: String(rWarn._id) }, body: { action: 'warn' } }, resW, (e) => {
-      throw e;
-    });
+    await resolveReport(
+      { params: { id: String(rWarn._id) }, body: { action: 'warn' } },
+      resW,
+      (e) => {
+        throw e;
+      },
+    );
     expect(resW.statusCode).toBe(200);
 
     const resRC = mockRes();
@@ -199,8 +218,17 @@ describe('Admin Controllers (unit/integration)', () => {
     });
     const post = await Post.create({ content: 'to delete', author: author._id, language: 'none' });
     await Comment.create({ content: 'c1', author: author._id, post: post._id, language: 'none' });
-    await User.updateMany({}, { $push: { favorites: { post: post._id, savedAt: new Date() }, bookmarks: post._id } });
-    await Report.create({ targetType: 'post', targetId: post._id, reason: 'spam', reporter: author._id, status: 'pending' });
+    await User.updateMany(
+      {},
+      { $push: { favorites: { post: post._id, savedAt: new Date() }, bookmarks: post._id } },
+    );
+    await Report.create({
+      targetType: 'post',
+      targetId: post._id,
+      reason: 'spam',
+      reporter: author._id,
+      status: 'pending',
+    });
 
     const res = mockRes();
     jest.resetModules();
@@ -209,7 +237,6 @@ describe('Admin Controllers (unit/integration)', () => {
       syncPostDelete: jest.fn().mockResolvedValue(true),
     }));
     const { deletePost: deletePostCtl } = await import('../controllers/admin.controller.js');
-    const { syncPostDelete } = await import('../utils/searchSync.js');
     await deletePostCtl({ params: { id: String(post._id) } }, res, (e) => {
       throw e;
     });
@@ -226,10 +253,33 @@ describe('Admin Controllers (unit/integration)', () => {
       role: 'user',
     });
     const p = await Post.create({ content: 'reported', author: u._id, language: 'none' });
-    const c = await Comment.create({ content: 'reported c', author: u._id, post: p._id, language: 'none' });
-    await Report.create({ targetType: 'post', targetId: p._id, reason: 'spam', reporter: u._id, status: 'pending' });
-    await Report.create({ targetType: 'comment', targetId: c._id, reason: 'harassment', reporter: u._id, status: 'pending' });
-    await Report.create({ targetType: 'user', targetId: u._id, reason: 'other', reporter: u._id, status: 'pending' });
+    const c = await Comment.create({
+      content: 'reported c',
+      author: u._id,
+      post: p._id,
+      language: 'none',
+    });
+    await Report.create({
+      targetType: 'post',
+      targetId: p._id,
+      reason: 'spam',
+      reporter: u._id,
+      status: 'pending',
+    });
+    await Report.create({
+      targetType: 'comment',
+      targetId: c._id,
+      reason: 'harassment',
+      reporter: u._id,
+      status: 'pending',
+    });
+    await Report.create({
+      targetType: 'user',
+      targetId: u._id,
+      reason: 'other',
+      reporter: u._id,
+      status: 'pending',
+    });
     const res = mockRes();
     await getPendingReports({ query: {} }, res, (e) => {
       throw e;
@@ -247,8 +297,20 @@ describe('Admin Controllers (unit/integration)', () => {
       createdAt: now,
     });
     await Post.create({ content: 't1', author: normalUser._id, createdAt: now, language: 'none' });
-    await Comment.create({ content: 'c1', author: normalUser._id, post: new Types.ObjectId(), createdAt: now, language: 'none' });
-    await Report.create({ targetType: 'post', targetId: new Types.ObjectId(), status: 'pending', reason: 'spam', reporter: normalUser._id });
+    await Comment.create({
+      content: 'c1',
+      author: normalUser._id,
+      post: new Types.ObjectId(),
+      createdAt: now,
+      language: 'none',
+    });
+    await Report.create({
+      targetType: 'post',
+      targetId: new Types.ObjectId(),
+      status: 'pending',
+      reason: 'spam',
+      reporter: normalUser._id,
+    });
 
     const res = mockRes();
     await getDashboardStats({ query: {} }, res, (e) => {

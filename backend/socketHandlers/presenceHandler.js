@@ -1,5 +1,5 @@
 import User from '../models/user.model.js';
-import { cache } from '../config/redis.js';
+import client, { cache } from '../config/redis.js';
 
 // Map<userId, Set<socketId>> to support multi-device presence
 const userSocketMap = new Map();
@@ -7,6 +7,16 @@ const userSocketMap = new Map();
 export const getSocketIds = (userId) => {
   const sockets = userSocketMap.get(userId);
   return sockets ? Array.from(sockets) : [];
+};
+
+export const getUserSocketIds = async (userId) => {
+  if (process.env.REDIS_SOCKET_ADAPTER === 'true') {
+    try {
+      const ids = await client.sMembers?.(`userSockets:${userId}`);
+      if (Array.isArray(ids)) return ids;
+    } catch {}
+  }
+  return getSocketIds(userId);
 };
 
 export const getOnlineFollowers = async (userId) => {

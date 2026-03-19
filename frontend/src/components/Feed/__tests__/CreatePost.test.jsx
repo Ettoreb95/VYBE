@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import CreatePost from '../CreatePost';
 import { createPost } from '../../../redux/postSlice';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 
 // Mock redux actions
 vi.mock('../../../redux/postSlice', () => ({
@@ -48,46 +49,52 @@ describe('CreatePost Component', () => {
   test('renders the "New thread" button with icons', () => {
     render(
       <Provider store={store}>
-        <CreatePost />
+        <LanguageProvider>
+          <CreatePost />
+        </LanguageProvider>
       </Provider>,
     );
 
     // Check button text
-    expect(screen.getByText('New thread')).toBeInTheDocument();
+    expect(screen.getByText('Nuovo thread')).toBeInTheDocument();
 
     // Check icons labels
     expect(screen.getByText('Media')).toBeInTheDocument();
     expect(screen.getByText('Topic')).toBeInTheDocument();
 
     // Check accessibility
-    const button = screen.getByLabelText('Create new thread');
+    const button = screen.getByRole('button', { name: /crea post/i });
     expect(button).toBeInTheDocument();
   });
 
   test('opens modal when clicking the button', () => {
     render(
       <Provider store={store}>
-        <CreatePost />
+        <LanguageProvider>
+          <CreatePost />
+        </LanguageProvider>
       </Provider>,
     );
 
-    const button = screen.getByLabelText('Create new thread');
+    const button = screen.getByRole('button', { name: /crea post/i });
     fireEvent.click(button);
 
     // Check modal content
-    expect(screen.getByText('Crea un post')).toBeInTheDocument();
+    expect(screen.getByText('Crea Post')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/A cosa stai pensando/i)).toBeInTheDocument();
   });
 
   test('updates word count and validates limit', async () => {
     render(
       <Provider store={store}>
-        <CreatePost />
+        <LanguageProvider>
+          <CreatePost />
+        </LanguageProvider>
       </Provider>,
     );
 
     // Open modal
-    fireEvent.click(screen.getByLabelText('Create new thread'));
+    fireEvent.click(screen.getByRole('button', { name: /crea post/i }));
 
     const textarea = screen.getByPlaceholderText(/A cosa stai pensando/i);
     const submitButton = screen.getByText('Pubblica');
@@ -114,12 +121,14 @@ describe('CreatePost Component', () => {
   test('submits valid content', async () => {
     render(
       <Provider store={store}>
-        <CreatePost />
+        <LanguageProvider>
+          <CreatePost />
+        </LanguageProvider>
       </Provider>,
     );
 
     // Open modal
-    fireEvent.click(screen.getByLabelText('Create new thread'));
+    fireEvent.click(screen.getByRole('button', { name: /crea post/i }));
 
     const textarea = screen.getByPlaceholderText(/A cosa stai pensando/i);
     fireEvent.change(textarea, { target: { value: 'Valid content' } });
@@ -136,17 +145,19 @@ describe('CreatePost Component', () => {
   test('removes word limit and expands UI when "Thread" topic is selected', () => {
     render(
       <Provider store={store}>
-        <CreatePost />
+        <LanguageProvider>
+          <CreatePost />
+        </LanguageProvider>
       </Provider>,
     );
 
     // Open modal
-    const openButton = screen.getByLabelText('Create new thread');
+    const openButton = screen.getByRole('button', { name: /crea post/i });
     fireEvent.click(openButton);
 
     const textarea = screen.getByPlaceholderText(/A cosa stai pensando/i);
     const submitButton = screen.getByText('Pubblica');
-    const select = screen.getByLabelText('Topic selector');
+    const select = screen.getByLabelText(/cambia tipo topic/i);
 
     // Check initial state (limit applies)
     // Add content > 50 words

@@ -31,6 +31,10 @@ const refreshTokenSchema = new mongoose.Schema({
     default: null,
     index: true,
   },
+  replacedByToken: {
+    type: String,
+    default: null,
+  },
   deviceInfo: {
     type: String,
     default: '',

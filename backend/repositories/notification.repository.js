@@ -25,9 +25,7 @@ class NotificationRepository {
 
   // Domain-specific
   async findByRecipient(recipientId, { limit = 50, sort = { createdAt: -1 } } = {}) {
-    return Notification.find({ recipient: recipientId })
-      .sort(sort)
-      .limit(Number(limit));
+    return Notification.find({ recipient: recipientId }).sort(sort).limit(Number(limit));
   }
   async markAsRead(id, userId) {
     return Notification.findOneAndUpdate(
@@ -37,7 +35,10 @@ class NotificationRepository {
     );
   }
   async markAllAsRead(recipientId) {
-    return Notification.updateMany({ recipient: recipientId, read: false }, { $set: { read: true } });
+    return Notification.updateMany(
+      { recipient: recipientId, read: false },
+      { $set: { read: true } },
+    );
   }
   async unreadCount(recipientId) {
     return Notification.countDocuments({ recipient: recipientId, read: false });
@@ -45,4 +46,3 @@ class NotificationRepository {
 }
 
 export default new NotificationRepository();
-

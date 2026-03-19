@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ExploreUserCard from '../ExploreUserCard';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
@@ -59,12 +60,14 @@ describe('ExploreUserCard DOM Structure Verification', () => {
 
   test('verifies that the Follow button is correctly contained within the User Card div', () => {
     render(
-      <ExploreUserCard
-        user={mockUser}
-        isFollowing={false}
-        onFollow={mockOnFollow}
-        onUnfollow={mockOnUnfollow}
-      />,
+      <LanguageProvider>
+        <ExploreUserCard
+          user={mockUser}
+          isFollowing={false}
+          onFollow={mockOnFollow}
+          onUnfollow={mockOnUnfollow}
+        />
+      </LanguageProvider>,
     );
 
     // Verify relationship using the helper function
@@ -80,12 +83,14 @@ describe('ExploreUserCard DOM Structure Verification', () => {
 
   test('verifies relationship persists after dynamic DOM updates (interaction)', () => {
     const { rerender } = render(
-      <ExploreUserCard
-        user={mockUser}
-        isFollowing={false}
-        onFollow={mockOnFollow}
-        onUnfollow={mockOnUnfollow}
-      />,
+      <LanguageProvider>
+        <ExploreUserCard
+          user={mockUser}
+          isFollowing={false}
+          onFollow={mockOnFollow}
+          onUnfollow={mockOnUnfollow}
+        />
+      </LanguageProvider>,
     );
 
     // Initial check
@@ -98,12 +103,14 @@ describe('ExploreUserCard DOM Structure Verification', () => {
 
     // Rerender with new state (Following)
     rerender(
-      <ExploreUserCard
-        user={mockUser}
-        isFollowing={true}
-        onFollow={mockOnFollow}
-        onUnfollow={mockOnUnfollow}
-      />,
+      <LanguageProvider>
+        <ExploreUserCard
+          user={mockUser}
+          isFollowing={true}
+          onFollow={mockOnFollow}
+          onUnfollow={mockOnUnfollow}
+        />
+      </LanguageProvider>,
     );
 
     // Verify button text changed
@@ -117,12 +124,14 @@ describe('ExploreUserCard DOM Structure Verification', () => {
 
   test('throws explicit error when parent element is missing', () => {
     render(
-      <ExploreUserCard
-        user={mockUser}
-        isFollowing={false}
-        onFollow={mockOnFollow}
-        onUnfollow={mockOnUnfollow}
-      />,
+      <LanguageProvider>
+        <ExploreUserCard
+          user={mockUser}
+          isFollowing={false}
+          onFollow={mockOnFollow}
+          onUnfollow={mockOnUnfollow}
+        />
+      </LanguageProvider>,
     );
 
     expect(() => {
@@ -132,12 +141,14 @@ describe('ExploreUserCard DOM Structure Verification', () => {
 
   test('throws explicit error when child element is missing', () => {
     render(
-      <ExploreUserCard
-        user={mockUser}
-        isFollowing={false}
-        onFollow={mockOnFollow}
-        onUnfollow={mockOnUnfollow}
-      />,
+      <LanguageProvider>
+        <ExploreUserCard
+          user={mockUser}
+          isFollowing={false}
+          onFollow={mockOnFollow}
+          onUnfollow={mockOnUnfollow}
+        />
+      </LanguageProvider>,
     );
 
     expect(() => {

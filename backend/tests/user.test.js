@@ -84,11 +84,6 @@ describe('User Endpoints', () => {
         .post(`/api/v1/user/unfollow/${otherUserId}`)
         .set('x-csrf-token', csrfToken)
         .set('Cookie', `${authToken}; csrf-token=${csrfToken}`);
-      if (res.statusCode === 400) {
-        // Debug: surface server message when unexpected 400 occurs
-        // eslint-disable-next-line no-console
-        console.log('Unfollow response body:', res.body);
-      }
 
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);

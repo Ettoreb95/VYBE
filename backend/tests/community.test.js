@@ -4,7 +4,6 @@
 import { describe, it, expect } from '@jest/globals';
 import request from 'supertest';
 import { app } from '../socket.js';
-import mongoose from 'mongoose';
 
 let Group;
 let Story;

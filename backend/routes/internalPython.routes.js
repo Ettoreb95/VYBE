@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'crypto';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
+import { enqueuePythonJob, PYTHON_JOB_TYPES } from '../queues/pythonQueue.js';
 
 const router = express.Router();
 
@@ -27,25 +28,30 @@ const verifyInternalSecret = (req, res, next) => {
 
 router.use(verifyInternalSecret);
 
+const verifyInternalToken = (req, res, next) => {
+  const token = req.headers['x-internal-token'];
+  if (!token || token !== process.env.INTERNAL_PYTHON_TOKEN) {
+    return res.status(403).json({ success: false, message: 'Forbidden' });
+  }
+  next();
+};
+
+router.use(verifyInternalToken);
+
 router.get('/translate/thread/:threadId', async (req, res, next) => {
   try {
     const { threadId } = req.params;
     const { lang } = req.query;
-    const url = new URL(`${BASE_URL}/api/translate/thread/${encodeURIComponent(threadId)}`);
-    if (lang) url.searchParams.set('lang', String(lang));
-
-    const r = await fetch(url.toString(), {
-      headers: {
-        Accept: 'application/json',
-        'Accept-Language': req.headers['accept-language'] || '',
-      },
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const message = data?.detail || 'Errore dal servizio Python';
-      return next(new AppError(message, r.status, ErrorCodes.INTERNAL_ERROR));
-    }
-    return res.status(200).json({ success: true, message: 'OK', data });
+    const payload = {
+      threadId: String(threadId),
+      lang: lang ? String(lang) : undefined,
+      headers: { acceptLanguage: req.headers['accept-language'] || '' },
+    };
+    const job = await enqueuePythonJob(PYTHON_JOB_TYPES.TRANSLATE_THREAD, payload);
+    // TODO: implementare callback/webhook quando Python completa
+    return res
+      .status(202)
+      .json({ success: true, message: 'Job queued', data: { jobId: job.id } });
   } catch (_err) {
     next(new AppError('Errore interno (proxy python)', 500, ErrorCodes.INTERNAL_ERROR));
   }
@@ -53,21 +59,12 @@ router.get('/translate/thread/:threadId', async (req, res, next) => {
 
 router.patch('/user/language', async (req, res, next) => {
   try {
-    const url = `${BASE_URL}/api/translate/user/language`;
-    const r = await fetch(url, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(req.body || {}),
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const message = data?.detail || 'Errore dal servizio Python';
-      return next(new AppError(message, r.status, ErrorCodes.INTERNAL_ERROR));
-    }
-    return res.status(200).json({ success: true, message: 'OK', data });
+    const payload = { ...(req.body || {}) };
+    const job = await enqueuePythonJob(PYTHON_JOB_TYPES.UPDATE_USER_LANGUAGE, payload);
+    // TODO: implementare callback/webhook quando Python completa
+    return res
+      .status(202)
+      .json({ success: true, message: 'Job queued', data: { jobId: job.id } });
   } catch (_err) {
     next(new AppError('Errore interno (proxy python)', 500, ErrorCodes.INTERNAL_ERROR));
   }

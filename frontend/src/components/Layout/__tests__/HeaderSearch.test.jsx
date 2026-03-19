@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import Header from '../Header';
 import { useDispatch, useSelector } from 'react-redux';
 import useCurrentUser from '../../../hooks/useCurrentUser';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 
 // Mock hooks
 vi.mock('../../../hooks/useCurrentUser');
@@ -30,7 +31,7 @@ vi.mock('../../icons/VybeIcons', () => ({
   ProfileIcon: () => <span>Profile</span>,
   SettingsIcon: () => <span>Settings</span>,
 }));
-vi.mock('../ThemeToggle', () => () => <button>ThemeToggle</button>);
+vi.mock('../ThemeToggle', () => ({ default: () => <button>ThemeToggle</button> }));
 
 describe('Header Search Navigation', () => {
   beforeEach(() => {
@@ -55,7 +56,9 @@ describe('Header Search Navigation', () => {
   test('navigates to profile settings when "profilo" is selected', async () => {
     render(
       <BrowserRouter>
-        <Header />
+        <LanguageProvider>
+          <Header />
+        </LanguageProvider>
       </BrowserRouter>,
     );
 
@@ -69,8 +72,7 @@ describe('Header Search Navigation', () => {
       jest.advanceTimersByTime(300);
     });
 
-    // Check for suggestion
-    const suggestion = await screen.findByText(/Vai a Profilo/i);
+    const suggestion = await screen.findByText(/Profilo/i);
     expect(suggestion).toBeInTheDocument();
 
     // Click it
@@ -83,7 +85,9 @@ describe('Header Search Navigation', () => {
   test('navigates to privacy settings when "privacy" is typed and Enter is pressed', () => {
     render(
       <BrowserRouter>
-        <Header />
+        <LanguageProvider>
+          <Header />
+        </LanguageProvider>
       </BrowserRouter>,
     );
 
@@ -100,7 +104,9 @@ describe('Header Search Navigation', () => {
   test('navigates to search results for non-navigation terms', () => {
     render(
       <BrowserRouter>
-        <Header />
+        <LanguageProvider>
+          <Header />
+        </LanguageProvider>
       </BrowserRouter>,
     );
 

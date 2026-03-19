@@ -6,7 +6,6 @@ import request from 'supertest';
 import { v2 as cloudinary } from 'cloudinary';
 import { app } from '../socket.js';
 import { createUserAndLogin, getCsrfToken } from './helpers.js';
-import path from 'path';
 import { ensureFixtures, TEST_IMAGE_PATH } from './fixtures/index.js';
 
 describe('Post Endpoints', () => {
@@ -238,7 +237,5 @@ describe('Post Endpoints', () => {
     });
   });
 
-  afterAll(async () => {
-    await new Promise((r) => setTimeout(r, 500));
-  });
+  afterAll(async () => {});
 });

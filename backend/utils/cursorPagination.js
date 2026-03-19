@@ -12,12 +12,10 @@ export async function cursorPaginate(Model, filter = {}, options = {}) {
   } = options;
 
   const query = { ...filter };
-  const [[sortField, sortDir]] = Object.entries(sort).length
-    ? Object.entries(sort)
-    : [['_id', -1]];
+  const [[sortField, sortDir]] = Object.entries(sort).length ? Object.entries(sort) : [['_id', -1]];
 
   if (cursor) {
-    let cursorValue = cursor;
+    let cursorValue;
     try {
       // Coercion in base al tipo di campo ordinato
       if (sortField === '_id') {
@@ -47,7 +45,9 @@ export async function cursorPaginate(Model, filter = {}, options = {}) {
     }
   }
 
-  let q = Model.find(query).sort(sort).limit(Number(limit) + 1);
+  let q = Model.find(query)
+    .sort(sort)
+    .limit(Number(limit) + 1);
   if (select) q = q.select(select);
   if (Array.isArray(populate) && populate.length > 0) {
     for (const p of populate) q = q.populate(p);

@@ -5,7 +5,7 @@ import request from 'supertest';
 import { describe, it, expect, afterEach, jest } from '@jest/globals';
 import { app } from '../socket.js';
 import QRCode from 'qrcode';
-import speakeasy from 'speakeasy';
+import { totp } from 'otplib';
 import { getCsrfToken } from './helpers.js';
 
 describe('Auth Endpoints', () => {
@@ -149,12 +149,12 @@ describe('Auth Endpoints', () => {
         .set('x-csrf-token', csrf2)
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: validUser.email, password: validUser.password });
-      const refreshCookie = signin.headers['set-cookie'].find((c) => c.includes('refresh_token='));
+      const refreshCookie = signin.headers['set-cookie'].find((c) => c.includes('refresh-token='));
       const res = await request(app).post('/api/v1/auth/refresh').set('Cookie', refreshCookie);
       expect(res.statusCode).toBe(200);
       const cookies = res.headers['set-cookie'];
       expect(cookies.join(';')).toMatch(/token=/);
-      expect(cookies.join(';')).toMatch(/refresh_token=/);
+      expect(cookies.join(';')).toMatch(/refresh-token=/);
     });
 
     it('401 senza refresh token', async () => {
@@ -177,22 +177,22 @@ describe('Auth Endpoints', () => {
         .set('x-csrf-token', csrf2)
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: validUser.email, password: validUser.password });
-      const authCookie = signin.headers['set-cookie'].find((c) => c.includes('access_token='));
-      const spy = jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,AAA');
+      const authCookie = signin.headers['set-cookie'].find((c) => c.includes('access-token='));
+      const spy = jest.spyOn(QRCode, 'toString').mockResolvedValue('<svg></svg>');
       const csrf3 = await getCsrfToken(app);
       const setup = await request(app)
         .post('/api/v1/auth/2fa/setup')
         .set('x-csrf-token', csrf3)
         .set('Cookie', `${authCookie}; csrf-token=${csrf3}`);
       expect(setup.statusCode).toBe(200);
-      const secret = setup.body.secret;
-      const token = speakeasy.totp({ secret, encoding: 'base32' });
+      const secret = setup.body.data.secretBase32;
+      const token = totp.generate(secret);
       const csrf4 = await getCsrfToken(app);
       const verify = await request(app)
         .post('/api/v1/auth/2fa/verify')
         .set('x-csrf-token', csrf4)
         .set('Cookie', `${authCookie}; csrf-token=${csrf4}`)
-        .send({ token });
+        .send({ otp: token });
       expect(verify.statusCode).toBe(200);
       expect(spy).toHaveBeenCalled();
     });
@@ -210,8 +210,8 @@ describe('Auth Endpoints', () => {
         .set('x-csrf-token', csrf2)
         .set('Cookie', `csrf-token=${csrf2}`)
         .send({ email: 't2@example.com', password: validUser.password });
-      const authCookie = signin.headers['set-cookie'].find((c) => c.includes('access_token='));
-      jest.spyOn(QRCode, 'toDataURL').mockResolvedValue('data:image/png;base64,BBB');
+      const authCookie = signin.headers['set-cookie'].find((c) => c.includes('access-token='));
+      jest.spyOn(QRCode, 'toString').mockResolvedValue('<svg></svg>');
       const csrf3 = await getCsrfToken(app);
       await request(app)
         .post('/api/v1/auth/2fa/setup')
@@ -222,8 +222,8 @@ describe('Auth Endpoints', () => {
         .post('/api/v1/auth/2fa/verify')
         .set('x-csrf-token', csrf4)
         .set('Cookie', `${authCookie}; csrf-token=${csrf4}`)
-        .send({ token: '000000' });
-      expect(verify.statusCode).toBe(400);
+        .send({ otp: '000000' });
+      expect(verify.statusCode).toBe(401);
     });
   });
 });

@@ -17,8 +17,7 @@ export function ensureFixtures() {
   }
   if (!fs.existsSync(MALICIOUS_IMAGE_PATH)) {
     const fakeHeader = Buffer.from([0xff, 0xd8, 0xff, 0xdb]);
-    const phpPayload = Buffer.from('<?php echo \"hacked\"; ?>\n', 'utf-8');
+    const phpPayload = Buffer.from('<?php echo "hacked"; ?>\n', 'utf-8');
     fs.writeFileSync(MALICIOUS_IMAGE_PATH, Buffer.concat([fakeHeader, phpPayload]));
   }
 }
-

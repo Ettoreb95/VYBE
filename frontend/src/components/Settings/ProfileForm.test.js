@@ -1,4 +1,7 @@
-import { profileSchema } from './ProfileForm';
+import { createProfileSchema } from './ProfileForm';
+
+const t = (key) => globalThis.__VYBE_TEST_I18N__?.t?.(key) ?? key;
+const profileSchema = createProfileSchema(t);
 
 describe('ProfileForm Validation Schema', () => {
   it('should validate a valid profile', async () => {

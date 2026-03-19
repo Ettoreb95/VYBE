@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { LanguageProvider, useLanguage } from './LanguageContext';
@@ -78,9 +78,14 @@ const TestComponent = () => {
 
 describe('LanguageContext', () => {
   beforeEach(() => {
+    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = true;
     localStorage.clear();
     vi.clearAllMocks();
     i18nCache.clear();
+  });
+
+  afterEach(() => {
+    delete globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__;
   });
 
   it('chiave.esistente → ritorna stringa corretta', async () => {

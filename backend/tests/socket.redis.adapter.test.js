@@ -1,4 +1,4 @@
-import { jest, describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from '@jest/globals';
+import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { createServer } from 'http';
 jest.mock('socket.io');
 jest.mock('@socket.io/redis-adapter');
@@ -103,7 +103,8 @@ describe('Socket.IO Redis adapter (feature-flagged)', () => {
       default: { sMembers },
       cache: { get: jest.fn(), set: jest.fn(), del: jest.fn() },
     }));
-    const { getUserSocketIds, userSocketMap } = await import('../socketHandlers/presenceHandler.js');
+    const { getUserSocketIds, userSocketMap } =
+      await import('../socketHandlers/presenceHandler.js');
     userSocketMap.set('u1', new Set(['local1']));
     const idsRedis = await getUserSocketIds('u1');
     expect(idsRedis).toEqual(['s1', 's2']);
@@ -111,9 +112,8 @@ describe('Socket.IO Redis adapter (feature-flagged)', () => {
     // Disabled branch
     process.env.REDIS_SOCKET_ADAPTER = 'false';
     jest.resetModules();
-    const { getUserSocketIds: getIds2, userSocketMap: map2 } = await import(
-      '../socketHandlers/presenceHandler.js'
-    );
+    const { getUserSocketIds: getIds2, userSocketMap: map2 } =
+      await import('../socketHandlers/presenceHandler.js');
     map2.set('u2', new Set(['localA', 'localB']));
     const idsLocal = await getIds2('u2');
     expect(idsLocal.sort()).toEqual(['localA', 'localB'].sort());

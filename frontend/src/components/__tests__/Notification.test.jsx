@@ -40,10 +40,8 @@ describe('Notifications - mark read and delete', () => {
     renderWithProviders(<Notifications />, { preloadedState: preloaded, route: '/notifications' });
 
     // Wait for items
-    const likeRow = await screen.findByText(/ha messo like al tuo post/i);
-    // Find its delete button (X) within its parent container
-    const container = likeRow.closest('div[role="button"], div');
-    const deleteBtn = container?.querySelector('button');
+    await screen.findByText(/ha messo like al tuo post/i);
+    const deleteBtn = screen.getAllByTitle(/elimina/i)[0];
     await user.click(deleteBtn);
 
     // Wait for removal

@@ -1,6 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach } from '@jest/globals';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import bcrypt from 'bcrypt';
 import UserRepository from '../repositories/user.repository.js';
 import {
@@ -11,18 +10,7 @@ import {
 } from '../services/auth/twoFactor.service.js';
 import { TOTP, Secret } from 'otpauth';
 
-let mongod;
 let testUserId;
-
-beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
-});
-
-afterAll(async () => {
-  await mongoose.disconnect();
-  await mongod.stop();
-});
 
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();

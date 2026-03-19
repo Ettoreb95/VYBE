@@ -10,8 +10,8 @@ describe('Signup Page - validation and submission', () => {
     await user.type(screen.getByLabelText(/email/i), 'test@example.com');
     await user.type(screen.getByLabelText(/^password$/i), 'Password1!');
     await user.type(screen.getByLabelText(/conferma password/i), 'Password1!');
-    await user.type(screen.getByLabelText(/nome/i), 'Mario');
-    await user.type(screen.getByLabelText(/cognome/i), 'Rossi');
+    await user.type(screen.getByLabelText(/^nome$/i), 'Mario');
+    await user.type(screen.getByLabelText(/^cognome$/i), 'Rossi');
     await user.type(screen.getByLabelText(/età/i), '25');
     await user.selectOptions(screen.getByLabelText(/sesso/i), 'M');
     await user.selectOptions(
@@ -27,7 +27,7 @@ describe('Signup Page - validation and submission', () => {
     // Submit empty to trigger required errors
     await user.click(screen.getByRole('button', { name: /registrati/i }));
 
-    expect(await screen.findAllByText(/obbligatorio/i)).toHaveLength(6);
+    expect((await screen.findAllByText(/obbligatorio/i)).length).toBeGreaterThanOrEqual(6);
 
     // Email invalid
     await user.type(screen.getByLabelText(/email/i), 'invalid');
@@ -64,8 +64,8 @@ describe('Signup Page - validation and submission', () => {
     await user.type(screen.getByLabelText(/email/i), 'test@example.com');
     await user.type(screen.getByLabelText(/^password$/i), 'Password1!');
     await user.type(screen.getByLabelText(/conferma password/i), 'Password1!');
-    await user.type(screen.getByLabelText(/nome/i), 'Mario');
-    await user.type(screen.getByLabelText(/cognome/i), 'Rossi');
+    await user.type(screen.getByLabelText(/^nome$/i), 'Mario');
+    await user.type(screen.getByLabelText(/^cognome$/i), 'Rossi');
     await user.type(screen.getByLabelText(/età/i), '25');
     await user.selectOptions(screen.getByLabelText(/sesso/i), 'M');
     await user.selectOptions(

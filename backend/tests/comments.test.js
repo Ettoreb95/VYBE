@@ -24,7 +24,12 @@ describe('Comment Endpoints', () => {
       .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
       .send({ content: 'Post for comments' });
 
-    postId = postRes.body.post._id;
+    postId =
+      (postRes.body.post && postRes.body.post._id) ||
+      (postRes.body.data && postRes.body.data.post && postRes.body.data.post._id) ||
+      (postRes.body.data && postRes.body.data._id) ||
+      postRes.body._id ||
+      postRes.body.postId;
   });
 
   describe('POST /api/v1/comments/create', () => {
@@ -197,7 +202,5 @@ describe('Comment Endpoints', () => {
     });
   });
 
-  afterAll(async () => {
-    await new Promise((r) => setTimeout(r, 500));
-  });
+  afterAll(async () => {});
 });

@@ -1,9 +1,3 @@
-import axios from 'axios';
-import { config } from '@/config';
+import api from './axiosInstance';
 
-const client = axios.create({
-  baseURL: config.serverUrl,
-  withCredentials: true,
-});
-
-export default client;
+export default api;

@@ -6,7 +6,7 @@ import request from 'supertest';
 import { app } from '../socket.js';
 import { ensureFixtures, TEST_IMAGE_PATH } from './fixtures/index.js';
 import * as mediaQueueModule from '../queues/mediaUploadQueue.js';
-import { getCsrfToken, extractCookieValue, createUserAndLogin } from './helpers.js';
+import { getCsrfToken, createUserAndLogin } from './helpers.js';
 
 describe('Media Upload Queue (async)', () => {
   let authCookie;

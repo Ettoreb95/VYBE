@@ -17,7 +17,6 @@ const groupSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-groupSchema.index({ slug: 1 });
 groupSchema.index({ topics: 1 });
 
 export default mongoose.model('Group', groupSchema);

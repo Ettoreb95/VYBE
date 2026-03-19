@@ -1,5 +1,5 @@
 import rateLimit from 'express-rate-limit';
-import { RedisStore } from 'rate-limit-redis';
+import RedisStore from 'rate-limit-redis';
 import redisClient from '../config/redis.js';
 import logger from '../utils/logger.js';
 
@@ -19,33 +19,36 @@ function createStore(prefix) {
   }
 }
 
-const LIMITS = {
-  global:        { windowMs: 15 * 60 * 1000, max: 500 },   // 500 req/15min per IP
-  auth:          { windowMs: 15 * 60 * 1000, max: 20 },    // 20 tentativi auth/15min
-  signin:        { windowMs: 15 * 60 * 1000, max: 10 },    // 10 signin/15min (brute force)
-  passwordReset: { windowMs: 60 * 60 * 1000, max: 5 },     // 5 reset/ora
-  upload:        { windowMs: 60 * 60 * 1000, max: 30 },    // 30 upload/ora
+export const LIMITS = {
+  global: { windowMs: 15 * 60 * 1000, max: 500 }, // 500 req/15min per IP
+  auth: { windowMs: 15 * 60 * 1000, max: 20 }, // 20 tentativi auth/15min
+  signin: { windowMs: 15 * 60 * 1000, max: 10 }, // 10 signin/15min (brute force)
+  passwordReset: { windowMs: 60 * 60 * 1000, max: 5 }, // 5 reset/ora
+  upload: { windowMs: 60 * 60 * 1000, max: 30 }, // 30 upload/ora
+  search: { windowMs: 60 * 1000, max: 30 }, // 30 search/min
 };
 
 function buildLimiter(key, options = {}) {
+  if (process.env.DISABLE_RATE_LIMIT === 'true') {
+    const mw = (_req, _res, next) => next();
+    mw.resetKey = () => {};
+    return mw;
+  }
   const { windowMs, max } = LIMITS[key];
   return rateLimit({
     windowMs,
-    max,
+    limit: max,
     standardHeaders: 'draft-7', // Invia header RateLimit-*
     legacyHeaders: false,
     store: createStore(key),
     handler: (req, res) => {
       const retryAfter = Math.ceil(windowMs / 1000);
       logger.warn(`[RateLimit] ${key} limit reached for IP ${req.ip}`);
-      res
-        .status(429)
-        .set('Retry-After', String(retryAfter))
-        .json({
-          success: false,
-          message: 'Troppe richieste. Riprova più tardi.',
-          retryAfter,
-        });
+      res.status(429).set('Retry-After', String(retryAfter)).json({
+        success: false,
+        message: 'Troppe richieste. Riprova più tardi.',
+        retryAfter,
+      });
     },
     ...options,
   });
@@ -66,10 +69,14 @@ export const passwordResetLimiter = buildLimiter('passwordReset');
 // Limiter per upload
 export const uploadLimiter = buildLimiter('upload');
 
+// Limiter per search
+export const searchLimiter = buildLimiter('search');
+
 export default {
   globalLimiter,
   authLimiter,
   signinLimiter,
   passwordResetLimiter,
   uploadLimiter,
+  searchLimiter,
 };

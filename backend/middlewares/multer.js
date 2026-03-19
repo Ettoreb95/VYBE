@@ -30,9 +30,18 @@ const preliminaryFilter = (req, file, cb) => {
     cb(new AppError('Double extension not allowed', 400, ErrorCodes.VALIDATION_ERROR), false);
     return;
   }
-  const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime']);
+  const allowed = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'video/mp4',
+    'video/quicktime',
+  ]);
   if (!allowed.has(file.mimetype)) {
-    cb(new AppError(`File type not allowed: ${file.mimetype}`, 400, ErrorCodes.VALIDATION_ERROR), false);
+    cb(
+      new AppError(`File type not allowed: ${file.mimetype}`, 400, ErrorCodes.VALIDATION_ERROR),
+      false,
+    );
     return;
   }
   cb(null, true);

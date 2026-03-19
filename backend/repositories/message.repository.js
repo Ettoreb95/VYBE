@@ -1,17 +1,24 @@
 import Message from '../models/message.model.js';
+import { observeMessageOp } from '../monitoring/dbMetrics.js';
 
 class MessageRepository {
-  async findById(id, projection = null, options = {}) {
+  findById(id, projection = null, options = {}) {
     return Message.findById(id, projection, options);
   }
-  async findOne(filter, projection = null, options = {}) {
+  findOne(filter, projection = null, options = {}) {
     return Message.findOne(filter, projection, options);
   }
-  async find(filter, projection = null, options = {}) {
+  find(filter, projection = null, options = {}) {
     return Message.find(filter, projection, options);
   }
   async create(data) {
-    return Message.create(data);
+    const start = Date.now();
+    try {
+      const res = await Message.create(data);
+      return res;
+    } finally {
+      observeMessageOp(start);
+    }
   }
   async updateById(id, update, options = { new: true }) {
     return Message.findByIdAndUpdate(id, update, { new: true, ...options });
@@ -27,7 +34,7 @@ class MessageRepository {
   }
 
   // Domain-specific
-  async findByConversation(conversationId, { limit = 50, sort = { createdAt: -1 } } = {}) {
+  findByConversation(conversationId, { limit = 50, sort = { createdAt: -1 } } = {}) {
     return Message.find({ conversationId, deletedAt: { $exists: false } })
       .sort(sort)
       .limit(Number(limit));
@@ -56,6 +63,7 @@ class MessageRepository {
     });
   }
   async unreadCounts(conversationIds, userId) {
+    const start = Date.now();
     const res = await Message.aggregate([
       {
         $match: {
@@ -67,6 +75,7 @@ class MessageRepository {
       },
       { $group: { _id: '$conversationId', count: { $sum: 1 } } },
     ]);
+    observeMessageOp(start);
     return Object.fromEntries(res.map((r) => [r._id.toString(), r.count]));
   }
 }

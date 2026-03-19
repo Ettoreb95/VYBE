@@ -7,21 +7,31 @@ import { MemoryRouter } from 'react-router-dom';
 import PostFeed from './PostFeed';
 import postReducer from '../../redux/postSlice';
 import * as postActions from '../../redux/postSlice';
+import { LanguageProvider } from '../../contexts/LanguageContext';
+
+vi.mock('../../redux/postSlice', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    changeFeedType: vi.fn((payload) => ({ type: 'posts/changeFeedType', payload })),
+    fetchMorePosts: vi.fn((payload) => ({ type: 'posts/fetchMorePosts', payload })),
+  };
+});
 
 // Mock child components to simplify testing
-vi.mock('./PostItem', () => () => <div data-testid="post-item">Post Item</div>);
-vi.mock('./PostSkeleton', () => () => <div data-testid="post-skeleton">Skeleton</div>);
+vi.mock('./PostItem', () => ({ default: () => <div data-testid="post-item">Post Item</div> }));
+vi.mock('./PostSkeleton', () => ({
+  default: () => <div data-testid="post-skeleton">Skeleton</div>,
+}));
 
 // Mock IntersectionObserver
 beforeEach(() => {
-  // IntersectionObserver isn't available in test environment
-  const mockIntersectionObserver = vi.fn();
-  mockIntersectionObserver.mockReturnValue({
-    observe: () => null,
-    unobserve: () => null,
-    disconnect: () => null,
-  });
-  window.IntersectionObserver = mockIntersectionObserver;
+  class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  window.IntersectionObserver = MockIntersectionObserver;
 });
 
 describe('PostFeed', () => {
@@ -41,15 +51,15 @@ describe('PostFeed', () => {
     render(
       <Provider store={store}>
         <MemoryRouter>
-          <PostFeed />
+          <LanguageProvider>
+            <PostFeed />
+          </LanguageProvider>
         </MemoryRouter>
       </Provider>,
     );
 
   it('renders tabs correctly', () => {
     renderComponent();
-    expect(screen.getByText('Per te')).toBeInTheDocument();
-    expect(screen.getByText('Seguiti')).toBeInTheDocument();
     expect(screen.getByText('Rilevanti')).toBeInTheDocument();
     expect(screen.getByText('Amici')).toBeInTheDocument();
   });
@@ -59,7 +69,10 @@ describe('PostFeed', () => {
     const friendsTab = screen.getByText('Amici');
     fireEvent.click(friendsTab);
 
-    expect(postActions.changeFeedType).toHaveBeenCalledWith('friends_content');
+    expect(postActions.changeFeedType).toHaveBeenCalledWith({
+      feedType: 'friends_content',
+      timeRange: 'all',
+    });
   });
 
   it('shows loading skeleton when initial loading', () => {

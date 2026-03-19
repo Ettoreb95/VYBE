@@ -1,6 +1,7 @@
 import { Queue, Worker } from 'bullmq';
 import { generateAvatarSet, generatePostImageSet } from '../utils/mediaProcessor.js';
 import logger from '../utils/logger.js';
+import { withSpan } from '../monitoring/tracing-config.js';
 let bullmqJobsCounter = { inc: () => {} };
 try {
   const m = await import('../utils/metrics.js');
@@ -29,19 +30,29 @@ export const mediaQueue = new Queue('media-processing', { connection });
 export const mediaWorker = new Worker(
   'media-processing',
   async (job) => {
-    const { type, inputPath, outputDir, entityId } = job.data || {};
-    logger.info('Processing media job', { jobId: job.id, type, entityId });
-    let result;
-    if (type === 'avatar') {
-      result = await generateAvatarSet(inputPath, outputDir);
-    } else if (type === 'postImage') {
-      result = await generatePostImageSet(inputPath, outputDir);
-    } else {
-      throw new Error(`Unknown media job type: ${type}`);
-    }
-    bullmqJobsCounter.inc({ queue: 'media-processing', status: 'completed' });
-    logger.info('Media job completed', { jobId: job.id, type, entityId, result });
-    return result;
+    return withSpan(
+      'MediaQueue.processJob',
+      async (span) => {
+        const { type, inputPath, outputDir, entityId } = job.data || {};
+        span.setAttribute('queue.name', 'media-processing');
+        span.setAttribute('job.id', String(job.id));
+        if (type) span.setAttribute('job.type', type);
+        if (entityId) span.setAttribute('entity.id', String(entityId));
+        logger.info('Processing media job', { jobId: job.id, type, entityId });
+        let result;
+        if (type === 'avatar') {
+          result = await generateAvatarSet(inputPath, outputDir);
+        } else if (type === 'postImage') {
+          result = await generatePostImageSet(inputPath, outputDir);
+        } else {
+          throw new Error(`Unknown media job type: ${type}`);
+        }
+        bullmqJobsCounter.inc({ queue: 'media-processing', status: 'completed' });
+        logger.info('Media job completed', { jobId: job.id, type, entityId, result });
+        return result;
+      },
+      { 'vybe.component': 'queue.worker' },
+    );
   },
   { connection, concurrency: 3 },
 );

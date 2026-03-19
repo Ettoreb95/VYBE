@@ -27,10 +27,15 @@ describe('VULN-RL-1 keying and isolation', () => {
       keyGenerator: (req) => (req.user?.id ? `rl:user:${req.user.id}` : `rl:ip:${req.ip}`),
     });
     a.get('/public', limiter, (_req, res) => res.json({ ok: true }));
-    a.get('/private', (req, _res, next) => {
-      req.user = { id: req.headers['x-user-id'] || 'u1' };
-      next();
-    }, limiter, (_req, res) => res.json({ ok: true }));
+    a.get(
+      '/private',
+      (req, _res, next) => {
+        req.user = { id: req.headers['x-user-id'] || 'u1' };
+        next();
+      },
+      limiter,
+      (_req, res) => res.json({ ok: true }),
+    );
     return a;
   };
 

@@ -43,9 +43,19 @@ export const authTokenReuseTotal = new client.Counter({
  */
 function normalizePath(path) {
   return path
-    .replace(/\/[0-9a-fA-F]{24}/g, '/:id')      // MongoDB ObjectId
-    .replace(/\/[0-9]+/g, '/:id')                 // ID numerici
+    .replace(/\/[0-9a-fA-F]{24}/g, '/:id') // MongoDB ObjectId
+    .replace(/\/[0-9]+/g, '/:id') // ID numerici
     .replace(/\/[a-zA-Z0-9_-]{20,}/g, '/:token'); // Token lunghi
+}
+
+export function metricsAuth(req, res, next) {
+  const token = process.env.METRICS_TOKEN;
+  if (!token) return next();
+  const provided =
+    (typeof req.get === 'function' && req.get('x-metrics-token')) ||
+    req.headers?.['x-metrics-token'];
+  if (provided === token) return next();
+  return res.status(403).json({ success: false, message: 'Forbidden' });
 }
 
 /**

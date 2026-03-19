@@ -58,24 +58,6 @@ j.mock(
   { virtual: true },
 );
 
-// Nodemailer: mock anticipato per evitare caricamento di __mocks__ ESM prima dell'env
-j.mock(
-  'nodemailer',
-  () => {
-    const sendMail = j.fn().mockResolvedValue({ messageId: 'mock-id' });
-    const createTransport = j.fn(() => ({
-      sendMail,
-      verify: j.fn().mockResolvedValue(true),
-    }));
-    return {
-      __esModule: true,
-      default: { createTransport },
-      createTransport,
-    };
-  },
-  { virtual: true },
-);
-
 // Redis client app-level
 j.mock('../config/redis.js', () => {
   const sendCommand = j.fn((args) => {
