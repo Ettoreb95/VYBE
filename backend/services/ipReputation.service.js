@@ -1,0 +1,106 @@
+const axios = require('axios');
+const redis = require('../config/redis');
+const logger = require('../utils/logger');
+
+const CACHE_TTL = 3600; // 1 hour
+const ABUSEIPDB_KEY = process.env.ABUSEIPDB_API_KEY;
+const IPQUALITYSCORE_KEY = process.env.IPQUALITYSCORE_API_KEY;
+
+/**
+ * Check IP reputation using AbuseIPDB + IPQualityScore
+ * Returns a risk score 0-100
+ */
+async function checkIpReputation(ip) {
+  const cacheKey = `ip:rep:${ip}`;
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+  } catch (e) {
+    logger.warn('Redis miss for IP reputation', { ip });
+  }
+
+  const results = await Promise.allSettled([
+    checkAbuseIPDB(ip),
+    checkIPQualityScore(ip),
+  ]);
+
+  let totalScore = 0;
+  let sources = 0;
+  const details = {};
+
+  if (results[0].status === 'fulfilled') {
+    details.abuseipdb = results[0].value;
+    totalScore += results[0].value.abuseConfidenceScore || 0;
+    sources++;
+  }
+  if (results[1].status === 'fulfilled') {
+    details.ipqualityscore = results[1].value;
+    totalScore += results[1].value.fraudScore || 0;
+    sources++;
+  }
+
+  const avgScore = sources > 0 ? Math.round(totalScore / sources) : 0;
+  const result = {
+    ip,
+    riskScore: avgScore,
+    isHighRisk: avgScore >= 75,
+    isMediumRisk: avgScore >= 40 && avgScore < 75,
+    details,
+    checkedAt: new Date().toISOString(),
+  };
+
+  try {
+    await redis.set(cacheKey, JSON.stringify(result), 'EX', CACHE_TTL);
+  } catch (e) {
+    logger.warn('Redis set failed for IP reputation', { ip });
+  }
+
+  return result;
+}
+
+async function checkAbuseIPDB(ip) {
+  if (!ABUSEIPDB_KEY) throw new Error('ABUSEIPDB_API_KEY not set');
+  const response = await axios.get('https://api.abuseipdb.com/api/v2/check', {
+    params: { ipAddress: ip, maxAgeInDays: 30 },
+    headers: { Key: ABUSEIPDB_KEY, Accept: 'application/json' },
+    timeout: 5000,
+  });
+  return response.data.data;
+}
+
+async function checkIPQualityScore(ip) {
+  if (!IPQUALITYSCORE_KEY) throw new Error('IPQUALITYSCORE_API_KEY not set');
+  const response = await axios.get(
+    `https://ipqualityscore.com/api/json/ip/${IPQUALITYSCORE_KEY}/${ip}`,
+    { params: { strictness: 1, allow_public_access_points: true }, timeout: 5000 }
+  );
+  return response.data;
+}
+
+/**
+ * Express middleware: block or flag high-risk IPs
+ */
+async function ipReputationMiddleware(req, res, next) {
+  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.ip;
+  try {
+    const rep = await checkIpReputation(ip);
+    req.ipReputation = rep;
+    if (rep.isHighRisk) {
+      logger.warn('High-risk IP blocked', { ip, score: rep.riskScore });
+      return res.status(403).json({
+        error: 'Access denied',
+        code: 'IP_HIGH_RISK',
+      });
+    }
+    if (rep.isMediumRisk) {
+      logger.info('Medium-risk IP flagged', { ip, score: rep.riskScore });
+      req.ipFlagged = true;
+    }
+  } catch (err) {
+    logger.error('IP reputation check failed', { ip, err: err.message });
+    // fail-open: don't block if service is down
+  }
+  next();
+}
+
+module.exports = { checkIpReputation, ipReputationMiddleware };
