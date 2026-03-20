@@ -5,6 +5,7 @@ import { PYTHON_JOB_TYPES } from '../queues/pythonQueue.js';
 
 const PYTHON_SIDECAR_URL = process.env.PYTHON_SIDECAR_URL || 'http://localhost:5000';
 const INTERNAL_TOKEN = process.env.INTERNAL_PYTHON_TOKEN || '';
+const { AbortController } = globalThis; // Node 15+ native AbortController
 
 const callPythonSidecar = async (endpoint, payload) => {
   const controller = new AbortController();
