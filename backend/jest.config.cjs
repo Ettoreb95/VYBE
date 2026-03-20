@@ -1,6 +1,5 @@
 const isSprintMode = process.env.SPRINT_MODE === 'true' || process.env.JEST_SPRINT === 'true';
 const isCI = process.env.CI === 'true';
-
 module.exports = {
   // Nessuna trasformazione — Node gestisce ESM nativo con --experimental-vm-modules
   transform: {},
@@ -32,6 +31,7 @@ module.exports = {
     'models/**/*.js',
     'repositories/**/*.js',
     '!**/*.test.js',
+    '!**/tests/**',
     '!**/node_modules/**',
   ],
   coverageThreshold:
@@ -66,6 +66,7 @@ module.exports = {
 
   // Mappature dei moduli per i mock esistenti
   moduleNameMapper: {
+    '^mongoose$': '<rootDir>/tests/__mocks__/mongoose.js',
     '^bullmq$': '<rootDir>/tests/__mocks__/bullmq.js',
     '^bullmq/(.*)$': '<rootDir>/tests/__mocks__/bullmq.js',
     '^ioredis$': '<rootDir>/tests/__mocks__/ioredis.js',
@@ -77,10 +78,9 @@ module.exports = {
     '^nodemailer$': '<rootDir>/tests/__mocks__/nodemailer.js',
     '^otplib$': '<rootDir>/tests/__mocks__/otplib.js',
     '^axios$': '<rootDir>/tests/__mocks__/axios.js',
-    '^\\.\\./\\.\\./repositories/user\\.repository\\.js$':
+    '^\.\.\/\.\.\/repositories\/user\.repository\.js$':
       '<rootDir>/repositories/user.repository.js',
   },
-
   roots: ['<rootDir>'],
   moduleDirectories: ['node_modules', '<rootDir>'],
   moduleFileExtensions: ['js', 'mjs'],
