@@ -21,6 +21,7 @@ module.exports = {
   // Timeout per mongodb-memory-server
   testTimeout: 30000,
   maxWorkers: 1,
+    runInBand: true,
 
   // Coverage
   collectCoverage: isCI && !isSprintMode,
