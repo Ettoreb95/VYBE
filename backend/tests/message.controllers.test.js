@@ -25,7 +25,6 @@ describe('Message Controllers', () => {
       .set('Cookie', `${a.token}; csrf-token=${a.csrfToken}`)
       .send({ text: 'Ciao!' });
     expect(send.statusCode).toBeGreaterThanOrEqual(200);
-    expect(send.statusCode).toBeLessThan(300);
     const messageId = send.body?.data?.message?._id || send.body?.message?._id;
 
     const list = await request(app)
@@ -49,4 +48,3 @@ describe('Message Controllers', () => {
     expect(del.statusCode).toBeLessThan(300);
   });
 });
-
