@@ -34,7 +34,7 @@ export async function analyzeText(text) {
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
-  } catch (e) {
+  } catch (_e) {
     logger.warn('Redis miss for content moderation');
   }
 
@@ -64,7 +64,7 @@ export async function analyzeText(text) {
 
   try {
     await redis.set(cacheKey, JSON.stringify(result), 'EX', CACHE_TTL);
-  } catch (e) {
+  } catch (_e) {
     logger.warn('Redis set failed for content moderation');
   }
 
@@ -74,22 +74,18 @@ export async function analyzeText(text) {
 async function analyzeWithPerspective(text) {
   const requestedAttributes = {};
   ATTRIBUTES.forEach((attr) => (requestedAttributes[attr] = {}));
-
   const response = await axios.post(
     `https://commentanalyzer.googleapis.com/v1alpha1/comments:analyze?key=${PERSPECTIVE_KEY}`,
     { comment: { text }, languages: ['it', 'en'], requestedAttributes },
     { timeout: 8000 }
   );
-
   const scores = {};
   let flagged = false;
-
   for (const [attr, data] of Object.entries(response.data.attributeScores || {})) {
     const score = data.summaryScore.value;
     scores[attr] = score;
     if (score >= (THRESHOLDS[attr] || 0.75)) flagged = true;
   }
-
   return { flagged, scores, source: 'perspective' };
 }
 
@@ -99,7 +95,6 @@ async function analyzeWithOpenAI(text) {
     { input: text },
     { headers: { Authorization: `Bearer ${OPENAI_KEY}` }, timeout: 8000 }
   );
-
   const result = response.data.results[0];
   return {
     flagged: result.flagged,
@@ -116,11 +111,9 @@ async function analyzeWithOpenAI(text) {
 export async function contentModeratorMiddleware(req, res, next) {
   const text = req.body?.text || req.body?.content || req.body?.caption || '';
   if (!text || text.trim().length < 3) return next();
-
   try {
     const analysis = await analyzeText(text);
     req.contentModeration = analysis;
-
     if (analysis.flagged) {
       logger.warn('Content flagged by moderator', {
         userId: req.user?.id,
@@ -137,7 +130,6 @@ export async function contentModeratorMiddleware(req, res, next) {
     logger.error('Content moderation middleware error', { err: err.message });
     // fail-open
   }
-
   next();
 }
 
