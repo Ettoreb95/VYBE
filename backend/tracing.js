@@ -7,7 +7,7 @@ if (endpoint) {
   const { getNodeAutoInstrumentations } = await import('@opentelemetry/auto-instrumentations-node');
   const { Resource } = await import('@opentelemetry/resources');
   const { SemanticResourceAttributes } = await import('@opentelemetry/semantic-conventions');
-  const { OTLPTraceExporter } = await import('@opentelemetry/exporter-otlp-http');
+  const { OTLPTraceExporter } = await import('@opentelemetry/exporter-trace-otlp-http');
 
   const base = endpoint.replace(/\/$/, '');
   const url = base.endsWith('/v1/traces') ? base : `${base}/v1/traces`;
