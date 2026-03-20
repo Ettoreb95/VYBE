@@ -20,7 +20,7 @@ module.exports = {
   // Timeout per mongodb-memory-server
   testTimeout: 30000,
   maxWorkers: 1,
-    runInBand: true,
+  runInBand: true,
 
   // Coverage
   collectCoverage: isCI && !isSprintMode,
@@ -65,8 +65,10 @@ module.exports = {
   testRunner: 'jest-circus/runner',
 
   // Mappature dei moduli per i mock esistenti
+  // NOTA: mongoose NON viene mappato globalmente per non interferire con
+  // mongodb-memory-server in setup.js. Il mock mongoose.js in __mocks__
+  // va usato solo nei test unitari tramite jest.mock('mongoose') esplicito.
   moduleNameMapper: {
-    '^mongoose$': '<rootDir>/tests/__mocks__/mongoose.js',
     '^bullmq$': '<rootDir>/tests/__mocks__/bullmq.js',
     '^bullmq/(.*)$': '<rootDir>/tests/__mocks__/bullmq.js',
     '^ioredis$': '<rootDir>/tests/__mocks__/ioredis.js',
