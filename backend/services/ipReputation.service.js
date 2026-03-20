@@ -15,7 +15,7 @@ export async function checkIpReputation(ip) {
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
-  } catch (e) {
+  } catch (_e) {
     logger.warn('Redis miss for IP reputation', { ip });
   }
 
@@ -51,7 +51,7 @@ export async function checkIpReputation(ip) {
 
   try {
     await redis.set(cacheKey, JSON.stringify(result), 'EX', CACHE_TTL);
-  } catch (e) {
+  } catch (_e) {
     logger.warn('Redis set failed for IP reputation', { ip });
   }
 
