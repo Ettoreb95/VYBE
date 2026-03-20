@@ -46,7 +46,7 @@
     "@opentelemetry/exporter-otlp-http": "^0.52.1",
     "@opentelemetry/sdk-node": "^0.54.0",
     "bcrypt": "^5.1.1",
-    "bullmq": "^5.70.4",
+    "bullmq": "^5.71.0",
     "cloudinary": "^2.9.0",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",

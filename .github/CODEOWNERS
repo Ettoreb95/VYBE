@@ -1,0 +1,20 @@
+# CODEOWNERS - Ettoreb95/VYBE
+# Ogni PR richiede review del proprietario
+
+# Global owner
+* @Ettoreb95
+
+# Backend AI services
+/backend/services/ @Ettoreb95
+/backend/middlewares/ @Ettoreb95
+
+# Frontend
+/frontend/ @Ettoreb95
+
+# CI/CD
+/.github/workflows/ @Ettoreb95
+
+# Infrastructure
+/nginx/ @Ettoreb95
+/redis/ @Ettoreb95
+/monitoring/ @Ettoreb95

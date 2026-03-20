@@ -225,6 +225,35 @@ Soglie:
   - backend/middlewares/validators/search.validators.js
   - backend/utils/monitoring.js
   - backend/utils/urlMetadata.js
+ 
+  - ## Algoritmi AI - Vantaggio Competitivo
+
+VYBE integra una suite di algoritmi AI proprietari per creare un'esperienza sicura e meritocratica:
+
+### 1. Cyberbullying & Content Moderation
+- **`backend/services/cyberbullying_detector.py`** — Modello NLP (transformer-based) per rilevare insulti, minacce e linguaggio tossico in italiano/inglese. Score da 0 a 1, blocco automatico sopra soglia configurabile.
+- **`backend/middlewares/contentModerator.js`** — Middleware Express che chiama il detector Python via HTTP e blocca post/commenti con contenuto tossico prima del salvataggio su DB.
+
+### 2. NSFW Detection
+- **`backend/services/nsfw_detector.py`** — Analisi immagini/video tramite modello CNN (NSFWJS-compatible). Classifica contenuto in `safe`, `suggestive`, `explicit`. Integrato nell'upload pipeline di Cloudinary.
+
+### 3. Shadow Score
+- **`backend/services/shadowScore.service.js`** — Sistema di reputazione utente basato su: engagement rate, report ricevuti, contenuti rimossi, età account. Score aggregato usato per throttling del feed e visibilità dei post.
+
+### 4. Anti-Cartello 360°
+- **`backend/services/antiCartello.js`** — Rileva comportamenti coordinati inautentici: follow/unfollow massivi, like bombing, account multipli con stesso IP/fingerprint, schemi di engagement artificiale. Azioni automatiche: shadow-ban, rate limiting, segnalazione admin.
+
+### Variabili d'Ambiente AI
+
+| Variabile | Descrizione | Default |
+|-----------|-------------|----------|
+| `PYTHON_AI_SERVICE_URL` | URL servizio Python AI | `http://localhost:8000` |
+| `CYBERBULLY_THRESHOLD` | Soglia blocco contenuto tossico (0-1) | `0.75` |
+| `NSFW_THRESHOLD` | Soglia blocco contenuto esplicito (0-1) | `0.80` |
+| `SHADOW_SCORE_MIN` | Score minimo per visibilità normale | `0.30` |
+| `ANTI_CARTELLO_WINDOW` | Finestra temporale analisi (minuti) | `60` |
+
+
 
 ## License
 
