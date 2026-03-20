@@ -148,7 +148,7 @@ function detectPositiveOpeners(text) {
  * Core heuristic scoring engine.
  * Returns a raw score (higher = more AI-like).
  */
-function heuristicAIScore(text) {
+export function heuristicAIScore(text) {
   if (!text || text.length < 20) return 0;
 
   const lower = text.toLowerCase();
