@@ -16,7 +16,7 @@ import { isAuth } from '../middlewares/isAuth.js';
 import { registerValidator, loginValidator } from '../middlewares/validators/auth.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import { getCsrfToken, verifyCsrf as csrfMiddleware } from '../middlewares/csrf.js';
-import { generateTokenPair, refreshTokens, revokeAllUserTokens } from '../services/auth/session.service.js';
+import { refreshTokens, revokeAllUserTokens } from '../services/auth/session.service.js';
 import { authLimiter, signinLimiter, passwordResetLimiter } from '../middlewares/rateLimiter.js';
 
 const router = express.Router();
