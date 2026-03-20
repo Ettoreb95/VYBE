@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { heuristicAIScore, detectAIContent } from '../../services/aiDetector.js';
+import { heuristicAIScore, detectAIContent } from '../services/aiDetector.js';
 
 describe('aiDetector - heuristicAIScore', () => {
   it('returns 0 for empty string', () => {
