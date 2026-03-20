@@ -18,12 +18,21 @@ import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import { getCsrfToken, verifyCsrf as csrfMiddleware } from '../middlewares/csrf.js';
 import { refreshTokens, revokeAllUserTokens } from '../services/auth/session.service.js';
 import { authLimiter, signinLimiter, passwordResetLimiter } from '../middlewares/rateLimiter.js';
+import { antiBrigadingMiddleware as antiCartelloMiddleware } from '../middlewares/antiCartello.js';
 
 const router = express.Router();
 
 router.get('/csrf-token', getCsrfToken);
-router.post('/signup', registerValidator, validateRequest, signUp);
-router.post('/signin', authLimiter, signinLimiter, loginValidator, validateRequest, signIn);
+router.post('/signup', registerValidator, validateRequest, antiCartelloMiddleware, signUp);
+router.post(
+  '/signin',
+  authLimiter,
+  signinLimiter,
+  loginValidator,
+  validateRequest,
+  antiCartelloMiddleware,
+  signIn,
+);
 router.post('/logout', logout);
 router.delete('/logout', logout);
 router.post('/refresh', refresh);

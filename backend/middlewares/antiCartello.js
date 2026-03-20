@@ -199,6 +199,9 @@ export async function antiBrigadingMiddleware(req, res, next) {
   }
 }
 
+// Alias per compatibilità: alcuni moduli importano antiCartelloMiddleware
+export const antiCartelloMiddleware = antiBrigadingMiddleware;
+
 /**
  * Viral Velocity Monitor
  * Alert se un post raggiunge +500% engagement in meno di 15 minuti.
@@ -232,5 +235,6 @@ export default {
   detectBrigading,
   detectArtificialAmplification,
   antiBrigadingMiddleware,
+  antiCartelloMiddleware,
   checkViralVelocity,
 };

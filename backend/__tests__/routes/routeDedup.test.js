@@ -1,4 +1,3 @@
-import request from 'supertest';
 import { app } from '../../app.js';
 
 describe('Route deduplication - GET /api/users/me', () => {

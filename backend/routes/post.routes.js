@@ -24,6 +24,7 @@ import { searchQueryValidator } from '../middlewares/validators/search.validator
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import cacheRoute from '../middlewares/cacheMiddleware.js';
 import { withExperiment } from '../middlewares/abMiddleware.js';
+import contentModerator from '../middlewares/contentModerator.js';
 
 const router = express.Router();
 
@@ -34,6 +35,7 @@ router.post(
   upload.single('file'),
   createPostValidator,
   validateRequest,
+  contentModerator.contentModeratorMiddleware,
   createPost,
 );
 router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getPosts);

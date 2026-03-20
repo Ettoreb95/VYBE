@@ -59,6 +59,7 @@ import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
 import { verifyCsrf } from './middlewares/csrf.js';
 import { languageDetector } from './middlewares/languageDetector.js';
+import { ipReputationMiddleware } from './services/ipReputation.service.js';
 dotenv.config();
 
 const app = express();
@@ -183,6 +184,9 @@ if (process.env.DISABLE_RATE_LIMIT !== 'true') {
   app.use('/api/v1/search', searchLimiter);
   app.use('/api/v1/posts', uploadLimiter);
 }
+
+// IP Reputation AI middleware (global)
+app.use(ipReputationMiddleware);
 
 // ─── 6. Routes ────────────────────────────────────────────────────────
 app.use('/api/v1', verifyCsrf);

@@ -1,7 +1,7 @@
-const crypto = require('crypto');
-const axios = require('axios');
-const redis = require('../config/redis');
-const logger = require('../utils/logger');
+import crypto from 'crypto';
+import axios from 'axios';
+import redis from '../config/redis.js';
+import logger from '../utils/logger.js';
 
 const CACHE_TTL = 1800; // 30 min
 const PERSPECTIVE_KEY = process.env.PERSPECTIVE_API_KEY;
@@ -29,7 +29,7 @@ function hashText(text) {
   return crypto.createHash('sha256').update(text.trim().toLowerCase()).digest('hex');
 }
 
-async function analyzeText(text) {
+export async function analyzeText(text) {
   const cacheKey = `modcache:${hashText(text)}`;
   try {
     const cached = await redis.get(cacheKey);
@@ -113,7 +113,7 @@ async function analyzeWithOpenAI(text) {
  * Express middleware for automatic content moderation
  * Checks req.body.text or req.body.content
  */
-async function contentModeratorMiddleware(req, res, next) {
+export async function contentModeratorMiddleware(req, res, next) {
   const text = req.body?.text || req.body?.content || req.body?.caption || '';
   if (!text || text.trim().length < 3) return next();
 
@@ -141,4 +141,4 @@ async function contentModeratorMiddleware(req, res, next) {
   next();
 }
 
-module.exports = { analyzeText, contentModeratorMiddleware };
+export default { analyzeText, contentModeratorMiddleware };

@@ -75,6 +75,7 @@ module.exports = {
     '^bcrypt$': '<rootDir>/tests/__mocks__/bcrypt.js',
     '^nodemailer$': '<rootDir>/tests/__mocks__/nodemailer.js',
     '^otplib$': '<rootDir>/tests/__mocks__/otplib.js',
+    '^axios$': '<rootDir>/tests/__mocks__/axios.js',
     '^\\.\\./\\.\\./repositories/user\\.repository\\.js$':
       '<rootDir>/repositories/user.repository.js',
   },

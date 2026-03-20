@@ -8,9 +8,9 @@ import jwt from 'jsonwebtoken';
  */
 export const genToken = (userId) => {
   try {
-    const secret = process.env.JWT_ACCESS_SECRET;
+    const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
     if (!secret) {
-      throw new Error("JWT_ACCESS_SECRET non definito nelle variabili d'ambiente");
+      throw new Error("Segreto JWT non definito: impostare JWT_ACCESS_SECRET o JWT_SECRET");
     }
 
     const expirySec = Number(process.env.ACCESS_TOKEN_EXPIRY || 900);

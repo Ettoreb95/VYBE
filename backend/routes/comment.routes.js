@@ -13,6 +13,7 @@ import {
   editCommentValidator,
 } from '../middlewares/validators/comment.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
+import contentModerator from '../middlewares/contentModerator.js';
 
 const router = express.Router();
 
@@ -22,6 +23,7 @@ router.post(
   authLimiter,
   createCommentValidator,
   validateRequest,
+  contentModerator.contentModeratorMiddleware,
   createComment,
 );
 router.get('/:postId', isAuth, getComments);
