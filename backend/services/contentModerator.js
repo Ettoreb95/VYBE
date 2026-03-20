@@ -1,4 +1,5 @@
 import OffensiveTerm from '../models/offensiveTerm.model.js';
+import logger from '../utils/logger.js';
 
 const langList = ['it', 'en', 'es', 'fr', 'de'];
 
@@ -20,6 +21,10 @@ const buildFuzzyRegex = (term) => {
   return new RegExp(pattern, 'i');
 };
 
+/**
+ * Modera il contenuto testuale controllando termini offensivi nel DB.
+ * Fail-open: se il DB non risponde, restituisce action 'allow' con un warning.
+ */
 export const moderateContent = async (text, options = {}) => {
   const language = options.language || 'auto';
   const context = options.context || 'general';
@@ -31,7 +36,13 @@ export const moderateContent = async (text, options = {}) => {
   else if (langList.includes(language)) langFilter = { language: { $in: ['all', language] } };
   else langFilter = { language: 'all' };
 
-  const terms = await OffensiveTerm.find({ isActive: true, ...langFilter }).lean();
+  let terms;
+  try {
+    terms = await OffensiveTerm.find({ isActive: true, ...langFilter }).lean();
+  } catch (err) {
+    logger.error('[ContentModerator] DB error fetching terms, fail-open', { err: err.message });
+    return { action: 'allow', severity: 0, flaggedTerms: [], warningMessage: null, error: true };
+  }
 
   let score = 0;
   const flaggedTerms = [];
