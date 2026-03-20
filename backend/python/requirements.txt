@@ -1,5 +1,27 @@
-fastapi
-uvicorn[standard]
-requests
-redis
-langdetect
+# ── Core API framework ───────────────────────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+
+# ── HTTP & utils ─────────────────────────────────────────────────────
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# ── Database / cache ─────────────────────────────────────────────────
+redis>=5.0.0
+
+# ── Language detection ───────────────────────────────────────────────
+langdetect>=1.0.9
+
+# ── NLP / Cyberbullying detection ────────────────────────────────────
+transformers>=4.40.0
+torch>=2.2.0          # CPU-only build recommended: pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# ── NSFW image detection ─────────────────────────────────────────────
+nudenet>=3.4.0
+
+# ── AI / LLM integrations ────────────────────────────────────────────
+openai>=1.30.0
+
+# ── Flask (legacy services compatibility) ────────────────────────────
+flask>=3.0.0
+flask-cors>=4.0.0
