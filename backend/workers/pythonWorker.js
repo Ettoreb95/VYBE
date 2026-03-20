@@ -3,6 +3,8 @@ import { redisConnection } from '../config/redis.js';
 import logger from '../utils/logger.js';
 import { PYTHON_JOB_TYPES } from '../queues/pythonQueue.js';
 
+const { AbortController } = globalThis;
+
 const PYTHON_SIDECAR_URL = process.env.PYTHON_SIDECAR_URL || 'http://localhost:5000';
 const INTERNAL_TOKEN = process.env.INTERNAL_PYTHON_TOKEN || '';
 

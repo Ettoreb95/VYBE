@@ -7,6 +7,7 @@ import { invalidateProfileCache } from '../utils/cacheHelpers.js';
 import { uploadToCloudinary } from '../services/media.service.js';
 import fs from 'fs/promises';
 import userService from '../services/user.service.js';
+import { computeShadowScore } from '../services/shadowScore.service.js';
 
 export const uploadProfileImage = async (req, res, next) => {
   try {
@@ -95,6 +96,12 @@ export const updateProfile = async (req, res, next) => {
       sex,
       profileImage: req.body.profileImage,
     });
+    try {
+      const score = await computeShadowScore(req.userId);
+      logger.info('Shadow score ricalcolato', { userId: req.userId, score });
+    } catch (e) {
+      logger.warn('Shadow score compute failed', { userId: req.userId, error: e?.message || String(e) });
+    }
     res.status(result.statusCode).json({
       success: true,
       message: result.message,

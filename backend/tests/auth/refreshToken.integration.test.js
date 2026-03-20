@@ -3,7 +3,6 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import request from 'supertest';
-import mongoose from 'mongoose';
 import crypto from 'crypto';
 import { app } from '../../socket.js';
 import { createUserAndLogin, getCsrfToken } from '../helpers.js';

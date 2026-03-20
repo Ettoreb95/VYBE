@@ -1,6 +1,6 @@
-const axios = require('axios');
-const redis = require('../config/redis');
-const logger = require('../utils/logger');
+import axios from 'axios';
+import redis from '../config/redis.js';
+import logger from '../utils/logger.js';
 
 const CACHE_TTL = 3600; // 1 hour
 const ABUSEIPDB_KEY = process.env.ABUSEIPDB_API_KEY;
@@ -10,7 +10,7 @@ const IPQUALITYSCORE_KEY = process.env.IPQUALITYSCORE_API_KEY;
  * Check IP reputation using AbuseIPDB + IPQualityScore
  * Returns a risk score 0-100
  */
-async function checkIpReputation(ip) {
+export async function checkIpReputation(ip) {
   const cacheKey = `ip:rep:${ip}`;
   try {
     const cached = await redis.get(cacheKey);
@@ -80,7 +80,7 @@ async function checkIPQualityScore(ip) {
 /**
  * Express middleware: block or flag high-risk IPs
  */
-async function ipReputationMiddleware(req, res, next) {
+export async function ipReputationMiddleware(req, res, next) {
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.ip;
   try {
     const rep = await checkIpReputation(ip);
@@ -103,4 +103,4 @@ async function ipReputationMiddleware(req, res, next) {
   next();
 }
 
-module.exports = { checkIpReputation, ipReputationMiddleware };
+export default { checkIpReputation, ipReputationMiddleware };

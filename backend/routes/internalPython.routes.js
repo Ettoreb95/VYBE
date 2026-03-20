@@ -6,7 +6,6 @@ import { enqueuePythonJob, PYTHON_JOB_TYPES } from '../queues/pythonQueue.js';
 
 const router = express.Router();
 
-const BASE_URL = process.env.PYTHON_SERVICE_URL || 'http://localhost:8000';
 
 const verifyInternalSecret = (req, res, next) => {
   const secret = req.headers['x-internal-secret'];
