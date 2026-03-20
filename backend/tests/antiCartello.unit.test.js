@@ -1,28 +1,28 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 // Mock dependencies before importing the module
-jest.mock('../../models/report.model.js', () => ({
+jest.mock('../models/report.model.js', () => ({
   default: {
     find: jest.fn(),
     countDocuments: jest.fn(),
   },
 }));
-jest.mock('../../models/user.model.js', () => ({
+jest.mock('../models/user.model.js', () => ({
   default: { findById: jest.fn() },
 }));
-jest.mock('../../models/like.model.js', () => ({
+jest.mock('../models/like.model.js', () => ({
   default: { find: jest.fn() },
 }));
-jest.mock('../../models/follow.model.js', () => ({
+jest.mock('../models/follow.model.js', () => ({
   default: { countDocuments: jest.fn() },
 }));
-jest.mock('../../config/redis.js', () => ({
+jest.mock('../config/redis.js', () => ({
   default: {
     get: jest.fn().mockResolvedValue(null),
     setex: jest.fn().mockResolvedValue('OK'),
   },
 }));
-jest.mock('../../utils/logger.js', () => ({
+jest.mock('../utils/logger.js', () => ({
   default: {
     warn: jest.fn(),
     error: jest.fn(),
@@ -30,8 +30,8 @@ jest.mock('../../utils/logger.js', () => ({
   },
 }));
 
-import { checkViralVelocity, antiBrigadingMiddleware, antiCartelloMiddleware } from '../../middlewares/antiCartello.js';
-import redis from '../../config/redis.js';
+import { checkViralVelocity, antiBrigadingMiddleware, antiCartelloMiddleware } from '../middlewares/antiCartello.js';
+import redis from '../config/redis.js';
 
 describe('antiCartello - checkViralVelocity', () => {
   beforeEach(() => {
@@ -86,7 +86,7 @@ describe('antiCartello - antiBrigadingMiddleware (alias antiCartelloMiddleware)'
 
   it('calls next() and attaches brigadingCheck on success', async () => {
     // Mock Report.find to return fewer than threshold reports
-    const { default: Report } = await import('../../models/report.model.js');
+    const { default: Report } = await import('../models/report.model.js');
     Report.find.mockResolvedValue([]);
     redis.get.mockResolvedValue(null);
 
@@ -100,7 +100,7 @@ describe('antiCartello - antiBrigadingMiddleware (alias antiCartelloMiddleware)'
   });
 
   it('calls next() even on error (fail-open)', async () => {
-    const { default: Report } = await import('../../models/report.model.js');
+    const { default: Report } = await import('../models/report.model.js');
     Report.find.mockRejectedValue(new Error('DB error'));
     redis.get.mockResolvedValue(null);
 
