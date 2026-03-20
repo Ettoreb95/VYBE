@@ -10,7 +10,6 @@
  *
  * @module shadowScore
  */
-
 import User from '../models/user.model.js';
 import Report from '../models/report.model.js';
 import Post from '../models/post.model.js';
@@ -41,8 +40,14 @@ const WEIGHTS = {
  */
 export async function computeShadowScore(userId) {
   const cacheKey = `shadowScore:${userId}`;
-  const cached = await redis.get(cacheKey);
-  if (cached) return parseInt(cached, 10);
+
+  // Cache Redis con fail-open: se Redis non risponde, si ricalcola
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) return parseInt(cached, 10);
+  } catch (_e) {
+    logger.warn('[ShadowScore] Redis cache miss (read), ricalcolo score', { userId });
+  }
 
   const user = await User.findById(userId).select(
     'createdAt avatar bio shadowScore reportsReceived postsRemovedCount'
@@ -86,7 +91,6 @@ export async function computeShadowScore(userId) {
     const avgEngagement =
       recentPosts.reduce((sum, p) => sum + (p.likesCount || 0) + (p.commentsCount || 0), 0) /
       recentPosts.length;
-
     if (avgEngagement >= 10) score += WEIGHTS.highEngagement;
     else if (avgEngagement < 1) score += WEIGHTS.lowEngagement;
   }
@@ -94,7 +98,13 @@ export async function computeShadowScore(userId) {
   // Clamp tra 0 e 100
   score = Math.max(0, Math.min(100, Math.round(score)));
 
-  await redis.setex(cacheKey, CACHE_TTL, score.toString());
+  // Salva in cache Redis con fail-open
+  try {
+    await redis.setex(cacheKey, CACHE_TTL, score.toString());
+  } catch (_e) {
+    logger.warn('[ShadowScore] Redis cache miss (write), score non cachato', { userId });
+  }
+
   return score;
 }
 
@@ -105,12 +115,13 @@ export async function computeShadowScore(userId) {
 export async function updateShadowScore(userId, delta, reason) {
   const current = await computeShadowScore(userId);
   const newScore = Math.max(0, Math.min(100, current + delta));
-
   await User.findByIdAndUpdate(userId, { shadowScore: newScore });
-
   // Invalida cache
-  await redis.del(`shadowScore:${userId}`);
-
+  try {
+    await redis.del(`shadowScore:${userId}`);
+  } catch (_e) {
+    logger.warn('[ShadowScore] Impossibile invalidare cache Redis', { userId });
+  }
   logger.info(`[ShadowScore] User ${userId}: ${current} -> ${newScore} (${reason}, delta: ${delta})`);
   return newScore;
 }
@@ -137,11 +148,11 @@ export async function applyBrigadingPenalty(userId) {
  * @returns {number} - Moltiplicatore da applicare all'engagement score (0.1 - 1.2)
  */
 export function getFeedPriorityMultiplier(authorScore) {
-  if (authorScore >= 80) return 1.2;  // boost: utente di alta qualita'
-  if (authorScore >= 60) return 1.0;  // neutro
-  if (authorScore >= 40) return 0.7;  // leggera penalita'
-  if (authorScore >= 20) return 0.4;  // forte penalita'
-  return 0.1;                          // quasi invisibile (troll conclamato)
+  if (authorScore >= 80) return 1.2; // boost: utente di alta qualita'
+  if (authorScore >= 60) return 1.0; // neutro
+  if (authorScore >= 40) return 0.7; // leggera penalita'
+  if (authorScore >= 20) return 0.4; // forte penalita'
+  return 0.1;                        // quasi invisibile (troll conclamato)
 }
 
 /**
