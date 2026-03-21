@@ -17,7 +17,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.3.4",
+    "@hookform/resolvers": "^5.2.2",
     "@reduxjs/toolkit": "^2.2.1",
     "axios": "^1.13.6",
     "date-fns": "^4.1.0",
