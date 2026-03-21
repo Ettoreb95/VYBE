@@ -80,7 +80,6 @@ jobs:
     if: github.ref_name == 'develop'
     environment:
       name: staging
-      url: ${{ secrets.STAGING_URL }}
     steps:
       - name: Deploy to Staging via SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -88,7 +87,7 @@ jobs:
           host: ${{ secrets.STAGING_VPS_HOST }}
           username: ${{ secrets.STAGING_VPS_USER }}
           key: ${{ secrets.STAGING_VPS_SSH_KEY }}
-          port: ${{ secrets.STAGING_VPS_PORT || 22 }}
+          port: ${{ secrets.STAGING_VPS_PORT }}
           script_stop: true
           script: |
             set -e
@@ -104,9 +103,10 @@ jobs:
 
       - name: Health check staging
         run: |
+          STAGING_URL="${{ secrets.STAGING_URL }}"
           sleep 15
           for i in 1 2 3 4 5; do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" ${{ secrets.STAGING_URL }}/health || echo "000")
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${STAGING_URL}/health" || echo "000")
             if [ "$STATUS" = "200" ]; then
               echo "Staging UP"
               exit 0
@@ -124,7 +124,6 @@ jobs:
     if: github.ref_name == 'main'
     environment:
       name: production
-      url: ${{ secrets.PRODUCTION_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -135,7 +134,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
+          port: ${{ secrets.VPS_PORT }}
           script_stop: true
           script: |
             set -e
@@ -151,9 +150,10 @@ jobs:
 
       - name: Health check post-deploy
         run: |
+          PRODUCTION_URL="${{ secrets.PRODUCTION_URL }}"
           sleep 15
           for i in 1 2 3 4 5; do
-            STATUS=$(curl -sf -o /dev/null -w "%{http_code}" ${{ secrets.PRODUCTION_URL }}/api/v1/health || echo "000")
+            STATUS=$(curl -sf -o /dev/null -w "%{http_code}" "${PRODUCTION_URL}/api/v1/health" || echo "000")
             if [ "$STATUS" = "200" ]; then
               echo "Health check OK (status: $STATUS)"
               exit 0
@@ -171,6 +171,6 @@ jobs:
       - name: Notify deploy status
         if: always()
         run: |
-          curl -X POST ${{ secrets.SLACK_WEBHOOK_MONITORING }} \
+          curl -X POST "${{ secrets.SLACK_WEBHOOK_MONITORING }}" \
             -H 'Content-type: application/json' \
-            --data '{"text":"Deploy '${{ job.status }}': '${{ github.sha }}'"}'
+            --data '{"text":"Deploy ${{ job.status }}: ${{ github.sha }}"}'
