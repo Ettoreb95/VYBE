@@ -35,6 +35,11 @@ export const isAuth = async (req, res, next) => {
       decoded = jwt.verify(token, secret);
     } catch (err) {
       if (err.name !== 'TokenExpiredError') {
+        logger.warn('isAuth: invalid token detected', {
+          error: err.message,
+          ip: req.ip,
+          path: req.path,
+        });
         return res.status(401).json({ success: false, message: 'Invalid token' });
       }
 
@@ -52,20 +57,24 @@ export const isAuth = async (req, res, next) => {
           oldToken: oldRefresh,
           userAgent: req.get?.('user-agent') || '',
         });
+
         if (result.clearCookies) {
           return res
             .status(result.statusCode)
             .json(result.body || { success: false, message: 'Session expired' });
         }
+
         if (result.body && result.statusCode !== 200) {
           return res.status(result.statusCode).json(result.body);
         }
+
         setAuthCookies(res, result.accessToken, result.refreshToken);
+
         try {
           const decodedNew = jwt.verify(result.accessToken, secret);
           req.userId = decodedNew?.userId ? String(decodedNew.userId) : undefined;
         } catch {
-          // Se per qualche motivo il nuovo access non è verificabile, fall back 401
+          // Se per qualche motivo il nuovo access non e' verificabile, fall back 401
           return res.status(401).json({
             success: false,
             code: ErrorCodes.SESSION_EXPIRED,
@@ -79,6 +88,7 @@ export const isAuth = async (req, res, next) => {
           message: 'Session expired',
         });
       }
+
       return next();
     }
 
@@ -106,7 +116,7 @@ export const isAuth = async (req, res, next) => {
       });
     }
 
-    req.userId = decoded.userId;
+    req.userId = String(decoded.userId);
     return next();
   } catch (error) {
     logger.error('Auth Middleware Error:', error.message);
