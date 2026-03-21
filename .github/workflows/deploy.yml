@@ -48,7 +48,7 @@ jobs:
           fi
 
       - name: Build & Push Backend image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile.backend
@@ -57,9 +57,11 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/vybe-backend:${{ steps.env-tag.outputs.tag }}
             ghcr.io/${{ github.repository_owner }}/vybe-backend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
 
       - name: Build & Push Frontend image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile.frontend
@@ -68,6 +70,8 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/vybe-frontend:${{ steps.env-tag.outputs.tag }}
             ghcr.io/${{ github.repository_owner }}/vybe-frontend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
 
   deploy-staging:
     name: Deploy to Staging
@@ -84,7 +88,7 @@ jobs:
           host: ${{ secrets.STAGING_VPS_HOST }}
           username: ${{ secrets.STAGING_VPS_USER }}
           key: ${{ secrets.STAGING_VPS_SSH_KEY }}
-          port: ${{ secrets.STAGING_VPS_PORT || '22' }}
+          port: ${{ secrets.STAGING_VPS_PORT || 22 }}
           script_stop: true
           script: |
             set -e
@@ -104,13 +108,13 @@ jobs:
           for i in 1 2 3 4 5; do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" ${{ secrets.STAGING_URL }}/health || echo "000")
             if [ "$STATUS" = "200" ]; then
-              echo "✅ Staging UP"
+              echo "Staging UP"
               exit 0
             fi
             echo "Attempt $i: HTTP $STATUS, retry in 10s..."
             sleep 10
           done
-          echo "❌ Staging health check failed"
+          echo "Staging health check failed"
           exit 1
 
   deploy-production:
@@ -124,13 +128,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Deploy to Production via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || '22' }}
+          port: ${{ secrets.VPS_PORT || 22 }}
           script_stop: true
           script: |
             set -e
@@ -143,19 +148,25 @@ jobs:
             fi
         env:
           COMPOSE_FILE_PATH: ${{ secrets.VYBE_DOCKER_COMPOSE_PATH }}
+
       - name: Health check post-deploy
         run: |
           sleep 15
-          STATUS=$(curl -sf -o /dev/null -w "%{http_code}" ${{ secrets.DEPLOY_URL }}/api/v1/health || echo "000")
-          if [ "$STATUS" != "200" ]; then
-            echo "Health check FAILED (status: $STATUS) — triggering rollback"
-            git config user.name "vybe-bot"
-            git config user.email "ci@vybe.app"
-            git revert HEAD --no-edit || exit 1
-            git push origin main
-            exit 1
-          fi
-          echo "Health check OK (status: $STATUS)"
+          for i in 1 2 3 4 5; do
+            STATUS=$(curl -sf -o /dev/null -w "%{http_code}" ${{ secrets.PRODUCTION_URL }}/api/v1/health || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "Health check OK (status: $STATUS)"
+              exit 0
+            fi
+            echo "Attempt $i: HTTP $STATUS, retry in 10s..."
+            sleep 10
+          done
+          echo "Health check FAILED after 5 attempts - triggering rollback"
+          git config user.name "vybe-bot"
+          git config user.email "ci@vybe.app"
+          git revert HEAD --no-edit || exit 1
+          git push origin main
+          exit 1
 
       - name: Notify deploy status
         if: always()
