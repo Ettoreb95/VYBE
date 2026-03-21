@@ -50,11 +50,16 @@ jobs:
       - name: Coverage gate
         working-directory: .
         run: |
-          COVERAGE=$(cat backend/coverage/coverage-summary.json | node -e " 
-            const d=JSON.parse(require('fs').readFileSync('/dev/stdin')); 
-            console.log(d.total.lines.pct) 
-          ") 
+          COVERAGE=$(cat backend/coverage/coverage-summary.json | node -e "
+            const d=JSON.parse(require('fs').readFileSync('/dev/stdin'));
+            console.log(d.total.lines.pct)
+          ")
           echo "Line coverage: $COVERAGE%"
+          MIN_COVERAGE=50
+          if (( $(echo "$COVERAGE < $MIN_COVERAGE" | bc -l) )); then
+            echo "Coverage $COVERAGE% is below minimum threshold of $MIN_COVERAGE%"
+            exit 1
+          fi
         env:
           CI: true
 
@@ -122,6 +127,14 @@ jobs:
             backend/package-lock.json
             frontend/package-lock.json
 
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
       - name: npm audit (backend)
         run: npm audit --audit-level=high
         working-directory: backend
@@ -139,14 +152,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Use Node 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: backend/package-lock.json
+
       - name: Install deps
         run: npm ci
+
       - name: Run checkIndexes
         run: node scripts/checkIndexes.js
         env:
