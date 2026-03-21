@@ -72,6 +72,7 @@ describe('aiDetector - detectAIContent', () => {
     expect(result).toHaveProperty('score');
     expect(result).toHaveProperty('isAI');
     expect(result).toHaveProperty('isUncertain');
+    expect(result).toHaveProperty('label');
     expect(result).toHaveProperty('confidence');
   });
 
@@ -115,5 +116,16 @@ describe('aiDetector - detectAIContent', () => {
     const result = await detectAIContent(null);
     expect(result.score).toBe(0);
     expect(result.isAI).toBe(false);
+  });
+
+  it('handles undefined input gracefully', async () => {
+    const result = await detectAIContent(undefined);
+    expect(result.score).toBe(0);
+    expect(result.isAI).toBe(false);
+  });
+
+  it('score type is number', async () => {
+    const result = await detectAIContent('Some text here.');
+    expect(typeof result.score).toBe('number');
   });
 });
