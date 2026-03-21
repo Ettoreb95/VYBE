@@ -7,6 +7,7 @@ import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import { syncPostDelete } from '../utils/searchSync.js';
 import logger from '../utils/logger.js';
+import { invalidateUserFeed } from '../services/feedCache.service.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
@@ -288,6 +289,9 @@ export const deletePost = async (req, res, next) => {
     await Report.updateMany({ targetType: 'post', targetId: id }, { $set: { status: 'actioned' } });
     try {
       await syncPostDelete(id);
+    } catch {}
+    try {
+      await invalidateUserFeed(req.userId);
     } catch {}
 
     return res.status(200).json({ success: true, message: 'Post deleted by admin' });

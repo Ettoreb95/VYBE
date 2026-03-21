@@ -43,11 +43,23 @@ class UserRepository {
   }
 
   async findWithPopulate(id, populateField, selectFields) {
-    return User.findById(id).populate(populateField, selectFields).select(SENSITIVE_FIELDS);
+    const query = User.findById(id);
+    if (populateField && typeof populateField === 'object') {
+      query.populate(populateField);
+    } else if (populateField) {
+      query.populate(populateField, selectFields);
+    }
+    return query.select(SENSITIVE_FIELDS);
   }
 
   async findOneWithPopulate(filter, populateField, selectFields) {
-    return User.findOne(filter).populate(populateField, selectFields).select(SENSITIVE_FIELDS);
+    const query = User.findOne(filter);
+    if (populateField && typeof populateField === 'object') {
+      query.populate(populateField);
+    } else if (populateField) {
+      query.populate(populateField, selectFields);
+    }
+    return query.select(SENSITIVE_FIELDS);
   }
 
   async findByUsername(username) {

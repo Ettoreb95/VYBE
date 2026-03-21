@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import mongoose from 'mongoose';
 import * as sessionService from '../services/auth/session.service.js';
+import crypto from 'crypto';
 import RefreshToken from '../models/RefreshToken.js';
 
 const BASE_USER = {
@@ -110,7 +111,8 @@ describe('session.service — logout + logoutAll', () => {
       refreshToken: login.refreshToken,
       accessToken: login.accessToken,
     });
-    const doc = await RefreshToken.findOne({ token: login.refreshToken });
+    const hashed = crypto.createHash('sha256').update(login.refreshToken).digest('hex');
+    const doc = await RefreshToken.findOne({ token: hashed }) || await RefreshToken.findOne({ token: login.refreshToken });
     expect(doc.revoked).toBe(true);
   });
 
@@ -145,10 +147,49 @@ describe('session.service — refresh', () => {
     expect(r.refreshToken).not.toBe(login.refreshToken);
   });
 
+  it('token reuse detection: riuso del vecchio token revoca famiglia e risponde 401', async () => {
+    const u = makeUser();
+    await sessionService.signup(u);
+    const login = await sessionService.signin({
+      email: u.email,
+      password: u.password,
+      ip: '127.0.0.1',
+      userAgent: 'vitest',
+    });
+    const first = await sessionService.refresh({ oldToken: login.refreshToken, userAgent: 'vitest' });
+    expect(first.statusCode).toBe(200);
+    const reuse = await sessionService.refresh({ oldToken: login.refreshToken, userAgent: 'vitest' });
+    expect(reuse.statusCode).toBe(401);
+    expect(reuse.clearCookies).toBe(true);
+  });
+
   it('token mancante → 401', async () => {
     await expect(
       sessionService.refresh({ oldToken: null, userAgent: 'vitest' }),
     ).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it('multi-device: refresh su un device non revoca gli altri', async () => {
+    const u = makeUser();
+    await sessionService.signup(u);
+    const loginA = await sessionService.signin({
+      email: u.email,
+      password: u.password,
+      ip: '127.0.0.1',
+      userAgent: 'device-A',
+    });
+    const loginB = await sessionService.signin({
+      email: u.email,
+      password: u.password,
+      ip: '127.0.0.1',
+      userAgent: 'device-B',
+    });
+    const rA = await sessionService.refresh({ oldToken: loginA.refreshToken, userAgent: 'device-A' });
+    expect(rA.statusCode).toBe(200);
+    const hashedB = crypto.createHash('sha256').update(loginB.refreshToken).digest('hex');
+    const docB = await RefreshToken.findOne({ token: hashedB }) || await RefreshToken.findOne({ token: loginB.refreshToken });
+    expect(docB).toBeTruthy();
+    expect(docB.revoked).toBeFalsy();
   });
 });
 
