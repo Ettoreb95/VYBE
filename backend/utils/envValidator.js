@@ -1,3 +1,5 @@
+import logger from './logger.js';
+
 const REQUIRED_VARS = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'MONGO_URI', 'NODE_ENV'];
 
 const SPRINT_VARS = [
@@ -7,6 +9,13 @@ const SPRINT_VARS = [
   { key: 'LOG_IP_SALT', sprint: 'S15', fallback: true },
 ];
 
+/** Minimum length requirements for security-sensitive env vars */
+const MIN_LENGTHS = {
+  JWT_ACCESS_SECRET: 32,
+  JWT_REFRESH_SECRET: 32,
+  MASTER_ENCRYPTION_KEY: 16,
+};
+
 export const validateEnv = () => {
   const missing = REQUIRED_VARS.filter((v) => !process.env[v]);
   if (missing.length > 0 && process.env.NODE_ENV !== 'test') {
@@ -14,12 +23,23 @@ export const validateEnv = () => {
   }
 
   if (process.env.NODE_ENV !== 'test') {
+    // Check minimum lengths for security-sensitive vars
+    for (const [key, minLen] of Object.entries(MIN_LENGTHS)) {
+      const val = process.env[key];
+      if (val && val.length < minLen) {
+        throw new Error(
+          `Env var ${key} is too short (${val.length} chars). Minimum required: ${minLen} chars.`
+        );
+      }
+    }
+
     SPRINT_VARS.forEach(({ key, sprint }) => {
       if (!process.env[key]) {
-        console.warn(`[envValidator] ⚠️  ${key} non settato (${sprint}) — usando fallback`);
+        logger.warn(`[envValidator] ${key} non settato (${sprint}) - usando fallback`);
       }
     });
   }
+
   return true;
 };
 
