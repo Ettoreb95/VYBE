@@ -4,30 +4,18 @@ updates:
     directory: "/backend"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Europe/Rome"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "backend"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 10
+    reviewers:
+      - "Ettoreb95"
 
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Europe/Rome"
     open-pull-requests-limit: 5
-    labels: ["dependencies", "frontend"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
 
-  - package-ecosystem: "github-actions"
+  - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "monthly"
-    labels: ["dependencies", "github-actions"]
+      interval: "weekly"
+    open-pull-requests-limit: 3
