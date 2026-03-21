@@ -27,23 +27,17 @@ async function issueTokens(userId, userAgent) {
   const accessToken = genToken(userId);
   const refreshToken = crypto.randomBytes(64).toString('hex');
   const familyId = crypto.randomUUID?.() || crypto.randomBytes(16).toString('hex');
-  await RefreshTokenRepository.create({
-    token: refreshToken,
+  // Hashing strategy: memorizziamo SOLAMENTE il token di refresh in forma hashed (SHA-256).
+  // Il client riceve il token raw e lo invia nelle richieste; lato server, eseguiamo sempre l'hash
+  // prima di effettuare lookup/salvataggio, evitando dual-write e riducendo i rischi di leakage.
+  const hashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
+  await RefreshToken.create({
+    token: hashed,
     family: familyId,
     userId,
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     deviceInfo: userAgent || '',
   });
-  try {
-    const hashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
-    await RefreshToken.create({
-      token: hashed,
-      family: familyId,
-      userId,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      deviceInfo: userAgent || '',
-    });
-  } catch {}
   return { accessToken, refreshToken };
 }
 
@@ -330,10 +324,20 @@ export async function signin({ email, password, ip, userAgent, otp }) {
 
 export async function logout({ accessToken, refreshToken }) {
   if (refreshToken)
-    await RefreshTokenRepository.updateOne(
-      { token: refreshToken },
-      { $set: { revoked: true, revokedAt: new Date() } },
-    );
+    try {
+      const hashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
+      // Revoca tramite lookup hashed; fallback al raw per record legacy
+      const res = await RefreshTokenRepository.updateOne(
+        { token: hashed },
+        { $set: { revoked: true, revokedAt: new Date() } },
+      );
+      if (!res?.modifiedCount) {
+        await RefreshTokenRepository.updateOne(
+          { token: refreshToken },
+          { $set: { revoked: true, revokedAt: new Date() } },
+        );
+      }
+    } catch {}
   await blacklistAccessToken(accessToken);
   return { statusCode: 200, message: 'Logged out successfully' };
 }
@@ -351,7 +355,11 @@ export async function logoutAll({ userId, accessToken }) {
 export async function refresh({ oldToken, userAgent }) {
   if (!oldToken) throw new AppError('Missing refresh token', 401, ErrorCodes.UNAUTHORIZED);
 
-  const tokenDoc = await RefreshTokenRepository.findOne({ token: oldToken });
+  // Cerchiamo il token memorizzato in forma hashed (SHA-256). Manteniamo un fallback al raw
+  // per retrocompatibilità con eventuali record esistenti precedenti alla migrazione.
+  const hashedLookup = crypto.createHash('sha256').update(oldToken).digest('hex');
+  let tokenDoc = await RefreshTokenRepository.findOne({ token: hashedLookup });
+  if (!tokenDoc) tokenDoc = await RefreshTokenRepository.findOne({ token: oldToken });
   if (!tokenDoc) throw new AppError('Invalid refresh token', 401, ErrorCodes.UNAUTHORIZED);
 
   if (tokenDoc.revoked || tokenDoc.revokedAt || tokenDoc.expiresAt < new Date()) {
@@ -380,8 +388,10 @@ export async function refresh({ oldToken, userAgent }) {
   await tokenDoc.save();
 
   const newRefresh = crypto.randomBytes(64).toString('hex');
-  await RefreshTokenRepository.create({
-    token: newRefresh,
+  // Rotazione: salviamo SOLO l'hash del nuovo refresh token.
+  const newHashed = crypto.createHash('sha256').update(newRefresh).digest('hex');
+  await RefreshToken.create({
+    token: newHashed,
     family: tokenDoc.family,
     userId: tokenDoc.userId,
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),

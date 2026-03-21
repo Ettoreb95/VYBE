@@ -16,6 +16,8 @@ import { uploadToCloudinary } from '../../services/media.service.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
+import { invalidateUserFeed } from '../../services/feedCache.service.js';
+import Follow from '../../models/follow.model.js';
 import Like from '../../models/like.model.js';
 /**
  * Crea un nuovo post con contenuti e media.
@@ -232,6 +234,13 @@ export const createPost = async (req, res, next) => {
     await newPost.populate('author', 'username profileImage');
 
     invalidateCachePattern('cache:GET:/feed:*').catch(() => {});
+    try {
+      await invalidateUserFeed(userId);
+      const followerDocs = await Follow.find({ following: userId }).select('follower').lean();
+      for (const doc of followerDocs) {
+        if (doc?.follower) await invalidateUserFeed(doc.follower.toString());
+      }
+    } catch {}
 
     res.status(201).json({
       success: true,

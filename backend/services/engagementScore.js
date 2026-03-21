@@ -1,7 +1,8 @@
 import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
 import UserThreadStatus from '../models/userThreadStatus.model.js';
-import { getCachedFeed, setCachedFeed } from './feedCache.service.js';
+import { getCachedFeed, setCachedFeed, getCachedAntiCartelFeed, setCachedAntiCartelFeed } from './feedCache.service.js';
+import logger from '../utils/logger.js';
 
 export function getUserTier(user) {
   if (!user || !user.createdAt) return 'newbie';
@@ -16,10 +17,17 @@ export async function calculateInteractionScore(actorId, targetUserId, type) {
   const base = WEIGHTS[type] || 0;
   if (base === 0) return 0;
 
-  const [actor, target] = await Promise.all([
-    User.findById(actorId).lean(),
-    User.findById(targetUserId).lean(),
-  ]);
+  let actor;
+  let target;
+  try {
+    [actor, target] = await Promise.all([
+      User.findById(actorId).lean(),
+      User.findById(targetUserId).lean(),
+    ]);
+  } catch (err) {
+    logger.error('calculateInteractionScore: DB read failed', { actorId, targetUserId, type, err });
+    return base;
+  }
   const actorTier = getUserTier(actor);
   const targetTier = getUserTier(target);
 
@@ -44,51 +52,85 @@ export async function calculateInteractionScore(actorId, targetUserId, type) {
   return base * multiplier;
 }
 
+export async function resetWeeklyInteractionCounts(userId) {
+  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  try {
+    await User.updateOne(
+      { _id: userId },
+      { $set: { 'interactionHistory.$[elem].weeklyCount': 0 } },
+      { arrayFilters: [{ 'elem.lastAt': { $lt: cutoff } }] },
+    );
+  } catch (err) {
+    logger.error('resetWeeklyInteractionCounts: DB update failed', { userId, err });
+  }
+}
+
 export async function updateInteractionHistory(actorId, targetUserId) {
   const now = new Date();
+  try {
+    await resetWeeklyInteractionCounts(actorId);
+  } catch (err) {
+    logger.error('updateInteractionHistory: weekly reset failed', { actorId, err });
+  }
   // Remove stale interaction entries (lastAt > 30d)
-  await User.updateOne(
-    { _id: actorId },
-    {
-      $pull: {
-        interactionHistory: { lastAt: { $lt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
-      },
-    },
-  );
-
-  const res = await User.findOneAndUpdate(
-    { _id: actorId, 'interactionHistory.targetUserId': targetUserId },
-    {
-      $inc: { 'interactionHistory.$.count': 1, 'interactionHistory.$.weeklyCount': 1 },
-      $set: { 'interactionHistory.$.lastAt': now },
-    },
-    { new: true },
-  );
-
-  if (!res) {
-    await User.findByIdAndUpdate(
-      actorId,
+  try {
+    await User.updateOne(
+      { _id: actorId },
       {
-        $push: {
-          interactionHistory: {
-            targetUserId,
-            count: 1,
-            weeklyCount: 1,
-            lastAt: now,
-          },
+        $pull: {
+          interactionHistory: { lastAt: { $lt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
         },
+      },
+    );
+  } catch (err) {
+    logger.error('updateInteractionHistory: stale pull failed', { actorId, err });
+  }
+
+  let res = null;
+  try {
+    res = await User.findOneAndUpdate(
+      { _id: actorId, 'interactionHistory.targetUserId': targetUserId },
+      {
+        $inc: { 'interactionHistory.$.count': 1, 'interactionHistory.$.weeklyCount': 1 },
+        $set: { 'interactionHistory.$.lastAt': now },
       },
       { new: true },
     );
+  } catch (err) {
+    logger.error('updateInteractionHistory: findOneAndUpdate failed', { actorId, targetUserId, err });
+  }
+
+  if (!res) {
+    try {
+      await User.findByIdAndUpdate(
+        actorId,
+        {
+          $push: {
+            interactionHistory: {
+              targetUserId,
+              count: 1,
+              weeklyCount: 1,
+              lastAt: now,
+            },
+          },
+        },
+        { new: true },
+      );
+    } catch (err) {
+      logger.error('updateInteractionHistory: insert failed', { actorId, targetUserId, err });
+    }
   }
 }
 
 export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
-  const safePage = Math.max(parseInt(page) || 1, 1);
-  const cached = await getCachedFeed(userId, safePage);
-  if (cached) return cached;
-  const safeLimit = Math.min(parseInt(limit) || 20, 100);
-  const skip = (safePage - 1) * safeLimit;
+  try {
+    const safePage = Math.max(parseInt(page) || 1, 1);
+    const cachedAnti = await getCachedAntiCartelFeed(userId, safePage);
+    if (cachedAnti) return cachedAnti;
+    const cached = await getCachedFeed(userId, safePage);
+    if (cached) return cached;
+    const safeLimit = Math.min(parseInt(limit) || 20, 100);
+    const skip = (safePage - 1) * safeLimit;
 
   // Visibility: same logic as getPosts
   const subs = await UserThreadStatus.find({
@@ -166,6 +208,28 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
     { $sort: { score: -1, createdAt: -1 } },
     { $skip: skip },
     { $limit: safeLimit },
+    // Proiezione preventiva per ridurre payload prima del join
+    {
+      $project: {
+        content: 1,
+        topic: 1,
+        mediaUrl: 1,
+        mediaType: 1,
+        link: 1,
+        title: 1,
+        poll: 1,
+        likes: 1,
+        comments: 1,
+        shares: 1,
+        engagementScore: 1,
+        aiLabel: 1,
+        aiScore: 1,
+        diversityScore: 1,
+        createdAt: 1,
+        author: 1,
+        score: 1,
+      },
+    },
     {
       $lookup: {
         from: 'users',
@@ -191,20 +255,26 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
         aiLabel: 1,
         aiScore: 1,
         diversityScore: 1,
-        diversityBoost: 1,
         createdAt: 1,
         author: { _id: 1, username: 1, profileImage: 1 },
+        score: 1,
       },
     },
   ];
 
-  const posts = await Post.aggregate(pipeline);
-  await setCachedFeed(userId, safePage, posts);
-  return posts;
+    const posts = await Post.aggregate(pipeline);
+    await setCachedAntiCartelFeed(userId, safePage, posts);
+    await setCachedFeed(userId, safePage, posts);
+    return posts;
+  } catch (err) {
+    logger.error('buildAntiCartelFeed: pipeline failed', { userId, page, limit, err });
+    return [];
+  }
 }
 
 export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit = 20 } = {}) {
-  const safeLimit = Math.min(parseInt(limit) || 20, 100);
+  try {
+    const safeLimit = Math.min(parseInt(limit) || 20, 100);
 
   // Visibility: same logic as getPosts
   const subs = await UserThreadStatus.find({
@@ -250,28 +320,11 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
         }
       : {};
 
-  const pipeline = [
-    { $match: { $and: [visibilityCondition, { status: 'published' }] } },
-    {
-      $addFields: {
-        diversityScore: {
-          $switch: {
-            branches: [
-              { case: { $not: [{ $in: ['$author', []] }] }, then: 2 }, // placeholder, overwritten below
-              { case: { $in: ['$author', []] }, then: -1 }, // placeholder, overwritten below
-            ],
-            default: 0,
-          },
-        },
-        antiCartelPenalty: { $cond: [{ $in: ['$author', []] }, -1, 0] }, // placeholder, overwritten below
-      },
-    },
-  ];
-
-  // Rebuild arrays for $in using vars computed above
+  // Calcolo insiemi autori visti/assidui
   const user = await User.findById(userId).lean();
   const history = user?.interactionHistory || [];
   const now = Date.now();
+  const seenAuthors = new Set(history.filter((e) => !!e.targetUserId).map((e) => e.targetUserId.toString()));
   const heavyAuthors = new Set(
     history
       .filter(
@@ -294,16 +347,20 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
       )
       .map((e) => e.targetUserId.toString()),
   );
+  const seenArr = Array.from(seenAuthors);
   const heavyArr = Array.from(heavyAuthors);
   const frequentArr = Array.from(frequentAuthors);
 
-  pipeline.push(
+  const pipeline = [
+    // 1) Filtra visibilità e stato published
+    { $match: { $and: [visibilityCondition, { status: 'published' }] } },
+    // 2) Calcola punteggi anti-cartello (coerente con versione paginata)
     {
       $addFields: {
         diversityScore: {
           $switch: {
             branches: [
-              { case: { $not: [{ $in: ['$author', heavyArr] }] }, then: 2 },
+              { case: { $not: [{ $in: ['$author', seenArr] }] }, then: 2 },
               { case: { $in: ['$author', heavyArr] }, then: -1 },
             ],
             default: 0,
@@ -312,20 +369,39 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
         antiCartelPenalty: { $cond: [{ $in: ['$author', frequentArr] }, -1, 0] },
       },
     },
+    // 3) Score finale e ordinamento base
     {
       $addFields: {
         score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
       },
     },
     { $sort: { score: -1, createdAt: -1 } },
-  );
-
-  if (Object.keys(cursorMatch).length > 0) {
-    pipeline.push({ $match: cursorMatch });
-  }
-
-  pipeline.push(
+    // 4) Applica vincoli di cursor per paginazione stabile
+    ...(Object.keys(cursorMatch).length > 0 ? [{ $match: cursorMatch }] : []),
+    // 5) Limita risultati e riduce payload prima del join
     { $limit: safeLimit + 1 },
+    {
+      $project: {
+        content: 1,
+        topic: 1,
+        mediaUrl: 1,
+        mediaType: 1,
+        link: 1,
+        title: 1,
+        poll: 1,
+        likes: 1,
+        comments: 1,
+        shares: 1,
+        engagementScore: 1,
+        aiLabel: 1,
+        aiScore: 1,
+        diversityScore: 1,
+        createdAt: 1,
+        author: 1,
+        score: 1,
+      },
+    },
+    // 6) Join autore con campi limitati
     {
       $lookup: {
         from: 'users',
@@ -356,16 +432,20 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
         score: 1,
       },
     },
-  );
+  ];
 
-  const posts = await Post.aggregate(pipeline);
-  const hasMore = posts.length > safeLimit;
-  const data = hasMore ? posts.slice(0, safeLimit) : posts;
-  let nextCursorOut = null;
-  if (hasMore && data.length > 0) {
-    const last = data[data.length - 1];
-    const score = typeof last.score === 'number' ? last.score : 0;
-    nextCursorOut = `${score}|${new Date(last.createdAt).toISOString()}|${last._id}`;
+    const posts = await Post.aggregate(pipeline);
+    const hasMore = posts.length > safeLimit;
+    const data = hasMore ? posts.slice(0, safeLimit) : posts;
+    let nextCursorOut = null;
+    if (hasMore && data.length > 0) {
+      const last = data[data.length - 1];
+      const score = typeof last.score === 'number' ? last.score : 0;
+      nextCursorOut = `${score}|${new Date(last.createdAt).toISOString()}|${last._id}`;
+    }
+    return { data, nextCursor: nextCursorOut, hasMore };
+  } catch (err) {
+    logger.error('buildAntiCartelFeedCursor: pipeline failed', { userId, cursor, limit, err });
+    return { data: [], nextCursor: null, hasMore: false };
   }
-  return { data, nextCursor: nextCursorOut, hasMore };
 }

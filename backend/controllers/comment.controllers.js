@@ -14,6 +14,7 @@ import {
   updateInteractionHistory,
   calculateInteractionScore,
 } from '../services/engagementScore.js';
+import { invalidateUserFeed } from '../services/feedCache.service.js';
 
 export const createComment = async (req, res, next) => {
   try {
@@ -103,6 +104,10 @@ export const createComment = async (req, res, next) => {
     }
 
     await newComment.populate('author', 'username profileImage');
+    try {
+      await invalidateUserFeed(userId);
+      await invalidateUserFeed(post.author.toString());
+    } catch {}
 
     // Real-time notification to subscribed users
     // Find all users subscribed to this post (excluding the commenter)

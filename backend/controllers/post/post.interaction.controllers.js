@@ -10,6 +10,7 @@ import {
   updateInteractionHistory,
   calculateInteractionScore,
 } from '../../services/engagementScore.js';
+import { invalidateUserFeed } from '../../services/feedCache.service.js';
 import Like from '../../models/like.model.js';
 
 export const likePost = async (req, res, next) => {
@@ -44,6 +45,7 @@ export const likePost = async (req, res, next) => {
     }
 
     engagementQueue.add('update', { postId: post._id.toString() });
+    invalidateUserFeed(post.author.toString()).catch(() => {});
     await cache.del(`top_posts:${req.userId}`);
     const likeDocs = await Like.find({ post: post._id })
       .sort({ createdAt: 1 })

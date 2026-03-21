@@ -105,4 +105,10 @@ export const cacheMisses = new client.Counter({
   registers: [register],
 });
 
+export const feedCacheHitRate = new client.Gauge({
+  name: 'feed_cache_hit_rate',
+  help: 'Anti-cartel feed cache hit rate percentage',
+  registers: [register],
+});
+
 export { register };
