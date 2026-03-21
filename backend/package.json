@@ -85,6 +85,6 @@
     "mongodb-memory-server": "^9.1.6",
     "otpauth": "^9.3.6",
     "prettier": "^3.8.1",
-    "supertest": "^6.3.4"
+    "supertest": "^7.2.2"
   }
 }
