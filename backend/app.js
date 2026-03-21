@@ -60,6 +60,7 @@ import { isAuth } from './middlewares/isAuth.js';
 import { verifyCsrf } from './middlewares/csrf.js';
 import { languageDetector } from './middlewares/languageDetector.js';
 import { ipReputationMiddleware } from './services/ipReputation.service.js';
+
 dotenv.config();
 
 const app = express();
@@ -72,7 +73,6 @@ const corsOrigins = process.env.CORS_ORIGIN
 // ─── 0. Prometheus metrics ────────────────────────────────────────────
 app.use(metricsMiddleware);
 app.get('/metrics', metricsAuth, metricsHandler);
-
 app.use(requestLogger);
 
 // ─── 1. Helmet ────────────────────────────────────────────────────────
@@ -102,6 +102,7 @@ app.use(
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }),
 );
+
 app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -141,7 +142,6 @@ app.use(cors({ origin: corsOrigins, credentials: true }));
 
 // ─── 3. Cookie Parser ─────────────────────────────────────────────────
 app.use(cookieParser());
-
 app.use(languageDetector);
 
 // ─── 3.5 Bot & IP Protection ──────────────────────────────────────────
@@ -195,10 +195,8 @@ app.use('/api', (req, res, next) => {
   if (!req.path.startsWith('/v1')) return res.redirect(308, `/api/v1${req.path}`);
   next();
 });
-
 app.use('/internal/python', internalPythonRoutes);
 app.use('/metrics', metricsRoutes);
-
 app.use('/api/v1/auth', noCacheMiddleware);
 app.use('/api/v1/auth', authRoutes);
 app.get('/api/v1/posts', shortCacheMiddleware, (req, res, next) => next());
@@ -219,9 +217,11 @@ app.use('/api/v1/moderation', moderationRoutes);
 app.use(sentryErrorHandler());
 
 // ─── 7. Global Error Handler ──────────────────────────────────────────
+// eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.status = err.status || 'error';
+
   try {
     const span = trace.getSpan(context.active());
     if (span) {
@@ -233,6 +233,7 @@ app.use((err, req, res, next) => {
       if (req.userId) span.setAttribute('user.id', String(req.userId));
     }
   } catch {}
+
   if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
     let traceId;
     let spanId;
@@ -243,8 +244,8 @@ app.use((err, req, res, next) => {
         spanId = sc.spanId;
       }
     } catch {}
-    logger.error('ERROR 💥', { error: err, stack: err.stack, traceId, spanId });
-    res.status(err.statusCode).json({
+    logger.error('ERROR', { error: err, stack: err.stack, traceId, spanId });
+    return res.status(err.statusCode).json({
       success: false,
       status: err.status,
       error: err,
@@ -253,31 +254,28 @@ app.use((err, req, res, next) => {
       stack: err.stack,
       code: err.code || 'INTERNAL_ERROR',
     });
-  } else {
-    if (err.isOperational) {
-      res.status(err.statusCode).json({
-        success: false,
-        code: err.code || 'ERROR',
-        message: err.message,
-        field: err.field || undefined,
-      });
-    } else {
-      let traceId;
-      let spanId;
-      try {
-        const sc = trace.getSpan(context.active())?.spanContext?.();
-        if (sc) {
-          traceId = sc.traceId;
-          spanId = sc.spanId;
-        }
-      } catch {}
-      logger.error('ERROR 💥', { error: err, traceId, spanId });
-      res
-        .status(500)
-        .json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
-    }
   }
-  next();
+
+  if (err.isOperational) {
+    return res.status(err.statusCode).json({
+      success: false,
+      code: err.code || 'ERROR',
+      message: err.message,
+      field: err.field || undefined,
+    });
+  }
+
+  let traceId;
+  let spanId;
+  try {
+    const sc = trace.getSpan(context.active())?.spanContext?.();
+    if (sc) {
+      traceId = sc.traceId;
+      spanId = sc.spanId;
+    }
+  } catch {}
+  logger.error('ERROR', { error: err, traceId, spanId });
+  return res.status(500).json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
 });
 
 export { app };
