@@ -100,7 +100,10 @@ export const updateProfile = async (req, res, next) => {
       const score = await computeShadowScore(req.userId);
       logger.info('Shadow score ricalcolato', { userId: req.userId, score });
     } catch (e) {
-      logger.warn('Shadow score compute failed', { userId: req.userId, error: e?.message || String(e) });
+      logger.warn('Shadow score compute failed', {
+        userId: req.userId,
+        error: e?.message || String(e),
+      });
     }
     res.status(result.statusCode).json({
       success: true,

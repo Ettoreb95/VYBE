@@ -77,6 +77,31 @@ export const cache = {
   },
 };
 
+// Helper a basso livello (fail-open) per usi che non richiedono JSON
+export async function get(key) {
+  try {
+    return await client.get(key);
+  } catch {
+    return null;
+  }
+}
+
+export async function setex(key, ttlSeconds, value) {
+  try {
+    await client.setEx(key, ttlSeconds, value);
+  } catch {
+    // ignore
+  }
+}
+
+export async function del(key) {
+  try {
+    await client.del(key);
+  } catch {
+    // ignore
+  }
+}
+
 export default client;
 export const redisConnection = {
   host: process.env.REDIS_HOST || 'localhost',

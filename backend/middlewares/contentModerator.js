@@ -77,7 +77,7 @@ async function analyzeWithPerspective(text) {
   const response = await axios.post(
     `https://commentanalyzer.googleapis.com/v1alpha1/comments:analyze?key=${PERSPECTIVE_KEY}`,
     { comment: { text }, languages: ['it', 'en'], requestedAttributes },
-    { timeout: 8000 }
+    { timeout: 8000 },
   );
   const scores = {};
   let flagged = false;
@@ -93,7 +93,7 @@ async function analyzeWithOpenAI(text) {
   const response = await axios.post(
     'https://api.openai.com/v1/moderations',
     { input: text },
-    { headers: { Authorization: `Bearer ${OPENAI_KEY}` }, timeout: 8000 }
+    { headers: { Authorization: `Bearer ${OPENAI_KEY}` }, timeout: 8000 },
   );
   const result = response.data.results[0];
   return {

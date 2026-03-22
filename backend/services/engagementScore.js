@@ -1,7 +1,12 @@
 import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
 import UserThreadStatus from '../models/userThreadStatus.model.js';
-import { getCachedFeed, setCachedFeed, getCachedAntiCartelFeed, setCachedAntiCartelFeed } from './feedCache.service.js';
+import {
+  getCachedFeed,
+  setCachedFeed,
+  getCachedAntiCartelFeed,
+  setCachedAntiCartelFeed,
+} from './feedCache.service.js';
 import logger from '../utils/logger.js';
 
 export function getUserTier(user) {
@@ -97,7 +102,11 @@ export async function updateInteractionHistory(actorId, targetUserId) {
       { new: true },
     );
   } catch (err) {
-    logger.error('updateInteractionHistory: findOneAndUpdate failed', { actorId, targetUserId, err });
+    logger.error('updateInteractionHistory: findOneAndUpdate failed', {
+      actorId,
+      targetUserId,
+      err,
+    });
   }
 
   if (!res) {
@@ -132,135 +141,135 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
     const safeLimit = Math.min(parseInt(limit) || 20, 100);
     const skip = (safePage - 1) * safeLimit;
 
-  // Visibility: same logic as getPosts
-  const subs = await UserThreadStatus.find({
-    user: userId,
-    isSubscribed: true,
-    isHidden: false,
-  })
-    .select('post')
-    .lean();
-  const subscribedThreadIds = subs.map((s) => s.post);
+    // Visibility: same logic as getPosts
+    const subs = await UserThreadStatus.find({
+      user: userId,
+      isSubscribed: true,
+      isHidden: false,
+    })
+      .select('post')
+      .lean();
+    const subscribedThreadIds = subs.map((s) => s.post);
 
-  const visibilityCondition = {
-    $or: [
-      { targetThreads: { $exists: false } },
-      { targetThreads: { $size: 0 } },
-      { targetThreads: { $in: subscribedThreadIds } },
-      { author: userId },
-    ],
-  };
+    const visibilityCondition = {
+      $or: [
+        { targetThreads: { $exists: false } },
+        { targetThreads: { $size: 0 } },
+        { targetThreads: { $in: subscribedThreadIds } },
+        { author: userId },
+      ],
+    };
 
-  const user = await User.findById(userId).lean();
-  const history = user?.interactionHistory || [];
-  const now = Date.now();
-  const seenAuthors = new Set(
-    history.filter((e) => !!e.targetUserId).map((e) => e.targetUserId.toString()),
-  );
-  const heavyAuthors = new Set(
-    history
-      .filter(
-        (e) =>
-          !!e.targetUserId &&
-          e.weeklyCount > 10 &&
-          e.lastAt &&
-          now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
-      )
-      .map((e) => e.targetUserId.toString()),
-  );
-  const frequentAuthors = new Set(
-    history
-      .filter(
-        (e) =>
-          !!e.targetUserId &&
-          e.weeklyCount > 5 &&
-          e.lastAt &&
-          now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
-      )
-      .map((e) => e.targetUserId.toString()),
-  );
+    const user = await User.findById(userId).lean();
+    const history = user?.interactionHistory || [];
+    const now = Date.now();
+    const seenAuthors = new Set(
+      history.filter((e) => !!e.targetUserId).map((e) => e.targetUserId.toString()),
+    );
+    const heavyAuthors = new Set(
+      history
+        .filter(
+          (e) =>
+            !!e.targetUserId &&
+            e.weeklyCount > 10 &&
+            e.lastAt &&
+            now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
+        )
+        .map((e) => e.targetUserId.toString()),
+    );
+    const frequentAuthors = new Set(
+      history
+        .filter(
+          (e) =>
+            !!e.targetUserId &&
+            e.weeklyCount > 5 &&
+            e.lastAt &&
+            now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
+        )
+        .map((e) => e.targetUserId.toString()),
+    );
 
-  const seenArr = Array.from(seenAuthors);
-  const heavyArr = Array.from(heavyAuthors);
-  const frequentArr = Array.from(frequentAuthors);
+    const seenArr = Array.from(seenAuthors);
+    const heavyArr = Array.from(heavyAuthors);
+    const frequentArr = Array.from(frequentAuthors);
 
-  const pipeline = [
-    { $match: { $and: [visibilityCondition, { status: 'published' }] } },
-    {
-      $addFields: {
-        diversityScore: {
-          $switch: {
-            branches: [
-              { case: { $not: [{ $in: ['$author', seenArr] }] }, then: 2 },
-              { case: { $in: ['$author', heavyArr] }, then: -1 },
-            ],
-            default: 0,
+    const pipeline = [
+      { $match: { $and: [visibilityCondition, { status: 'published' }] } },
+      {
+        $addFields: {
+          diversityScore: {
+            $switch: {
+              branches: [
+                { case: { $not: [{ $in: ['$author', seenArr] }] }, then: 2 },
+                { case: { $in: ['$author', heavyArr] }, then: -1 },
+              ],
+              default: 0,
+            },
           },
+          antiCartelPenalty: { $cond: [{ $in: ['$author', frequentArr] }, -1, 0] },
         },
-        antiCartelPenalty: { $cond: [{ $in: ['$author', frequentArr] }, -1, 0] },
       },
-    },
-    {
-      $addFields: {
-        score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
+      {
+        $addFields: {
+          score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
+        },
       },
-    },
-    { $sort: { score: -1, createdAt: -1 } },
-    { $skip: skip },
-    { $limit: safeLimit },
-    // Proiezione preventiva per ridurre payload prima del join
-    {
-      $project: {
-        content: 1,
-        topic: 1,
-        mediaUrl: 1,
-        mediaType: 1,
-        link: 1,
-        title: 1,
-        poll: 1,
-        likes: 1,
-        comments: 1,
-        shares: 1,
-        engagementScore: 1,
-        aiLabel: 1,
-        aiScore: 1,
-        diversityScore: 1,
-        createdAt: 1,
-        author: 1,
-        score: 1,
+      { $sort: { score: -1, createdAt: -1 } },
+      { $skip: skip },
+      { $limit: safeLimit },
+      // Proiezione preventiva per ridurre payload prima del join
+      {
+        $project: {
+          content: 1,
+          topic: 1,
+          mediaUrl: 1,
+          mediaType: 1,
+          link: 1,
+          title: 1,
+          poll: 1,
+          likes: 1,
+          comments: 1,
+          shares: 1,
+          engagementScore: 1,
+          aiLabel: 1,
+          aiScore: 1,
+          diversityScore: 1,
+          createdAt: 1,
+          author: 1,
+          score: 1,
+        },
       },
-    },
-    {
-      $lookup: {
-        from: 'users',
-        localField: 'author',
-        foreignField: '_id',
-        as: 'author',
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'author',
+          foreignField: '_id',
+          as: 'author',
+        },
       },
-    },
-    { $unwind: '$author' },
-    {
-      $project: {
-        content: 1,
-        topic: 1,
-        mediaUrl: 1,
-        mediaType: 1,
-        link: 1,
-        title: 1,
-        poll: 1,
-        likes: 1,
-        comments: 1,
-        shares: 1,
-        engagementScore: 1,
-        aiLabel: 1,
-        aiScore: 1,
-        diversityScore: 1,
-        createdAt: 1,
-        author: { _id: 1, username: 1, profileImage: 1 },
-        score: 1,
+      { $unwind: '$author' },
+      {
+        $project: {
+          content: 1,
+          topic: 1,
+          mediaUrl: 1,
+          mediaType: 1,
+          link: 1,
+          title: 1,
+          poll: 1,
+          likes: 1,
+          comments: 1,
+          shares: 1,
+          engagementScore: 1,
+          aiLabel: 1,
+          aiScore: 1,
+          diversityScore: 1,
+          createdAt: 1,
+          author: { _id: 1, username: 1, profileImage: 1 },
+          score: 1,
+        },
       },
-    },
-  ];
+    ];
 
     const posts = await Post.aggregate(pipeline);
     await setCachedAntiCartelFeed(userId, safePage, posts);
@@ -276,163 +285,165 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
   try {
     const safeLimit = Math.min(parseInt(limit) || 20, 100);
 
-  // Visibility: same logic as getPosts
-  const subs = await UserThreadStatus.find({
-    user: userId,
-    isSubscribed: true,
-    isHidden: false,
-  })
-    .select('post')
-    .lean();
-  const subscribedThreadIds = subs.map((s) => s.post);
+    // Visibility: same logic as getPosts
+    const subs = await UserThreadStatus.find({
+      user: userId,
+      isSubscribed: true,
+      isHidden: false,
+    })
+      .select('post')
+      .lean();
+    const subscribedThreadIds = subs.map((s) => s.post);
 
-  const visibilityCondition = {
-    $or: [
-      { targetThreads: { $exists: false } },
-      { targetThreads: { $size: 0 } },
-      { targetThreads: { $in: subscribedThreadIds } },
-      { author: userId },
-    ],
-  };
+    const visibilityCondition = {
+      $or: [
+        { targetThreads: { $exists: false } },
+        { targetThreads: { $size: 0 } },
+        { targetThreads: { $in: subscribedThreadIds } },
+        { author: userId },
+      ],
+    };
 
-  // Decode cursor: "score|createdAtISO|id"
-  let scoreCursor = null;
-  let createdAtCursor = null;
-  if (cursor && typeof cursor === 'string') {
-    const parts = cursor.split('|');
-    if (parts.length >= 3) {
-      const s = Number(parts[0]);
-      scoreCursor = isNaN(s) ? null : s;
-      const d = new Date(parts[1]);
-      createdAtCursor = isNaN(d.getTime()) ? null : d;
+    // Decode cursor: "score|createdAtISO|id"
+    let scoreCursor = null;
+    let createdAtCursor = null;
+    if (cursor && typeof cursor === 'string') {
+      const parts = cursor.split('|');
+      if (parts.length >= 3) {
+        const s = Number(parts[0]);
+        scoreCursor = isNaN(s) ? null : s;
+        const d = new Date(parts[1]);
+        createdAtCursor = isNaN(d.getTime()) ? null : d;
+      }
     }
-  }
 
-  const cursorMatch =
-    scoreCursor !== null && createdAtCursor
-      ? {
-          $or: [
-            { score: { $lt: scoreCursor } },
-            {
-              $and: [{ score: { $eq: scoreCursor } }, { createdAt: { $lt: createdAtCursor } }],
-            },
-          ],
-        }
-      : {};
-
-  // Calcolo insiemi autori visti/assidui
-  const user = await User.findById(userId).lean();
-  const history = user?.interactionHistory || [];
-  const now = Date.now();
-  const seenAuthors = new Set(history.filter((e) => !!e.targetUserId).map((e) => e.targetUserId.toString()));
-  const heavyAuthors = new Set(
-    history
-      .filter(
-        (e) =>
-          !!e.targetUserId &&
-          e.weeklyCount > 10 &&
-          e.lastAt &&
-          now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
-      )
-      .map((e) => e.targetUserId.toString()),
-  );
-  const frequentAuthors = new Set(
-    history
-      .filter(
-        (e) =>
-          !!e.targetUserId &&
-          e.weeklyCount > 5 &&
-          e.lastAt &&
-          now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
-      )
-      .map((e) => e.targetUserId.toString()),
-  );
-  const seenArr = Array.from(seenAuthors);
-  const heavyArr = Array.from(heavyAuthors);
-  const frequentArr = Array.from(frequentAuthors);
-
-  const pipeline = [
-    // 1) Filtra visibilità e stato published
-    { $match: { $and: [visibilityCondition, { status: 'published' }] } },
-    // 2) Calcola punteggi anti-cartello (coerente con versione paginata)
-    {
-      $addFields: {
-        diversityScore: {
-          $switch: {
-            branches: [
-              { case: { $not: [{ $in: ['$author', seenArr] }] }, then: 2 },
-              { case: { $in: ['$author', heavyArr] }, then: -1 },
+    const cursorMatch =
+      scoreCursor !== null && createdAtCursor
+        ? {
+            $or: [
+              { score: { $lt: scoreCursor } },
+              {
+                $and: [{ score: { $eq: scoreCursor } }, { createdAt: { $lt: createdAtCursor } }],
+              },
             ],
-            default: 0,
+          }
+        : {};
+
+    // Calcolo insiemi autori visti/assidui
+    const user = await User.findById(userId).lean();
+    const history = user?.interactionHistory || [];
+    const now = Date.now();
+    const seenAuthors = new Set(
+      history.filter((e) => !!e.targetUserId).map((e) => e.targetUserId.toString()),
+    );
+    const heavyAuthors = new Set(
+      history
+        .filter(
+          (e) =>
+            !!e.targetUserId &&
+            e.weeklyCount > 10 &&
+            e.lastAt &&
+            now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
+        )
+        .map((e) => e.targetUserId.toString()),
+    );
+    const frequentAuthors = new Set(
+      history
+        .filter(
+          (e) =>
+            !!e.targetUserId &&
+            e.weeklyCount > 5 &&
+            e.lastAt &&
+            now - new Date(e.lastAt).getTime() <= 7 * 24 * 60 * 60 * 1000,
+        )
+        .map((e) => e.targetUserId.toString()),
+    );
+    const seenArr = Array.from(seenAuthors);
+    const heavyArr = Array.from(heavyAuthors);
+    const frequentArr = Array.from(frequentAuthors);
+
+    const pipeline = [
+      // 1) Filtra visibilità e stato published
+      { $match: { $and: [visibilityCondition, { status: 'published' }] } },
+      // 2) Calcola punteggi anti-cartello (coerente con versione paginata)
+      {
+        $addFields: {
+          diversityScore: {
+            $switch: {
+              branches: [
+                { case: { $not: [{ $in: ['$author', seenArr] }] }, then: 2 },
+                { case: { $in: ['$author', heavyArr] }, then: -1 },
+              ],
+              default: 0,
+            },
           },
+          antiCartelPenalty: { $cond: [{ $in: ['$author', frequentArr] }, -1, 0] },
         },
-        antiCartelPenalty: { $cond: [{ $in: ['$author', frequentArr] }, -1, 0] },
       },
-    },
-    // 3) Score finale e ordinamento base
-    {
-      $addFields: {
-        score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
+      // 3) Score finale e ordinamento base
+      {
+        $addFields: {
+          score: { $add: ['$engagementScore', '$diversityScore', '$antiCartelPenalty'] },
+        },
       },
-    },
-    { $sort: { score: -1, createdAt: -1 } },
-    // 4) Applica vincoli di cursor per paginazione stabile
-    ...(Object.keys(cursorMatch).length > 0 ? [{ $match: cursorMatch }] : []),
-    // 5) Limita risultati e riduce payload prima del join
-    { $limit: safeLimit + 1 },
-    {
-      $project: {
-        content: 1,
-        topic: 1,
-        mediaUrl: 1,
-        mediaType: 1,
-        link: 1,
-        title: 1,
-        poll: 1,
-        likes: 1,
-        comments: 1,
-        shares: 1,
-        engagementScore: 1,
-        aiLabel: 1,
-        aiScore: 1,
-        diversityScore: 1,
-        createdAt: 1,
-        author: 1,
-        score: 1,
+      { $sort: { score: -1, createdAt: -1 } },
+      // 4) Applica vincoli di cursor per paginazione stabile
+      ...(Object.keys(cursorMatch).length > 0 ? [{ $match: cursorMatch }] : []),
+      // 5) Limita risultati e riduce payload prima del join
+      { $limit: safeLimit + 1 },
+      {
+        $project: {
+          content: 1,
+          topic: 1,
+          mediaUrl: 1,
+          mediaType: 1,
+          link: 1,
+          title: 1,
+          poll: 1,
+          likes: 1,
+          comments: 1,
+          shares: 1,
+          engagementScore: 1,
+          aiLabel: 1,
+          aiScore: 1,
+          diversityScore: 1,
+          createdAt: 1,
+          author: 1,
+          score: 1,
+        },
       },
-    },
-    // 6) Join autore con campi limitati
-    {
-      $lookup: {
-        from: 'users',
-        localField: 'author',
-        foreignField: '_id',
-        as: 'author',
+      // 6) Join autore con campi limitati
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'author',
+          foreignField: '_id',
+          as: 'author',
+        },
       },
-    },
-    { $unwind: '$author' },
-    {
-      $project: {
-        content: 1,
-        topic: 1,
-        mediaUrl: 1,
-        mediaType: 1,
-        link: 1,
-        title: 1,
-        poll: 1,
-        likes: 1,
-        comments: 1,
-        shares: 1,
-        engagementScore: 1,
-        aiLabel: 1,
-        aiScore: 1,
-        diversityScore: 1,
-        createdAt: 1,
-        author: { _id: 1, username: 1, profileImage: 1 },
-        score: 1,
+      { $unwind: '$author' },
+      {
+        $project: {
+          content: 1,
+          topic: 1,
+          mediaUrl: 1,
+          mediaType: 1,
+          link: 1,
+          title: 1,
+          poll: 1,
+          likes: 1,
+          comments: 1,
+          shares: 1,
+          engagementScore: 1,
+          aiLabel: 1,
+          aiScore: 1,
+          diversityScore: 1,
+          createdAt: 1,
+          author: { _id: 1, username: 1, profileImage: 1 },
+          score: 1,
+        },
       },
-    },
-  ];
+    ];
 
     const posts = await Post.aggregate(pipeline);
     const hasMore = posts.length > safeLimit;

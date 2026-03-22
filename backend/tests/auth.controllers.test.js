@@ -73,9 +73,7 @@ describe('Auth Controllers', () => {
       .set('x-csrf-token', csrf)
       .set('Cookie', `csrf-token=${csrf}`)
       .send(user);
-    const res = await request(app)
-      .post('/api/v1/auth/forgot-password')
-      .send({ email: user.email });
+    const res = await request(app).post('/api/v1/auth/forgot-password').send({ email: user.email });
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
   });

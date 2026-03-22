@@ -5,10 +5,12 @@ import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import authService from '../services/auth.service.js';
 
-/** Estrae il JWT esclusivamente dal cookie httpOnly 'access-token' */
+/** Estrae il JWT dai cookie httpOnly: priorità 'token', fallback 'access-token' */
 function extractToken(req) {
-  const token = req.cookies?.['access-token'];
-  if (token && typeof token === 'string' && token.length > 10) return token;
+  const primary = req.cookies?.['token'];
+  if (primary && typeof primary === 'string' && primary.length > 10) return primary;
+  const fallback = req.cookies?.['access-token'];
+  if (fallback && typeof fallback === 'string' && fallback.length > 10) return fallback;
   return null;
 }
 

@@ -6,7 +6,6 @@ import { enqueuePythonJob, PYTHON_JOB_TYPES } from '../queues/pythonQueue.js';
 
 const router = express.Router();
 
-
 const verifyInternalSecret = (req, res, next) => {
   const secret = req.headers['x-internal-secret'];
   const expected = process.env.INTERNAL_PYTHON_SECRET;
@@ -48,9 +47,7 @@ router.get('/translate/thread/:threadId', async (req, res, next) => {
     };
     const job = await enqueuePythonJob(PYTHON_JOB_TYPES.TRANSLATE_THREAD, payload);
     // TODO: implementare callback/webhook quando Python completa
-    return res
-      .status(202)
-      .json({ success: true, message: 'Job queued', data: { jobId: job.id } });
+    return res.status(202).json({ success: true, message: 'Job queued', data: { jobId: job.id } });
   } catch (_err) {
     next(new AppError('Errore interno (proxy python)', 500, ErrorCodes.INTERNAL_ERROR));
   }
@@ -61,9 +58,7 @@ router.patch('/user/language', async (req, res, next) => {
     const payload = { ...(req.body || {}) };
     const job = await enqueuePythonJob(PYTHON_JOB_TYPES.UPDATE_USER_LANGUAGE, payload);
     // TODO: implementare callback/webhook quando Python completa
-    return res
-      .status(202)
-      .json({ success: true, message: 'Job queued', data: { jobId: job.id } });
+    return res.status(202).json({ success: true, message: 'Job queued', data: { jobId: job.id } });
   } catch (_err) {
     next(new AppError('Errore interno (proxy python)', 500, ErrorCodes.INTERNAL_ERROR));
   }

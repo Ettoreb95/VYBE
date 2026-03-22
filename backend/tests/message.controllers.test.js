@@ -17,7 +17,8 @@ describe('Message Controllers', () => {
       .set('Cookie', `${a.token}; csrf-token=${a.csrfToken}`);
     expect(conv.statusCode).toBeGreaterThanOrEqual(200);
     expect(conv.statusCode).toBeLessThan(300);
-    const conversationId = conv.body?.data?.conversation?._id || conv.body?.conversation?._id;
+    const conversationId =
+      conv.body?.data?._id || conv.body?.data?.conversation?._id || conv.body?.conversation?._id;
 
     const send = await request(app)
       .post(`/api/v1/messages/${conversationId}`)
@@ -25,7 +26,8 @@ describe('Message Controllers', () => {
       .set('Cookie', `${a.token}; csrf-token=${a.csrfToken}`)
       .send({ text: 'Ciao!' });
     expect(send.statusCode).toBeGreaterThanOrEqual(200);
-    const messageId = send.body?.data?.message?._id || send.body?.message?._id;
+    const messageId =
+      send.body?.data?._id || send.body?.data?.message?._id || send.body?.message?._id;
 
     const list = await request(app)
       .get(`/api/v1/messages/${conversationId}`)

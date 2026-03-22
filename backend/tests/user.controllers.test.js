@@ -8,7 +8,10 @@ import { createUserAndLogin } from './helpers.js';
 
 describe('User Controllers', () => {
   it('GET /api/v1/user/settings ritorna impostazioni', async () => {
-    const { token } = await createUserAndLogin({ username: 'user_ctrl_u1', email: 'uc1@example.com' });
+    const { token } = await createUserAndLogin({
+      username: 'user_ctrl_u1',
+      email: 'uc1@example.com',
+    });
     const res = await request(app).get('/api/v1/user/settings').set('Cookie', token);
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
@@ -16,7 +19,10 @@ describe('User Controllers', () => {
   });
 
   it('POST /api/v1/user/settings aggiorna impostazioni', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'user_ctrl_u2', email: 'uc2@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'user_ctrl_u2',
+      email: 'uc2@example.com',
+    });
     const payload = { notificationSettings: { email: true }, uiPrefs: { language: 'it' } };
     const res = await request(app)
       .post('/api/v1/user/settings')
@@ -30,7 +36,10 @@ describe('User Controllers', () => {
   });
 
   it('PUT /api/v1/user/profile aggiorna profilo', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'user_ctrl_u3', email: 'uc3@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'user_ctrl_u3',
+      email: 'uc3@example.com',
+    });
     const res = await request(app)
       .put('/api/v1/user/profile')
       .set('x-csrf-token', csrfToken)
@@ -43,7 +52,10 @@ describe('User Controllers', () => {
   });
 
   it('GET /api/v1/user/check-username verifica disponibilità', async () => {
-    const { token, userData } = await createUserAndLogin({ username: 'user_ctrl_u4', email: 'uc4@example.com' });
+    const { token, userData } = await createUserAndLogin({
+      username: 'user_ctrl_u4',
+      email: 'uc4@example.com',
+    });
     const res1 = await request(app)
       .get('/api/v1/user/check-username')
       .set('Cookie', token)
@@ -59,7 +71,10 @@ describe('User Controllers', () => {
   });
 
   it('GET /api/v1/user/:username ritorna profilo utente', async () => {
-    const { token, userData } = await createUserAndLogin({ username: 'user_ctrl_u5', email: 'uc5@example.com' });
+    const { token, userData } = await createUserAndLogin({
+      username: 'user_ctrl_u5',
+      email: 'uc5@example.com',
+    });
     const res = await request(app).get(`/api/v1/user/${userData.username}`).set('Cookie', token);
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
@@ -84,7 +99,11 @@ describe('User Controllers', () => {
   });
 
   it('Favorites: aggiungi, lista, rimuovi', async () => {
-    const { token, userId, csrfToken } = await createUserAndLogin({ username: 'user_ctrl_u7', email: 'uc7@example.com' });
+    const {
+      token,
+      csrfToken,
+      userId: _userId,
+    } = await createUserAndLogin({ username: 'user_ctrl_u7', email: 'uc7@example.com' });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)

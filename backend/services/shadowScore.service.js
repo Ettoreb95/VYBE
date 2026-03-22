@@ -21,16 +21,16 @@ const DEFAULT_SCORE = 50;
 
 // Pesi per i segnali
 const WEIGHTS = {
-  reportReceived: -8,        // ogni report ricevuto (validato) abbassa lo score
-  reportFalsePositive: +3,   // report risolto come falso positivo
-  postRemovedByMod: -15,     // contenuto rimosso dalla moderazione
-  accountAge30d: +5,         // bonus account > 30 giorni
-  accountAge90d: +5,         // bonus account > 90 giorni
-  hasAvatar: +3,             // ha un avatar
-  hasBio: +2,                // ha una bio
-  highEngagement: +5,        // post con engagement medio alto (>10 interazioni)
-  lowEngagement: -2,         // post ignorati dalla community
-  cyberbullyingFlag: -20,    // flaggato dall'AI per cyberbullismo
+  reportReceived: -8, // ogni report ricevuto (validato) abbassa lo score
+  reportFalsePositive: +3, // report risolto come falso positivo
+  postRemovedByMod: -15, // contenuto rimosso dalla moderazione
+  accountAge30d: +5, // bonus account > 30 giorni
+  accountAge90d: +5, // bonus account > 90 giorni
+  hasAvatar: +3, // ha un avatar
+  hasBio: +2, // ha una bio
+  highEngagement: +5, // post con engagement medio alto (>10 interazioni)
+  lowEngagement: -2, // post ignorati dalla community
+  cyberbullyingFlag: -20, // flaggato dall'AI per cyberbullismo
   brigadingParticipant: -25, // ha partecipato a un brigading rilevato
 };
 
@@ -50,7 +50,7 @@ export async function computeShadowScore(userId) {
   }
 
   const user = await User.findById(userId).select(
-    'createdAt avatar bio shadowScore reportsReceived postsRemovedCount'
+    'createdAt avatar bio shadowScore reportsReceived postsRemovedCount',
   );
   if (!user) return DEFAULT_SCORE;
 
@@ -122,7 +122,9 @@ export async function updateShadowScore(userId, delta, reason) {
   } catch (_e) {
     logger.warn('[ShadowScore] Impossibile invalidare cache Redis', { userId });
   }
-  logger.info(`[ShadowScore] User ${userId}: ${current} -> ${newScore} (${reason}, delta: ${delta})`);
+  logger.info(
+    `[ShadowScore] User ${userId}: ${current} -> ${newScore} (${reason}, delta: ${delta})`,
+  );
   return newScore;
 }
 
@@ -152,7 +154,7 @@ export function getFeedPriorityMultiplier(authorScore) {
   if (authorScore >= 60) return 1.0; // neutro
   if (authorScore >= 40) return 0.7; // leggera penalita'
   if (authorScore >= 20) return 0.4; // forte penalita'
-  return 0.1;                        // quasi invisibile (troll conclamato)
+  return 0.1; // quasi invisibile (troll conclamato)
 }
 
 /**

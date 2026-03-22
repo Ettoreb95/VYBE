@@ -14,7 +14,8 @@ try {
 } catch {}
 
 const FEED_TTL = Number(process.env.FEED_CACHE_TTL || 300);
-const FEED_CACHE_ENABLED = String(process.env.FEED_CACHE_ENABLED || 'true').toLowerCase() === 'true';
+const FEED_CACHE_ENABLED =
+  String(process.env.FEED_CACHE_ENABLED || 'true').toLowerCase() === 'true';
 let antiCartelChecks = 0;
 let antiCartelHits = 0;
 
@@ -54,7 +55,9 @@ export async function getCachedAntiCartelFeed(userId, page) {
     } catch {}
     try {
       const level = rate < 0.6 ? 'warn' : 'info';
-      logger[level](`[FeedCache] hit/miss ratio: ${(rate * 100).toFixed(1)}% (${antiCartelHits}/${antiCartelChecks})`);
+      logger[level](
+        `[FeedCache] hit/miss ratio: ${(rate * 100).toFixed(1)}% (${antiCartelHits}/${antiCartelChecks})`,
+      );
     } catch {}
   }
   return val;
@@ -90,7 +93,14 @@ export async function invalidateUserFeed(userId) {
     }
     let cursor = '0';
     do {
-      const [nextCursor, found] = await redisClient.sendCommand(['SCAN', cursor, 'MATCH', pattern, 'COUNT', '200']);
+      const [nextCursor, found] = await redisClient.sendCommand([
+        'SCAN',
+        cursor,
+        'MATCH',
+        pattern,
+        'COUNT',
+        '200',
+      ]);
       cursor = nextCursor;
       if (Array.isArray(found) && found.length) {
         await redisClient.del(found);

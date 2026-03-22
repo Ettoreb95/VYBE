@@ -1,6 +1,6 @@
 import logger from '../utils/logger.js';
 import { context, trace } from '@opentelemetry/api';
-import { httpRequestDuration, httpRequestTotal } from '../utils/metrics.js';
+import { httpRequestDuration, httpRequestTotal, httpRequestTotalCompat } from '../utils/metrics.js';
 import crypto from 'crypto';
 
 export default function requestLogger(req, res, next) {
@@ -12,6 +12,7 @@ export default function requestLogger(req, res, next) {
       Date.now() - start,
     );
     httpRequestTotal.inc({ method: req.method, route, status_code: res.statusCode });
+    httpRequestTotalCompat.inc({ method: req.method, route, status_code: res.statusCode });
     const salt = process.env.LOG_IP_SALT || '';
     const ipHash = crypto.createHash('sha256').update(`${req.ip}${salt}`).digest('hex');
     let traceId;

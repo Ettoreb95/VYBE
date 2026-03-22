@@ -4,7 +4,12 @@
 import { describe, it, expect, beforeAll } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
-import { metricsMiddleware, metricsAuth, metricsHandler, wsConnectionsActive } from '../../middlewares/metrics.js';
+import {
+  metricsMiddleware,
+  metricsAuth,
+  metricsHandler,
+  wsConnectionsActive,
+} from '../../middlewares/metrics.js';
 
 function makeApp(metricsToken) {
   const app = express();
@@ -48,11 +53,11 @@ describe('metrics middleware', () => {
     delete process.env.METRICS_TOKEN;
   });
 
-  it('le metriche contengono http_request_total dopo una richiesta', async () => {
+  it('le metriche contengono http_requests_total dopo una richiesta', async () => {
     const app = makeApp();
     await request(app).get('/ping');
     const res = await request(app).get('/metrics');
-    expect(res.text).toMatch(/http_request_total/);
+    expect(res.text).toMatch(/http_requests_total/);
   });
 
   it('wsConnectionsActive gauge è incrementabile', () => {

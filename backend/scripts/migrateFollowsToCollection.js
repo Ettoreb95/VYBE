@@ -11,7 +11,7 @@ const migrate = async () => {
 
   const users = await User.find(
     { $or: [{ following: { $exists: true, $ne: [] } }, { followers: { $exists: true, $ne: [] } }] },
-    { _id: 1, following: 1 }
+    { _id: 1, following: 1 },
   ).lean();
 
   console.log(`[MIGRATE] Utenti con following da migrare: ${users.length}`);
@@ -20,7 +20,7 @@ const migrate = async () => {
   let skipped = 0;
 
   for (const user of users) {
-    for (const followingId of (user.following || [])) {
+    for (const followingId of user.following || []) {
       try {
         await Follow.create({ follower: user._id, following: followingId });
         inserted++;

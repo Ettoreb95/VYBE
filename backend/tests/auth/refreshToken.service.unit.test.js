@@ -53,7 +53,7 @@ describe('Refresh Token Rotation', () => {
     await refreshTokens(raw); // prima rotazione — valida
     await expect(refreshTokens(raw)).rejects.toThrow('TOKEN_REUSE_DETECTED');
     const allFamily = await RefreshToken.find({ family });
-    expect(allFamily.every(t => t.revokedAt !== null)).toBe(true);
+    expect(allFamily.every((t) => t.revokedAt !== null)).toBe(true);
   });
 
   it('revokeAllUserTokens: revoca tutti i token attivi', async () => {

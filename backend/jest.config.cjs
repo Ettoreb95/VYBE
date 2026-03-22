@@ -80,8 +80,7 @@ module.exports = {
     '^nodemailer$': '<rootDir>/tests/__mocks__/nodemailer.js',
     '^otplib$': '<rootDir>/tests/__mocks__/otplib.js',
     '^axios$': '<rootDir>/tests/__mocks__/axios.js',
-    '^\.\.\/\.\.\/repositories\/user\.repository\.js$':
-      '<rootDir>/repositories/user.repository.js',
+    '^../../repositories/user.repository.js$': '<rootDir>/repositories/user.repository.js',
   },
   roots: ['<rootDir>'],
   moduleDirectories: ['node_modules', '<rootDir>'],

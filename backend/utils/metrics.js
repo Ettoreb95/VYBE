@@ -80,6 +80,13 @@ export const httpRequestTotal = new client.Counter({
   registers: [register],
 });
 
+export const httpRequestTotalCompat = new client.Counter({
+  name: 'http_request_total',
+  help: 'Total number of HTTP requests (compat alias)',
+  labelNames: ['method', 'route', 'status_code'],
+  registers: [register],
+});
+
 export const activeWebSocketConnections = new client.Gauge({
   name: 'websocket_connections_active',
   help: 'Number of active WebSocket connections',

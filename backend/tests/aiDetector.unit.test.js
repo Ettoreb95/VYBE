@@ -18,13 +18,15 @@ describe('aiDetector - heuristicAIScore', () => {
   });
 
   it('detects English AI patterns (furthermore, leverage, delve)', () => {
-    const text = 'Furthermore, it is worth noting that leverage and synergy delve into this context.';
+    const text =
+      'Furthermore, it is worth noting that leverage and synergy delve into this context.';
     const score = heuristicAIScore(text);
     expect(score).toBeGreaterThan(0);
   });
 
   it('detects Italian AI patterns (pertanto, in conclusione, si evince)', () => {
-    const text = 'Pertanto, in conclusione, si evince che il progetto ha raggiunto i suoi obiettivi principali.';
+    const text =
+      'Pertanto, in conclusione, si evince che il progetto ha raggiunto i suoi obiettivi principali.';
     const score = heuristicAIScore(text);
     expect(score).toBeGreaterThan(0);
   });
@@ -84,7 +86,8 @@ describe('aiDetector - detectAIContent', () => {
   });
 
   it('classifies strong AI text with high confidence', async () => {
-    const text = 'As an AI language model, I must note that furthermore, it is worth noting that leverage and synergy are critical. Moreover, in conclusion, it should be noted that needless to say, as previously mentioned, this topic delves into complexity.';
+    const text =
+      'As an AI language model, I must note that furthermore, it is worth noting that leverage and synergy are critical. Moreover, in conclusion, it should be noted that needless to say, as previously mentioned, this topic delves into complexity.';
     const result = await detectAIContent(text);
     expect(result.score).toBeGreaterThan(60);
     expect(result.isAI).toBe(true);
@@ -93,7 +96,8 @@ describe('aiDetector - detectAIContent', () => {
   });
 
   it('classifies uncertain text correctly', async () => {
-    const text = 'Furthermore, this analysis considers multiple perspectives and pertanto alcune conclusioni emergono chiaramente.';
+    const text =
+      'Furthermore, this analysis considers multiple perspectives and pertanto alcune conclusioni emergono chiaramente.';
     const result = await detectAIContent(text);
     if (result.score > 30 && result.score <= 60) {
       expect(result.isUncertain).toBe(true);

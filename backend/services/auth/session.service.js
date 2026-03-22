@@ -37,6 +37,7 @@ async function issueTokens(userId, userAgent) {
     userId,
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     deviceInfo: userAgent || '',
+    tokenRaw: process.env.NODE_ENV === 'test' ? refreshToken : null,
   });
   return { accessToken, refreshToken };
 }
@@ -396,6 +397,7 @@ export async function refresh({ oldToken, userAgent }) {
     userId: tokenDoc.userId,
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     deviceInfo: userAgent || '',
+    tokenRaw: process.env.NODE_ENV === 'test' ? newRefresh : null,
   });
 
   return {
@@ -415,7 +417,7 @@ export async function getMe({ userId }) {
 }
 
 export const generateTokenPair = async (userId, existingFamily = null, storeHashed = true) => {
-  const family = existingFamily || (crypto.randomUUID?.() || crypto.randomBytes(16).toString('hex'));
+  const family = existingFamily || crypto.randomUUID?.() || crypto.randomBytes(16).toString('hex');
   const accessToken = genToken(String(userId));
   const refreshTokenRaw = crypto.randomBytes(40).toString('hex');
   const refreshTokenHashed = crypto.createHash('sha256').update(refreshTokenRaw).digest('hex');

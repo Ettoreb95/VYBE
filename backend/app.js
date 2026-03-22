@@ -275,7 +275,9 @@ app.use((err, req, res, next) => {
     }
   } catch {}
   logger.error('ERROR', { error: err, traceId, spanId });
-  return res.status(500).json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
+  return res
+    .status(500)
+    .json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
 });
 
 export { app };

@@ -8,7 +8,10 @@ import { createUserAndLogin } from './helpers.js';
 
 describe('Notification Controller', () => {
   it('Elenco, conteggio, mark read e delete notifiche', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'notif_ctrl_u1', email: 'nc1@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'notif_ctrl_u1',
+      email: 'nc1@example.com',
+    });
     const list = await request(app).get('/api/v1/notifications').set('Cookie', token);
     expect(list.statusCode).toBe(200);
     expect(list.body.success).toBe(true);
@@ -51,4 +54,3 @@ describe('Notification Controller', () => {
     expect(delAll.statusCode).toBe(200);
   });
 });
-

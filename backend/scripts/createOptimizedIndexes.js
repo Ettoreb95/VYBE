@@ -29,12 +29,20 @@ async function ensureIndex(collection, keys, options = {}) {
     return { status: 'exists' };
   }
   if (DRY_RUN) {
-    logger.info('Dry-run: indice da creare', { collection: collection.collectionName, keys, options });
+    logger.info('Dry-run: indice da creare', {
+      collection: collection.collectionName,
+      keys,
+      options,
+    });
     return { status: 'dry-run' };
   }
   try {
     const name = await collection.createIndex(keys, options);
-    logger.info('Indice creato', { collection: collection.collectionName, keys, options: { ...options, name } });
+    logger.info('Indice creato', {
+      collection: collection.collectionName,
+      keys,
+      options: { ...options, name },
+    });
     return { status: 'created', name };
   } catch (err) {
     const msg = err?.message || '';
@@ -46,7 +54,11 @@ async function ensureIndex(collection, keys, options = {}) {
       });
       return { status: 'exists_conflict' };
     }
-    logger.error('Errore creazione indice', { collection: collection.collectionName, keys, error: msg });
+    logger.error('Errore creazione indice', {
+      collection: collection.collectionName,
+      keys,
+      error: msg,
+    });
     throw err;
   }
 }
@@ -69,7 +81,10 @@ async function ensureUserTextIndex() {
       await collection.dropIndex(textIdx.name);
       logger.info('Indice testo utente precedente rimosso', { name: textIdx.name });
     } catch (err) {
-      logger.warn('Drop indice testo utente fallito (continua)', { error: err.message, name: textIdx.name });
+      logger.warn('Drop indice testo utente fallito (continua)', {
+        error: err.message,
+        name: textIdx.name,
+      });
     }
   }
   return ensureIndex(collection, desired, { name: 'user_text_search' });
@@ -83,14 +98,26 @@ async function run() {
     logger.info('Connessione MongoDB aperta');
 
     // Post indexes
-    await ensureIndex(Post.collection, { status: 1, createdAt: -1 }, { name: 'post_status_createdAt' });
-    await ensureIndex(Post.collection, { author: 1, createdAt: -1 }, { name: 'post_author_createdAt' });
+    await ensureIndex(
+      Post.collection,
+      { status: 1, createdAt: -1 },
+      { name: 'post_status_createdAt' },
+    );
+    await ensureIndex(
+      Post.collection,
+      { author: 1, createdAt: -1 },
+      { name: 'post_author_createdAt' },
+    );
     await ensureIndex(
       Post.collection,
       { targetThreads: 1, status: 1, createdAt: -1 },
       { name: 'post_targetThreads_status_createdAt' },
     );
-    await ensureIndex(Post.collection, { engagementScore: -1 }, { name: 'post_engagementScore_desc' });
+    await ensureIndex(
+      Post.collection,
+      { engagementScore: -1 },
+      { name: 'post_engagementScore_desc' },
+    );
 
     // User indexes
     const ihModelPresent = !!InteractionHistory?.collection;

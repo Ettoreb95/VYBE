@@ -35,7 +35,7 @@ function log(level, consoleMethod, args) {
     }
     return arg;
   });
-  // eslint-disable-next-line no-console
+
   console[consoleMethod](prefix, ...enriched);
 }
 

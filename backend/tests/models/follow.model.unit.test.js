@@ -29,15 +29,13 @@ describe('Follow model — validazioni', () => {
 
   it('deve rifiutare follow duplicato (unique index)', async () => {
     await Follow.create({ follower: userA, following: userB });
-    await expect(
-      Follow.create({ follower: userA, following: userB })
-    ).rejects.toThrow();
+    await expect(Follow.create({ follower: userA, following: userB })).rejects.toThrow();
   });
 
   it('deve rifiutare self-follow', async () => {
-    await expect(
-      Follow.create({ follower: userA, following: userA })
-    ).rejects.toThrow('Non puoi seguire te stesso');
+    await expect(Follow.create({ follower: userA, following: userA })).rejects.toThrow(
+      'Non puoi seguire te stesso',
+    );
   });
 
   it('deve permettere follow inverso (B segue A)', async () => {

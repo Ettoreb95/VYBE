@@ -8,7 +8,10 @@ import { createUserAndLogin } from './helpers.js';
 
 describe('Comment Controllers', () => {
   it('POST /api/v1/comments/create aggiunge commento', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'comment_ctrl_u1', email: 'cc1@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'comment_ctrl_u1',
+      email: 'cc1@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -26,7 +29,10 @@ describe('Comment Controllers', () => {
   });
 
   it('PUT /api/v1/comments/:commentId/like toggla like', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'comment_ctrl_u2', email: 'cc2@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'comment_ctrl_u2',
+      email: 'cc2@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -35,7 +41,8 @@ describe('Comment Controllers', () => {
     const postId = created.body.post._id;
     const c = await request(app)
       .post('/api/v1/comments/create')
-      .set('Cookie', token)
+      .set('x-csrf-token', csrfToken)
+      .set('Cookie', `${token}; csrf-token=${csrfToken}`)
       .send({ content: 'Mi piace', postId });
     const commentId = c.body.comment._id;
     const like1 = await request(app)
@@ -51,7 +58,10 @@ describe('Comment Controllers', () => {
   });
 
   it('PUT /api/v1/comments/:commentId modifica contenuto', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'comment_ctrl_u3', email: 'cc3@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'comment_ctrl_u3',
+      email: 'cc3@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -60,7 +70,8 @@ describe('Comment Controllers', () => {
     const postId = created.body.post._id;
     const c = await request(app)
       .post('/api/v1/comments/create')
-      .set('Cookie', token)
+      .set('x-csrf-token', csrfToken)
+      .set('Cookie', `${token}; csrf-token=${csrfToken}`)
       .send({ content: 'Da editare', postId });
     const commentId = c.body.comment._id;
     const res = await request(app)
@@ -73,7 +84,10 @@ describe('Comment Controllers', () => {
   });
 
   it('GET /api/v1/comments/:postId ritorna lista paginata', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'comment_ctrl_u4', email: 'cc4@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'comment_ctrl_u4',
+      email: 'cc4@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -85,14 +99,20 @@ describe('Comment Controllers', () => {
       .set('x-csrf-token', csrfToken)
       .set('Cookie', `${token}; csrf-token=${csrfToken}`)
       .send({ content: 'c1', postId });
-    const res = await request(app).get(`/api/v1/comments/${postId}`).set('Cookie', token).query({ page: 1, limit: 10 });
+    const res = await request(app)
+      .get(`/api/v1/comments/${postId}`)
+      .set('Cookie', token)
+      .query({ page: 1, limit: 10 });
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
     expect(Array.isArray(res.body.comments)).toBe(true);
   });
 
   it('DELETE /api/v1/comments/:commentId rimuove commento', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'comment_ctrl_u5', email: 'cc5@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'comment_ctrl_u5',
+      email: 'cc5@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -101,7 +121,8 @@ describe('Comment Controllers', () => {
     const postId = created.body.post._id;
     const c = await request(app)
       .post('/api/v1/comments/create')
-      .set('Cookie', token)
+      .set('x-csrf-token', csrfToken)
+      .set('Cookie', `${token}; csrf-token=${csrfToken}`)
       .send({ content: 'Da rimuovere', postId });
     const commentId = c.body.comment._id;
     const res = await request(app)

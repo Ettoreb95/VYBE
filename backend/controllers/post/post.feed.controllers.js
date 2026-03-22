@@ -46,7 +46,11 @@ export const getFollowingPosts = async (req, res, next) => {
         const [likesCount, likedByMe, recentLikeDocs] = await Promise.all([
           Like.countDocuments({ post: post._id }),
           Like.exists({ liker: userId, post: post._id }),
-          Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+          Like.find({ post: post._id })
+            .sort({ createdAt: -1 })
+            .limit(3)
+            .populate('liker', 'username profileImage')
+            .lean(),
         ]);
         const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
         return {
@@ -110,7 +114,11 @@ export const getTopInteractionsPosts = async (req, res, next) => {
       topPosts.map(async (post) => {
         const [likedByMe, recentLikeDocs] = await Promise.all([
           Like.exists({ liker: userId, post: post._id }),
-          Like.find({ post: post._id }).sort({ createdAt: -1 }).limit(3).populate('liker', 'username profileImage').lean(),
+          Like.find({ post: post._id })
+            .sort({ createdAt: -1 })
+            .limit(3)
+            .populate('liker', 'username profileImage')
+            .lean(),
         ]);
         const recentLikes = recentLikeDocs.map((d) => d.liker).filter(Boolean);
         return {

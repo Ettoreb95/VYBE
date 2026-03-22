@@ -112,7 +112,9 @@ describe('session.service — logout + logoutAll', () => {
       accessToken: login.accessToken,
     });
     const hashed = crypto.createHash('sha256').update(login.refreshToken).digest('hex');
-    const doc = await RefreshToken.findOne({ token: hashed }) || await RefreshToken.findOne({ token: login.refreshToken });
+    const doc =
+      (await RefreshToken.findOne({ token: hashed })) ||
+      (await RefreshToken.findOne({ token: login.refreshToken }));
     expect(doc.revoked).toBe(true);
   });
 
@@ -156,9 +158,15 @@ describe('session.service — refresh', () => {
       ip: '127.0.0.1',
       userAgent: 'vitest',
     });
-    const first = await sessionService.refresh({ oldToken: login.refreshToken, userAgent: 'vitest' });
+    const first = await sessionService.refresh({
+      oldToken: login.refreshToken,
+      userAgent: 'vitest',
+    });
     expect(first.statusCode).toBe(200);
-    const reuse = await sessionService.refresh({ oldToken: login.refreshToken, userAgent: 'vitest' });
+    const reuse = await sessionService.refresh({
+      oldToken: login.refreshToken,
+      userAgent: 'vitest',
+    });
     expect(reuse.statusCode).toBe(401);
     expect(reuse.clearCookies).toBe(true);
   });
@@ -184,10 +192,15 @@ describe('session.service — refresh', () => {
       ip: '127.0.0.1',
       userAgent: 'device-B',
     });
-    const rA = await sessionService.refresh({ oldToken: loginA.refreshToken, userAgent: 'device-A' });
+    const rA = await sessionService.refresh({
+      oldToken: loginA.refreshToken,
+      userAgent: 'device-A',
+    });
     expect(rA.statusCode).toBe(200);
     const hashedB = crypto.createHash('sha256').update(loginB.refreshToken).digest('hex');
-    const docB = await RefreshToken.findOne({ token: hashedB }) || await RefreshToken.findOne({ token: loginB.refreshToken });
+    const docB =
+      (await RefreshToken.findOne({ token: hashedB })) ||
+      (await RefreshToken.findOne({ token: loginB.refreshToken }));
     expect(docB).toBeTruthy();
     expect(docB.revoked).toBeFalsy();
   });

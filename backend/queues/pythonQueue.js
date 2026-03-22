@@ -37,4 +37,3 @@ export const enqueuePythonJob = async (jobType, payload, opts = {}) => {
     jobId: opts.jobId || `${jobType}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   });
 };
-

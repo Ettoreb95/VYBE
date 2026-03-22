@@ -409,21 +409,23 @@ export const searchThreads = async (req, res, next) => {
 
     const total = await Post.countDocuments(query);
 
-    const processedThreads = await Promise.all(threads.map(async (thread) => {
-      // Extract hashtags from content (simple regex)
-      const hashtags = thread.content.match(/#[a-z0-9_]+/gi) || [];
+    const processedThreads = await Promise.all(
+      threads.map(async (thread) => {
+        // Extract hashtags from content (simple regex)
+        const hashtags = thread.content.match(/#[a-z0-9_]+/gi) || [];
 
-      const likesCount = await Like.countDocuments({ post: thread._id });
-      return {
-        _id: thread._id,
-        title: thread.title,
-        content: thread.content,
-        author: thread.author,
-        hashtags: hashtags,
-        likesCount,
-        createdAt: thread.createdAt,
-      };
-    }));
+        const likesCount = await Like.countDocuments({ post: thread._id });
+        return {
+          _id: thread._id,
+          title: thread.title,
+          content: thread.content,
+          author: thread.author,
+          hashtags: hashtags,
+          likesCount,
+          createdAt: thread.createdAt,
+        };
+      }),
+    );
 
     res.status(200).json({
       threads: processedThreads,

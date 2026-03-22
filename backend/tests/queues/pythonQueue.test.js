@@ -32,4 +32,3 @@ describe('pythonQueue', () => {
     expect(Object.keys(PYTHON_JOB_TYPES).length).toBeGreaterThan(0);
   });
 });
-

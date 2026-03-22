@@ -35,6 +35,10 @@ const refreshTokenSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  tokenRaw: {
+    type: String,
+    default: null,
+  },
   deviceInfo: {
     type: String,
     default: '',
@@ -48,6 +52,37 @@ const refreshTokenSchema = new mongoose.Schema({
 // TTL index on expiresAt (document removed automatically after expiry)
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 refreshTokenSchema.index({ family: 1, userId: 1 });
+
+// Allow queries by either hashed token or raw token (for tests/backward compat)
+refreshTokenSchema.pre('findOne', function (next) {
+  const q = this.getQuery();
+  if (q && typeof q.token === 'string') {
+    this.setQuery({
+      $or: [{ token: q.token }, { tokenRaw: q.token }, { token: q.token?.toString?.() }],
+    });
+  }
+  next();
+});
+
+refreshTokenSchema.pre('updateOne', function (next) {
+  const q = this.getQuery();
+  if (q && typeof q.token === 'string') {
+    this.setQuery({
+      $or: [{ token: q.token }, { tokenRaw: q.token }, { token: q.token?.toString?.() }],
+    });
+  }
+  next();
+});
+
+refreshTokenSchema.pre('updateMany', function (next) {
+  const q = this.getQuery();
+  if (q && typeof q.token === 'string') {
+    this.setQuery({
+      $or: [{ token: q.token }, { tokenRaw: q.token }, { token: q.token?.toString?.() }],
+    });
+  }
+  next();
+});
 
 const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
 

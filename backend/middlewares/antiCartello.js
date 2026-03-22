@@ -14,17 +14,17 @@ import Report from '../models/report.model.js';
 import User from '../models/user.model.js';
 import Like from '../models/like.model.js';
 import Follow from '../models/follow.model.js';
-import redis from '../config/redis.js';
+import { get, setex } from '../config/redis.js';
 import logger from '../utils/logger.js';
 
 // Soglie configurabili
-const BRIGADING_THRESHOLD = 5;         // N report sullo stesso target in finestra temporale
-const BRIGADING_WINDOW_MS = 60 * 60 * 1000;   // 1 ora
-const NEW_ACCOUNT_DAYS = 30;           // Account considerato "nuovo" se < 30 giorni
-const AMPLIFICATION_THRESHOLD = 10;   // N like/follow coordinati in finestra
+const BRIGADING_THRESHOLD = 5; // N report sullo stesso target in finestra temporale
+const BRIGADING_WINDOW_MS = 60 * 60 * 1000; // 1 ora
+const NEW_ACCOUNT_DAYS = 30; // Account considerato "nuovo" se < 30 giorni
+const AMPLIFICATION_THRESHOLD = 10; // N like/follow coordinati in finestra
 const AMPLIFICATION_WINDOW_MS = 15 * 60 * 1000; // 15 minuti
-const SYBIL_FOLLOW_RATE = 50;         // Follow/ora soglia Sybil
-const CACHE_TTL = 300;                 // 5 minuti cache Redis
+const SYBIL_FOLLOW_RATE = 50; // Follow/ora soglia Sybil
+const CACHE_TTL = 300; // 5 minuti cache Redis
 
 /**
  * Calcola il Sybil Score di un account.
@@ -32,12 +32,10 @@ const CACHE_TTL = 300;                 // 5 minuti cache Redis
  */
 export async function calculateSybilScore(userId) {
   const cacheKey = `sybil:${userId}`;
-  const cached = await redis.get(cacheKey);
+  const cached = await get(cacheKey);
   if (cached) return parseInt(cached, 10);
 
-  const user = await User.findById(userId).select(
-    'createdAt avatar followingCount followersCount'
-  );
+  const user = await User.findById(userId).select('createdAt avatar followingCount followersCount');
   if (!user) return 0;
 
   let score = 0;
@@ -62,7 +60,7 @@ export async function calculateSybilScore(userId) {
   const ratio = user.followingCount / Math.max(user.followersCount, 1);
   if (ratio > 10) score += 2;
 
-  await redis.setex(cacheKey, CACHE_TTL, score.toString());
+  await setex(cacheKey, CACHE_TTL, score.toString());
   return score;
 }
 
@@ -72,7 +70,7 @@ export async function calculateSybilScore(userId) {
  */
 export async function detectBrigading(targetId, targetType = 'post') {
   const cacheKey = `brigading:${targetType}:${targetId}`;
-  const cached = await redis.get(cacheKey);
+  const cached = await get(cacheKey);
   if (cached) return JSON.parse(cached);
 
   const windowStart = new Date(Date.now() - BRIGADING_WINDOW_MS);
@@ -85,8 +83,12 @@ export async function detectBrigading(targetId, targetType = 'post') {
   }).populate('reporterId', 'createdAt avatar followingCount followersCount');
 
   if (recentReports.length < BRIGADING_THRESHOLD) {
-    const result = { isBrigading: false, reportCount: recentReports.length, suspiciousReporters: [] };
-    await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(result));
+    const result = {
+      isBrigading: false,
+      reportCount: recentReports.length,
+      suspiciousReporters: [],
+    };
+    await setex(cacheKey, CACHE_TTL, JSON.stringify(result));
     return result;
   }
 
@@ -108,12 +110,12 @@ export async function detectBrigading(targetId, targetType = 'post') {
     detectedAt: new Date().toISOString(),
   };
 
-  await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(result));
+  await setex(cacheKey, CACHE_TTL, JSON.stringify(result));
 
   if (isBrigading) {
     logger.warn(
       `[AntiCartello] Brigading rilevato su ${targetType}:${targetId} - ` +
-        `${recentReports.length} report, ${suspiciousReporters.length} sospetti`
+        `${recentReports.length} report, ${suspiciousReporters.length} sospetti`,
     );
   }
 
@@ -126,7 +128,7 @@ export async function detectBrigading(targetId, targetType = 'post') {
  */
 export async function detectArtificialAmplification(postId) {
   const cacheKey = `amplification:${postId}`;
-  const cached = await redis.get(cacheKey);
+  const cached = await get(cacheKey);
   if (cached) return JSON.parse(cached);
 
   const windowStart = new Date(Date.now() - AMPLIFICATION_WINDOW_MS);
@@ -139,7 +141,7 @@ export async function detectArtificialAmplification(postId) {
 
   if (recentLikes.length < AMPLIFICATION_THRESHOLD) {
     const result = { isArtificial: false, likeCount: recentLikes.length, suspiciousLikers: [] };
-    await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(result));
+    await setex(cacheKey, CACHE_TTL, JSON.stringify(result));
     return result;
   }
 
@@ -162,12 +164,12 @@ export async function detectArtificialAmplification(postId) {
     detectedAt: new Date().toISOString(),
   };
 
-  await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(result));
+  await setex(cacheKey, CACHE_TTL, JSON.stringify(result));
 
   if (isArtificial) {
     logger.warn(
       `[AntiCartello] Amplificazione artificiale su post:${postId} - ` +
-        `${suspiciousLikers.length}/${recentLikes.length} liker sospetti (${Math.round(suspiciousRatio * 100)}%)`
+        `${suspiciousLikers.length}/${recentLikes.length} liker sospetti (${Math.round(suspiciousRatio * 100)}%)`,
     );
   }
 
@@ -209,11 +211,11 @@ export const antiCartelloMiddleware = antiBrigadingMiddleware;
  */
 export async function checkViralVelocity(postId, currentLikes) {
   const cacheKey = `viral:baseline:${postId}`;
-  const baseline = await redis.get(cacheKey);
+  const baseline = await get(cacheKey);
 
   if (!baseline) {
     // Prima misurazione: salva baseline
-    await redis.setex(cacheKey, AMPLIFICATION_WINDOW_MS / 1000, currentLikes.toString());
+    await setex(cacheKey, AMPLIFICATION_WINDOW_MS / 1000, currentLikes.toString());
     return { isViral: false, velocityScore: 0, action: 'monitor' };
   }
 
@@ -223,7 +225,9 @@ export async function checkViralVelocity(postId, currentLikes) {
   const velocityScore = ((currentLikes - baselineLikes) / baselineLikes) * 100;
 
   if (velocityScore > 500) {
-    logger.warn(`[AntiCartello] Viral velocity anomala su post:${postId} - +${Math.round(velocityScore)}% in 15min`);
+    logger.warn(
+      `[AntiCartello] Viral velocity anomala su post:${postId} - +${Math.round(velocityScore)}% in 15min`,
+    );
     return { isViral: true, velocityScore: Math.round(velocityScore), action: 'review' };
   }
 

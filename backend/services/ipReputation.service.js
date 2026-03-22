@@ -19,10 +19,7 @@ export async function checkIpReputation(ip) {
     logger.warn('Redis miss for IP reputation', { ip });
   }
 
-  const results = await Promise.allSettled([
-    checkAbuseIPDB(ip),
-    checkIPQualityScore(ip),
-  ]);
+  const results = await Promise.allSettled([checkAbuseIPDB(ip), checkIPQualityScore(ip)]);
 
   let totalScore = 0;
   let sources = 0;
@@ -72,7 +69,7 @@ async function checkIPQualityScore(ip) {
   if (!IPQUALITYSCORE_KEY) throw new Error('IPQUALITYSCORE_API_KEY not set');
   const response = await axios.get(
     `https://ipqualityscore.com/api/json/ip/${IPQUALITYSCORE_KEY}/${ip}`,
-    { params: { strictness: 1, allow_public_access_points: true }, timeout: 5000 }
+    { params: { strictness: 1, allow_public_access_points: true }, timeout: 5000 },
   );
   return response.data;
 }

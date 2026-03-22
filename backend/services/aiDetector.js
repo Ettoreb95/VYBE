@@ -83,12 +83,29 @@ const IT_PATTERN_WEIGHTS = new Map([
  */
 function detectLanguage(text) {
   const lower = text.toLowerCase();
-  const itMarkers = ['della', 'dello', 'degli', 'delle', 'sono', 'questo', 'questa', 'anche', 'come', 'non', 'con', 'per'];
+  const itMarkers = [
+    'della',
+    'dello',
+    'degli',
+    'delle',
+    'sono',
+    'questo',
+    'questa',
+    'anche',
+    'come',
+    'non',
+    'con',
+    'per',
+  ];
   const enMarkers = ['the', 'and', 'this', 'that', 'with', 'for', 'are', 'you', 'have', 'not'];
   let itScore = 0;
   let enScore = 0;
-  itMarkers.forEach(w => { if (lower.includes(' ' + w + ' ')) itScore++; });
-  enMarkers.forEach(w => { if (lower.includes(' ' + w + ' ')) enScore++; });
+  itMarkers.forEach((w) => {
+    if (lower.includes(' ' + w + ' ')) itScore++;
+  });
+  enMarkers.forEach((w) => {
+    if (lower.includes(' ' + w + ' ')) enScore++;
+  });
   return itScore > enScore ? 'it' : 'en';
 }
 
@@ -112,7 +129,7 @@ function computeEntropy(text) {
  */
 function detectListAbuse(text) {
   const lines = text.split('\n');
-  const listLines = lines.filter(l => /^\s*[-*•]\s+/.test(l) || /^\s*\d+\.\s+/.test(l));
+  const listLines = lines.filter((l) => /^\s*[-*•]\s+/.test(l) || /^\s*\d+\.\s+/.test(l));
   const ratio = listLines.length / (lines.length || 1);
   return ratio > 0.35 ? Math.round(ratio * 20) : 0;
 }
@@ -121,9 +138,9 @@ function detectListAbuse(text) {
  * Detects perfect paragraph uniformity (AI tends to write very uniform paragraph lengths).
  */
 function detectParagraphUniformity(text) {
-  const paragraphs = text.split(/\n{2,}/).filter(p => p.trim().length > 20);
+  const paragraphs = text.split(/\n{2,}/).filter((p) => p.trim().length > 20);
   if (paragraphs.length < 3) return 0;
-  const lengths = paragraphs.map(p => p.trim().length);
+  const lengths = paragraphs.map((p) => p.trim().length);
   const mean = lengths.reduce((a, b) => a + b, 0) / lengths.length;
   const variance = lengths.reduce((acc, l) => acc + Math.pow(l - mean, 2), 0) / lengths.length;
   const cv = Math.sqrt(variance) / (mean || 1); // coefficient of variation
@@ -137,11 +154,19 @@ function detectParagraphUniformity(text) {
 function detectPositiveOpeners(text) {
   const lower = text.trim().toLowerCase();
   const openers = [
-    'great question', 'certainly!', 'absolutely!', 'of course!',
-    'sure!', 'happy to help', 'ottima domanda', 'certamente!',
-    'assolutamente!', 'naturalmente!', 'certo!',
+    'great question',
+    'certainly!',
+    'absolutely!',
+    'of course!',
+    'sure!',
+    'happy to help',
+    'ottima domanda',
+    'certamente!',
+    'assolutamente!',
+    'naturalmente!',
+    'certo!',
   ];
-  return openers.some(o => lower.startsWith(o)) ? 12 : 0;
+  return openers.some((o) => lower.startsWith(o)) ? 12 : 0;
 }
 
 /**
@@ -149,7 +174,8 @@ function detectPositiveOpeners(text) {
  * Returns a raw score (higher = more AI-like).
  */
 export function heuristicAIScore(text) {
-  if (!text || text.length < 20) return 0;
+  if (typeof text !== 'string') return 0;
+  if (!text || text.length < 30) return 0;
 
   const lower = text.toLowerCase();
   const lang = detectLanguage(text);
@@ -164,11 +190,12 @@ export function heuristicAIScore(text) {
   }
 
   // 2. Sentence length analysis
-  const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 5);
+  const sentences = text.split(/[.!?]+/).filter((s) => s.trim().length > 5);
   if (sentences.length > 2) {
-    const lengths = sentences.map(s => s.trim().split(/\s+/).length);
+    const lengths = sentences.map((s) => s.trim().split(/\s+/).length);
     const mean = lengths.reduce((a, b) => a + b, 0) / lengths.length;
-    const variance = lengths.reduce((acc, l) => acc + Math.pow(l - mean, 2), 0) / (lengths.length || 1);
+    const variance =
+      lengths.reduce((acc, l) => acc + Math.pow(l - mean, 2), 0) / (lengths.length || 1);
     if (variance < 500 && mean > 80) {
       raw += 15; // very uniform long sentences = AI signature
     } else if (variance < 300 && mean > 15) {
@@ -178,7 +205,10 @@ export function heuristicAIScore(text) {
 
   // 3. Punctuation-to-word ratio heuristic
   const wordCount = lower.split(/\s+/).filter(Boolean).length;
-  const contractions = (lower.match(/\b(don't|can't|won't|I'm|it's|that's|non \u00e8|non c'\u00e8)\b/gi) || []).length;
+  if (wordCount < 8) return 0;
+  const contractions = (
+    lower.match(/\b(don't|can't|won't|I'm|it's|that's|non \u00e8|non c'\u00e8)\b/gi) || []
+  ).length;
   if (wordCount > 20 && contractions === 0) raw += 5;
 
   // 4. Entropy analysis (low entropy = AI-like)
@@ -197,15 +227,29 @@ export function heuristicAIScore(text) {
 
   // 8. Excessive hedging / disclaimer patterns
   const hedges = [
-    'please note', 'it is important to', 'keep in mind',
-    'si prega di notare', 'è importante ricordare', 'tieni presente',
+    'please note',
+    'it is important to',
+    'keep in mind',
+    'si prega di notare',
+    'è importante ricordare',
+    'tieni presente',
   ];
-  const hedgeCount = hedges.filter(h => lower.includes(h)).length;
+  const hedgeCount = hedges.filter((h) => lower.includes(h)).length;
   if (hedgeCount >= 2) raw += hedgeCount * 5;
+
+  // 9. Explicit AI self-disclosure boost (Italian/English)
+  const explicitAI = [
+    'intelligenza artificiale',
+    'come intelligenza artificiale',
+    'as an ai',
+    'as a language model',
+    'non posso esprimere opinioni personali',
+  ];
+  if (explicitAI.some((p) => lower.includes(p))) raw += 20;
 
   // Normalize score to 0-100
   const norm = Math.log(len + 10);
-  const score = Math.min(100, (Math.round((raw / (norm * 10)) * 100) / 100) * 100) || 0;
+  const score = Math.min(100, (Math.round((raw / (norm * 12)) * 100) / 100) * 100) || 0;
   return Math.max(0, Math.min(100, score));
 }
 
@@ -215,8 +259,8 @@ export function heuristicAIScore(text) {
  */
 export async function detectAIContent(text) {
   const score = heuristicAIScore(text || '');
-  const isAI = score > 60;
-  const isUncertain = score > 30 && score <= 60;
+  const isAI = score > 65;
+  const isUncertain = score > 35 && score <= 65;
   let label = null;
   if (isAI) label = 'Generato con IA';
   else if (isUncertain) label = 'Possibile contenuto IA';

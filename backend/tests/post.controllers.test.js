@@ -8,7 +8,10 @@ import { createUserAndLogin } from './helpers.js';
 
 describe('Post Controllers', () => {
   it('POST /api/v1/posts/create crea post semplice', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'post_ctrl_u1', email: 'pc1@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'post_ctrl_u1',
+      email: 'pc1@example.com',
+    });
     const res = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -20,7 +23,10 @@ describe('Post Controllers', () => {
   });
 
   it('POST /api/v1/posts/create 400 senza contenuto', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'post_ctrl_u2', email: 'pc2@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'post_ctrl_u2',
+      email: 'pc2@example.com',
+    });
     const res = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -31,7 +37,10 @@ describe('Post Controllers', () => {
   });
 
   it('GET /api/v1/posts/feed ritorna feed', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'post_ctrl_u3', email: 'pc3@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'post_ctrl_u3',
+      email: 'pc3@example.com',
+    });
     await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -44,7 +53,10 @@ describe('Post Controllers', () => {
   });
 
   it('PUT /api/v1/posts/:id/like toggla like', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'post_ctrl_u4', email: 'pc4@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'post_ctrl_u4',
+      email: 'pc4@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -66,7 +78,10 @@ describe('Post Controllers', () => {
   });
 
   it('GET /api/v1/posts/:id/likes ritorna lista', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'post_ctrl_u5', email: 'pc5@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'post_ctrl_u5',
+      email: 'pc5@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -80,7 +95,10 @@ describe('Post Controllers', () => {
   });
 
   it('Poll: vote ed export CSV', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'post_ctrl_u6', email: 'pc6@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'post_ctrl_u6',
+      email: 'pc6@example.com',
+    });
     const poll = {
       question: 'Quale?',
       options: [{ text: 'A' }, { text: 'B' }],

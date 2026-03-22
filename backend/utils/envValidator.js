@@ -28,7 +28,7 @@ export const validateEnv = () => {
       const val = process.env[key];
       if (val && val.length < minLen) {
         throw new Error(
-          `Env var ${key} is too short (${val.length} chars). Minimum required: ${minLen} chars.`
+          `Env var ${key} is too short (${val.length} chars). Minimum required: ${minLen} chars.`,
         );
       }
     }

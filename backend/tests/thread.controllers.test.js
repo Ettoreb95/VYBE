@@ -8,7 +8,10 @@ import { createUserAndLogin } from './helpers.js';
 
 describe('Thread Controllers', () => {
   it('Search, mark read, hide/unhide', async () => {
-    const { token, csrfToken } = await createUserAndLogin({ username: 'thread_ctrl_u1', email: 'tc1@example.com' });
+    const { token, csrfToken } = await createUserAndLogin({
+      username: 'thread_ctrl_u1',
+      email: 'tc1@example.com',
+    });
     const created = await request(app)
       .post('/api/v1/posts/create')
       .set('x-csrf-token', csrfToken)
@@ -37,4 +40,3 @@ describe('Thread Controllers', () => {
     expect(unhide.statusCode).toBe(200);
   });
 });
-
