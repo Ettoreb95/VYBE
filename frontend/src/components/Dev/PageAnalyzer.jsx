@@ -3,6 +3,8 @@ import { useLocation } from 'react-router-dom';
 import { analyzePage } from '../../utils/pageAnalysis';
 
 const PageAnalyzer = () => {
+  const enabled =
+    (import.meta?.env?.VITE_ENABLE_PAGE_ANALYZER || '').toString().toLowerCase() === 'true';
   const [isOpen, setIsOpen] = useState(false);
   const [analysis, setAnalysis] = useState(null);
   const [activeTab, setActiveTab] = useState('issues');
@@ -30,10 +32,12 @@ const PageAnalyzer = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (enabled && isOpen) {
       runAnalysis();
     }
-  }, [isOpen, runAnalysis]);
+  }, [enabled, isOpen, runAnalysis]);
+
+  if (!enabled) return null;
 
   if (!isOpen) {
     return (

@@ -17,3 +17,7 @@ import './offensiveTerm.model.js';
 import './userThreadStatus.model.js';
 import './RefreshToken.js';
 import './consent.model.js';
+import './contribution.model.js';
+import './ispira.model.js';
+import './vybe.model.js';
+import './sanctionLog.model.js';

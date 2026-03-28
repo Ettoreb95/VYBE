@@ -32,3 +32,6 @@ backend/.env.test
 backend/.env.*.local
 frontend/stats.html
 frontend/dev-dist/
+playwright-report/
+test-results/
+e2e/storageState.json

@@ -3,11 +3,13 @@ import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, UserCheck } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { buildUserBadges } from '../../utils/topicBadgeAdapter';
 
 const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { _id, username, name, profileImage, bio, profession, followersCount } = user;
+  const badges = buildUserBadges(user);
 
   const handleCardClick = () => {
     navigate(`/profile/${username}`);
@@ -60,6 +62,20 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
             <span className="text-sm text-[var(--text-secondary)] truncate">@{username}</span>
             {profession && (
               <span className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{profession}</span>
+            )}
+            {badges.length > 0 && (
+              <div className="mt-2 flex items-center gap-1">
+                {badges.map((b) => (
+                  <span
+                    key={`${b.topic}-${b.level}`}
+                    className="inline-flex items-center justify-center w-5 h-5 rounded-full"
+                    style={{ backgroundColor: b.color, color: '#fff' }}
+                    title={b.title}
+                  >
+                    <b.Icon size={12} />
+                  </span>
+                ))}
+              </div>
             )}
           </div>
         </div>

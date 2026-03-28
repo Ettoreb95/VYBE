@@ -140,4 +140,19 @@ export const handlers = [
     notifications = notifications.filter((n) => String(n.id) !== String(id));
     return HttpResponse.json({ success: true });
   }),
+
+  // FIX: csrf-token richiesto all'avvio del client Axios
+  http.get('http://localhost:5001/api/v1/auth/csrf-token', () => {
+    return HttpResponse.json({ csrfToken: 'test-csrf-token' });
+  }),
+
+  // FIX: bookmark/favorites — causa il fallimento del test PostCard
+  http.post('http://localhost:5001/api/v1/user/favorites', () => {
+    return HttpResponse.json({ success: true, favorited: true });
+  }),
+
+  // Rimozione bookmark (DELETE o POST con toggle — adatta al tuo endpoint)
+  http.delete('http://localhost:5001/api/v1/user/favorites/:postId', () => {
+    return HttpResponse.json({ success: true, favorited: false });
+  }),
 ];

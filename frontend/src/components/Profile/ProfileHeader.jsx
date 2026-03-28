@@ -4,6 +4,7 @@ import { useToast } from '../ToastProvider';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PropTypes from 'prop-types';
 import { useFormatters } from '../../hooks/useFormatters';
+import { buildUserBadges, buildBadgesFromPosts } from '../../utils/topicBadgeAdapter';
 
 const ProfileHeader = ({
   profileUser,
@@ -17,12 +18,17 @@ const ProfileHeader = ({
   onShowPosts,
   onEditProfile,
   onBlock,
+  posts = [],
 }) => {
   const { t } = useLanguage();
   const formatters = useFormatters();
   const { addToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  let badges = buildUserBadges(profileUser);
+  if (!badges || badges.length === 0) {
+    badges = buildBadgesFromPosts(posts);
+  }
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -250,35 +256,61 @@ const ProfileHeader = ({
 
         {/* Metadata */}
         {(profileUser.location || profileUser.website || profileUser.createdAt) && (
-          <div className="mt-3 flex items-center flex-wrap gap-4 text-sm text-[var(--text-secondary)]">
-            {profileUser.location && (
-              <div className="flex items-center gap-1">
-                <span>📍</span>
-                <span>{profileUser.location}</span>
-              </div>
-            )}
+          <div className="mt-3 flex flex-col gap-3 text-sm text-[var(--text-secondary)]">
+            <div className="flex items-center flex-wrap gap-4">
+              {profileUser.location && (
+                <div className="flex items-center gap-1">
+                  <span>📍</span>
+                  <span>{profileUser.location}</span>
+                </div>
+              )}
 
-            {profileUser.website && (
-              <div className="flex items-center gap-1">
-                <span>🔗</span>
-                <a
-                  href={profileUser.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[var(--accent)] hover:underline"
-                >
-                  {profileUser.website.replace(/^https?:\/\//, '')}
-                </a>
-              </div>
-            )}
+              {profileUser.website && (
+                <div className="flex items-center gap-1">
+                  <span>🔗</span>
+                  <a
+                    href={profileUser.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--accent)] hover:underline"
+                  >
+                    {profileUser.website.replace(/^https?:\/\//, '')}
+                  </a>
+                </div>
+              )}
 
-            {profileUser.createdAt && (
-              <div className="flex items-center gap-1">
-                <span>📅</span>
-                <span className="capitalize">
-                  {t('profile.joinedDate')}{' '}
-                  {formatters.date(profileUser.createdAt, { month: 'long', year: 'numeric' })}
-                </span>
+              {profileUser.createdAt && (
+                <div className="flex items-center gap-1">
+                  <span>📅</span>
+                  <span className="capitalize">
+                    {t('profile.joinedDate')}{' '}
+                    {formatters.date(profileUser.createdAt, { month: 'long', year: 'numeric' })}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Topic Badges under joined span */}
+            {badges.length > 0 && (
+              <div className="flex flex-wrap gap-3">
+                {badges.map((b) => (
+                  <div
+                    key={`${b.topic}-${b.level}`}
+                    className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                  >
+                    <div
+                      className="w-6 h-6 rounded-full flex items-center justify-center"
+                      style={{ backgroundColor: b.color, color: '#fff' }}
+                      title={b.title}
+                    >
+                      <b.Icon size={14} />
+                    </div>
+                    <span className="text-sm font-medium text-[var(--text-primary)]">
+                      {b.label}
+                    </span>
+                    <span className="text-sm text-[var(--text-secondary)]">{b.threadName}</span>
+                  </div>
+                ))}
               </div>
             )}
           </div>

@@ -6,6 +6,7 @@ import {
   getPosts,
   updateProfilePicture,
   likePost,
+  sharePost,
   getFollowingPosts,
   getPostLikes,
   getTopInteractionsPosts,
@@ -25,6 +26,7 @@ import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import cacheRoute from '../middlewares/cacheMiddleware.js';
 import { withExperiment } from '../middlewares/abMiddleware.js';
 import contentModerator from '../middlewares/contentModerator.js';
+import requireTopicMembership from '../middlewares/topicAccess.middleware.js';
 
 const router = express.Router();
 
@@ -32,9 +34,13 @@ router.post(
   '/create',
   isAuth,
   authLimiter,
-  upload.single('file'),
+  upload.fields([
+    { name: 'file', maxCount: 1 },
+    { name: 'files', maxCount: 10 },
+  ]),
   createPostValidator,
   validateRequest,
+  requireTopicMembership('publish'),
   contentModerator.contentModeratorMiddleware,
   createPost,
 );
@@ -42,7 +48,7 @@ router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30),
 router.get('/feed/following', isAuth, getFollowingPosts);
 router.get('/feed/top', isAuth, getTopInteractionsPosts);
 router.put('/profile-picture', isAuth, upload.single('file'), updateProfilePicture);
-router.put('/:id/like', isAuth, authLimiter, likePost);
+router.put('/:id/like', isAuth, authLimiter, requireTopicMembership('like'), likePost);
 router.get('/:id/upload-status', isAuth, getUploadStatus);
 router.get('/:id/likes', isAuth, getPostLikes);
 router.get('/:id/poll/export', isAuth, exportPollToCSV);
@@ -53,5 +59,7 @@ router.get('/search', isAuth, searchQueryValidator, validateRequest, searchPosts
 // Translation endpoints (public, rate limited)
 router.get('/:id/translate', searchLimiter, translatePostController);
 router.get('/:id/comments/:commentId/translate', searchLimiter, translateCommentController);
+// Share endpoint to register Ispira chain
+router.post('/:id/share', isAuth, authLimiter, requireTopicMembership('publish'), sharePost);
 
 export default router;

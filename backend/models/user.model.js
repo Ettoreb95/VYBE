@@ -134,6 +134,18 @@ const userSchema = new mongoose.Schema(
     // S20 - Onboarding & Gamification
     onboardingCompleted: { type: Boolean, default: false },
     interests: [{ type: String }],
+    topicMemberships: [
+      {
+        topic: { type: String, required: true },
+        level: { type: Number, default: 0, min: 0, max: 4 },
+        joinedAt: { type: Date, default: Date.now },
+        vybeReceived: { type: Number, default: 0 },
+        contributionsCount: { type: Number, default: 0 },
+        ispiraReceived: { type: Number, default: 0 },
+        canPublish: { type: Boolean, default: true },
+        canComment: { type: Boolean, default: true },
+      },
+    ],
     loginStreak: { type: Number, default: 0 },
     totalPoints: { type: Number, default: 0 },
     lastLoginDate: { type: Date, default: null },
@@ -148,6 +160,13 @@ const userSchema = new mongoose.Schema(
 
     // S24 - Mobile API
     expoPushToken: { type: String, default: null },
+    realIdentity: {
+      firstName: { type: String, default: '' },
+      lastName: { type: String, default: '' },
+      isRealVerified: { type: Boolean, default: false },
+      verifiedAt: { type: Date, default: null },
+      documentRef: { type: String, select: false },
+    },
 
     // S13 - Auth Hardening
     refreshTokenFamily: [{ type: String }],
@@ -325,6 +344,7 @@ userSchema.index({ engagementScore: -1 });
 userSchema.index({ isBanned: 1, createdAt: -1 });
 userSchema.index({ 'privacy.indexableBySearch': 1, username: 1 });
 userSchema.index({ 'privacy.accountVisibility': 1 });
+userSchema.index({ 'topicMemberships.topic': 1 });
 
 const User = mongoose.model('User', userSchema);
 export default User;

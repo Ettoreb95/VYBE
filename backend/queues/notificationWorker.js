@@ -11,6 +11,8 @@ try {
 
 const useTls = String(process.env.REDIS_TLS || '').toLowerCase() === 'true';
 const redisPassword = process.env.REDIS_PASSWORD || undefined;
+const redisDisabled =
+  process.env.NODE_ENV === 'test' || String(process.env.REDIS_DISABLED).toLowerCase() === 'true';
 
 if (process.env.NODE_ENV === 'production' && !redisPassword) {
   logger.error('[Redis] REDIS_PASSWORD non definita in production');
@@ -22,47 +24,51 @@ const connection = {
   port: parseInt(process.env.REDIS_PORT || '6379', 10),
   password: redisPassword,
   tls: useTls ? {} : undefined,
+  lazyConnect: true,
+  enableOfflineQueue: false,
 };
 
-export const notificationWorker = new Worker(
-  'notifications',
-  async (job) => {
-    return withSpan(
-      'NotificationQueue.processJob',
-      async (span) => {
-        const { type, senderId, receiverId, refId = null, refModel = null } = job.data || {};
-        span?.setAttribute?.('queue.name', 'notifications');
-        span?.setAttribute?.('job.id', String(job.id));
-        if (type) span?.setAttribute?.('notification.type', String(type));
-        if (senderId) span?.setAttribute?.('notification.sender_id', String(senderId));
-        if (receiverId) span?.setAttribute?.('notification.receiver_id', String(receiverId));
-        try {
-          const { persistAndEmitNotification } = await import('../utils/notificationHelper.js');
-          const res = await persistAndEmitNotification({
-            type,
-            senderId,
-            receiverId,
-            refId,
-            refModel,
-          });
-          bullmqJobsCounter.inc({ queue: 'notifications', status: 'completed' });
-          return res;
-        } catch (err) {
-          bullmqJobsCounter.inc({ queue: 'notifications', status: 'failed' });
-          logger.error('[NotificationWorker] job failed', {
-            jobId: job?.id,
-            error: err?.message || err,
-          });
-          throw err;
-        }
+export const notificationWorker = redisDisabled
+  ? null
+  : new Worker(
+      'notifications',
+      async (job) => {
+        return withSpan(
+          'NotificationQueue.processJob',
+          async (span) => {
+            const { type, senderId, receiverId, refId = null, refModel = null } = job.data || {};
+            span?.setAttribute?.('queue.name', 'notifications');
+            span?.setAttribute?.('job.id', String(job.id));
+            if (type) span?.setAttribute?.('notification.type', String(type));
+            if (senderId) span?.setAttribute?.('notification.sender_id', String(senderId));
+            if (receiverId) span?.setAttribute?.('notification.receiver_id', String(receiverId));
+            try {
+              const { persistAndEmitNotification } = await import('../utils/notificationHelper.js');
+              const res = await persistAndEmitNotification({
+                type,
+                senderId,
+                receiverId,
+                refId,
+                refModel,
+              });
+              bullmqJobsCounter.inc({ queue: 'notifications', status: 'completed' });
+              return res;
+            } catch (err) {
+              bullmqJobsCounter.inc({ queue: 'notifications', status: 'failed' });
+              logger.error('[NotificationWorker] job failed', {
+                jobId: job?.id,
+                error: err?.message || err,
+              });
+              throw err;
+            }
+          },
+          { 'vybe.component': 'queue.worker' },
+        );
       },
-      { 'vybe.component': 'queue.worker' },
+      { connection, concurrency: 5 },
     );
-  },
-  { connection, concurrency: 5 },
-);
 
-notificationWorker.on('failed', (job, err) => {
+notificationWorker?.on?.('failed', (job, err) => {
   bullmqJobsCounter.inc({ queue: 'notifications', status: 'failed' });
   logger.error('[NotificationWorker] failed', { jobId: job?.id, error: err?.message || err });
 });

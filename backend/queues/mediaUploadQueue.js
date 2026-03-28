@@ -3,6 +3,8 @@ import logger from '../utils/logger.js';
 
 const useTls = String(process.env.REDIS_TLS || '').toLowerCase() === 'true';
 const redisPassword = process.env.REDIS_PASSWORD || undefined;
+const redisDisabled =
+  process.env.NODE_ENV === 'test' || String(process.env.REDIS_DISABLED).toLowerCase() === 'true';
 
 if (process.env.NODE_ENV === 'production' && !redisPassword) {
   logger.error('[Redis] REDIS_PASSWORD non definita in production');
@@ -14,6 +16,10 @@ const connection = {
   port: parseInt(process.env.REDIS_PORT || '6379', 10),
   password: redisPassword,
   tls: useTls ? {} : undefined,
+  lazyConnect: true,
+  enableOfflineQueue: false,
 };
 
-export const mediaUploadQueue = new Queue('media-upload', { connection });
+export const mediaUploadQueue = redisDisabled
+  ? { add: async (_name, _data) => ({ id: `mock-media-upload-${Date.now()}` }) }
+  : new Queue('media-upload', { connection });

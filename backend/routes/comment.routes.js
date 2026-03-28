@@ -14,6 +14,7 @@ import {
 } from '../middlewares/validators/comment.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import contentModerator from '../middlewares/contentModerator.js';
+import requireTopicMembership from '../middlewares/topicAccess.middleware.js';
 
 const router = express.Router();
 
@@ -23,12 +24,21 @@ router.post(
   authLimiter,
   createCommentValidator,
   validateRequest,
+  requireTopicMembership('comment'),
   contentModerator.contentModeratorMiddleware,
   createComment,
 );
 router.get('/:postId', isAuth, getComments);
-router.delete('/:commentId', isAuth, authLimiter, deleteComment);
-router.put('/:commentId', isAuth, authLimiter, editCommentValidator, validateRequest, editComment);
-router.put('/:commentId/like', isAuth, authLimiter, likeComment);
+router.delete('/:commentId', isAuth, authLimiter, requireTopicMembership('comment'), deleteComment);
+router.put(
+  '/:commentId',
+  isAuth,
+  authLimiter,
+  editCommentValidator,
+  validateRequest,
+  requireTopicMembership('comment'),
+  editComment,
+);
+router.put('/:commentId/like', isAuth, authLimiter, requireTopicMembership('like'), likeComment);
 
 export default router;

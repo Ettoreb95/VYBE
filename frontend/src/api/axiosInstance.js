@@ -8,6 +8,8 @@ const api = axios.create({
 
 let isRefreshing = false;
 let failedQueue = [];
+let csrfTokenCache = '';
+let csrfFetchedAt = 0;
 
 const processQueue = (error, token = null) => {
   failedQueue.forEach((prom) => {
@@ -19,6 +21,37 @@ const processQueue = (error, token = null) => {
   });
   failedQueue = [];
 };
+
+// Attach CSRF token proactively for mutating requests
+api.interceptors.request.use(
+  async (req) => {
+    const method = (req.method || 'get').toLowerCase();
+    const needsCsrf = ['post', 'put', 'patch', 'delete'].includes(method);
+    if (!needsCsrf) return req;
+    if (!req.headers) req.headers = {};
+    if (req.headers['x-csrf-token']) return req;
+
+    const now = Date.now();
+    const isFresh = csrfTokenCache && now - csrfFetchedAt < 60_000; // 60s cache
+    try {
+      if (!isFresh) {
+        const base = (config.serverUrl || '').replace(/\/+$/, '');
+        const csrfUrl = `${base}/auth/csrf-token`;
+        const res = await axios.get(csrfUrl, { withCredentials: true });
+        csrfTokenCache =
+          res.data?.csrfToken || res.headers['x-csrf-token'] || res.headers['X-CSRF-Token'] || '';
+        csrfFetchedAt = Date.now();
+      }
+      if (csrfTokenCache) {
+        req.headers['x-csrf-token'] = csrfTokenCache;
+      }
+    } catch (_e) {
+      // Best-effort: proceed without token; server will 401/403 and response interceptor will handle
+    }
+    return req;
+  },
+  (error) => Promise.reject(error),
+);
 
 api.interceptors.response.use(
   (response) => response,
@@ -43,13 +76,17 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const csrfRes = await axios.get('/api/v1/auth/csrf-token', { withCredentials: true });
+        const base = (config.serverUrl || '').replace(/\/+$/, '');
+        const csrfRes = await axios.get(`${base}/auth/csrf-token`, { withCredentials: true });
         const csrfToken = csrfRes.data?.csrfToken || csrfRes.headers['x-csrf-token'] || '';
 
         await axios.post(
-          '/api/v1/auth/refresh-token',
+          `${base}/auth/refresh-token`,
           {},
-          { withCredentials: true, headers: { 'x-csrf-token': csrfToken } },
+          {
+            withCredentials: true,
+            headers: { 'x-csrf-token': csrfToken },
+          },
         );
 
         processQueue(null);

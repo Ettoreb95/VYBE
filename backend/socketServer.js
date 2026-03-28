@@ -20,14 +20,13 @@ const parseCookies = (cookieHeader) => {
 export let io;
 
 export async function initSocketServer(httpServer) {
-  const corsOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
-    : ['http://localhost:5173', 'http://localhost:3000'];
+  const corsOrigin = (process.env.CORS_ORIGIN || '').trim() || 'http://localhost:5173';
 
   io = new Server(httpServer, {
     cors: {
-      origin: corsOrigins,
-      methods: ['GET', 'POST'],
+      origin: corsOrigin,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
       credentials: true,
     },
   });

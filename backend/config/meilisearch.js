@@ -1,13 +1,30 @@
-import { MeiliSearch } from 'meilisearch';
 import logger from '../utils/logger.js';
 
-const client = new MeiliSearch({
-  host: process.env.MEILI_HOST || 'http://localhost:7700',
-  apiKey: process.env.MEILI_MASTER_KEY || 'masterKey',
-});
+let client = {
+  health: async () => {
+    throw new Error('MEILI_UNAVAILABLE');
+  },
+  index: () => ({
+    search: async () => {
+      throw new Error('MEILI_UNAVAILABLE');
+    },
+    updateSettings: async () => {},
+  }),
+  getIndex: async () => {
+    throw new Error('MEILI_UNAVAILABLE');
+  },
+  createIndex: async () => {
+    throw new Error('MEILI_UNAVAILABLE');
+  },
+};
 
 export async function initMeilisearch() {
   try {
+    const { MeiliSearch } = await import('meilisearch');
+    client = new MeiliSearch({
+      host: process.env.MEILI_HOST || 'http://localhost:7700',
+      apiKey: process.env.MEILI_MASTER_KEY || 'masterKey',
+    });
     await client.health();
 
     const ensureIndex = async (name, primaryKey) => {

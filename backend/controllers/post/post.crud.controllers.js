@@ -13,7 +13,6 @@ import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
 import { buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
-import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
 import { invalidateUserFeed } from '../../services/feedCache.service.js';
@@ -51,7 +50,7 @@ export const createPost = async (req, res, next) => {
     let linkData = null;
     let parsedTargetThreads = [];
     let parsedPoll = null;
-    let asyncUpload = null;
+    let parsedAiDeclaration = null;
 
     if (targetThreads) {
       try {
@@ -73,50 +72,88 @@ export const createPost = async (req, res, next) => {
         logger.warn(`Invalid poll format: ${poll}`);
       }
     }
-
-    if (req.file) {
-      const detectedMime = req.file.mimetype;
-      const isImage =
-        detectedMime === 'image/jpeg' ||
-        detectedMime === 'image/png' ||
-        detectedMime === 'image/webp';
-      const isVideo = detectedMime === 'video/mp4' || detectedMime === 'video/quicktime';
-
-      const fs = await import('fs/promises');
-      let uploadResult = null;
+    if (req.body?.aiDeclaration) {
       try {
-        const buffer = await fs.readFile(req.file.path);
-        if (process.env.ASYNC_UPLOAD === 'true') {
-          asyncUpload = {
-            fileBuffer: buffer.toString('base64'),
-            mimetype: detectedMime,
-            originalname: req.file.originalname,
-          };
-        } else {
-          uploadResult = await uploadToCloudinary(buffer, 'posts');
+        const raw =
+          typeof req.body.aiDeclaration === 'string'
+            ? JSON.parse(req.body.aiDeclaration)
+            : req.body.aiDeclaration;
+        const usageAllowed = ['supporto_editoriale', 'correzione_formale', 'chiarezza_marginale'];
+        const hasAiContent = Boolean(raw?.hasAiContent);
+        const aiPercentage = Number(raw?.aiPercentage ?? 0);
+        const aiUsageType = raw?.aiUsageType ?? null;
+        if (Number.isNaN(aiPercentage) || aiPercentage < 0) {
+          return next(
+            new AppError('Invalid aiDeclaration.aiPercentage', 400, ErrorCodes.VALIDATION_ERROR),
+          );
+        } else if (aiPercentage > 5) {
+          return res
+            .status(400)
+            .json({ code: 'AI_LIMIT_EXCEEDED', message: 'AI content percentage exceeds 5%' });
         }
+        if (aiUsageType !== null && !usageAllowed.includes(aiUsageType)) {
+          return next(
+            new AppError('Invalid aiDeclaration.aiUsageType', 400, ErrorCodes.VALIDATION_ERROR),
+          );
+        }
+        parsedAiDeclaration = {
+          hasAiContent,
+          aiPercentage,
+          aiUsageType,
+          declaredAt: hasAiContent ? new Date() : null,
+        };
       } catch (_e) {
-        // noop, gestito sotto
-      } finally {
-        await fs.unlink(req.file.path).catch(() => {});
-      }
-      if (!asyncUpload && !uploadResult?.url) {
         return next(
-          new AppError('Failed to upload media. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
+          new AppError('Invalid aiDeclaration payload', 400, ErrorCodes.VALIDATION_ERROR),
         );
       }
+    }
 
-      if (!asyncUpload) {
-        mediaUrl = uploadResult.url;
+    const filesA = Array.isArray(req.files?.files) ? req.files.files : [];
+    const filesB = Array.isArray(req.files?.file) ? req.files.file : [];
+    const allFiles = [...filesA, ...filesB];
+    const mediaGallery = [];
+
+    if (allFiles.length > 0) {
+      const fs = await import('fs/promises');
+      for (const f of allFiles) {
+        const detectedMime = f.mimetype;
+        const isImage =
+          detectedMime === 'image/jpeg' ||
+          detectedMime === 'image/png' ||
+          detectedMime === 'image/webp';
+        const isVideo = detectedMime === 'video/mp4' || detectedMime === 'video/quicktime';
+        let uploadResult = null;
+        try {
+          const buffer = await fs.readFile(f.path);
+          uploadResult = await uploadToCloudinary(buffer, 'posts');
+        } catch (_e) {
+        } finally {
+          await fs.unlink(f.path).catch(() => {});
+        }
+        if (!uploadResult?.url) {
+          return next(
+            new AppError(
+              'Failed to upload media. Please try again.',
+              500,
+              ErrorCodes.INTERNAL_ERROR,
+            ),
+          );
+        }
+        mediaGallery.push({
+          url: uploadResult.url,
+          type: isImage ? 'image' : isVideo ? 'video' : 'file',
+        });
       }
-      if (isImage) mediaType = 'image';
-      else if (isVideo) mediaType = 'video';
-      else mediaType = 'file';
-
-      if (mediaType === 'video' || String(detectedMime || '').startsWith('audio/')) {
-        logger.info(
-          `Media uploaded. Ready for transcription service integration for: ${req.file.originalname}`,
-        );
+      if (mediaGallery.length > 0) {
+        mediaUrl = mediaGallery[0].url;
+        const allTypes = new Set(mediaGallery.map((m) => m.type));
+        mediaType =
+          allTypes.size === 1
+            ? allTypes.has('image')
+              ? 'image'
+              : allTypes.values().next().value
+            : 'media';
       }
     } else if (bodyMediaType === 'link' && bodyMediaUrl) {
       mediaType = 'link';
@@ -160,7 +197,13 @@ export const createPost = async (req, res, next) => {
       targetThreads: parsedTargetThreads,
       aiLabel: aiResult.label,
       aiScore: aiResult.score,
+      aiDeclaration: parsedAiDeclaration || undefined,
     });
+    if (typeof newPost.mediaGallery !== 'undefined' && Array.isArray(newPost.mediaGallery)) {
+      if (mediaGallery && mediaGallery.length > 0) {
+        newPost.mediaGallery = mediaGallery;
+      }
+    }
 
     if (content && content.trim().length > 0) {
       let language = 'none';
@@ -185,39 +228,6 @@ export const createPost = async (req, res, next) => {
     }
 
     await newPost.save();
-    if (asyncUpload) {
-      try {
-        const job = await mediaUploadQueue.add(
-          'upload',
-          {
-            postId: String(newPost._id),
-            userId,
-            fileBuffer: asyncUpload.fileBuffer,
-            mimetype: asyncUpload.mimetype,
-            originalname: asyncUpload.originalname,
-          },
-          {
-            attempts: 3,
-            backoff: { type: 'exponential', delay: 2000 },
-            jobId: String(newPost._id),
-          },
-        );
-        return res.status(202).json({
-          success: true,
-          status: 'processing',
-          jobId: job?.id,
-          postId: String(newPost._id),
-        });
-      } catch (err) {
-        return next(
-          new AppError(
-            err?.message || 'Failed to enqueue media upload',
-            500,
-            ErrorCodes.INTERNAL_ERROR,
-          ),
-        );
-      }
-    }
     try {
       await syncPostCreateOrUpdate(newPost);
     } catch {}

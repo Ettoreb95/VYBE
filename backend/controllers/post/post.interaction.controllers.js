@@ -12,6 +12,9 @@ import {
 } from '../../services/engagementScore.js';
 import { invalidateUserFeed } from '../../services/feedCache.service.js';
 import Like from '../../models/like.model.js';
+import Vybe from '../../models/vybe.model.js';
+import Ispira from '../../models/ispira.model.js';
+import { incrementTopicMetric, processIspiraCascade } from '../../services/reputationService.js';
 
 export const likePost = async (req, res, next) => {
   try {
@@ -27,6 +30,10 @@ export const likePost = async (req, res, next) => {
 
     if (isLiked) {
       await Like.deleteOne({ liker: userId, post: post._id });
+      try {
+        await Vybe.deleteOne({ user: userId, post: post._id });
+        await incrementTopicMetric(post.author, post.topic, 'vybeReceived', -1);
+      } catch (_) {}
     } else {
       await Like.create({ liker: userId, post: post._id }).catch((err) => {
         if (err && err.code !== 11000) throw err;
@@ -41,6 +48,15 @@ export const likePost = async (req, res, next) => {
         if (inc > 0) {
           await User.findByIdAndUpdate(userId, { $inc: { engagementScore: inc } });
         }
+        await Vybe.create({
+          user: userId,
+          post: post._id,
+          topic: post.topic,
+          type: 'utile',
+        }).catch((err) => {
+          if (err && err.code !== 11000) throw err;
+        });
+        await incrementTopicMetric(post.author, post.topic, 'vybeReceived', 1);
       } catch (_) {}
     }
 
@@ -84,6 +100,49 @@ export const getPostLikes = async (req, res, next) => {
   }
 };
 
+export const sharePost = async (req, res, next) => {
+  try {
+    const postId = req.params.id;
+    const userId = req.userId;
+    const post = await Post.findById(postId);
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+    const existing = await Ispira.exists({ user: userId, post: post._id });
+    if (existing) {
+      return res.status(200).json({
+        success: true,
+        message: 'Already shared',
+      });
+    }
+    try {
+      await Ispira.create({
+        user: userId,
+        post: post._id,
+        originalAuthor: post.author,
+        topic: post.topic,
+        vybeAtShare: 0,
+        contributionsAtShare: 0,
+        ispiraChain: [],
+      });
+      // Mantieni contatore shares legacy per compatibilità engagement
+      await Post.findByIdAndUpdate(post._id, { $addToSet: { shares: userId } });
+    } catch (err) {
+      if (err && err.code !== 11000) throw err;
+    }
+    try {
+      await processIspiraCascade(userId, post.author, post.topic);
+    } catch (_) {}
+    engagementQueue.add('update', { postId: post._id.toString() });
+    invalidateUserFeed(post.author.toString()).catch(() => {});
+    res.status(201).json({
+      success: true,
+      message: 'Post shared',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 export const votePoll = async (req, res, next) => {
   try {
     const postId = req.params.id;

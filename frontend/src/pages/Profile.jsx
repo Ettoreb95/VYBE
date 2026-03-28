@@ -254,6 +254,7 @@ const Profile = () => {
           onShowPosts={handleShowPosts}
           onEditProfile={() => setEditOpen(true)}
           onBlock={handleBlock}
+          posts={userPosts}
         />
       </div>
 

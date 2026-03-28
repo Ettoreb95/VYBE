@@ -24,12 +24,14 @@ import {
 const CreatePostModal = ({ isOpen, onClose }) => {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
+  const { createStatus } = useSelector((state) => state.posts);
   const { t } = useLanguage();
 
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('insight');
   const [file, setFile] = useState(null);
+  const [filesList, setFilesList] = useState([]);
   const [mediaLink, setMediaLink] = useState('');
   const [mediaType, setMediaType] = useState('file'); // 'file' or 'link'
   const [preview, setPreview] = useState(null);
@@ -98,27 +100,27 @@ const CreatePostModal = ({ isOpen, onClose }) => {
 
   const handleFileChange = (e) => {
     setErrorMsg('');
-    const selectedFile = e.target.files[0];
-    if (selectedFile) {
-      // Validation: Max 50MB
-      if (selectedFile.size > 50 * 1024 * 1024) {
+    const incoming = Array.from(e.target.files || []);
+    if (incoming.length === 0) return;
+    const allowedTypes = ['image/', 'video/', 'audio/'];
+    const validated = [];
+    for (const f of incoming) {
+      if (f.size > 50 * 1024 * 1024) {
         setErrorMsg(t('feed.errors.fileTooLarge'));
         return;
       }
-
-      // Validation: Types
-      const allowedTypes = ['image/', 'video/', 'audio/'];
-      if (!allowedTypes.some((type) => selectedFile.type.startsWith(type))) {
+      if (!allowedTypes.some((type) => f.type.startsWith(type))) {
         setErrorMsg(t('feed.errors.unsupportedFormat'));
         return;
       }
-
-      setFile(selectedFile);
-      setMediaType('file');
-      setPreview(URL.createObjectURL(selectedFile));
-      setLinkPreview(null);
-      setIsMediaExpanded(true);
+      validated.push(f);
     }
+    setFilesList(validated);
+    setFile(validated[0]);
+    setMediaType('file');
+    setPreview(URL.createObjectURL(validated[0]));
+    setLinkPreview(null);
+    setIsMediaExpanded(true);
   };
 
   const handleMediaLinkChange = async (e) => {
@@ -192,15 +194,19 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!content.trim() && !file && !mediaLink && !pollData.question) return;
+    if (!content.trim() && filesList.length === 0 && !mediaLink && !pollData.question) return;
 
     const formData = new FormData();
     formData.append('content', content);
-    formData.append('topic', customLabel || topic); // Use custom label
+    const effectiveTopic =
+      selectedThreads[0] || currentUser?.topicMemberships?.[0]?.topic || 'general';
+    formData.append('topic', effectiveTopic);
     if (title) formData.append('title', title);
 
-    if (file) {
-      formData.append('file', file);
+    if (filesList.length > 0) {
+      for (const f of filesList) {
+        formData.append('files', f);
+      }
       formData.append('mediaType', 'file');
     } else if (mediaLink) {
       formData.append('mediaUrl', mediaLink);
@@ -236,35 +242,44 @@ const CreatePostModal = ({ isOpen, onClose }) => {
       formData.append('targetThreads', JSON.stringify(selectedThreads));
     }
 
-    try {
-      const action = await dispatch(createPost(formData));
-      if (createPost.fulfilled.match(action)) {
-        // Reset form and close modal on success
-        setContent('');
-        setTitle('');
-        setFile(null);
-        setMediaLink('');
-        setPreview(null);
-        setLinkPreview(null);
-        setTopic('insight');
-        setPollData({
-          question: '',
-          options: [
-            { text: '', id: 1 },
-            { text: '', id: 2 },
-          ],
-          type: 'text',
-          deadline: '',
-        });
-        setSelectedThreads([]);
-        setIsMediaExpanded(false);
-        setIsInputActive(false);
-        setErrorMsg('');
-        onClose();
+    const action = await dispatch(createPost(formData));
+    if (createPost.fulfilled.match(action)) {
+      setContent('');
+      setTitle('');
+      setFile(null);
+      setMediaLink('');
+      setPreview(null);
+      setLinkPreview(null);
+      setTopic('insight');
+      setPollData({
+        question: '',
+        options: [
+          { text: '', id: 1 },
+          { text: '', id: 2 },
+        ],
+        type: 'text',
+        deadline: '',
+      });
+      setSelectedThreads([]);
+      setIsMediaExpanded(false);
+      setIsInputActive(false);
+      setErrorMsg('');
+      onClose();
+    } else {
+      const payload = action.payload;
+      const fallback = action.error?.message || '';
+      const code = typeof payload === 'object' && payload ? payload.code : undefined;
+      const msgFromPayload =
+        (typeof payload === 'string' ? payload : payload?.message || payload?.error) || '';
+      let friendly = msgFromPayload || fallback || t('feed.createPostError');
+      if (code === 'NOT_MEMBER') {
+        friendly = 'Seleziona un thread a cui sei iscritto per pubblicare.';
+      } else if (code === 'LEVEL_TOO_LOW') {
+        friendly = 'Livello insufficiente per pubblicare in questo thread (richiesto livello ≥ 1).';
+      } else if (code === 'UNAUTHORIZED' || code === 'AUTH_MISSING') {
+        friendly = 'Sessione non valida. Effettua l’accesso e riprova.';
       }
-    } catch (error) {
-      console.error('Failed to create post', error);
-      setErrorMsg(t('feed.createPostError'));
+      setErrorMsg(friendly);
     }
   };
 
@@ -473,13 +488,14 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => {
                         e.preventDefault();
-                        const file = e.dataTransfer.files[0];
-                        if (file) handleFileChange({ target: { files: [file] } });
+                        const arr = Array.from(e.dataTransfer.files || []);
+                        if (arr.length > 0) handleFileChange({ target: { files: arr } });
                       }}
                     >
                       <input
                         type="file"
                         accept="image/*,video/*,audio/*"
+                        multiple
                         onChange={handleFileChange}
                         className="absolute inset-0 opacity-0 cursor-pointer z-10"
                       />
@@ -687,14 +703,20 @@ const CreatePostModal = ({ isOpen, onClose }) => {
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={(!content.trim() && !file) || isOverLimit}
+                disabled={
+                  createStatus === 'loading' ||
+                  (!content.trim() && !file && !mediaLink) ||
+                  isOverLimit
+                }
                 className={`px-6 py-2 rounded-full font-medium text-sm transition-all shadow-sm ${
-                  (content.trim() || file) && !isOverLimit
-                    ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] hover:shadow-md'
-                    : 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-not-allowed'
+                  createStatus === 'loading'
+                    ? 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-wait'
+                    : (content.trim() || file || mediaLink) && !isOverLimit
+                      ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] hover:shadow-md'
+                      : 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-not-allowed'
                 }`}
               >
-                Pubblica
+                {createStatus === 'loading' ? 'Pubblico…' : 'Pubblica'}
               </button>
             </div>
             <div className="flex justify-end mt-2">

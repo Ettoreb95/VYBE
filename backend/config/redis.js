@@ -9,8 +9,26 @@ if (process.env.NODE_ENV === 'production' && !redisPassword) {
   throw new Error('REDIS_PASSWORD must be set in production');
 }
 
+const shouldMock =
+  process.env.NODE_ENV === 'test' || String(process.env.REDIS_DISABLED).toLowerCase() === 'true';
+
 let client;
-if (process.env.REDIS_SENTINEL_HOSTS) {
+
+if (shouldMock) {
+  client = {
+    // Minimal interface used by our code and rate-limit-redis
+    get: async () => null,
+    set: async () => 'OK',
+    setEx: async () => 'OK',
+    del: async () => 1,
+    connect: async () => {},
+    on: () => {},
+    sendCommand: async () => 'OK',
+    isOpen: true,
+    isReady: true,
+  };
+  logger.warn('[Redis] Mock client attivo (TEST/REDIS_DISABLED)');
+} else if (process.env.REDIS_SENTINEL_HOSTS) {
   const endpoints = process.env.REDIS_SENTINEL_HOSTS.split(',')
     .map((h) => h.trim())
     .filter(Boolean)
@@ -38,17 +56,16 @@ if (process.env.REDIS_SENTINEL_HOSTS) {
   });
 }
 
-client.on('error', (err) => {
+client.on?.('error', (err) => {
   logger.warn(`[Redis] connection error: ${err.message}`);
 });
 
-client.on('connect', () => {
+client.on?.('connect', () => {
   logger.info('[Redis] connected');
 });
 
 // Connessione lazy — non blocca il boot se Redis non è disponibile
-// Evita connessione automatica durante i test per non lasciare handle aperti
-if (process.env.NODE_ENV !== 'test') {
+if (!shouldMock) {
   client.connect().catch((err) => {
     logger.warn(`[Redis] failed to connect at startup: ${err.message}`);
   });

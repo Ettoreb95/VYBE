@@ -3,6 +3,8 @@ import logger from '../utils/logger.js';
 
 const useTls = String(process.env.REDIS_TLS || '').toLowerCase() === 'true';
 const redisPassword = process.env.REDIS_PASSWORD || undefined;
+const redisDisabled =
+  process.env.NODE_ENV === 'test' || String(process.env.REDIS_DISABLED).toLowerCase() === 'true';
 
 if (process.env.NODE_ENV === 'production' && !redisPassword) {
   logger.error('[Redis] REDIS_PASSWORD non definita in production');
@@ -14,17 +16,25 @@ const connection = {
   port: parseInt(process.env.REDIS_PORT || '6379', 10),
   password: redisPassword,
   tls: useTls ? {} : undefined,
+  lazyConnect: true,
+  enableOfflineQueue: false,
 };
 
-export const pythonQueue = new Queue('python-tasks', {
-  connection,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: 'exponential', delay: 2000 },
-    removeOnComplete: { count: 100 },
-    removeOnFail: { count: 50 },
-  },
-});
+export const pythonQueue = redisDisabled
+  ? {
+      add: async (_name, _payload, opts = {}) => ({
+        id: opts?.jobId || `mock-python-${Date.now()}`,
+      }),
+    }
+  : new Queue('python-tasks', {
+      connection,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 2000 },
+        removeOnComplete: { count: 100 },
+        removeOnFail: { count: 50 },
+      },
+    });
 
 export const PYTHON_JOB_TYPES = {
   TRANSLATE_THREAD: 'translate_thread',

@@ -18,4 +18,32 @@ export const createPostValidator = [
     .trim()
     .isLength({ max: 500 })
     .withMessage('Il contenuto non può superare 500 caratteri'),
+  body('mediaType')
+    .optional({ nullable: true })
+    .isString()
+    .isIn(['image', 'video', 'link', 'media', 'file'])
+    .withMessage('Tipo media non valido'),
+  body('mediaUrl')
+    .optional({ nullable: true })
+    .isString()
+    .bail()
+    .if((value, { req }) => (req.body?.mediaType || '').toLowerCase() === 'link')
+    .isURL({ require_protocol: true })
+    .withMessage('URL non valido'),
+  body('files')
+    .optional({ nullable: true })
+    .custom((_val, { req }) => {
+      if (req.files && (Array.isArray(req.files.files) || Array.isArray(req.files.file))) {
+        return true;
+      }
+      return true;
+    }),
+  body('file')
+    .optional({ nullable: true })
+    .custom((_val, { req }) => {
+      if (req.files && (Array.isArray(req.files.file) || Array.isArray(req.files.files))) {
+        return true;
+      }
+      return true;
+    }),
 ];

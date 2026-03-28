@@ -33,7 +33,12 @@ export const likePost = async (postId) => {
 };
 
 export const createPost = async (postData) => {
-  // postData should be FormData if it contains files
+  // Ensure CSRF token present before mutating request
+  try {
+    await client.get('/auth/csrf-token');
+  } catch (_e) {
+    // best-effort; proceed and let interceptor/response handle if needed
+  }
   const response = await client.post('/posts/create', postData, {
     headers: {
       'Content-Type': 'multipart/form-data',

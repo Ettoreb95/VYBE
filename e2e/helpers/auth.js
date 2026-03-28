@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test';
+import { chromium, request as pwRequest } from '@playwright/test';
 import { TEST_USER } from './testUser.js';
 
 export default async function globalSetup() {
@@ -6,7 +6,7 @@ export default async function globalSetup() {
 
   const browser = await chromium.launch();
   const context = await browser.newContext();
-  const request = await context.request.newContext({ baseURL: apiBase });
+  const request = await pwRequest.newContext({ baseURL: apiBase });
 
   // Try to create the user; if it exists, ignore error
   try {
@@ -35,7 +35,7 @@ export default async function globalSetup() {
   }
 
   // Persist storage state for all tests
-  await context.storageState({ path: 'e2e/storageState.json' });
+  await request.storageState({ path: 'e2e/storageState.json' });
+  await request.dispose();
   await browser.close();
 }
-

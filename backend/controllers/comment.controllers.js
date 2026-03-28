@@ -15,6 +15,8 @@ import {
   calculateInteractionScore,
 } from '../services/engagementScore.js';
 import { invalidateUserFeed } from '../services/feedCache.service.js';
+import Contribution from '../models/contribution.model.js';
+import { incrementTopicMetric } from '../services/reputationService.js';
 
 export const createComment = async (req, res, next) => {
   try {
@@ -71,6 +73,24 @@ export const createComment = async (req, res, next) => {
     post.comments.push(newComment._id);
     post.updatedAt = new Date(); // Force update for thread sorting
     await post.updateEngagementScore();
+    // Affianca Contribution model per nuove funzionalità
+    try {
+      const typeMap = {
+        integrazione: 'integrazione_tecnica',
+        visione: 'visione_alternativa',
+        domanda: 'domanda_professionale',
+        fonte: 'fonte_riferimento',
+      };
+      const contribType = typeMap[category || 'integrazione'] || 'integrazione_tecnica';
+      await Contribution.create({
+        author: userId,
+        post: postId,
+        topic: post.topic,
+        type: contribType,
+        content,
+      });
+      await incrementTopicMetric(userId, post.topic, 'contributionsCount', 1);
+    } catch (_) {}
     // Update engagement interaction history and user engagement score
     try {
       if (post.author.toString() !== userId.toString()) {

@@ -4,10 +4,11 @@ import { it, enUS } from 'date-fns/locale';
 const LOCALES = { it, en: enUS };
 
 export function formatDate(date, locale = 'it-IT', options = {}) {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    ...options,
-  }).format(new Date(date));
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const hasExplicit = options && Object.keys(options).length > 0;
+  const fmtOptions = hasExplicit ? { ...options } : { dateStyle: 'medium' };
+  return new Intl.DateTimeFormat(locale, fmtOptions).format(d);
 }
 
 export function formatRelativeTime(date, lang = 'it') {

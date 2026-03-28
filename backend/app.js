@@ -66,9 +66,8 @@ dotenv.config();
 const app = express();
 app.set('etag', 'strong');
 
-const corsOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
-  : ['http://localhost:5173', 'http://localhost:3000'];
+const frontendOrigin = (process.env.CORS_ORIGIN || '').trim() || 'http://localhost:5173';
+const backendUrlFromEnv = (process.env.BACKEND_URL || '').trim();
 
 // ─── 0. Prometheus metrics ────────────────────────────────────────────
 app.use(metricsMiddleware);
@@ -88,7 +87,18 @@ app.use(
         scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
         styleSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-        connectSrc: ["'self'", process.env.FRONTEND_URL || 'http://localhost:5173'],
+        connectSrc: [
+          "'self'",
+          (req) => {
+            const base = backendUrlFromEnv || `${req.protocol}://${req.get('host')}`;
+            return base.replace(/\/+$/, '');
+          },
+          (req) => {
+            const base = backendUrlFromEnv || `${req.protocol}://${req.get('host')}`;
+            const noSlash = base.replace(/\/+$/, '');
+            return noSlash.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
+          },
+        ],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],
@@ -116,7 +126,15 @@ app.get('/health/deep', getDeepHealth);
 
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {
-  app.use(mongoSanitize());
+  app.use(
+    mongoSanitize({
+      allowDots: true,
+      replaceWith: '_',
+      onSanitize: ({ key }) => {
+        logger.warn(`[SANITIZE] chiave rimossa: ${key}`);
+      },
+    }),
+  );
 }
 
 // ─── 1.6 Swagger UI ───────────────────────────────────────────────────
@@ -138,7 +156,14 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 // ─── 2. CORS ──────────────────────────────────────────────────────────
-app.use(cors({ origin: corsOrigins, credentials: true }));
+app.use(
+  cors({
+    origin: frontendOrigin,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+  }),
+);
 
 // ─── 3. Cookie Parser ─────────────────────────────────────────────────
 app.use(cookieParser());

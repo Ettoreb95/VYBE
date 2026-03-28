@@ -25,6 +25,12 @@ const postSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    mediaGallery: [
+      {
+        url: { type: String },
+        type: { type: String }, // image|video|audio|file
+      },
+    ],
     shares: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -76,7 +82,7 @@ const postSchema = new mongoose.Schema(
     title: { type: String },
     language: {
       type: String,
-      default: 'unknown',
+      default: 'none',
     },
     status: {
       type: String,
@@ -88,9 +94,31 @@ const postSchema = new mongoose.Schema(
     aiLabel: { type: String, default: null },
     aiScore: { type: Number, default: 0 },
     diversityBoost: { type: Number, default: 0 },
+    // Nota: aiLabel/aiScore = moderazione automatica piattaforma; aiDeclaration = dichiarazione volontaria autore
+    aiDeclaration: {
+      hasAiContent: { type: Boolean, default: false },
+      aiPercentage: { type: Number, default: 0, min: 0, max: 5 },
+      aiUsageType: {
+        type: String,
+        enum: ['supporto_editoriale', 'correzione_formale', 'chiarezza_marginale', null],
+        default: null,
+      },
+      declaredAt: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 );
+
+postSchema.pre('save', function (next) {
+  if (this.isModified('aiDeclaration.hasAiContent')) {
+    const hasAi = this.aiDeclaration && this.aiDeclaration.hasAiContent === true;
+    const declaredAlready = this.aiDeclaration && this.aiDeclaration.declaredAt != null;
+    if (hasAi && !declaredAlready) {
+      this.aiDeclaration.declaredAt = Date.now();
+    }
+  }
+  next();
+});
 
 postSchema.index({ engagementScore: -1 });
 postSchema.index({ createdAt: -1 });
@@ -100,7 +128,6 @@ postSchema.index(
   { content: 'text', title: 'text', topic: 'text' },
   { weights: { title: 10, content: 5, topic: 1 }, name: 'post_text_index' },
 );
-postSchema.index({ tags: 1, createdAt: -1 });
 
 postSchema.virtual('likesCount', {
   ref: 'Like',

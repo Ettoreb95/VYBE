@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: vybe-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: node index.js
+    autoDeploy: true
+    healthCheckPath: /api/v1/health
+    plan: starter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://[frontend-url].vercel.app
+      - key: FRONTEND_URL
+        value: https://[frontend-url].vercel.app
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: REDIS_HOST
+        sync: false
+      - key: REDIS_PORT
+        sync: false
+      - key: REDIS_PASSWORD
+        sync: false
+      - key: REDIS_TLS
+        value: "true"

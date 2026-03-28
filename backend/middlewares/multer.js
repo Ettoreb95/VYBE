@@ -69,4 +69,17 @@ export const upload = {
       });
     };
   },
+  fields(fieldDefs) {
+    const m = baseMulter.fields(fieldDefs);
+    return (req, res, next) => {
+      m(req, res, async (err) => {
+        if (err) return next(err);
+        try {
+          next();
+        } catch (e) {
+          next(e);
+        }
+      });
+    };
+  },
 };

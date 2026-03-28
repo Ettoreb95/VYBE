@@ -7,13 +7,21 @@ validateEnv();
 import mongoose from 'mongoose';
 import logger from './utils/logger.js';
 
-const { server } = await import('./socket.js');
+let server;
+try {
+  ({ server } = await import('./socket.js'));
+} catch {}
+if (!server) {
+  const http = await import('http');
+  const app = (await import('./app.js')).default;
+  server = http.createServer(app);
+}
 import './queues/mediaQueue.js';
 import { initMeilisearch } from './config/meilisearch.js';
 import { initialSyncMeili } from './utils/searchSync.js';
 import { startPythonWorker } from './workers/pythonWorker.js';
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5000;
 
 // FIX: connectToMongoDB non chiama più initialSyncMeili direttamente.
 // La sync Meili è non-blocking e separata: un suo eventuale fallimento
@@ -28,7 +36,12 @@ await initMeilisearch();
 server.listen(PORT, async () => {
   try {
     await connectToMongoDB();
-    startPythonWorker();
+    if (
+      process.env.NODE_ENV !== 'test' &&
+      String(process.env.REDIS_DISABLED).toLowerCase() !== 'true'
+    ) {
+      startPythonWorker();
+    }
     // Sync Meili in modo non-blocking: se fallisce, il server è già up
     initialSyncMeili().catch((err) =>
       logger.warn('[Meili] Initial sync failed (non-blocking):', err.message),

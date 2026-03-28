@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import client from '@/api/client';
 import PropTypes from 'prop-types';
 
 function MetricCard({ title, value, subtitle }) {
@@ -31,13 +32,13 @@ export default function AnalyticsDashboard() {
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/v1/admin/analytics/dau').then((r) => r.json()),
-      fetch('/api/v1/admin/analytics/events?name=user_signup&from=2026-01-01&to=2099-01-01').then(
-        (r) => r.json(),
-      ),
-      fetch('/api/v1/admin/analytics/events?name=post_created&from=2026-01-01&to=2099-01-01').then(
-        (r) => r.json(),
-      ),
+      client.get('/admin/analytics/dau').then((r) => r.data),
+      client
+        .get('/admin/analytics/events?name=user_signup&from=2026-01-01&to=2099-01-01')
+        .then((r) => r.data),
+      client
+        .get('/admin/analytics/events?name=post_created&from=2026-01-01&to=2099-01-01')
+        .then((r) => r.data),
     ])
       .then(([dau, signups, posts]) => setStats({ dau, signups, posts }))
       .catch(() => setStats(null))

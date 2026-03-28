@@ -1,7 +1,8 @@
+const isProd = process.env.NODE_ENV === 'production';
 const baseOptions = () => ({
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  secure: isProd ? true : false,
+  sameSite: isProd ? 'None' : 'Lax',
   path: '/',
 });
 

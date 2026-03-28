@@ -2,6 +2,9 @@ import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import Report from '../models/report.model.js';
 import OffensiveTerm from '../models/offensiveTerm.model.js';
+import Post from '../models/post.model.js';
+import Comment from '../models/comment.model.js';
+import SanctionLog from '../models/sanctionLog.model.js';
 import {
   reportTerm as reportOffensive,
   markFalsePositive as markFP,
@@ -48,6 +51,36 @@ export const submitReport = async (req, res, next) => {
       }
       throw e;
     }
+    // Telemetria sanzioni: registra un warning sul target author
+    try {
+      let targetAuthor = null;
+      let topic = null;
+      if (targetType === 'post') {
+        const p = await Post.findById(targetId).select('author topic').lean();
+        targetAuthor = p?.author || null;
+        topic = p?.topic || null;
+      } else if (targetType === 'comment') {
+        const c = await Comment.findById(targetId).select('author post').lean();
+        if (c?.post) {
+          const p = await Post.findById(c.post).select('topic author').lean();
+          targetAuthor = c?.author || p?.author || null;
+          topic = p?.topic || null;
+        } else {
+          targetAuthor = c?.author || null;
+        }
+      }
+      if (targetAuthor) {
+        await SanctionLog.create({
+          user: targetAuthor,
+          issuedBy: userId,
+          type: 'warning',
+          reason: 'report_received',
+          topic,
+          relatedPost: targetType === 'post' ? targetId : null,
+          isAppealed: false,
+        });
+      }
+    } catch (_) {}
     if (term) {
       await reportOffensive(term, lang, userId);
     }

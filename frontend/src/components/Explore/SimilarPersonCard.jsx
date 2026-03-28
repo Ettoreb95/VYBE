@@ -2,11 +2,16 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { buildUserBadges, buildBadgesFromInterests } from '../../utils/topicBadgeAdapter';
 
 const SimilarPersonCard = ({ person }) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { id, avatar, name, handle, bio, affinity } = person;
+  let badges = buildUserBadges(person);
+  if (!badges || badges.length === 0) {
+    badges = buildBadgesFromInterests(person?.affinity?.sharedInterests || []);
+  }
 
   const handleProfileClick = () => {
     navigate(`/profile/${handle.replace('@', '')}`);
@@ -43,6 +48,20 @@ const SimilarPersonCard = ({ person }) => {
         <span className="text-[14px] text-[var(--text-secondary)] text-center font-medium mt-0.5">
           {handle}
         </span>
+        {badges.length > 0 && (
+          <div className="mt-2 flex items-center justify-center gap-1">
+            {badges.map((b) => (
+              <span
+                key={`${b.topic}-${b.level}`}
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full"
+                style={{ backgroundColor: b.color, color: '#fff' }}
+                title={b.title}
+              >
+                <b.Icon size={12} />
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Bio */}
         <p
