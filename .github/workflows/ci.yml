@@ -207,13 +207,13 @@ jobs:
         run: npm ci
 
       - name: Run checkIndexes
-        if: ${{ secrets.CI_MONGO_URI == '' }}
+        if: ${{ !secrets.CI_MONGO_URI }}
         run: |
           echo "CI_MONGO_URI non configurato — skip db-index-check"
           exit 0
 
       - name: Run checkIndexes
-        if: ${{ secrets.CI_MONGO_URI != '' }}
+        if: ${{ secrets.CI_MONGO_URI }}
         run: |
           if [ -z "$MONGO_URI" ]; then
             echo "CI_MONGO_URI non configurato — skip db-index-check"
