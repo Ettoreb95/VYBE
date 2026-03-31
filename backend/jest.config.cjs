@@ -20,7 +20,7 @@ module.exports = {
   // Timeout per mongodb-memory-server
   testTimeout: 30000,
   maxWorkers: 1,
-  runInBand: true,
+  // runInBand rimosso dal config — va passato solo via CLI (già in npm test script)
 
   // Coverage
   collectCoverage: isCI && !isSprintMode,
@@ -38,8 +38,6 @@ module.exports = {
     isCI && !isSprintMode
       ? {
           global: {
-            // Target V1.1: alzato il gate di coverage per aree critiche
-            // statements/lines/functions: 85%, branches: 80%
             statements: 85,
             branches: 80,
             functions: 85,
@@ -58,16 +56,11 @@ module.exports = {
   // Rileva handle aperti
   detectOpenHandles: true,
 
-  // Altre impostazioni esistenti utili al progetto
   clearMocks: true,
   resetMocks: false,
   injectGlobals: true,
   testRunner: 'jest-circus/runner',
 
-  // Mappature dei moduli per i mock esistenti
-  // NOTA: mongoose NON viene mappato globalmente per non interferire con
-  // mongodb-memory-server in setup.js. Il mock mongoose.js in __mocks__
-  // va usato solo nei test unitari tramite jest.mock('mongoose') esplicito.
   moduleNameMapper: {
     '^bullmq$': '<rootDir>/tests/__mocks__/bullmq.js',
     '^bullmq/(.*)$': '<rootDir>/tests/__mocks__/bullmq.js',
@@ -86,6 +79,5 @@ module.exports = {
   moduleDirectories: ['node_modules', '<rootDir>'],
   moduleFileExtensions: ['js', 'mjs'],
 
-  // Output verboso
   verbose: false,
 };
