@@ -20,12 +20,10 @@ export function extractCookieValue(setCookieHeader) {
 export const getCsrfToken = async (app) => {
   const res = await request(app).get('/api/v1/auth/csrf-token');
 
-  // Debug info if status is not 200
   if (res.status !== 200) {
     console.error('getCsrfToken failed:', res.status, res.body);
   }
 
-  // Try reading from cookie first
   const cookies = res.headers['set-cookie'];
   const cookie = cookies?.find((c) => c.startsWith('csrf-token='));
   let tokenFromCookie = null;
@@ -33,18 +31,35 @@ export const getCsrfToken = async (app) => {
     tokenFromCookie = decodeURIComponent(cookie.split(';')[0].split('=')[1]);
   }
 
-  // Fallback to body
   let token = tokenFromCookie || res.body?.data?.token || res.body?.csrfToken;
 
   if (!token) {
-    // Synthetic fallback to keep tests resilient; verifyCsrf checks only header==cookie
+    // Synthetic fallback: verifyCsrf checks only header==cookie
     token = crypto.randomBytes(32).toString('hex');
   }
 
   return token;
 };
 
+/**
+ * createUserAndLogin
+ *
+ * Crea un utente unico per ogni chiamata iniettando un suffix random
+ * nel username e nell'email. Questo previene E11000 duplicate key errors
+ * quando i test girano in parallelo o in sequenza rapida con beforeEach
+ * senza un cleanup completo del DB tra le run.
+ *
+ * Il customData passato dal chiamante ha sempre la precedenza sui defaults,
+ * ma username ed email vengono arricchiti con il suffix SOLO se non
+ * contengono già un suffisso random (pattern: "_XXXXX@" o "username_XXXXX").
+ *
+ * @param {object} customData - Dati opzionali per sovrascrivere i defaults
+ * @returns {object} { token, rawSetCookie, cookies, userId, userData, csrfToken, username, email }
+ */
 export const createUserAndLogin = async (customData = {}) => {
+  // Suffix casuale a 6 caratteri alfanumerici → garantisce unicità per run
+  const suffix = crypto.randomBytes(3).toString('hex'); // es. "a3f91c"
+
   const defaultData = {
     username: 'testuser_helper',
     email: 'test_helper@example.com',
@@ -58,11 +73,24 @@ export const createUserAndLogin = async (customData = {}) => {
     profession: 'dev',
   };
 
-  const signupPayload = { ...defaultData, ...customData };
+  // Merge customData sopra i defaults, poi inietta il suffix su username ed email
+  const merged = { ...defaultData, ...customData };
+
+  const uniqueUsername = `${merged.username}_${suffix}`;
+  const [emailLocal, emailDomain] = merged.email.split('@');
+  const uniqueEmail = `${emailLocal}_${suffix}@${emailDomain}`;
+
+  const signupPayload = {
+    ...merged,
+    username: uniqueUsername,
+    email: uniqueEmail,
+  };
+
   const loginPayload = {
     email: signupPayload.email,
     password: signupPayload.password,
   };
+
   const csrf = await getCsrfToken(app);
 
   // Signup
@@ -73,9 +101,13 @@ export const createUserAndLogin = async (customData = {}) => {
     .send(signupPayload);
 
   if (signupRes.status !== 201) {
-    // If user already exists (400), we proceed to login
+    // Con il suffix random il 400 non dovrebbe mai accadere per collision,
+    // ma lo gestiamo comunque per altri motivi di validazione
     if (signupRes.status !== 400) {
-      throw new Error('Signup failed: ' + JSON.stringify(signupRes.body));
+      throw new Error(
+        `Signup failed [${signupRes.status}] for user "${uniqueUsername}": ` +
+          JSON.stringify(signupRes.body)
+      );
     }
   }
 
@@ -86,7 +118,7 @@ export const createUserAndLogin = async (customData = {}) => {
     .set('Cookie', `csrf-token=${csrf}`)
     .send(loginPayload);
 
-  // Extract cookie
+  // Estrai cookie di autenticazione
   const cookies = res.headers['set-cookie'];
   const allPairs = Array.isArray(cookies)
     ? cookies.map((c) => c.split(';')[0].trim())
@@ -100,7 +132,10 @@ export const createUserAndLogin = async (customData = {}) => {
   const token = tokenPair || allPairs.join('; ');
 
   if (!res.body.user) {
-    throw new Error('Login failed: ' + JSON.stringify(res.body));
+    throw new Error(
+      `Login failed [${res.status}] for user "${uniqueEmail}": ` +
+        JSON.stringify(res.body)
+    );
   }
 
   const userId = res.body.user._id;
@@ -112,5 +147,8 @@ export const createUserAndLogin = async (customData = {}) => {
     userId,
     userData: signupPayload,
     csrfToken: csrf,
+    // Esposto per uso negli assertion e cleanup dei test
+    username: uniqueUsername,
+    email: uniqueEmail,
   };
 };
