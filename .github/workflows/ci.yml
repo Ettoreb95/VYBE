@@ -61,7 +61,7 @@ jobs:
         working-directory: .
         run: |
           if [ ! -f backend/coverage/coverage-summary.json ]; then
-            echo "⚠️  coverage-summary.json non trovato — skip gate"
+            echo "⚠️ coverage-summary.json non trovato — skip gate"
             exit 0
           fi
           COVERAGE=$(jq '.total.lines.pct' backend/coverage/coverage-summary.json)
@@ -134,7 +134,7 @@ jobs:
   security-audit:
     name: Security • npm audit (high+)
     runs-on: ubuntu-latest
-    # Skip su PR Dependabot: il bot gestisce le vulnerabilità con PR dedicate
+    # Skip su PR Dependabot: il bot gestisce le vulnerabilita' con PR dedicate
     if: |
       github.actor != 'dependabot[bot]' &&
       !startsWith(github.head_ref, 'dependabot/')
@@ -212,13 +212,6 @@ jobs:
         run: npm ci
 
       - name: Run checkIndexes
-        if: ${{ !secrets.CI_MONGO_URI }}
-        run: |
-          echo "CI_MONGO_URI non configurato — skip db-index-check"
-          exit 0
-
-      - name: Run checkIndexes
-        if: ${{ secrets.CI_MONGO_URI }}
         run: |
           if [ -z "$MONGO_URI" ]; then
             echo "CI_MONGO_URI non configurato — skip db-index-check"
