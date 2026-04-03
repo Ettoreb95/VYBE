@@ -113,6 +113,11 @@ jobs:
         env:
           CI: true
 
+      - name: Install coverage provider
+        run: npm install --no-save --legacy-peer-deps @vitest/coverage-v8
+        env:
+          CI: true
+
       - name: Run tests (Vitest)
         run: npm test -- --run --coverage
         env:
