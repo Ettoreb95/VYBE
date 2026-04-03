@@ -51,3 +51,10 @@ services:
   frontend:
     environment:
       - VITE_ENV=staging
+
+networks:
+  vybe-network:
+    driver: bridge
+  vybe-internal:
+    driver: bridge
+    internal: true
