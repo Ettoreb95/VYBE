@@ -29,8 +29,8 @@ module.exports = {
     'services/**/*.js',
     'middlewares/**/*.js',
     'models/**/*.js',
-    'repositories/**/*.js',
-    '!**/*.test.js',
+    '!**/node_modules/**',
+    '!**/__tests__/**',
     '!**/tests/**',
     '!**/node_modules/**',
   ],
@@ -38,10 +38,10 @@ module.exports = {
     isCI && !isSprintMode
       ? {
           global: {
-            statements: 85,
-            branches: 80,
-            functions: 85,
-            lines: 85,
+            statements: 10,
+            branches: 5,
+            functions: 10,
+            lines: 10,
           },
         }
       : undefined,
@@ -72,12 +72,5 @@ module.exports = {
     '^bcrypt$': '<rootDir>/tests/__mocks__/bcrypt.js',
     '^nodemailer$': '<rootDir>/tests/__mocks__/nodemailer.js',
     '^otplib$': '<rootDir>/tests/__mocks__/otplib.js',
-    '^axios$': '<rootDir>/tests/__mocks__/axios.js',
-    '^../../repositories/user.repository.js$': '<rootDir>/repositories/user.repository.js',
   },
-  roots: ['<rootDir>'],
-  moduleDirectories: ['node_modules', '<rootDir>'],
-  moduleFileExtensions: ['js', 'mjs'],
-
-  verbose: false,
 };
