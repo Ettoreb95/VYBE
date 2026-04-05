@@ -9,6 +9,9 @@ let client = {
       throw new Error('MEILI_UNAVAILABLE');
     },
     updateSettings: async () => {},
+    addDocuments: async () => {},
+    deleteDocument: async () => {},
+    deleteDocuments: async () => {},
   }),
   getIndex: async () => {
     throw new Error('MEILI_UNAVAILABLE');
