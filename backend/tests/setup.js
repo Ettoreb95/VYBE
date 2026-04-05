@@ -231,6 +231,7 @@ jest.mock(
       return Buffer.from(ciphertext, 'base64').toString();
     }),
     generateConversationKey: jest.fn(() => 'test-key-256bit-placeholder'),
+        hashSha256Lowercase: jest.requireActual('../utils/crypto.js').hashSha256Lowercase,
   }),
   { virtual: true },
 );
