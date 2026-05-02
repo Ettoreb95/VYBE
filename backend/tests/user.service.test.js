@@ -452,9 +452,10 @@ describe('UserService — checkUsernameAvailability', () => {
   });
 
   it('lancia VALIDATION_ERROR per username vuoto', async () => {
-    await expect(
-      userService.checkUsernameAvailability({ username: '' }),
-    ).rejects.toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
+    await expect(userService.checkUsernameAvailability({ username: '' })).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+    });
   });
 
   it('lancia VALIDATION_ERROR per username undefined', async () => {
@@ -486,9 +487,10 @@ describe('UserService — searchUsers', () => {
   });
 
   it('lancia VALIDATION_ERROR per query vuota', async () => {
-    await expect(
-      userService.searchUsers({ q: '' }),
-    ).rejects.toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
+    await expect(userService.searchUsers({ q: '' })).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+    });
   });
 
   it('non ritorna utenti bannati', async () => {
@@ -506,9 +508,9 @@ describe('UserService — searchUsers', () => {
 describe('UserService — favorites', () => {
   it('addFavorite lancia VALIDATION_ERROR se postId è null', async () => {
     const { user } = await createUser();
-    await expect(
-      userService.addFavorite({ userId: user._id, postId: null }),
-    ).rejects.toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
+    await expect(userService.addFavorite({ userId: user._id, postId: null })).rejects.toMatchObject(
+      { statusCode: 400, code: 'VALIDATION_ERROR' },
+    );
   });
 
   it('addFavorite lancia NOT_FOUND se post non esiste', async () => {

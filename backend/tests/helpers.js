@@ -106,7 +106,7 @@ export const createUserAndLogin = async (customData = {}) => {
     if (signupRes.status !== 400) {
       throw new Error(
         `Signup failed [${signupRes.status}] for user "${uniqueUsername}": ` +
-          JSON.stringify(signupRes.body)
+          JSON.stringify(signupRes.body),
       );
     }
   }
@@ -133,8 +133,7 @@ export const createUserAndLogin = async (customData = {}) => {
 
   if (!res.body.user) {
     throw new Error(
-      `Login failed [${res.status}] for user "${uniqueEmail}": ` +
-        JSON.stringify(res.body)
+      `Login failed [${res.status}] for user "${uniqueEmail}": ` + JSON.stringify(res.body),
     );
   }
 
