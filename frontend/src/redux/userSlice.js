@@ -2,6 +2,7 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import * as userApi from '../api/userApi';
 import * as authApi from '../api/authApi';
 import * as favoritesApi from '../api/favoritesApi';
+import { config } from '../config';
 
 export const loginUser = createAsyncThunk(
   'user/loginUser',
@@ -27,10 +28,17 @@ export const logoutUser = createAsyncThunk('user/logoutUser', async (_, { reject
 export const fetchCurrentUser = createAsyncThunk(
   'user/fetchCurrentUser',
   async (_, { rejectWithValue }) => {
+    if (!config.authEnabled) {
+      return null;
+    }
     try {
       const data = await authApi.getCurrentUser();
       return data.user;
     } catch (error) {
+      const status = error?.response?.status;
+      if (!status || status === 401 || status === 403) {
+        return null;
+      }
       return rejectWithValue(error.response?.data || error.message);
     }
   },

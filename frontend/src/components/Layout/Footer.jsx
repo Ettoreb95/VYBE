@@ -1,9 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useLanguage } from '../../contexts/LanguageContext';
 
 const Footer = () => {
-  const { t } = useLanguage();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -24,20 +22,26 @@ const Footer = () => {
             <Link
               to="/privacy"
               className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
+              aria-label="Privacy policy"
+              title="Privacy policy"
             >
-              {t('common.privacyPolicy')}
+              Privacy policy
             </Link>
             <Link
               to="/terms"
               className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
+              aria-label="Termini di servizio"
+              title="Termini di servizio"
             >
-              {t('common.serviceTerms')}
+              Termini di servizio
             </Link>
             <Link
               to="/contact"
               className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
+              aria-label="Contatti"
+              title="Contatti"
             >
-              {t('common.contact')}
+              Contatti
             </Link>
           </div>
         </div>

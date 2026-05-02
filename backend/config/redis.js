@@ -23,7 +23,12 @@ if (shouldMock) {
     del: async () => 1,
     connect: async () => {},
     on: () => {},
-    sendCommand: async () => 'OK',
+    scanIterator: async function* () {},
+    sendCommand: async (args = []) => {
+      const cmd = String(args?.[0] || '').toUpperCase();
+      if (cmd === 'SCAN') return ['0', []];
+      return 'OK';
+    },
     isOpen: true,
     isReady: true,
   };

@@ -75,3 +75,13 @@ export const disable2FA = async () => {
   const response = await client.delete('/auth/2fa/disable');
   return response.data;
 };
+
+export const verifyEmail = async ({ email, otp }) => {
+  const response = await client.post('/auth/verify-email', { email, otp });
+  return response.data;
+};
+
+export const resendVerification = async ({ email }) => {
+  const response = await client.post('/auth/resend-verification', { email });
+  return response.data;
+};

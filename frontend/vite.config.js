@@ -3,25 +3,13 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'url'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { createPwaOptions } from './pwa.config'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const plugins = [
     react(),
-    VitePWA({
-      srcDir: 'src',
-      filename: 'serviceWorker.js',
-      strategies: 'injectManifest',
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
-      manifest: false,
-      devOptions: {
-        enabled: true
-      },
-      injectManifest: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}']
-      }
-    })
+    VitePWA(createPwaOptions())
   ]
 
   if (process.env.ANALYZE === 'true') {
@@ -56,6 +44,12 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 3000,
+      proxy: {
+        '/api': {
+          target: 'http://localhost:5001',
+          changeOrigin: true
+        }
+      }
     }
   }
 })

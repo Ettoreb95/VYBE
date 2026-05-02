@@ -181,6 +181,19 @@ export async function signin({ email, password, ip, userAgent, otp }) {
     };
   }
 
+  if (!user.isVerified) {
+    logger.warn(`[AUTH] Login tentato da account non verificato: userId=${user._id}`);
+    return {
+      statusCode: 403,
+      body: {
+        success: false,
+        message:
+          'Devi verificare la tua email prima di accedere. Controlla la tua casella di posta.',
+        code: 'EMAIL_NOT_VERIFIED',
+      },
+    };
+  }
+
   if (user.loginLockedUntil && user.loginLockedUntil.getTime() > Date.now()) {
     const retryAfter = Math.ceil((user.loginLockedUntil.getTime() - Date.now()) / 1000);
     return {
@@ -465,3 +478,39 @@ export const refreshTokens = async (rawToken) => {
 export const revokeAllUserTokens = async (userId) => {
   await RefreshToken.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: new Date() } });
 };
+
+export async function resendVerification({ email }) {
+  const user = await UserRepository.findOneWithSelect(
+    { emailHash: hashSha256Lowercase(email) },
+    '+verifyOtp +verifyOtpExpires +isVerified +email',
+  );
+  if (!user) throw new AppError('Utente non trovato.', 404, ErrorCodes.NOT_FOUND);
+  if (user.isVerified)
+    throw new AppError('Account già verificato.', 400, ErrorCodes.VALIDATION_ERROR);
+
+  // Verifica che sia passato almeno 1 minuto dall'ultimo invio (rate limiting semplice)
+  if (user.verifyOtpExpires && user.verifyOtpExpires.getTime() > Date.now() + 23 * 60 * 60 * 1000) {
+    const minutesLeft = Math.ceil(
+      (user.verifyOtpExpires.getTime() - Date.now() - 23 * 60 * 60 * 1000) / 60000,
+    );
+    throw new AppError(
+      `Attendi ${minutesLeft} minuti prima di richiedere un nuovo codice.`,
+      429,
+      'RATE_LIMIT',
+    );
+  }
+
+  const verifyOtp = Math.floor(100000 + Math.random() * 900000).toString();
+  user.verifyOtp = await bcrypt.hash(verifyOtp, 10);
+  user.verifyOtpExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await UserRepository.save(user);
+
+  sendVerificationEmail(email, verifyOtp).catch((e) =>
+    logger.warn('[RESEND] sendVerificationEmail failed:', e.message),
+  );
+
+  if (process.env.NODE_ENV !== 'production')
+    logger.info(`[DEV] Resend verify OTP for ${email}: ${verifyOtp}`);
+
+  return { statusCode: 200, message: 'Codice di verifica reinviato.' };
+}

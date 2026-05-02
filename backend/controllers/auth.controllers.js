@@ -26,15 +26,15 @@ export const signUp = async (req, res, next) => {
       userAgent: req.get('user-agent') || '',
     });
 
-    setAuthCookies(res, result.accessToken, result.refreshToken);
-    ensureCsrfCookie(req, res);
+    // Non impostiamo cookie - l'utente deve verificare l'email prima di accedere
+    // setAuthCookies(res, result.accessToken, result.refreshToken);
+    // ensureCsrfCookie(req, res);
 
     await track('user_signup', result.user._id, {}, req);
 
     return res.status(result.statusCode).json({
       success: true,
-      user: sanitizeUser(result.user),
-      message: result.message,
+      message: "Registrazione completata! Controlla la tua email per verificare l'account.",
     });
   } catch (error) {
     next(error);
@@ -172,6 +172,16 @@ export const verifyEmail = async (req, res, next) => {
   try {
     const { email, otp } = req.body;
     const result = await authService.verifyEmail({ email, otp });
+    return res.status(result.statusCode).json({ success: true, message: result.message });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerification = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const result = await authService.resendVerification({ email });
     return res.status(result.statusCode).json({ success: true, message: result.message });
   } catch (error) {
     next(error);

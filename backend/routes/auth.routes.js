@@ -9,6 +9,7 @@ import {
   confirmReset,
   forgotPassword,
   verifyEmail,
+  resendVerification,
   refresh,
 } from '../controllers/auth.controllers.js';
 import { setup2FA, verify2FA, disable2FA, confirmOtp } from '../controllers/twoFactorController.js';
@@ -74,6 +75,7 @@ router.post('/forgot-password', passwordResetLimiter, forgotPassword);
 router.post('/request-reset', requestReset);
 router.post('/confirm-reset', confirmReset);
 router.post('/verify-email', verifyEmail);
+router.post('/resend-verification', resendVerification);
 router.get('/me', isAuth, getMe);
 
 // 2FA Routes

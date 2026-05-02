@@ -32,6 +32,7 @@ const authService = {
   logoutAll: Session.logoutAll,
   refresh: Session.refresh,
   getMe: Session.getMe,
+  resendVerification: Session.resendVerification,
   forgotPassword: Password.forgotPassword,
   requestReset: Password.requestReset,
   confirmReset: Password.confirmReset,

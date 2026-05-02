@@ -126,15 +126,15 @@ app.get('/health/deep', getDeepHealth);
 
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {
-  app.use(
-    mongoSanitize({
-      allowDots: true,
-      replaceWith: '_',
-      onSanitize: ({ key }) => {
-        logger.warn(`[SANITIZE] chiave rimossa: ${key}`);
-      },
-    }),
-  );
+  app.use((req, _res, next) => {
+    try {
+      mongoSanitize.sanitize(req.body, { allowDots: true, replaceWith: '_' });
+      mongoSanitize.sanitize(req.params, { allowDots: true, replaceWith: '_' });
+    } catch (_e) {
+      // noop
+    }
+    next();
+  });
 }
 
 // ─── 1.6 Swagger UI ───────────────────────────────────────────────────
