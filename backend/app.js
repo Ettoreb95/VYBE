@@ -30,6 +30,7 @@ import {
   signinLimiter,
   authLimiter,
   passwordResetLimiter,
+  emailConfirmLimiter,
   uploadLimiter,
   searchLimiter,
 } from './middlewares/rateLimiter.js';
@@ -53,6 +54,7 @@ import analyticsRoutes from './routes/analytics.routes.js';
 import adRoutes from './routes/ad.routes.js';
 import moderationRoutes from './routes/moderation.routes.js';
 import metricsRoutes from './routes/metrics.routes.js';
+import webhookRoutes from './routes/webhook.routes.js';
 import flagsRouter from './routes/flagsRouter.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
@@ -199,12 +201,111 @@ app.get('/.well-known/security.txt', (req, res) => {
     );
 });
 
+const templateRoot = path.join(__dirname, 'templates');
+
+async function sendTemplate(res, relativePath, replacements = {}, statusCode = 200) {
+  const abs = path.join(templateRoot, relativePath);
+  let html = await fs.promises.readFile(abs, 'utf8');
+  const merged = { csp_nonce: res.locals.cspNonce, ...replacements };
+  for (const [k, v] of Object.entries(merged)) {
+    html = html.replaceAll(`{{ ${k} }}`, String(v ?? ''));
+  }
+  return res.status(statusCode).type('html').send(html);
+}
+
+app.get('/forgot-password', async (req, res, next) => {
+  try {
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    return await sendTemplate(res, 'reset_password_request.html', {
+      title: 'Password dimenticata',
+      subtitle: 'Inserisci la tua email e ti invieremo un link di reset.',
+      button_label: 'Invia link di reset',
+      login_url: `${frontendBase}/login`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/reset-password', async (req, res, next) => {
+  try {
+    const token = String(req.query?.token || '').trim();
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    if (!token) {
+      return res.status(404).type('html').send('Not Found');
+    }
+    const { validatePasswordResetToken } = await import('./services/auth/password.service.js');
+    const out = await validatePasswordResetToken(token);
+    if (out.status === 'ok') {
+      return await sendTemplate(res, 'reset_password_form.html', {
+        token,
+        title: 'Reimposta password',
+        login_url: `${frontendBase}/login`,
+      });
+    }
+    if (out.status === 'expired') {
+      return await sendTemplate(res, 'reset_password_request.html', {
+        title: 'Link scaduto',
+        subtitle: 'Questo link non è più valido. Richiedine uno nuovo.',
+        button_label: 'Richiedi nuovo link',
+        login_url: `${frontendBase}/login`,
+      });
+    }
+    if (out.status === 'used') {
+      const message = encodeURIComponent('Password già aggiornata.');
+      return res.redirect(302, `${frontendBase}/login?message=${message}`);
+    }
+    return res
+      .status(404)
+      .type('html')
+      .send(
+        `<html><head><title>404</title></head><body><h1>Link non valido</h1><p>Il link non esiste o non è valido.</p><a href="/forgot-password">Richiedi un nuovo link</a></body></html>`,
+      );
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/reset-password-success', async (req, res, next) => {
+  try {
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    return await sendTemplate(res, 'reset_password_success.html', {
+      title: 'Password aggiornata con successo',
+      login_url: `${frontendBase}/login`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/2fa/verify', async (req, res, next) => {
+  try {
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    const masked = String(req.query?.email || '').trim() || 'la tua email';
+    return await sendTemplate(res, 'otp_verify.html', {
+      masked_email: masked,
+      login_url: `${frontendBase}/login`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/settings/2fa', async (req, res, next) => {
+  try {
+    return await sendTemplate(res, 'settings_2fa.html', {});
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── 5. Rate Limiting ─────────────────────────────────────────────────
 if (process.env.DISABLE_RATE_LIMIT !== 'true') {
   app.use(globalLimiter);
   app.use('/api/v1/auth/signin', signinLimiter);
   app.use('/api/v1/auth', authLimiter);
-  app.use('/api/v1/auth/forgot-password', passwordResetLimiter);
+  app.use('/api/v1/auth/forgot-password', emailConfirmLimiter);
+  app.use('/api/v1/auth/resend-reset', emailConfirmLimiter);
   app.use('/api/v1/auth/request-reset', passwordResetLimiter);
   app.use('/api/v1/search', searchLimiter);
   app.use('/api/v1/posts', uploadLimiter);
@@ -214,6 +315,7 @@ if (process.env.DISABLE_RATE_LIMIT !== 'true') {
 app.use(ipReputationMiddleware);
 
 // ─── 6. Routes ────────────────────────────────────────────────────────
+app.use('/webhooks', webhookRoutes);
 app.use('/api/v1', verifyCsrf);
 app.use('/api/flags', flagsRouter);
 app.use('/api', (req, res, next) => {

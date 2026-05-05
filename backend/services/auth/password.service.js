@@ -4,17 +4,19 @@
  * ≤ 120 righe.
  */
 import bcrypt from 'bcrypt';
-import crypto from 'crypto';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
 import { validateEmail, validatePassword } from '../../utils/validators.js';
 import { hashSha256Lowercase } from '../../utils/crypto.js';
 import UserRepository from '../../repositories/user.repository.js';
-import { sendPasswordResetEmail } from './email.service.js';
 import logger from '../../utils/logger.js';
+import EmailToken from '../../models/emailToken.model.js';
+import { createEmailToken, getPasswordResetConfig } from './emailConfirmation.service.js';
+import { sendPasswordReset } from './email.service.js';
 
 const SELECT_RESET_OTP = '+resetOtp +resetOtpExpires +resetPasswordToken +resetPasswordExpires';
 const SELECT_VERIFY_EMAIL = '+verifyOtp +verifyOtpExpires +isVerified';
+const SELECT_PASSWORD = '+password';
 
 /**
  * Invia link di reset password via email.
@@ -24,7 +26,7 @@ export async function forgotPassword({ email }) {
 
   const user = await UserRepository.findOneWithSelect(
     { emailHash: hashSha256Lowercase(email) },
-    SELECT_RESET_OTP,
+    '+email +name +username +isVerified',
   );
   // Risposta anonima: non rivela se l'email esiste
   if (!user)
@@ -33,23 +35,72 @@ export async function forgotPassword({ email }) {
       message: 'If an account with that email exists, a reset link has been sent.',
     };
 
-  const resetToken = crypto.randomBytes(32).toString('hex');
-  user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-  user.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1h
+  const { expiryMinutes, buildResetUrl } = getPasswordResetConfig();
+  await EmailToken.updateMany(
+    { userId: user._id, tokenType: 'password_reset', used: false },
+    { $set: { used: true, usedAt: new Date() } },
+  );
+  const { token } = await createEmailToken(user._id, 'password_reset', expiryMinutes * 60 * 1000);
+
+  const resetUrl = buildResetUrl(token);
+  const userName = user.name || user.username || 'utente';
+  await sendPasswordReset(user.email, userName, resetUrl, expiryMinutes);
+  return {
+    statusCode: 200,
+    message: 'If an account with that email exists, a reset link has been sent.',
+  };
+}
+
+export async function validatePasswordResetToken(token) {
+  const now = new Date();
+  const doc = await EmailToken.findOne({ token, tokenType: 'password_reset' });
+  if (!doc) return { status: 'not_found' };
+  if (doc.used) return { status: 'used' };
+  if (doc.expiresAt && doc.expiresAt.getTime() < now.getTime()) return { status: 'expired' };
+  return { status: 'ok' };
+}
+
+export async function resetPasswordWithToken({ token, password, confirmPassword }) {
+  if (!token || !password || !confirmPassword)
+    throw new AppError('All fields are required', 400, ErrorCodes.VALIDATION_ERROR);
+
+  if (password !== confirmPassword)
+    throw new AppError(
+      'Passwords do not match',
+      400,
+      ErrorCodes.VALIDATION_ERROR,
+      'confirm_password',
+    );
+
+  const passwordValidation = validatePassword(password);
+  if (!passwordValidation.valid)
+    throw new AppError(passwordValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
+
+  const now = new Date();
+  const doc = await EmailToken.findOne({ token, tokenType: 'password_reset' });
+  if (!doc) throw new AppError('Invalid reset link', 404, ErrorCodes.NOT_FOUND);
+  if (doc.used) throw new AppError('Password already updated', 400, ErrorCodes.VALIDATION_ERROR);
+  if (doc.expiresAt && doc.expiresAt.getTime() < now.getTime())
+    throw new AppError('Reset link expired', 400, 'LINK_EXPIRED');
+
+  doc.used = true;
+  doc.usedAt = now;
+  await doc.save();
+
+  const user = await UserRepository.findByIdWithSelect(doc.userId, SELECT_PASSWORD);
+  if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
+
+  user.password = await bcrypt.hash(password, 12);
   await UserRepository.save(user, { validateBeforeSave: false });
 
-  try {
-    await sendPasswordResetEmail(user.email, resetToken);
-    return {
-      statusCode: 200,
-      message: 'If an account with that email exists, a reset link has been sent.',
-    };
-  } catch {
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-    await UserRepository.save(user, { validateBeforeSave: false });
-    throw new AppError('Email could not be sent', 500, ErrorCodes.INTERNAL_ERROR);
-  }
+  return { statusCode: 200, message: 'Password updated' };
+}
+
+export async function resendResetLink({ email }) {
+  const emailValidation = validateEmail(email);
+  if (!emailValidation.valid)
+    throw new AppError(emailValidation.error, 400, ErrorCodes.VALIDATION_ERROR, 'email');
+  return forgotPassword({ email });
 }
 
 /**

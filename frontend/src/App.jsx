@@ -32,6 +32,10 @@ const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const Signup = lazy(() => import('./pages/Signup'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const ConfirmPending = lazy(() => import('./pages/ConfirmPending'));
+const ConfirmExpired = lazy(() => import('./pages/ConfirmExpired'));
+const ConfirmInvalid = lazy(() => import('./pages/ConfirmInvalid'));
+const Welcome = lazy(() => import('./pages/Welcome'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Explore = lazy(() => import('./pages/Explore'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -209,6 +213,70 @@ const App = () => {
                   }
                 >
                   <VerifyEmail />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/confirm-pending"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <ConfirmPending />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/confirm-expired"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <ConfirmExpired />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/confirm-invalid"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <ConfirmInvalid />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/welcome"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <Welcome />
                 </Suspense>
               </PublicRoute>
             }

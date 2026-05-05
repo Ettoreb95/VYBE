@@ -53,7 +53,7 @@ const userSchema = new mongoose.Schema(
 
     resetOtp: { type: String, select: false },
     resetOtpExpires: { type: Date, select: false },
-    isVerified: { type: Boolean, default: false },
+    isVerified: { type: Boolean, default: false, select: false },
     verifyOtp: { type: String, default: null, select: false },
     verifyOtpExpires: { type: Date, default: null, select: false },
 

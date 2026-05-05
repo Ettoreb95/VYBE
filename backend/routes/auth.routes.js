@@ -1,30 +1,58 @@
 import express from 'express';
 import {
   signUp,
+  register,
   signIn,
+  verifyOtp,
+  resendOtp,
   logout,
   logoutAll,
   getMe,
   requestReset,
   confirmReset,
   forgotPassword,
+  resendReset,
+  resetPassword,
+  lockAccount,
+  enable2faEmail,
+  disable2faEmail,
   verifyEmail,
   resendVerification,
+  confirmEmail,
+  resendConfirmation,
   refresh,
 } from '../controllers/auth.controllers.js';
 import { setup2FA, verify2FA, disable2FA, confirmOtp } from '../controllers/twoFactorController.js';
 import { isAuth } from '../middlewares/isAuth.js';
-import { registerValidator, loginValidator } from '../middlewares/validators/auth.validators.js';
+import {
+  registerValidator,
+  loginValidator,
+  verifyEmailValidator,
+  resendVerificationValidator,
+} from '../middlewares/validators/auth.validators.js';
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import { getCsrfToken, verifyCsrf as csrfMiddleware } from '../middlewares/csrf.js';
 import { refreshTokens, revokeAllUserTokens } from '../services/auth/session.service.js';
-import { authLimiter, signinLimiter, passwordResetLimiter } from '../middlewares/rateLimiter.js';
+import {
+  authLimiter,
+  signinLimiter,
+  emailVerifyLimiter,
+  emailConfirmLimiter,
+} from '../middlewares/rateLimiter.js';
 import { antiBrigadingMiddleware as antiCartelloMiddleware } from '../middlewares/antiCartello.js';
 
 const router = express.Router();
 
 router.get('/csrf-token', getCsrfToken);
 router.post('/signup', registerValidator, validateRequest, antiCartelloMiddleware, signUp);
+router.post(
+  '/register',
+  emailConfirmLimiter,
+  registerValidator,
+  validateRequest,
+  antiCartelloMiddleware,
+  register,
+);
 router.post(
   '/signin',
   authLimiter,
@@ -34,6 +62,8 @@ router.post(
   antiCartelloMiddleware,
   signIn,
 );
+router.post('/verify-otp', verifyOtp);
+router.post('/resend-otp', resendOtp);
 router.post('/logout', logout);
 router.delete('/logout', logout);
 router.post('/refresh', refresh);
@@ -71,12 +101,38 @@ router.post('/logout-all-devices', isAuth, csrfMiddleware, async (req, res, next
     next(err);
   }
 });
-router.post('/forgot-password', passwordResetLimiter, forgotPassword);
+router.post('/forgot-password', emailConfirmLimiter, forgotPassword);
+router.post('/resend-reset', emailConfirmLimiter, resendReset);
+router.post('/reset-password', resetPassword);
 router.post('/request-reset', requestReset);
 router.post('/confirm-reset', confirmReset);
-router.post('/verify-email', verifyEmail);
-router.post('/resend-verification', resendVerification);
+router.post(
+  '/verify-email',
+  emailVerifyLimiter,
+  verifyEmailValidator,
+  validateRequest,
+  verifyEmail,
+);
+router.post(
+  '/resend-verification',
+  emailVerifyLimiter,
+  resendVerificationValidator,
+  validateRequest,
+  resendVerification,
+);
+router.get('/confirm', confirmEmail);
+router.get('/lock-account', lockAccount);
+router.post(
+  '/resend-confirmation',
+  emailConfirmLimiter,
+  resendVerificationValidator,
+  validateRequest,
+  resendConfirmation,
+);
 router.get('/me', isAuth, getMe);
+
+router.post('/2fa/enable', isAuth, enable2faEmail);
+router.post('/2fa/disable-email', isAuth, disable2faEmail);
 
 // 2FA Routes
 router.post('/2fa/setup', isAuth, setup2FA);

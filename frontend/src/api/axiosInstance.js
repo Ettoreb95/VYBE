@@ -61,6 +61,8 @@ api.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
+      !originalRequest.url?.includes('/auth/me') &&
+      !originalRequest.url?.includes('/auth/csrf-token') &&
       !originalRequest.url?.includes('/auth/refresh-token') &&
       !originalRequest.url?.includes('/auth/signin')
     ) {
@@ -93,7 +95,9 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        window.dispatchEvent(new CustomEvent('auth:logout'));
+        if (!originalRequest.url?.includes('/auth/me')) {
+          window.dispatchEvent(new CustomEvent('auth:logout'));
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

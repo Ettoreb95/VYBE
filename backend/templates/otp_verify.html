@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verifica codice — VYBE</title>
+    <style nonce="{{ csp_nonce }}">
+      :root,
+      [data-theme='light'] {
+        --bg-base: #fff8e7;
+        --bg-surface: #fffbf0;
+        --bg-elevated: #ffffff;
+        --bg-hover: #f5f0e1;
+        --accent: #8b5a3c;
+        --accent-soft: rgba(139, 90, 60, 0.12);
+        --accent-hover: #6f4830;
+        --text-primary: #2d2821;
+        --text-secondary: #5c5550;
+        --text-muted: #9a8f89;
+        --border-subtle: rgba(45, 40, 33, 0.08);
+        --border-medium: rgba(45, 40, 33, 0.15);
+        --shadow-card: 0 1px 3px rgba(139, 90, 60, 0.08), 0 0 0 1px var(--border-subtle);
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --error: #ef4444;
+        --success: #10b981;
+      }
+      [data-theme='dark'] {
+        --bg-base: #0a0a0b;
+        --bg-surface: #111113;
+        --bg-elevated: #1a1a1e;
+        --bg-hover: #222228;
+        --accent: #8b5a3c;
+        --accent-soft: rgba(139, 90, 60, 0.15);
+        --accent-hover: #a67252;
+        --text-primary: #f0f0f2;
+        --text-secondary: #8e8e99;
+        --text-muted: #4a4a55;
+        --border-subtle: rgba(255, 255, 255, 0.06);
+        --border-medium: rgba(255, 255, 255, 0.1);
+        --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-subtle);
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --error: #ef4444;
+        --success: #10b981;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg-base);
+        color: var(--text-primary);
+        font-family:
+          Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .wrap {
+        width: 100%;
+        max-width: 440px;
+      }
+      .brand {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 28px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        font-size: 32px;
+        color: var(--accent);
+      }
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: 28px;
+        box-shadow: var(--shadow-card);
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 28px;
+        margin-bottom: 8px;
+        text-align: center;
+      }
+      p {
+        font-size: 14px;
+        line-height: 20px;
+        color: var(--text-secondary);
+        text-align: center;
+        margin-bottom: 18px;
+      }
+      .meta {
+        font-size: 13px;
+        color: var(--text-secondary);
+        text-align: center;
+        margin-bottom: 14px;
+      }
+      .inputs {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+        margin: 10px 0 14px;
+      }
+      .digit {
+        width: 100%;
+        height: 52px;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 800;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-medium);
+        background: var(--bg-elevated);
+        color: var(--text-primary);
+        outline: none;
+      }
+      .digit:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .timer {
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 14px;
+      }
+      .btn {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        font-weight: 800;
+        color: #fff;
+        background: var(--accent);
+        transition: background 150ms ease;
+      }
+      .btn:disabled {
+        background: var(--accent-soft);
+        cursor: not-allowed;
+      }
+      .row {
+        margin-top: 12px;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+      .link {
+        color: var(--accent);
+        font-weight: 800;
+        text-decoration: none;
+      }
+      .link[aria-disabled='true'] {
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+      .status {
+        margin-top: 12px;
+        font-size: 13px;
+        text-align: center;
+      }
+      .status.err {
+        color: var(--error);
+      }
+      .status.ok {
+        color: var(--success);
+      }
+    </style>
+  </head>
+  <body>
+    <script nonce="{{ csp_nonce }}">
+      (function () {
+        try {
+          var theme = localStorage.getItem('theme');
+          if (theme === 'dark' || theme === 'light')
+            document.documentElement.setAttribute('data-theme', theme);
+        } catch {}
+      })();
+    </script>
+    <main class="page">
+      <div class="wrap">
+        <div class="brand">VYBE</div>
+        <section class="card">
+          <h1>Inserisci il codice</h1>
+          <p>Abbiamo inviato un OTP a <strong>{{ masked_email }}</strong>.</p>
+          <div class="timer">Scade tra <strong id="t">10:00</strong></div>
+          <div class="inputs" id="inputs">
+            <input class="digit" inputmode="numeric" maxlength="1" />
+            <input class="digit" inputmode="numeric" maxlength="1" />
+            <input class="digit" inputmode="numeric" maxlength="1" />
+            <input class="digit" inputmode="numeric" maxlength="1" />
+            <input class="digit" inputmode="numeric" maxlength="1" />
+            <input class="digit" inputmode="numeric" maxlength="1" />
+          </div>
+          <button class="btn" id="verify" disabled>Verifica</button>
+          <div class="row">
+            <span>Non hai ricevuto il codice?</span>
+            <a href="#" class="link" id="resend">Reinvia</a>
+            <span id="cool"></span>
+          </div>
+          <div id="status" class="status" aria-live="polite"></div>
+          <div class="row" style="margin-top: 16px">
+            <a href="{{ login_url }}" class="link">Torna al login</a>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script nonce="{{ csp_nonce }}">
+      (function () {
+        var digits = Array.prototype.slice.call(document.querySelectorAll('.digit'));
+        var verifyBtn = document.getElementById('verify');
+        var status = document.getElementById('status');
+        var resend = document.getElementById('resend');
+        var cool = document.getElementById('cool');
+        var t = document.getElementById('t');
+        var cooldown = 0;
+        var expiresSec = 10 * 60;
+        var interval = null;
+
+        function setStatus(msg, ok) {
+          status.textContent = msg || '';
+          status.className = 'status ' + (ok ? 'ok' : 'err');
+        }
+
+        function value() {
+          return digits
+            .map(function (d) {
+              return (d.value || '').replace(/\D/g, '');
+            })
+            .join('');
+        }
+
+        function updateVerify() {
+          verifyBtn.disabled = value().length !== 6;
+        }
+
+        function setCooldown(s) {
+          cooldown = Math.max(0, s);
+          resend.setAttribute('aria-disabled', cooldown > 0 ? 'true' : 'false');
+          cool.textContent = cooldown > 0 ? '(' + cooldown + 's)' : '';
+        }
+
+        function fmt(sec) {
+          var m = Math.floor(sec / 60);
+          var s = sec % 60;
+          return String(m) + ':' + String(s).padStart(2, '0');
+        }
+
+        function startTimer() {
+          if (interval) clearInterval(interval);
+          interval = setInterval(function () {
+            expiresSec -= 1;
+            if (expiresSec < 0) expiresSec = 0;
+            t.textContent = fmt(expiresSec);
+            if (cooldown > 0) setCooldown(cooldown - 1);
+            if (expiresSec === 0) {
+              setStatus('Codice scaduto. Richiedi un nuovo codice.', false);
+              verifyBtn.disabled = true;
+            }
+          }, 1000);
+        }
+
+        digits.forEach(function (el, i) {
+          el.addEventListener('input', function (e) {
+            var v = (el.value || '').replace(/\D/g, '');
+            el.value = v.slice(0, 1);
+            if (el.value && i < digits.length - 1) digits[i + 1].focus();
+            updateVerify();
+          });
+
+          el.addEventListener('keydown', function (e) {
+            if (e.key === 'Backspace' && !el.value) {
+              if (i === 0) {
+                digits.forEach(function (d) {
+                  d.value = '';
+                });
+                updateVerify();
+                return;
+              }
+              digits[i - 1].value = '';
+              digits[i - 1].focus();
+              updateVerify();
+            }
+          });
+
+          el.addEventListener('paste', function (e) {
+            var text = (e.clipboardData || window.clipboardData).getData('text') || '';
+            var only = text.replace(/\D/g, '').slice(0, 6);
+            if (!only) return;
+            e.preventDefault();
+            for (var j = 0; j < 6; j++) digits[j].value = only[j] || '';
+            digits[Math.min(only.length, 6) - 1].focus();
+            updateVerify();
+          });
+        });
+
+        verifyBtn.addEventListener('click', async function () {
+          var otp = value();
+          if (otp.length !== 6) return;
+          setStatus('', true);
+          verifyBtn.disabled = true;
+          verifyBtn.textContent = 'Verifica...';
+          try {
+            var res = await fetch('/api/v1/auth/verify-otp', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ otp: otp }),
+            });
+            var json = await res.json().catch(function () {
+              return null;
+            });
+            if (res.ok && json && json.success) {
+              window.location.href = json.redirect || '/dashboard';
+              return;
+            }
+            if (json && json.locked) {
+              setStatus('Troppi tentativi. Richiedi un nuovo codice.', false);
+              return;
+            }
+            if (json && json.expired) {
+              setStatus('Codice scaduto. Richiedi un nuovo codice.', false);
+              return;
+            }
+            if (json && typeof json.attempts_left === 'number') {
+              setStatus('Codice errato. ' + json.attempts_left + ' tentativi rimanenti.', false);
+              return;
+            }
+            setStatus((json && json.message) || 'Errore durante la verifica.', false);
+          } catch (err) {
+            setStatus('Errore di rete.', false);
+          } finally {
+            verifyBtn.textContent = 'Verifica';
+            updateVerify();
+          }
+        });
+
+        resend.addEventListener('click', async function (e) {
+          e.preventDefault();
+          if (cooldown > 0) return;
+          setCooldown(60);
+          setStatus('', true);
+          try {
+            var res = await fetch('/api/v1/auth/resend-otp', { method: 'POST' });
+            var json = await res.json().catch(function () {
+              return null;
+            });
+            if (res.ok && json && json.success) {
+              expiresSec = 10 * 60;
+              setStatus('Codice reinviato.', true);
+              return;
+            }
+            setStatus((json && json.message) || 'Impossibile reinviare il codice.', false);
+          } catch (err) {
+            setStatus('Errore di rete.', false);
+          }
+        });
+
+        updateVerify();
+        setCooldown(0);
+        startTimer();
+        digits[0].focus();
+      })();
+    </script>
+  </body>
+</html>

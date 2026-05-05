@@ -20,6 +20,8 @@ import './queues/mediaQueue.js';
 import { initMeilisearch } from './config/meilisearch.js';
 import { initialSyncMeili } from './utils/searchSync.js';
 import { startPythonWorker } from './workers/pythonWorker.js';
+import { cleanupExpiredTokens } from './services/auth/emailConfirmation.service.js';
+import { cleanupExpiredOtp2fa } from './services/auth/otp2fa.service.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -36,6 +38,39 @@ await initMeilisearch();
 server.listen(PORT, async () => {
   try {
     await connectToMongoDB();
+    if (process.env.NODE_ENV !== 'test') {
+      cleanupExpiredTokens()
+        .then((r) =>
+          logger.info(`[EMAIL_CONFIRMATION] cleanupExpiredTokens deleted=${r.deletedCount}`),
+        )
+        .catch((err) =>
+          logger.warn('[EMAIL_CONFIRMATION] cleanupExpiredTokens failed:', err.message),
+        );
+      setInterval(
+        () => {
+          cleanupExpiredTokens()
+            .then((r) =>
+              logger.info(`[EMAIL_CONFIRMATION] cleanupExpiredTokens deleted=${r.deletedCount}`),
+            )
+            .catch((err) =>
+              logger.warn('[EMAIL_CONFIRMATION] cleanupExpiredTokens failed:', err.message),
+            );
+        },
+        24 * 60 * 60 * 1000,
+      );
+
+      cleanupExpiredOtp2fa()
+        .then((r) => logger.info(`[2FA] cleanupExpiredOtp2fa deleted=${r.deletedCount}`))
+        .catch((err) => logger.warn('[2FA] cleanupExpiredOtp2fa failed:', err.message));
+      setInterval(
+        () => {
+          cleanupExpiredOtp2fa()
+            .then((r) => logger.info(`[2FA] cleanupExpiredOtp2fa deleted=${r.deletedCount}`))
+            .catch((err) => logger.warn('[2FA] cleanupExpiredOtp2fa failed:', err.message));
+        },
+        30 * 60 * 1000,
+      );
+    }
     if (
       process.env.NODE_ENV !== 'test' &&
       String(process.env.REDIS_DISABLED).toLowerCase() !== 'true'

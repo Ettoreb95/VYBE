@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import * as authApi from '../api/authApi';
@@ -16,6 +16,33 @@ export default function VerifyEmail() {
   const [loading, setLoading] = useState(false);
   const [resendStatus, setResendStatus] = useState('');
   const [resendLoading, setResendLoading] = useState(false);
+  const didAutoVerify = useRef(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const emailQuery = (params.get('email') || '').trim();
+    const otpQuery = (params.get('otp') || '').trim();
+
+    if (!emailFromState && emailQuery && !email) setEmail(emailQuery);
+    if (otpQuery && !otp) setOtp(otpQuery.replace(/\D/g, '').slice(0, 6));
+
+    const normalizedOtp = otpQuery.replace(/\D/g, '').slice(0, 6);
+    if (!didAutoVerify.current && emailQuery && normalizedOtp.length === 6) {
+      didAutoVerify.current = true;
+      setLoading(true);
+      setError('');
+      authApi
+        .verifyEmail({ email: emailQuery, otp: normalizedOtp })
+        .then(() => {
+          dispatch(resetAuthStatus());
+          navigate('/login', { state: { message: 'Email verificata! Ora puoi accedere.' } });
+        })
+        .catch((err) => {
+          setError(err.response?.data?.message || 'Codice non valido o scaduto.');
+        })
+        .finally(() => setLoading(false));
+    }
+  }, [dispatch, email, emailFromState, location.search, navigate, otp]);
 
   const handleVerify = async (e) => {
     e.preventDefault();

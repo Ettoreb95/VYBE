@@ -27,7 +27,7 @@ export const login = async (credentials) => {
 };
 
 export const signup = async (userData) => {
-  const response = await client.post('/auth/signup', userData);
+  const response = await client.post('/auth/register', userData);
   return response.data;
 };
 
@@ -83,5 +83,10 @@ export const verifyEmail = async ({ email, otp }) => {
 
 export const resendVerification = async ({ email }) => {
   const response = await client.post('/auth/resend-verification', { email });
+  return response.data;
+};
+
+export const resendConfirmation = async ({ email }) => {
+  const response = await client.post('/auth/resend-confirmation', { email });
   return response.data;
 };

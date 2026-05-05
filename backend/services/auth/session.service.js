@@ -18,9 +18,12 @@ import UserRepository from '../../repositories/user.repository.js';
 import RefreshTokenRepository from '../../repositories/refreshToken.repository.js';
 import RefreshToken from '../../models/RefreshToken.js';
 import { sendVerificationEmail } from './email.service.js';
+import { sendEmailConfirmationForUser } from './emailConfirmation.service.js';
+import { sendOtp } from './email.service.js';
+import { generateEmailOtp2fa } from './otp2fa.service.js';
 
 const SELECT_LOGIN =
-  '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +lastLoginDate +loginStreak';
+  '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +isVerified +lastLoginDate +loginStreak';
 const SELECT_EXISTS_ONLY = 'username email emailHash';
 
 async function issueTokens(userId, userAgent) {
@@ -40,6 +43,44 @@ async function issueTokens(userId, userAgent) {
     tokenRaw: process.env.NODE_ENV === 'test' ? refreshToken : null,
   });
   return { accessToken, refreshToken };
+}
+
+export async function finalizeTwoFactorLogin({ userId, userAgent, ip }) {
+  if (!userId) throw new AppError('UserId mancante', 400, ErrorCodes.VALIDATION_ERROR);
+
+  const user = await UserRepository.findById(userId);
+  if (!user) throw new AppError('Utente non trovato', 404, ErrorCodes.NOT_FOUND);
+
+  const { accessToken, refreshToken } = await issueTokens(userId, userAgent);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const lastLogin = user.lastLoginDate ? new Date(user.lastLoginDate) : null;
+  if (lastLogin) lastLogin.setHours(0, 0, 0, 0);
+  const isNewDay = !lastLogin || lastLogin.getTime() < today.getTime();
+  const isConsecutive = lastLogin && today.getTime() - lastLogin.getTime() === 86400000;
+  const loginStreak = isNewDay
+    ? isConsecutive
+      ? (user.loginStreak || 0) + 1
+      : 1
+    : user.loginStreak || 0;
+
+  await UserRepository.updateOne(
+    { _id: userId },
+    {
+      $set: {
+        loginAttempts: 0,
+        loginLockedUntil: null,
+        lastLoginAt: new Date(),
+        lastLoginIP: ip || '',
+        lastLoginDate: isNewDay ? new Date() : user.lastLoginDate || new Date(),
+        loginStreak,
+      },
+    },
+  );
+
+  const safeUser = await UserRepository.findById(userId);
+  return { statusCode: 200, accessToken, refreshToken, user: safeUser };
 }
 
 async function blacklistAccessToken(accessToken) {
@@ -140,9 +181,7 @@ export async function signup({
     const { syncUserCreateOrUpdate } = await import('../../utils/searchSync.js');
     await syncUserCreateOrUpdate(newUser);
   } catch {}
-  sendVerificationEmail(newUser.email, verifyOtp).catch((e) =>
-    logger.warn('[SIGNUP] sendVerificationEmail:', e.message),
-  );
+  sendEmailConfirmationForUser(newUser);
   if (process.env.NODE_ENV !== 'production')
     logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`);
 
@@ -229,6 +268,41 @@ export async function signin({ email, password, ip, userAgent, otp }) {
   }
 
   if (user.twoFactorEnabled) {
+    const method = user.twoFactorMethod || 'app';
+    if (method === 'email') {
+      const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+      if (!secret) {
+        return {
+          statusCode: 500,
+          body: {
+            success: false,
+            message: 'Server misconfiguration',
+            code: ErrorCodes.INTERNAL_ERROR,
+          },
+        };
+      }
+      const { otpCode } = await generateEmailOtp2fa({ userId: String(user._id), ip, userAgent });
+      await sendOtp(user.email, user.username || user.email || 'utente', otpCode);
+      const tempToken = jwt.sign({ userId: String(user._id), type: '2fa-email-pending' }, secret, {
+        expiresIn: '10m',
+      });
+      const maskedEmail = String(user.email || '').replace(
+        /^(.).+(@.+)$/,
+        (_m, a, b) => `${a}***${b}`,
+      );
+      return {
+        statusCode: 200,
+        body: {
+          success: true,
+          requires2fa: true,
+          twoFactorMethod: 'email',
+          maskedEmail,
+          tempToken,
+          message: '2FA email richiesta',
+          code: ErrorCodes.OTP_REQUIRED,
+        },
+      };
+    }
     if (!otp || typeof otp !== 'string') {
       const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
       if (!secret) {

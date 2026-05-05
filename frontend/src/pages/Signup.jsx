@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
 import { resetAuthStatus } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
+import { countries } from '../data/countries';
 
 const Signup = () => {
   const { t } = useLanguage();
@@ -11,6 +12,11 @@ const Signup = () => {
   const navigate = useNavigate();
   const { currentUser, authStatus } = useSelector((state) => state.user);
 
+  const [name, setName] = useState('');
+  const [surname, setSurname] = useState('');
+  const [age, setAge] = useState('');
+  const [country, setCountry] = useState('IT');
+  const [sex, setSex] = useState('O');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,8 +46,17 @@ const Signup = () => {
 
   const validate = () => {
     const next = {};
+    const n = name.trim();
+    const s = surname.trim();
     const u = username.trim();
     const e = email.trim();
+    const a = Number(age);
+    if (!n) next.name = t('auth.validation.required');
+    if (!s) next.surname = t('auth.validation.required');
+    if (!age || !Number.isInteger(a) || a < 16 || a > 120)
+      next.age = "L'età deve essere tra 16 e 120";
+    if (!country) next.country = t('auth.validation.required');
+    if (!sex) next.sex = t('auth.validation.required');
     if (!u) next.username = t('auth.validation.required');
     if (!e) next.email = t('auth.validation.required');
     if (!password) next.password = t('auth.validation.required');
@@ -60,13 +75,17 @@ const Signup = () => {
 
     try {
       await authApi.signup({
+        name: name.trim(),
+        surname: surname.trim(),
+        age: Number(age),
+        country,
+        sex,
         username: username.trim(),
         email: email.trim(),
         password,
       });
 
-      // Reindirizza alla pagina di verifica email
-      navigate('/verify-email', { state: { email: email.trim() } });
+      navigate('/confirm-pending', { state: { email: email.trim() } });
     } catch (err) {
       const apiError = err?.response?.data;
       const field = apiError?.field;
@@ -120,6 +139,96 @@ const Signup = () => {
 
       <form className="mt-8 space-y-6" onSubmit={onSubmit} noValidate>
         <div className="space-y-4">
+          <div>
+            <textarea
+              rows={1}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={`${inputClassName} ${fieldErrors.name ? 'border-[var(--error)]' : ''}`}
+              placeholder="Nome"
+              aria-label="Nome"
+              autoCapitalize="words"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={authStatus === 'loading'}
+            />
+            {fieldErrors.name && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.name}</p>
+            )}
+          </div>
+
+          <div>
+            <textarea
+              rows={1}
+              value={surname}
+              onChange={(e) => setSurname(e.target.value)}
+              className={`${inputClassName} ${fieldErrors.surname ? 'border-[var(--error)]' : ''}`}
+              placeholder="Cognome"
+              aria-label="Cognome"
+              autoCapitalize="words"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={authStatus === 'loading'}
+            />
+            {fieldErrors.surname && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.surname}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <textarea
+                rows={1}
+                value={age}
+                onChange={(e) => setAge(e.target.value.replace(/[^\d]/g, '').slice(0, 3))}
+                className={`${inputClassName} ${fieldErrors.age ? 'border-[var(--error)]' : ''}`}
+                placeholder="Età"
+                aria-label="Età"
+                inputMode="numeric"
+                disabled={authStatus === 'loading'}
+              />
+              {fieldErrors.age && (
+                <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.age}</p>
+              )}
+            </div>
+
+            <div>
+              <select
+                value={sex}
+                onChange={(e) => setSex(e.target.value)}
+                className={`${inputClassName} ${fieldErrors.sex ? 'border-[var(--error)]' : ''}`}
+                disabled={authStatus === 'loading'}
+                aria-label="Sesso"
+              >
+                <option value="M">M</option>
+                <option value="F">F</option>
+                <option value="O">O</option>
+              </select>
+              {fieldErrors.sex && (
+                <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.sex}</p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className={`${inputClassName} ${fieldErrors.country ? 'border-[var(--error)]' : ''}`}
+              disabled={authStatus === 'loading'}
+              aria-label="Nazione"
+            >
+              {countries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
+            {fieldErrors.country && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.country}</p>
+            )}
+          </div>
+
           <div>
             <textarea
               rows={1}

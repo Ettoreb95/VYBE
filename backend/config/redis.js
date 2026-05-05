@@ -26,7 +26,10 @@ if (shouldMock) {
     scanIterator: async function* () {},
     sendCommand: async (args = []) => {
       const cmd = String(args?.[0] || '').toUpperCase();
+      const sub = String(args?.[1] || '').toUpperCase();
       if (cmd === 'SCAN') return ['0', []];
+      if (cmd === 'SCRIPT' && sub === 'LOAD') return 'mocksha';
+      if (cmd === 'EVALSHA') return [1, 15 * 60 * 1000];
       return 'OK';
     },
     isOpen: true,

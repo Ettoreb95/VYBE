@@ -34,3 +34,17 @@ export const loginValidator = [
     .notEmpty()
     .withMessage('Password obbligatoria'),
 ];
+
+export const verifyEmailValidator = [
+  body('email').isEmail().withMessage('Email non valida').normalizeEmail(),
+  body('otp')
+    .isString()
+    .withMessage('OTP obbligatorio')
+    .trim()
+    .matches(/^\d{6}$/)
+    .withMessage('OTP non valido (6 cifre)'),
+];
+
+export const resendVerificationValidator = [
+  body('email').isEmail().withMessage('Email non valida').normalizeEmail(),
+];
