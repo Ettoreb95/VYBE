@@ -56,16 +56,25 @@ class SmtpProvider extends EmailProvider {
       tls: { rejectUnauthorized: process.env.NODE_ENV === 'production' },
     });
     if (process.env.NODE_ENV !== 'production') {
-      this.transporter
-        .verify()
-        .then(() => logger.info('[EMAIL] SMTP verify OK'))
-        .catch((err) => logger.warn('[EMAIL] SMTP verify FAILED:', err?.message || String(err)));
+      if (typeof this.transporter.verify === 'function') {
+        this.transporter
+          .verify()
+          .then(() => logger.info('[EMAIL] SMTP verify OK'))
+          .catch((err) => logger.warn('[EMAIL] SMTP verify FAILED:', err?.message || String(err)));
+      }
     }
   }
   async send({ to, subject, html, text, replyTo, headers }) {
-    const from = process.env.EMAIL_FROM;
+    const explicitFrom = String(process.env.EMAIL_FROM || '').trim();
+    let from = explicitFrom;
     if (!from) {
-      throw new Error('EMAIL_FROM is required for SMTP sending');
+      const fallbackUser = String(
+        process.env.SMTP_USER || process.env.BREVO_SMTP_USER || '',
+      ).trim();
+      if (!fallbackUser || /@smtp-brevo\.com$/i.test(fallbackUser)) {
+        throw new Error('EMAIL_FROM is required for SMTP sending');
+      }
+      from = `"VYBE" <${fallbackUser}>`;
     }
     await this.transporter.sendMail({
       from,
@@ -80,7 +89,9 @@ class SmtpProvider extends EmailProvider {
 }
 
 const getProvider = () => {
-  const type = process.env.EMAIL_PROVIDER || 'resend';
+  const type =
+    process.env.EMAIL_PROVIDER ||
+    (process.env.SMTP_HOST || process.env.BREVO_SMTP_HOST ? 'smtp' : 'resend');
   if (type === 'smtp') return new SmtpProvider();
   return new ResendProvider();
 };
