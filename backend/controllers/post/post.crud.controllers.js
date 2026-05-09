@@ -16,6 +16,7 @@ import { uploadToCloudinary } from '../../services/media.service.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
 import { invalidateUserFeed } from '../../services/feedCache.service.js';
+import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import Follow from '../../models/follow.model.js';
 import Like from '../../models/like.model.js';
 /**
@@ -113,6 +114,58 @@ export const createPost = async (req, res, next) => {
     const filesB = Array.isArray(req.files?.file) ? req.files.file : [];
     const allFiles = [...filesA, ...filesB];
     const mediaGallery = [];
+
+    if (String(process.env.ASYNC_UPLOAD).toLowerCase() === 'true' && allFiles.length > 0) {
+      const fs = await import('fs/promises');
+      const first = allFiles[0];
+      const mimeType = first?.mimetype || 'application/octet-stream';
+      let fileBuffer = null;
+      try {
+        const buffer = await fs.readFile(first.path);
+        fileBuffer = buffer.toString('base64');
+      } finally {
+        await fs.unlink(first.path).catch(() => {});
+      }
+
+      if (!fileBuffer) {
+        return next(
+          new AppError('Failed to read media. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
+        );
+      }
+
+      const newPost = await Post.create({
+        author: userId,
+        content,
+        topic: topic || 'general',
+        title: title || undefined,
+        poll: poll || undefined,
+        mediaUrl: null,
+        mediaType: null,
+        link: null,
+        aiDeclaration: parsedAiDeclaration || undefined,
+      });
+
+      const job = await mediaUploadQueue.add(
+        'uploadPostMedia',
+        {
+          postId: String(newPost._id),
+          fileBuffer,
+          mimeType,
+        },
+        {
+          jobId: String(newPost._id),
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+        },
+      );
+
+      return res.status(202).json({
+        success: true,
+        status: 'processing',
+        jobId: job?.id,
+        postId: newPost._id,
+      });
+    }
 
     if (allFiles.length > 0) {
       const fs = await import('fs/promises');

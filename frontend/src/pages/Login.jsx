@@ -232,10 +232,10 @@ const Login = () => {
               </button>
             </>
           )}
-
-          <ForgotPasswordModal isOpen={showForgotModal} onClose={() => setShowForgotModal(false)} />
         </div>
       </form>
+
+      <ForgotPasswordModal isOpen={showForgotModal} onClose={() => setShowForgotModal(false)} />
     </>
   );
 };

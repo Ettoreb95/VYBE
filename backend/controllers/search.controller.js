@@ -31,7 +31,9 @@ export const searchAll = async (req, res) => {
 
     let usedSource = 'meili';
     try {
-      await withTimeout(meiliClient.health(), 200);
+      if (!meiliClient || typeof meiliClient.index !== 'function') {
+        throw new Error('MEILI_UNAVAILABLE');
+      }
       if (normalizedType === 'all' || normalizedType === 'users') {
         const usersRes = await withTimeout(
           meiliClient.index('users').search(q, {

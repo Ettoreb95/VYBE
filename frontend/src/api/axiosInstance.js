@@ -39,7 +39,11 @@ api.interceptors.request.use(
         const csrfUrl = `${base}/auth/csrf-token`;
         const res = await axios.get(csrfUrl, { withCredentials: true });
         csrfTokenCache =
-          res.data?.csrfToken || res.headers['x-csrf-token'] || res.headers['X-CSRF-Token'] || '';
+          res.data?.data?.token ||
+          res.data?.csrfToken ||
+          res.headers['x-csrf-token'] ||
+          res.headers['X-CSRF-Token'] ||
+          '';
         csrfFetchedAt = Date.now();
       }
       if (csrfTokenCache) {
@@ -57,6 +61,34 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+
+    if (
+      error.response?.status === 403 &&
+      error.response?.data?.message === 'Invalid CSRF token' &&
+      !originalRequest?._csrfRetry &&
+      !originalRequest?.url?.includes('/auth/csrf-token')
+    ) {
+      originalRequest._csrfRetry = true;
+      try {
+        const base = (config.serverUrl || '').replace(/\/+$/, '');
+        const csrfRes = await axios.get(`${base}/auth/csrf-token`, { withCredentials: true });
+        const csrfToken =
+          csrfRes.data?.data?.token ||
+          csrfRes.data?.csrfToken ||
+          csrfRes.headers['x-csrf-token'] ||
+          csrfRes.headers['X-CSRF-Token'] ||
+          '';
+        if (csrfToken) {
+          csrfTokenCache = csrfToken;
+          csrfFetchedAt = Date.now();
+          if (!originalRequest.headers) originalRequest.headers = {};
+          originalRequest.headers['x-csrf-token'] = csrfToken;
+        }
+        return api(originalRequest);
+      } catch (csrfErr) {
+        return Promise.reject(csrfErr);
+      }
+    }
 
     if (
       error.response?.status === 401 &&
@@ -80,7 +112,11 @@ api.interceptors.response.use(
       try {
         const base = (config.serverUrl || '').replace(/\/+$/, '');
         const csrfRes = await axios.get(`${base}/auth/csrf-token`, { withCredentials: true });
-        const csrfToken = csrfRes.data?.csrfToken || csrfRes.headers['x-csrf-token'] || '';
+        const csrfToken =
+          csrfRes.data?.data?.token ||
+          csrfRes.data?.csrfToken ||
+          csrfRes.headers['x-csrf-token'] ||
+          '';
 
         await axios.post(
           `${base}/auth/refresh-token`,

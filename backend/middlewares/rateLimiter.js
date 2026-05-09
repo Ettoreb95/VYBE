@@ -9,8 +9,12 @@ import logger from '../utils/logger.js';
  */
 function createStore(prefix) {
   try {
+    if (!redisClient?.isReady) return undefined;
     return new RedisStore({
-      sendCommand: (...args) => redisClient.sendCommand(args),
+      sendCommand: (...args) => {
+        if (!redisClient?.isReady) return Promise.resolve(['0', []]);
+        return redisClient.sendCommand(args);
+      },
       prefix: `rl:${prefix}:`,
     });
   } catch {

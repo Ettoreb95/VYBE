@@ -55,10 +55,20 @@ class SmtpProvider extends EmailProvider {
       },
       tls: { rejectUnauthorized: process.env.NODE_ENV === 'production' },
     });
+    if (process.env.NODE_ENV !== 'production') {
+      this.transporter
+        .verify()
+        .then(() => logger.info('[EMAIL] SMTP verify OK'))
+        .catch((err) => logger.warn('[EMAIL] SMTP verify FAILED:', err?.message || String(err)));
+    }
   }
   async send({ to, subject, html, text, replyTo, headers }) {
+    const from = process.env.EMAIL_FROM;
+    if (!from) {
+      throw new Error('EMAIL_FROM is required for SMTP sending');
+    }
     await this.transporter.sendMail({
-      from: process.env.EMAIL_FROM || `"VYBE" <${process.env.SMTP_USER}>`,
+      from,
       replyTo,
       to,
       subject,
@@ -78,26 +88,28 @@ const getProvider = () => {
 // --- BullMQ Queue Setup ---
 const redisDisabled =
   process.env.NODE_ENV === 'test' || String(process.env.REDIS_DISABLED).toLowerCase() === 'true';
+const emailQueueEnabled = String(process.env.EMAIL_QUEUE_ENABLED).toLowerCase() === 'true';
 const useTls = String(process.env.REDIS_TLS || '').toLowerCase() === 'true';
 const redisPassword = process.env.REDIS_PASSWORD || undefined;
 
-const emailQueue = redisDisabled
-  ? null
-  : new Queue('emailQueue', {
-      connection: {
-        host: process.env.REDIS_HOST || 'localhost',
-        port: parseInt(process.env.REDIS_PORT || '6379', 10),
-        password: redisPassword,
-        tls: useTls ? {} : undefined,
-        lazyConnect: true,
-        enableOfflineQueue: false,
-      },
-      defaultJobOptions: {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 1000 },
-        removeOnComplete: true,
-      },
-    });
+const emailQueue =
+  redisDisabled || !emailQueueEnabled
+    ? null
+    : new Queue('emailQueue', {
+        connection: {
+          host: process.env.REDIS_HOST || 'localhost',
+          port: parseInt(process.env.REDIS_PORT || '6379', 10),
+          password: redisPassword,
+          tls: useTls ? {} : undefined,
+          lazyConnect: true,
+          enableOfflineQueue: false,
+        },
+        defaultJobOptions: {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 1000 },
+          removeOnComplete: true,
+        },
+      });
 
 async function enqueueOrSend(jobName, mailData) {
   if (!emailQueue) {
@@ -325,9 +337,30 @@ export async function sendVerificationEmail(toEmail, otp) {
 
 export async function sendPasswordResetEmail(toEmail, resetToken) {
   const expiryMinutes = Number(process.env.RESET_TOKEN_EXPIRY_MINUTES) || 30;
-  const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
-  const resetUrl = `${frontendBase}/reset-password?token=${encodeURIComponent(resetToken)}`;
-  await sendPasswordReset(toEmail, 'utente', resetUrl, expiryMinutes);
+  const backendBase = (
+    process.env.BACKEND_URL ||
+    process.env.CONFIRMATION_BASE_URL ||
+    process.env.API_BASE_URL ||
+    'http://localhost:5001'
+  ).replace(/\/$/, '');
+  const resetUrl = `${backendBase}/reset-password?token=${encodeURIComponent(resetToken)}`;
+  const html = await loadResetPasswordTemplate({
+    userName: 'utente',
+    resetUrl,
+    expiryMinutes,
+  });
+  const mailData = {
+    to: toEmail,
+    subject: 'Reimposta la tua password — VYBE',
+    text: `Reimposta la tua password VYBE a questo link: ${resetUrl}`,
+    html,
+    replyTo: process.env.EMAIL_REPLY_TO || undefined,
+  };
+  try {
+    await enqueueOrSend('sendPasswordReset', mailData);
+  } catch (_err) {
+    throw new Error('Email could not be sent', { cause: _err });
+  }
 }
 
 export async function sendPasswordReset(toEmail, userName, resetUrl, expiryMinutes = 30) {

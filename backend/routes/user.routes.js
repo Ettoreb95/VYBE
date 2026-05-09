@@ -26,6 +26,8 @@ import cacheRoute from '../middlewares/cacheMiddleware.js';
 
 const router = express.Router();
 
+router.get('/check-username', checkUsername);
+
 router.use(isAuth); // Protect all routes
 router.use('/privacy', privacyRouter);
 
@@ -33,7 +35,6 @@ router.get('/settings', getSettings);
 router.post('/settings', updateSettings);
 router.put('/profile', updateProfile);
 router.post('/profile-image', upload.single('profileImage'), uploadProfileImage);
-router.get('/check-username', checkUsername);
 router.post('/follow/:id', authLimiter, followUser);
 router.post('/unfollow/:id', authLimiter, unfollowUser);
 router.get('/followers/:id', getFollowers);

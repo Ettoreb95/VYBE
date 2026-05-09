@@ -24,6 +24,7 @@ export const pythonQueue = redisDisabled
   ? {
       add: async (_name, _payload, opts = {}) => ({
         id: opts?.jobId || `mock-python-${Date.now()}`,
+        opts: { ...opts, jobId: opts?.jobId },
       }),
     }
   : new Queue('python-tasks', {

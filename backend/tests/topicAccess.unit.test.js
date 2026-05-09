@@ -49,6 +49,7 @@ describe('Middleware topicAccess - regole di accesso', () => {
     const middleware = requireTopicMembership('comment');
     const req = {
       userId,
+      disableTopicAccessBypass: true,
       body: { topic: 'medicina' },
       query: {},
       params: {},
@@ -77,6 +78,7 @@ describe('Middleware topicAccess - regole di accesso', () => {
     const middleware = requireTopicMembership('publish');
     const req = {
       userId,
+      disableTopicAccessBypass: true,
       body: { topic: 'medicina' },
       query: {},
       params: {},
@@ -105,6 +107,7 @@ describe('Middleware topicAccess - regole di accesso', () => {
     const middleware = requireTopicMembership('publish');
     const req = {
       userId,
+      disableTopicAccessBypass: true,
       body: { topic: 'medicina' },
       query: {},
       params: {},

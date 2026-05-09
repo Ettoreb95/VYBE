@@ -11,6 +11,27 @@ import { invalidateProfileCache } from '../utils/cacheHelpers.js';
 import { createNotification } from '../utils/notificationHelper.js';
 import { syncUserCreateOrUpdate } from '../utils/searchSync.js';
 
+const themeToDarkMode = (theme) => {
+  if (typeof theme !== 'string') return null;
+  const t = theme.trim().toLowerCase();
+  if (t === 'dark') return 'On';
+  if (t === 'light') return 'Off';
+  if (t === 'system') return 'System';
+  return null;
+};
+
+const darkModeToTheme = (darkMode) => {
+  if (darkMode === 'On') return 'dark';
+  if (darkMode === 'Off') return 'light';
+  return 'system';
+};
+
+const toUiPrefsResponse = (uiPrefs) => {
+  const obj = uiPrefs?.toObject ? uiPrefs.toObject() : uiPrefs || {};
+  const theme = darkModeToTheme(obj?.darkMode);
+  return { ...obj, theme };
+};
+
 export class UserService {
   async getSettings({ userId }) {
     const user = await UserRepository.findById(userId);
@@ -21,7 +42,7 @@ export class UserService {
         privacy: user.privacy,
         privacySettings: user.privacySettings || {},
         notificationSettings: user.notificationSettings,
-        uiPrefs: user.uiPrefs,
+        uiPrefs: toUiPrefsResponse(user.uiPrefs),
         preferredLanguage: user.preferredLanguage || 'auto',
       },
     };
@@ -83,7 +104,13 @@ export class UserService {
     }
     if (notificationSettings)
       user.notificationSettings = { ...user.notificationSettings, ...notificationSettings };
-    if (uiPrefs) user.uiPrefs = { ...user.uiPrefs, ...uiPrefs };
+    if (uiPrefs && typeof uiPrefs === 'object') {
+      const nextUiPrefs = { ...(user.uiPrefs?.toObject ? user.uiPrefs.toObject() : user.uiPrefs) };
+      Object.assign(nextUiPrefs, uiPrefs);
+      const mappedDarkMode = themeToDarkMode(uiPrefs?.theme);
+      if (mappedDarkMode) nextUiPrefs.darkMode = mappedDarkMode;
+      user.uiPrefs = nextUiPrefs;
+    }
     if (typeof preferredLanguage === 'string') user.preferredLanguage = preferredLanguage.trim();
     await UserRepository.save(user);
     try {
@@ -95,7 +122,7 @@ export class UserService {
         privacy: user.privacy,
         privacySettings: user.privacySettings || {},
         notificationSettings: user.notificationSettings,
-        uiPrefs: user.uiPrefs,
+        uiPrefs: toUiPrefsResponse(user.uiPrefs),
         preferredLanguage: user.preferredLanguage || 'auto',
       },
       message: 'Settings updated successfully',
@@ -250,7 +277,7 @@ export class UserService {
   }
 
   async followUser({ targetUserId, currentUserId }) {
-    if (targetUserId === currentUserId)
+    if (String(targetUserId) === String(currentUserId))
       return {
         statusCode: 400,
         payload: { success: false, message: 'You cannot follow yourself' },
@@ -334,23 +361,25 @@ export class UserService {
     const user = await UserRepository.findById(userId);
     const target = await UserRepository.findById(targetUserId);
     if (!user || !target) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
-    user.blocked = Array.isArray(user.blocked) ? user.blocked : [];
-    if (user.blocked.includes(targetUserId))
-      return { statusCode: 200, message: 'User already blocked' };
-    user.blocked.push(targetUserId);
-    user.following = (user.following || []).filter((uid) => uid.toString() !== targetUserId);
-    target.followers = (target.followers || []).filter((uid) => uid.toString() !== userId);
-    await Promise.all([UserRepository.save(user), UserRepository.save(target)]);
+    user.blockedUsers = Array.isArray(user.blockedUsers) ? user.blockedUsers : [];
+    const already = user.blockedUsers.some((id) => String(id) === String(targetUserId));
+    if (already) return { statusCode: 200, message: 'Already blocked' };
+    user.blockedUsers.push(targetUserId);
+    await Promise.all([
+      UserRepository.save(user),
+      Follow.deleteOne({ follower: userId, following: targetUserId }),
+      Follow.deleteOne({ follower: targetUserId, following: userId }),
+    ]);
     return { statusCode: 200, message: 'User blocked successfully' };
   }
 
   async muteUser({ userId, targetUserId }) {
     const user = await UserRepository.findById(userId);
     if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
-    user.muted = Array.isArray(user.muted) ? user.muted : [];
-    if (user.muted.includes(targetUserId))
-      return { statusCode: 200, message: 'User already muted' };
-    user.muted.push(targetUserId);
+    user.mutedUsers = Array.isArray(user.mutedUsers) ? user.mutedUsers : [];
+    const already = user.mutedUsers.some((id) => String(id) === String(targetUserId));
+    if (already) return { statusCode: 200, message: 'Already muted' };
+    user.mutedUsers.push(targetUserId);
     await UserRepository.save(user);
     return { statusCode: 200, message: 'User muted successfully' };
   }

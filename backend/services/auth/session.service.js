@@ -138,7 +138,7 @@ export async function signup({
   }
 
   const existingUser = await UserRepository.findOneWithSelect(
-    { emailHash: hashSha256Lowercase(email) },
+    { $or: [{ emailHash: hashSha256Lowercase(email) }, { username }] },
     SELECT_EXISTS_ONLY,
   );
   if (existingUser) {

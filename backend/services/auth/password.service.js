@@ -3,6 +3,7 @@
  * Responsabilità: forgotPassword, requestReset, confirmReset, verifyEmail.
  * ≤ 120 righe.
  */
+import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
@@ -12,7 +13,7 @@ import UserRepository from '../../repositories/user.repository.js';
 import logger from '../../utils/logger.js';
 import EmailToken from '../../models/emailToken.model.js';
 import { createEmailToken, getPasswordResetConfig } from './emailConfirmation.service.js';
-import { sendPasswordReset } from './email.service.js';
+import { sendPasswordResetEmail } from './email.service.js';
 
 const SELECT_RESET_OTP = '+resetOtp +resetOtpExpires +resetPasswordToken +resetPasswordExpires';
 const SELECT_VERIFY_EMAIL = '+verifyOtp +verifyOtpExpires +isVerified';
@@ -26,7 +27,7 @@ export async function forgotPassword({ email }) {
 
   const user = await UserRepository.findOneWithSelect(
     { emailHash: hashSha256Lowercase(email) },
-    '+email +name +username +isVerified',
+    `${SELECT_RESET_OTP} +email +name +username +isVerified`,
   );
   // Risposta anonima: non rivela se l'email esiste
   if (!user)
@@ -35,16 +36,32 @@ export async function forgotPassword({ email }) {
       message: 'If an account with that email exists, a reset link has been sent.',
     };
 
-  const { expiryMinutes, buildResetUrl } = getPasswordResetConfig();
+  const { expiryMinutes } = getPasswordResetConfig();
   await EmailToken.updateMany(
     { userId: user._id, tokenType: 'password_reset', used: false },
     { $set: { used: true, usedAt: new Date() } },
   );
   const { token } = await createEmailToken(user._id, 'password_reset', expiryMinutes * 60 * 1000);
 
-  const resetUrl = buildResetUrl(token);
-  const userName = user.name || user.username || 'utente';
-  await sendPasswordReset(user.email, userName, resetUrl, expiryMinutes);
+  user.resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex');
+  user.resetPasswordExpires = new Date(Date.now() + expiryMinutes * 60 * 1000);
+  await UserRepository.save(user, { validateBeforeSave: false });
+
+  try {
+    await sendPasswordResetEmail(user.email, token);
+    if (process.env.NODE_ENV !== 'production') {
+      const masked =
+        String(user.email || '')
+          .trim()
+          .replace(/(^.).*(@.*$)/, '$1***$2') || '';
+      logger.info('[PASSWORD_RESET] Email inviata', { to: masked });
+    }
+  } catch (_err) {
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await UserRepository.save(user, { validateBeforeSave: false });
+    throw new AppError('Internal Server Error', 500, ErrorCodes.INTERNAL_ERROR);
+  }
   return {
     statusCode: 200,
     message: 'If an account with that email exists, a reset link has been sent.',

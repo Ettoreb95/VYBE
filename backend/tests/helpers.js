@@ -7,6 +7,10 @@ import request from 'supertest';
 import crypto from 'crypto';
 import { app } from '../socket.js';
 
+if (process.env.NODE_ENV === 'test' && !process.env.TOPIC_ACCESS_TEST_BYPASS) {
+  process.env.TOPIC_ACCESS_TEST_BYPASS = 'true';
+}
+
 export function extractCookieValue(setCookieHeader) {
   const header = Array.isArray(setCookieHeader)
     ? setCookieHeader.join('; ')
@@ -76,7 +80,9 @@ export const createUserAndLogin = async (customData = {}) => {
   // Merge customData sopra i defaults, poi inietta il suffix su username ed email
   const merged = { ...defaultData, ...customData };
 
-  const uniqueUsername = `${merged.username}_${suffix}`;
+  const rawUsername = String(merged.username || 'testuser_helper');
+  const maxUsernameLen = 30;
+  const uniqueUsername = rawUsername.slice(0, maxUsernameLen);
   const [emailLocal, emailDomain] = merged.email.split('@');
   const uniqueEmail = `${emailLocal}_${suffix}@${emailDomain}`;
 
@@ -101,14 +107,10 @@ export const createUserAndLogin = async (customData = {}) => {
     .send(signupPayload);
 
   if (signupRes.status !== 201) {
-    // Con il suffix random il 400 non dovrebbe mai accadere per collision,
-    // ma lo gestiamo comunque per altri motivi di validazione
-    if (signupRes.status !== 400) {
-      throw new Error(
-        `Signup failed [${signupRes.status}] for user "${uniqueUsername}": ` +
-          JSON.stringify(signupRes.body),
-      );
-    }
+    throw new Error(
+      `Signup failed [${signupRes.status}] for user "${uniqueUsername}": ` +
+        JSON.stringify(signupRes.body),
+    );
   }
 
   // Signin

@@ -82,6 +82,7 @@ if (!shouldMock) {
 export const cache = {
   get: async (key) => {
     try {
+      if (!client?.isReady) return null;
       const val = await client.get(key);
       return val ? JSON.parse(val) : null;
     } catch {
@@ -90,6 +91,7 @@ export const cache = {
   },
   set: async (key, value, ttlSeconds = 60) => {
     try {
+      if (!client?.isReady) return;
       await client.setEx(key, ttlSeconds, JSON.stringify(value));
     } catch {
       // Redis non disponibile: fail silently
@@ -97,6 +99,7 @@ export const cache = {
   },
   del: async (key) => {
     try {
+      if (!client?.isReady) return;
       await client.del(key);
     } catch {}
   },
@@ -105,6 +108,7 @@ export const cache = {
 // Helper a basso livello (fail-open) per usi che non richiedono JSON
 export async function get(key) {
   try {
+    if (!client?.isReady) return null;
     return await client.get(key);
   } catch {
     return null;
@@ -113,6 +117,7 @@ export async function get(key) {
 
 export async function setex(key, ttlSeconds, value) {
   try {
+    if (!client?.isReady) return;
     await client.setEx(key, ttlSeconds, value);
   } catch {
     // ignore
@@ -121,6 +126,7 @@ export async function setex(key, ttlSeconds, value) {
 
 export async function del(key) {
   try {
+    if (!client?.isReady) return;
     await client.del(key);
   } catch {
     // ignore

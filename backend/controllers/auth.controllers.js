@@ -62,10 +62,13 @@ export const signUp = async (req, res, next) => {
     }
 
     await track('user_signup', result.user._id, {}, req);
+    const user = sanitizeUser(result.user);
 
     return res.status(result.statusCode).json({
       success: true,
       message: "Registrazione completata! Controlla la tua email per verificare l'account.",
+      user,
+      data: { user },
     });
   } catch (error) {
     next(error);

@@ -173,6 +173,12 @@ if (!process.env.JWT_SECRET) process.env.JWT_SECRET = 'test-secret';
 if (!process.env.NODE_ENV) process.env.NODE_ENV = 'test';
 if (!process.env.JWT_ACCESS_SECRET) process.env.JWT_ACCESS_SECRET = 'test-access-secret';
 if (!process.env.JWT_REFRESH_SECRET) process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
+if (!process.env.EMAIL_PROVIDER) process.env.EMAIL_PROVIDER = 'smtp';
+if (!process.env.EMAIL_FROM) process.env.EMAIL_FROM = 'VYBE <noreply@vybe.test>';
+if (!process.env.SMTP_HOST) process.env.SMTP_HOST = 'localhost';
+if (!process.env.SMTP_PORT) process.env.SMTP_PORT = '587';
+if (!process.env.SMTP_USER) process.env.SMTP_USER = 'test';
+if (!process.env.SMTP_PASS) process.env.SMTP_PASS = 'test';
 
 export {};
 

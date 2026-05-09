@@ -7,8 +7,28 @@ import { createPwaOptions } from './pwa.config'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const traePreviewBridgeNoop = {
+    name: 'trae-preview-bridge-noop',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url || ''
+        const isTraeBridge =
+          url.startsWith('/api/webviewClick') ||
+          url.startsWith('/api/setIsSelect') ||
+          url.startsWith('/api/visualEditorElementSelected') ||
+          url.startsWith('/api/selectedElement')
+
+        if (!isTraeBridge) return next()
+
+        res.statusCode = 204
+        res.end()
+      })
+    }
+  }
+
   const plugins = [
     react(),
+    traePreviewBridgeNoop,
     VitePWA(createPwaOptions())
   ]
 
@@ -43,12 +63,18 @@ export default defineConfig(({ mode }) => {
       }
     },
     server: {
-      port: 3000,
+      port: 5173,
+      strictPort: true,
       proxy: {
-        '/api': {
+        '/api/v1': {
           target: 'http://localhost:5001',
           changeOrigin: true
-        }
+        },
+        '/socket.io': {
+          target: 'http://localhost:5001',
+          ws: true,
+          changeOrigin: true
+        },
       }
     }
   }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
+import { checkUsernameAvailability } from '../api/userApi';
 import { resetAuthStatus } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
 import { countries } from '../data/countries';
@@ -14,13 +15,17 @@ const Signup = () => {
 
   const [name, setName] = useState('');
   const [surname, setSurname] = useState('');
-  const [age, setAge] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   const [country, setCountry] = useState('IT');
   const [sex, setSex] = useState('O');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [usernameSuggestions, setUsernameSuggestions] = useState([]);
+  const [isSuggestingUsernames, setIsSuggestingUsernames] = useState(false);
+  const [usernameSuggestError, setUsernameSuggestError] = useState('');
+  const [usernameTouched, setUsernameTouched] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -31,6 +36,66 @@ const Signup = () => {
       'appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 resize-none leading-tight',
     [],
   );
+
+  const maxBirthDate = useMemo(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 18);
+    return d.toISOString().slice(0, 10);
+  }, []);
+
+  const minBirthDate = useMemo(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 120);
+    return d.toISOString().slice(0, 10);
+  }, []);
+
+  const calculateAgeFromBirthDate = (isoDate) => {
+    if (!isoDate || typeof isoDate !== 'string') return null;
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return null;
+    const [y, m, d] = parts.map((p) => Number(p));
+    if (!y || !m || !d) return null;
+    const born = new Date(y, m - 1, d);
+    if (Number.isNaN(born.getTime())) return null;
+
+    const now = new Date();
+    let age = now.getFullYear() - born.getFullYear();
+    const monthDiff = now.getMonth() - born.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < born.getDate())) {
+      age -= 1;
+    }
+    return age;
+  };
+
+  const normalizeUsernamePart = (value) => {
+    if (!value || typeof value !== 'string') return '';
+    return value
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9_]+/g, '');
+  };
+
+  const generateUsernameCandidates = (firstName, lastName) => {
+    const first = normalizeUsernamePart(firstName);
+    const last = normalizeUsernamePart(lastName);
+    if (!first || !last) return [];
+    const firstInitial = first.slice(0, 1);
+    const lastInitial = last.slice(0, 1);
+    const base = [
+      `${first}${last}`,
+      `${first}_${last}`,
+      `${first}${lastInitial}`,
+      `${firstInitial}${last}`,
+      `${firstInitial}_${last}`,
+      `${first}_${lastInitial}`,
+    ]
+      .map((s) => s.slice(0, 30))
+      .filter((s) => /^[a-z0-9_]{3,30}$/.test(s));
+
+    return Array.from(new Set(base));
+  };
 
   useEffect(() => {
     if (currentUser) {
@@ -44,25 +109,94 @@ const Signup = () => {
     };
   }, [dispatch]);
 
+  useEffect(() => {
+    if (usernameTouched) return;
+    const n = name.trim();
+    const s = surname.trim();
+    if (n.length < 2 || s.length < 2) {
+      setUsernameSuggestions([]);
+      setUsernameSuggestError('');
+      setIsSuggestingUsernames(false);
+      return;
+    }
+
+    const handle = setTimeout(async () => {
+      try {
+        setIsSuggestingUsernames(true);
+        setUsernameSuggestError('');
+        const bases = generateUsernameCandidates(n, s);
+        if (!bases.length) {
+          setUsernameSuggestions([]);
+          return;
+        }
+
+        const suggestions = [];
+        for (const base of bases) {
+          for (let i = 0; i < 100; i += 1) {
+            if (suggestions.length >= 5) break;
+            const candidate = i === 0 ? base : `${base}${i}`.slice(0, 30);
+            if (!/^[a-z0-9_]{3,30}$/.test(candidate)) continue;
+            const res = await checkUsernameAvailability(candidate);
+            if (res?.available) {
+              suggestions.push(candidate);
+              break;
+            }
+          }
+          if (suggestions.length >= 5) break;
+        }
+
+        setUsernameSuggestions(suggestions);
+        if (!username && suggestions[0]) {
+          setUsername(suggestions[0]);
+        }
+      } catch (_err) {
+        setUsernameSuggestions([]);
+        setUsernameSuggestError('Non riesco a verificare la disponibilità degli username.');
+      } finally {
+        setIsSuggestingUsernames(false);
+      }
+    }, 350);
+
+    return () => clearTimeout(handle);
+  }, [name, surname, usernameTouched]);
+
   const validate = () => {
     const next = {};
     const n = name.trim();
     const s = surname.trim();
     const u = username.trim();
     const e = email.trim();
-    const a = Number(age);
     if (!n) next.name = t('auth.validation.required');
     if (!s) next.surname = t('auth.validation.required');
-    if (!age || !Number.isInteger(a) || a < 16 || a > 120)
-      next.age = "L'età deve essere tra 16 e 120";
+    const ageFromDob = calculateAgeFromBirthDate(birthDate);
+    if (!birthDate) next.birthDate = t('auth.validation.required');
+    else if (ageFromDob === null) next.birthDate = 'Data di nascita non valida';
+    else if (ageFromDob < 18) next.birthDate = 'Devi avere almeno 18 anni per iscriverti';
+    else if (ageFromDob > 120) next.birthDate = 'Data di nascita non valida';
     if (!country) next.country = t('auth.validation.required');
     if (!sex) next.sex = t('auth.validation.required');
     if (!u) next.username = t('auth.validation.required');
+    else if (!/^[A-Za-z0-9_]{3,30}$/.test(u)) {
+      next.username =
+        'Username deve essere tra 3 e 30 caratteri e contenere solo lettere, numeri e underscore';
+    }
     if (!e) next.email = t('auth.validation.required');
+    else {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(e)) next.email = t('auth.validation.email_invalid');
+    }
     if (!password) next.password = t('auth.validation.required');
+    else {
+      if (password.length < 8) next.password = 'La password deve avere almeno 8 caratteri';
+      else if (!/[A-Z]/.test(password))
+        next.password = 'La password deve contenere almeno una maiuscola';
+      else if (!/\d/.test(password)) next.password = 'La password deve contenere almeno un numero';
+      else if (!/[!@#$%^&*()_+[\]{};:'",.<>/?\\|`~-]/.test(password))
+        next.password = 'La password deve contenere almeno un carattere speciale';
+    }
     if (!confirmPassword) next.confirmPassword = t('auth.validation.required');
     if (password && confirmPassword && password !== confirmPassword) {
-      next.confirmPassword = t('auth.validation.password_match');
+      next.confirmPassword = t('auth.validation.password_mismatch');
     }
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -72,12 +206,14 @@ const Signup = () => {
     e.preventDefault();
     setErrorMessage('');
     if (!validate()) return;
+    const ageFromDob = calculateAgeFromBirthDate(birthDate);
+    if (ageFromDob === null) return;
 
     try {
       await authApi.signup({
         name: name.trim(),
         surname: surname.trim(),
-        age: Number(age),
+        age: ageFromDob,
         country,
         sex,
         username: username.trim(),
@@ -92,6 +228,20 @@ const Signup = () => {
       if (field) {
         setFieldErrors((prev) => ({ ...prev, [field]: apiError?.message || t('common.error') }));
         return;
+      }
+      const list = apiError?.data?.errors || apiError?.errors;
+      if (Array.isArray(list) && list.length > 0) {
+        const next = {};
+        for (const item of list) {
+          const f = item?.field;
+          const m = item?.message;
+          if (!f || !m) continue;
+          next[f] = m;
+        }
+        if (Object.keys(next).length > 0) {
+          setFieldErrors((prev) => ({ ...prev, ...next }));
+          return;
+        }
       }
       setErrorMessage(apiError?.message || t('common.error'));
     }
@@ -177,18 +327,19 @@ const Signup = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <textarea
-                rows={1}
-                value={age}
-                onChange={(e) => setAge(e.target.value.replace(/[^\d]/g, '').slice(0, 3))}
-                className={`${inputClassName} ${fieldErrors.age ? 'border-[var(--error)]' : ''}`}
-                placeholder="Età"
-                aria-label="Età"
-                inputMode="numeric"
+              <input
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                className={`${inputClassName} ${fieldErrors.birthDate ? 'border-[var(--error)]' : ''}`}
+                placeholder="Data di nascita"
+                aria-label="Data di nascita"
+                min={minBirthDate}
+                max={maxBirthDate}
                 disabled={authStatus === 'loading'}
               />
-              {fieldErrors.age && (
-                <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.age}</p>
+              {fieldErrors.birthDate && (
+                <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.birthDate}</p>
               )}
             </div>
 
@@ -200,9 +351,9 @@ const Signup = () => {
                 disabled={authStatus === 'loading'}
                 aria-label="Sesso"
               >
-                <option value="M">M</option>
-                <option value="F">F</option>
-                <option value="O">O</option>
+                <option value="M">Maschio</option>
+                <option value="F">Femmina</option>
+                <option value="O">Altro</option>
               </select>
               {fieldErrors.sex && (
                 <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.sex}</p>
@@ -233,7 +384,17 @@ const Signup = () => {
             <textarea
               rows={1}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setUsername(v);
+                if (!v) {
+                  setUsernameTouched(false);
+                } else {
+                  setUsernameTouched(true);
+                }
+                setUsernameSuggestions([]);
+                setUsernameSuggestError('');
+              }}
               className={`${inputClassName} ${fieldErrors.username ? 'border-[var(--error)]' : ''}`}
               placeholder={t('auth.username')}
               aria-label={t('auth.username')}
@@ -244,6 +405,31 @@ const Signup = () => {
             />
             {fieldErrors.username && (
               <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.username}</p>
+            )}
+            {!fieldErrors.username && (isSuggestingUsernames || usernameSuggestError) && (
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {isSuggestingUsernames ? 'Sto cercando username liberi...' : usernameSuggestError}
+              </p>
+            )}
+            {!fieldErrors.username && !isSuggestingUsernames && usernameSuggestions.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {usernameSuggestions.map((sugg) => (
+                  <button
+                    key={sugg}
+                    type="button"
+                    onClick={() => {
+                      setUsername(sugg);
+                      setUsernameTouched(true);
+                      setUsernameSuggestError('');
+                      setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                    }}
+                    className="px-2 py-1 text-xs rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                    disabled={authStatus === 'loading'}
+                  >
+                    {sugg}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 
@@ -298,8 +484,8 @@ const Signup = () => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className={`${inputClassName} pr-10 ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
-              placeholder={t('auth.confirmPassword')}
-              aria-label={t('auth.confirmPassword')}
+              placeholder="Confirm password"
+              aria-label="Confirm password"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
