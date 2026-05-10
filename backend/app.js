@@ -68,7 +68,13 @@ dotenv.config();
 const app = express();
 app.set('etag', 'strong');
 
-const frontendOrigin = (process.env.CORS_ORIGIN || '').trim() || 'http://localhost:5173';
+const corsOriginEnv = (process.env.CORS_ORIGIN || '').trim();
+const corsAllowedOrigins = corsOriginEnv
+  ? corsOriginEnv
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  : ['http://localhost:5173'];
 const backendUrlFromEnv = (process.env.BACKEND_URL || '').trim();
 
 // ─── 0. Prometheus metrics ────────────────────────────────────────────
@@ -122,7 +128,6 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/health', getHealth);
 app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
@@ -160,7 +165,12 @@ if (process.env.NODE_ENV === 'production') {
 // ─── 2. CORS ──────────────────────────────────────────────────────────
 app.use(
   cors({
-    origin: frontendOrigin,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (corsAllowedOrigins.includes(origin)) return callback(null, true);
+      if (/^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)) return callback(null, true);
+      return callback(null, false);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],

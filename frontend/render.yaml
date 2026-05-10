@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: vybe-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_URL
+        value: https://PLACEHOLDER-backend.onrender.com/api/v1

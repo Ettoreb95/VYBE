@@ -2,6 +2,14 @@ frontend/dist/
 node_modules/
 .env
 .env.production
+.env.production.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+.env.staging
+.env.staging.local
+.env.*.local
 *.log
 coverage/
 .env.local

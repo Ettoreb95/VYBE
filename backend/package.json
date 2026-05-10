@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js",
+    "start": "node server.js",
     "seed:demo": "node scripts/seed-demo.js",
     "seed": "node scripts/seedUser.js",
     "create-user": "node scripts/create-user.js",
