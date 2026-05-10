@@ -12,13 +12,13 @@ import { detectAIContent } from '../../services/aiDetector.js';
 import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
 import { buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
-import { uploadToCloudinary } from '../../services/media.service.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
 import { invalidateUserFeed } from '../../services/feedCache.service.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import Follow from '../../models/follow.model.js';
 import Like from '../../models/like.model.js';
+import { uploadToCloudinary } from '../../services/media.service.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -35,7 +35,13 @@ export const createPost = async (req, res, next) => {
     } = req.body;
     const userId = req.userId;
 
-    if (!content && !req.file && !bodyMediaUrl && !poll) {
+    const filesA = Array.isArray(req.files?.files) ? req.files.files : [];
+    const filesB = Array.isArray(req.files?.file) ? req.files.file : [];
+    const singleFile = req.file ? [req.file] : [];
+    const allFiles = [...singleFile, ...filesA, ...filesB];
+    const mediaGallery = [];
+
+    if (!content && allFiles.length === 0 && !bodyMediaUrl && !poll) {
       return next(
         new AppError('Content, media, or poll is required', 400, ErrorCodes.VALIDATION_ERROR),
       );
@@ -47,6 +53,7 @@ export const createPost = async (req, res, next) => {
     }
 
     let mediaUrl = null;
+    let mediaPublicId = null;
     let mediaType = null;
     let linkData = null;
     let parsedTargetThreads = [];
@@ -110,12 +117,11 @@ export const createPost = async (req, res, next) => {
       }
     }
 
-    const filesA = Array.isArray(req.files?.files) ? req.files.files : [];
-    const filesB = Array.isArray(req.files?.file) ? req.files.file : [];
-    const allFiles = [...filesA, ...filesB];
-    const mediaGallery = [];
-
-    if (String(process.env.ASYNC_UPLOAD).toLowerCase() === 'true' && allFiles.length > 0) {
+    if (
+      String(process.env.ASYNC_UPLOAD).toLowerCase() === 'true' &&
+      allFiles.length > 0 &&
+      !String(allFiles[0]?.path || '').startsWith('http')
+    ) {
       const fs = await import('fs/promises');
       const first = allFiles[0];
       const mimeType = first?.mimetype || 'application/octet-stream';
@@ -168,38 +174,54 @@ export const createPost = async (req, res, next) => {
     }
 
     if (allFiles.length > 0) {
-      const fs = await import('fs/promises');
       for (const f of allFiles) {
         const detectedMime = f.mimetype;
         const isImage =
           detectedMime === 'image/jpeg' ||
           detectedMime === 'image/png' ||
           detectedMime === 'image/webp';
-        const isVideo = detectedMime === 'video/mp4' || detectedMime === 'video/quicktime';
-        let uploadResult = null;
-        try {
-          const buffer = await fs.readFile(f.path);
-          uploadResult = await uploadToCloudinary(buffer, 'posts');
-        } catch (_e) {
-        } finally {
-          await fs.unlink(f.path).catch(() => {});
+        const isVideo =
+          detectedMime === 'video/mp4' ||
+          detectedMime === 'video/quicktime' ||
+          detectedMime === 'video/webm';
+        let url = f?.path || null;
+        let publicId = f?.filename || null;
+        if (!url) {
+          return next(new AppError('Failed to upload media. Please try again.', 500));
         }
-        if (!uploadResult?.url) {
-          return next(
-            new AppError(
-              'Failed to upload media. Please try again.',
-              500,
-              ErrorCodes.INTERNAL_ERROR,
-            ),
-          );
+        if (!String(url).startsWith('http')) {
+          const fs = await import('fs/promises');
+          let buffer = null;
+          try {
+            buffer = await fs.readFile(url);
+          } finally {
+            await fs.unlink(url).catch(() => {});
+          }
+          if (!buffer) {
+            return next(
+              new AppError(
+                'Failed to read media. Please try again.',
+                500,
+                ErrorCodes.INTERNAL_ERROR,
+              ),
+            );
+          }
+          const uploaded = await uploadToCloudinary(buffer, 'posts');
+          url = uploaded?.url || null;
+          publicId = uploaded?.publicId || null;
+          if (!url) {
+            return next(new AppError('Failed to upload media. Please try again.', 500));
+          }
         }
         mediaGallery.push({
-          url: uploadResult.url,
+          url,
+          publicId,
           type: isImage ? 'image' : isVideo ? 'video' : 'file',
         });
       }
       if (mediaGallery.length > 0) {
         mediaUrl = mediaGallery[0].url;
+        mediaPublicId = mediaGallery[0].publicId || null;
         const allTypes = new Set(mediaGallery.map((m) => m.type));
         mediaType =
           allTypes.size === 1
@@ -243,6 +265,7 @@ export const createPost = async (req, res, next) => {
       content,
       topic: topic || 'insight',
       mediaUrl,
+      mediaPublicId,
       mediaType,
       link: linkData,
       title,
