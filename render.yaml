@@ -1,13 +1,12 @@
 services:
   - type: web
     name: vybe-backend
-    env: node
+    runtime: node
     rootDir: backend
-    buildCommand: npm ci
-    startCommand: node index.js
+    buildCommand: npm ci --legacy-peer-deps
+    startCommand: npm start
     autoDeploy: true
-    healthCheckPath: /api/v1/health
-    plan: starter
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
@@ -18,20 +17,49 @@ services:
       - key: JWT_REFRESH_SECRET
         sync: false
       - key: CORS_ORIGIN
-        value: https://[frontend-url].vercel.app
+        sync: false
       - key: FRONTEND_URL
-        value: https://[frontend-url].vercel.app
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: CONFIRMATION_BASE_URL
+        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
-      - key: REDIS_HOST
+      - key: EMAIL_PROVIDER
         sync: false
-      - key: REDIS_PORT
+      - key: RESEND_API_KEY
         sync: false
-      - key: REDIS_PASSWORD
+      - key: EMAIL_FROM
         sync: false
-      - key: REDIS_TLS
-        value: "true"
+      - key: EMAIL_REPLY_TO
+        sync: false
+      - key: BREVO_SMTP_HOST
+        sync: false
+      - key: BREVO_SMTP_PORT
+        sync: false
+      - key: BREVO_SMTP_USER
+        sync: false
+      - key: BREVO_SMTP_KEY
+        sync: false
+      - key: MASTER_ENCRYPTION_KEY
+        sync: false
+      - key: LOG_IP_SALT
+        sync: false
+      - key: REDIS_DISABLED
+        value: 'true'
+
+  - type: web
+    name: vybe-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_URL
+        sync: false
