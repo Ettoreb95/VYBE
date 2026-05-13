@@ -366,6 +366,8 @@ export default {
     accentColorDesc: 'Personalizza il colore dei pulsanti e degli elementi attivi',
     hapticFeedback: 'Feedback Aptico',
     hapticDesc: 'Vibrazione al tocco',
+    reduceMotion: 'Riduci animazioni',
+    reduceMotionDesc: "Disabilita transizioni e animazioni per ridurre l'affaticamento visivo",
     linkPreviews: 'Anteprima Link',
     linkPreviewsDesc: 'Mostra anteprima dei link nei post',
     fontSize: 'Dimensione testo',

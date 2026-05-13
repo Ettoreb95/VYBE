@@ -6,6 +6,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import useTheme from '../../hooks/useTheme';
 import { applyFontSize } from '../../utils/fontSize';
 import { applyAccentColor, normalizeHexColor } from '../../utils/accentColor';
+import { applyReduceMotion } from '../../utils/reduceMotion';
 
 const UiPreferences = () => {
   const dispatch = useDispatch();
@@ -20,6 +21,7 @@ const UiPreferences = () => {
       darkMode: 'System',
       vibration: false,
       linkPreview: true,
+      reduceMotion: false,
       fontSize: 'medium',
       accentColor: '#6366f1',
     }),
@@ -31,6 +33,7 @@ const UiPreferences = () => {
       darkMode: 'System',
       vibration: false,
       linkPreview: true,
+      reduceMotion: false,
       fontSize: 'medium',
       accentColor: '#6366f1',
     },
@@ -54,41 +57,47 @@ const UiPreferences = () => {
     [setTheme],
   );
 
-  const handlePrefChange = (field, value) => {
-    if (field === 'accentColor') {
-      const next = normalizeHexColor(value);
-      if (!next) return;
+  const handlePrefChange = useCallback(
+    (field, value) => {
+      if (field === 'accentColor') {
+        const next = normalizeHexColor(value);
+        if (!next) return;
 
-      setLocalPrefs((prev) => ({ ...(prev || basePrefs), accentColor: next }));
-      applyAccentColor(next);
+        setLocalPrefs((prev) => ({ ...(prev || basePrefs), accentColor: next }));
+        applyAccentColor(next);
 
-      if (accentDispatchTimeoutRef.current) {
-        window.clearTimeout(accentDispatchTimeoutRef.current);
-      }
-      accentDispatchTimeoutRef.current = window.setTimeout(() => {
-        dispatch(updateUserSettings({ uiPrefs: { accentColor: next } }));
-      }, 300);
-      return;
-    }
-
-    setLocalPrefs((prev) => ({ ...(prev || basePrefs), [field]: value }));
-    if (field === 'darkMode') {
-      applyTheme(value);
-    }
-    if (field === 'fontSize') {
-      applyFontSize(value);
-    }
-    if (field === 'vibration' && value === true) {
-      try {
-        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          navigator.vibrate(20);
+        if (accentDispatchTimeoutRef.current) {
+          window.clearTimeout(accentDispatchTimeoutRef.current);
         }
-      } catch (_err) {
-        void _err;
+        accentDispatchTimeoutRef.current = window.setTimeout(() => {
+          dispatch(updateUserSettings({ uiPrefs: { accentColor: next } }));
+        }, 300);
+        return;
       }
-    }
-    dispatch(updateUserSettings({ uiPrefs: { [field]: value } }));
-  };
+
+      setLocalPrefs((prev) => ({ ...(prev || basePrefs), [field]: value }));
+      if (field === 'darkMode') {
+        applyTheme(value);
+      }
+      if (field === 'fontSize') {
+        applyFontSize(value);
+      }
+      if (field === 'reduceMotion') {
+        applyReduceMotion(Boolean(value));
+      }
+      if (field === 'vibration' && value === true) {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(20);
+          }
+        } catch (_err) {
+          void _err;
+        }
+      }
+      dispatch(updateUserSettings({ uiPrefs: { [field]: value } }));
+    },
+    [applyTheme, basePrefs, dispatch],
+  );
 
   useEffect(() => {
     if (prefs.darkMode) {
@@ -109,6 +118,24 @@ const UiPreferences = () => {
   useEffect(() => {
     applyAccentColor(prefs.accentColor || '#6366f1');
   }, [prefs.accentColor]);
+
+  useEffect(() => {
+    applyReduceMotion(Boolean(prefs.reduceMotion));
+  }, [prefs.reduceMotion]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (prefs.reduceMotion !== undefined) return;
+
+    try {
+      const mql = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+      if (mql?.matches) {
+        handlePrefChange('reduceMotion', true);
+      }
+    } catch (_err) {
+      void _err;
+    }
+  }, [prefs.reduceMotion, handlePrefChange]);
 
   useEffect(() => {
     return () => {
@@ -318,6 +345,12 @@ const UiPreferences = () => {
           description={t('uiPreferences.hapticDesc')}
           checked={prefs.vibration}
           onChange={(val) => handlePrefChange('vibration', val)}
+        />
+        <ToggleSwitch
+          label={t('uiPreferences.reduceMotion')}
+          description={t('uiPreferences.reduceMotionDesc')}
+          checked={prefs.reduceMotion}
+          onChange={(val) => handlePrefChange('reduceMotion', val)}
         />
         <ToggleSwitch
           label={t('uiPreferences.linkPreviews')}

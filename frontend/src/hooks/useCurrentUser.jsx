@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchCurrentUser } from '../redux/userSlice';
 import { applyFontSize } from '../utils/fontSize';
 import { applyAccentColor } from '../utils/accentColor';
+import { applyReduceMotion } from '../utils/reduceMotion';
 
 const useCurrentUser = () => {
   const dispatch = useDispatch();
@@ -22,6 +23,10 @@ const useCurrentUser = () => {
   useEffect(() => {
     applyAccentColor(currentUser?.uiPrefs?.accentColor || '#6366f1');
   }, [currentUser?.uiPrefs?.accentColor]);
+
+  useEffect(() => {
+    applyReduceMotion(Boolean(currentUser?.uiPrefs?.reduceMotion));
+  }, [currentUser?.uiPrefs?.reduceMotion]);
 
   return { currentUser, loading, error, isInitialized };
 };
