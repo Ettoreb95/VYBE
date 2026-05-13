@@ -1,11 +1,12 @@
 import React, { useEffect, Suspense, lazy } from 'react';
-import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Helmet } from 'react-helmet-async';
-import { fetchCurrentUser, logoutUser } from './redux/userSlice';
+import { fetchCurrentUser, setCurrentUser } from './redux/userSlice';
 import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
 import { useLanguage } from './contexts/LanguageContext';
+import { applyDensity } from './utils/density';
 import PropTypes from 'prop-types';
 
 // Styles
@@ -136,6 +137,8 @@ const FollowingFeedPage = () => {
 const App = () => {
   const dispatch = useDispatch();
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const density = useSelector((state) => state.user?.currentUser?.uiPrefs?.density);
 
   // 4. useEffect al mount: dispatcha fetchMe()
   useEffect(() => {
@@ -145,13 +148,22 @@ const App = () => {
   }, [dispatch]);
 
   useEffect(() => {
+    applyDensity(density || 'comfortable');
+  }, [density]);
+
+  useEffect(() => {
     const handleLogout = () => {
-      dispatch(logoutUser());
-      window.location.href = '/login';
+      try {
+        localStorage.removeItem('isDemo');
+      } catch (_err) {
+        void _err;
+      }
+      dispatch(setCurrentUser(null));
+      navigate('/login', { replace: true });
     };
     window.addEventListener('auth:logout', handleLogout);
     return () => window.removeEventListener('auth:logout', handleLogout);
-  }, [dispatch]);
+  }, [dispatch, navigate]);
 
   return (
     <ThemeProvider>

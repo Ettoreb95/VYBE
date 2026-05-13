@@ -57,6 +57,11 @@ const userSchema = new mongoose.Schema(
         match: /^#[0-9a-f]{6}$/,
       },
       reduceMotion: { type: Boolean, default: false },
+      density: {
+        type: String,
+        enum: ['compact', 'comfortable', 'cozy'],
+        default: 'comfortable',
+      },
     },
     preferredLanguage: { type: String, default: 'auto' },
 

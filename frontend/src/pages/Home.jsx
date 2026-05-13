@@ -103,7 +103,10 @@ const Home = () => {
   return (
     <div className="w-full max-w-[1200px] mx-auto px-4 lg:px-6 py-6 lg:py-8" ref={listRef}>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,680px)_320px] gap-6">
-        <div className="flex flex-col gap-4 min-w-0">
+        <div
+          className="flex flex-col gap-[var(--feed-gap)] p-[var(--feed-padding)] min-w-0 transition-all duration-200 ease-in-out"
+          style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
+        >
           {currentUser && <CreatePost />}
 
           {isRefreshingPull && (
@@ -114,7 +117,7 @@ const Home = () => {
           )}
 
           {initialLoading ? (
-            <div className="space-y-4">
+            <div className="flex flex-col gap-[var(--feed-gap)]">
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}

@@ -7,6 +7,7 @@ import useTheme from '../../hooks/useTheme';
 import { applyFontSize } from '../../utils/fontSize';
 import { applyAccentColor, normalizeHexColor } from '../../utils/accentColor';
 import { applyReduceMotion } from '../../utils/reduceMotion';
+import { applyDensity, normalizeDensity } from '../../utils/density';
 
 const UiPreferences = () => {
   const dispatch = useDispatch();
@@ -22,6 +23,7 @@ const UiPreferences = () => {
       vibration: false,
       linkPreview: true,
       reduceMotion: false,
+      density: 'comfortable',
       fontSize: 'medium',
       accentColor: '#6366f1',
     }),
@@ -34,6 +36,7 @@ const UiPreferences = () => {
       vibration: false,
       linkPreview: true,
       reduceMotion: false,
+      density: 'comfortable',
       fontSize: 'medium',
       accentColor: '#6366f1',
     },
@@ -47,6 +50,7 @@ const UiPreferences = () => {
   const accentDispatchTimeoutRef = useRef(null);
   const accentButtonRefs = useRef([]);
   const customColorInputRef = useRef(null);
+  const densityButtonRefs = useRef([]);
 
   const applyTheme = useCallback(
     (mode) => {
@@ -72,6 +76,14 @@ const UiPreferences = () => {
         accentDispatchTimeoutRef.current = window.setTimeout(() => {
           dispatch(updateUserSettings({ uiPrefs: { accentColor: next } }));
         }, 300);
+        return;
+      }
+
+      if (field === 'density') {
+        const next = normalizeDensity(value);
+        setLocalPrefs((prev) => ({ ...(prev || basePrefs), density: next }));
+        applyDensity(next);
+        dispatch(updateUserSettings({ uiPrefs: { density: next } }));
         return;
       }
 
@@ -335,6 +347,78 @@ const UiPreferences = () => {
                   />
                   <span>{opt.label}</span>
                 </label>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+          <div className="mb-2 md:mb-0">
+            <h3 className="font-medium text-[var(--text-primary)]">{t('uiPreferences.density')}</h3>
+            <p className="text-sm text-[var(--text-secondary)]">{t('uiPreferences.densityDesc')}</p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 w-full md:w-auto">
+            {[
+              { value: 'compact', label: t('uiPreferences.densityCompact') },
+              { value: 'comfortable', label: t('uiPreferences.densityComfortable') },
+              { value: 'cozy', label: t('uiPreferences.densityCozy') },
+            ].map((opt, idx, arr) => {
+              const active = (prefs.density || 'comfortable') === opt.value;
+
+              const icon =
+                opt.value === 'compact' ? (
+                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4" y="7" width="16" height="2" rx="1" fill="currentColor" />
+                    <rect x="4" y="11" width="16" height="2" rx="1" fill="currentColor" />
+                    <rect x="4" y="15" width="16" height="2" rx="1" fill="currentColor" />
+                  </svg>
+                ) : opt.value === 'comfortable' ? (
+                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4" y="6" width="16" height="3" rx="1.5" fill="currentColor" />
+                    <rect x="4" y="11" width="16" height="3" rx="1.5" fill="currentColor" />
+                    <rect x="4" y="16" width="16" height="3" rx="1.5" fill="currentColor" />
+                  </svg>
+                ) : (
+                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4" y="6" width="16" height="4" rx="2" fill="currentColor" />
+                    <rect x="4" y="14" width="16" height="4" rx="2" fill="currentColor" />
+                  </svg>
+                );
+
+              return (
+                <div
+                  key={opt.value}
+                  ref={(el) => {
+                    densityButtonRefs.current[idx] = el;
+                  }}
+                  role="button"
+                  aria-pressed={active}
+                  aria-label={opt.label}
+                  tabIndex={0}
+                  onClick={() => handlePrefChange('density', opt.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handlePrefChange('density', opt.value);
+                      return;
+                    }
+                    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                    e.preventDefault();
+                    const dir = e.key === 'ArrowRight' ? 1 : -1;
+                    const nextIndex = (idx + dir + arr.length) % arr.length;
+                    densityButtonRefs.current[nextIndex]?.focus();
+                    handlePrefChange('density', arr[nextIndex].value);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] px-3 py-3 cursor-pointer transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${
+                    active
+                      ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                      : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                  }`}
+                >
+                  <div className="text-[var(--text-primary)]">{icon}</div>
+                  <div className="text-xs font-bold">{opt.label}</div>
+                </div>
               );
             })}
           </div>

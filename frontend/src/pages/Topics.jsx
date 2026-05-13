@@ -90,12 +90,15 @@ const Topics = () => {
               <h2 className="text-xl font-bold text-[var(--text-primary)]">In Tendenza</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[var(--feed-gap)] p-[var(--feed-padding)] transition-all duration-200 ease-in-out"
+              style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
+            >
               {trendingTopics.map((topic) => (
                 <Link
                   key={topic.id}
                   to={`/topics/${topic.id}`}
-                  className="group relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] p-4 hover:border-[var(--accent)] hover:shadow-md transition-all duration-200"
+                  className="group relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] p-[var(--feed-padding)] hover:border-[var(--accent)] hover:shadow-md transition-all duration-200"
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] text-[var(--accent)]">
@@ -179,12 +182,15 @@ const Topics = () => {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[var(--feed-gap)] p-[var(--feed-padding)] transition-all duration-200 ease-in-out"
+              style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
+            >
               {displayedTopics.map((topic) => (
                 <Link
                   key={topic.id}
                   to={`/topics/${topic.id}`}
-                  className="group relative flex items-center gap-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] p-4 hover:bg-[var(--bg-surface-hover)] transition-colors"
+                  className="group relative flex items-center gap-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] p-[var(--feed-padding)] hover:bg-[var(--bg-surface-hover)] transition-colors"
                 >
                   <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] shrink-0 text-[var(--accent)]">
                     <topic.icon size={24} />

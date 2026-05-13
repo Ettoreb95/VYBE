@@ -4,6 +4,16 @@ import * as authApi from '../api/authApi';
 import * as favoritesApi from '../api/favoritesApi';
 import { config } from '../config';
 
+const withUiPrefsDefaults = (user) => {
+  if (!user || typeof user !== 'object') return user;
+  const uiPrefs =
+    user.uiPrefs && typeof user.uiPrefs === 'object' && !Array.isArray(user.uiPrefs)
+      ? user.uiPrefs
+      : {};
+  const density = uiPrefs.density || 'comfortable';
+  return { ...user, uiPrefs: { ...uiPrefs, density } };
+};
+
 export const loginUser = createAsyncThunk(
   'user/loginUser',
   async (credentials, { rejectWithValue }) => {
@@ -16,13 +26,23 @@ export const loginUser = createAsyncThunk(
   },
 );
 
-export const logoutUser = createAsyncThunk('user/logoutUser', async (_, { rejectWithValue }) => {
+export const logoutUser = createAsyncThunk('user/logoutUser', async () => {
+  try {
+    window.dispatchEvent(new CustomEvent('auth:logout-intent'));
+  } catch (_err) {
+    void _err;
+  }
   try {
     await authApi.logout();
-    return null;
-  } catch (error) {
-    return rejectWithValue(error.response?.data || error.message);
+  } catch (_error) {
+    void _error;
   }
+  try {
+    localStorage.removeItem('isDemo');
+  } catch (_err) {
+    void _err;
+  }
+  return null;
 });
 
 export const fetchCurrentUser = createAsyncThunk(
@@ -158,7 +178,8 @@ const userSlice = createSlice({
   },
   reducers: {
     setCurrentUser: (state, action) => {
-      state.currentUser = action.payload;
+      state.currentUser = withUiPrefsDefaults(action.payload);
+      state.isInitialized = true;
     },
     setNotificationCount: (state, action) => {
       state.notificationCount = action.payload;
@@ -194,7 +215,8 @@ const userSlice = createSlice({
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
-        state.currentUser = action.payload;
+        state.currentUser = withUiPrefsDefaults(action.payload);
+        state.isInitialized = true;
         state.authStatus = 'succeeded';
       })
       .addCase(loginUser.rejected, (state, action) => {
@@ -204,8 +226,14 @@ const userSlice = createSlice({
         state.authError = action.payload;
       })
       // Logout
+      .addCase(logoutUser.pending, (state) => {
+        state.currentUser = null;
+        state.isInitialized = true;
+        state.authStatus = 'idle';
+      })
       .addCase(logoutUser.fulfilled, (state) => {
         state.currentUser = null;
+        state.isInitialized = true;
         state.authStatus = 'idle';
       })
       // Fetch Current User
@@ -216,7 +244,7 @@ const userSlice = createSlice({
       .addCase(fetchCurrentUser.fulfilled, (state, action) => {
         state.loading = false;
         state.isInitialized = true;
-        state.currentUser = action.payload;
+        state.currentUser = withUiPrefsDefaults(action.payload);
       })
       .addCase(fetchCurrentUser.rejected, (state, action) => {
         state.loading = false;
@@ -230,7 +258,7 @@ const userSlice = createSlice({
       })
       .addCase(updateUserProfile.fulfilled, (state, action) => {
         state.updateStatus = 'succeeded';
-        state.currentUser = { ...state.currentUser, ...action.payload };
+        state.currentUser = withUiPrefsDefaults({ ...state.currentUser, ...action.payload });
       })
       .addCase(updateUserProfile.rejected, (state, action) => {
         state.updateStatus = 'failed';
@@ -266,6 +294,7 @@ const userSlice = createSlice({
             action.payload.notificationSettings || state.currentUser.notificationSettings,
           uiPrefs: action.payload.uiPrefs || state.currentUser.uiPrefs,
         };
+        state.currentUser = withUiPrefsDefaults(state.currentUser);
       })
       .addCase(updateUserSettings.rejected, (state, action) => {
         state.settingsUpdateStatus = 'failed';

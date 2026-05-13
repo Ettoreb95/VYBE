@@ -312,25 +312,30 @@ const Explore = () => {
               </div>
             )}
 
-            {isLoadingThreads ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-48 bg-[var(--bg-surface)] rounded-xl animate-pulse border border-[var(--border-subtle)]"
-                  ></div>
-                ))}
-              </div>
-            ) : (
-              <ExploreThreadList
-                threads={displayedThreads}
-                activeFilter={listFilter}
-                onFilterChange={handleListFilterChange}
-                onLoadMore={searchQuery ? null : handleLoadMore}
-                hasMore={searchQuery ? false : hasMore}
-                isExternalLoading={isLoadMoreLoading}
-              />
-            )}
+            <div
+              className="flex flex-col gap-[var(--feed-gap)] p-[var(--feed-padding)] transition-all duration-200 ease-in-out"
+              style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
+            >
+              {isLoadingThreads ? (
+                <div className="flex flex-col gap-[var(--feed-gap)]">
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="h-48 bg-[var(--bg-surface)] rounded-xl animate-pulse border border-[var(--border-subtle)]"
+                    ></div>
+                  ))}
+                </div>
+              ) : (
+                <ExploreThreadList
+                  threads={displayedThreads}
+                  activeFilter={listFilter}
+                  onFilterChange={handleListFilterChange}
+                  onLoadMore={searchQuery ? null : handleLoadMore}
+                  hasMore={searchQuery ? false : hasMore}
+                  isExternalLoading={isLoadMoreLoading}
+                />
+              )}
+            </div>
           </div>
 
           {/* Right Column: People */}
