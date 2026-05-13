@@ -23,6 +23,7 @@ const userSchema = new mongoose.Schema(
     profession: { type: String, default: '' },
     gender: { type: String, enum: ['M', 'F', 'Other', 'Prefer not to say', ''], default: '' },
     profileImage: { type: String, default: '' },
+    profileImagePublicId: { type: String, default: null },
     phoneNumber: { type: String, default: '' },
 
     // 2FA Fields — tutti select:false (mai esposti per default)
@@ -48,6 +49,13 @@ const userSchema = new mongoose.Schema(
       darkMode: { type: String, enum: ['System', 'On', 'Off'], default: 'System' },
       vibration: { type: Boolean, default: false },
       linkPreview: { type: Boolean, default: true },
+      fontSize: { type: String, enum: ['small', 'medium', 'large'], default: 'medium' },
+      accentColor: {
+        type: String,
+        default: '#6366f1',
+        lowercase: true,
+        match: /^#[0-9a-f]{6}$/,
+      },
     },
     preferredLanguage: { type: String, default: 'auto' },
 
@@ -56,6 +64,19 @@ const userSchema = new mongoose.Schema(
     isVerified: { type: Boolean, default: false },
     verifyOtp: { type: String, default: null, select: false },
     verifyOtpExpires: { type: Date, default: null, select: false },
+
+    securityQuestionsEnabled: { type: Boolean, default: false },
+    securityQuestions: {
+      type: [
+        {
+          questionId: { type: String, required: true },
+          answerHash: { type: String, required: true },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+    securityQuestionsUpdatedAt: { type: Date, default: null, select: false },
 
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
