@@ -29,6 +29,7 @@ describe('accentColor utils', () => {
     beforeEach(() => {
       document.documentElement.style.removeProperty('--accent');
       document.documentElement.style.removeProperty('--accent-soft');
+      document.documentElement.style.removeProperty('--text-on-accent');
     });
 
     afterEach(() => {
@@ -47,6 +48,7 @@ describe('accentColor utils', () => {
         'color-mix(',
       );
       expect(document.documentElement.style.getPropertyValue('--accent-soft')).toContain('#6366f1');
+      expect(document.documentElement.style.getPropertyValue('--text-on-accent')).toBe('#ffffff');
     });
 
     it('fallback: setta --accent-soft in rgba quando color-mix non è supportato', () => {
@@ -59,6 +61,7 @@ describe('accentColor utils', () => {
       expect(document.documentElement.style.getPropertyValue('--accent-soft')).toBe(
         'rgba(99, 102, 241, 0.15)',
       );
+      expect(document.documentElement.style.getPropertyValue('--text-on-accent')).toBe('#ffffff');
     });
 
     it('non applica nulla se hex non valido', () => {
@@ -69,6 +72,7 @@ describe('accentColor utils', () => {
       expect(res.ok).toBe(false);
       expect(document.documentElement.style.getPropertyValue('--accent')).toBe('');
       expect(document.documentElement.style.getPropertyValue('--accent-soft')).toBe('');
+      expect(document.documentElement.style.getPropertyValue('--text-on-accent')).toBe('');
     });
   });
 });

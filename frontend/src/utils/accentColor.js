@@ -43,6 +43,71 @@ export const hexToRgba = (hex, alpha) => {
 };
 
 /**
+ * @param {string} hex Normalized "#rrggbb"
+ * @returns {{ r: number, g: number, b: number }|null}
+ */
+export const hexToRgb = (hex) => {
+  const h = normalizeHexColor(hex);
+  if (!h) return null;
+  return {
+    r: parseInt(h.slice(1, 3), 16),
+    g: parseInt(h.slice(3, 5), 16),
+    b: parseInt(h.slice(5, 7), 16),
+  };
+};
+
+/**
+ * @param {number} c 0..1
+ * @returns {number}
+ */
+export const srgbToLinear = (c) => {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+};
+
+/**
+ * @param {string} hex Normalized "#rrggbb"
+ * @returns {number|null} Relative luminance per WCAG (0..1)
+ */
+export const relativeLuminance = (hex) => {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return null;
+  const r = srgbToLinear(rgb.r / 255);
+  const g = srgbToLinear(rgb.g / 255);
+  const b = srgbToLinear(rgb.b / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/**
+ * @param {number} l1 0..1
+ * @param {number} l2 0..1
+ * @returns {number}
+ */
+export const contrastRatio = (l1, l2) => {
+  const a = Math.max(l1, l2);
+  const b = Math.min(l1, l2);
+  return (a + 0.05) / (b + 0.05);
+};
+
+/**
+ * Picks an on-accent text color that maximizes contrast against the accent.
+ *
+ * @param {string} hex Normalized "#rrggbb"
+ * @returns {"#ffffff"|"#111827"}
+ */
+export const getOnAccentColor = (hex) => {
+  const lAccent = relativeLuminance(hex);
+  if (lAccent === null) return '#ffffff';
+
+  const lWhite = 1;
+  const lNearBlack = relativeLuminance('#111827') ?? 0;
+
+  const cWhite = contrastRatio(lAccent, lWhite);
+  const cNearBlack = contrastRatio(lAccent, lNearBlack);
+
+  return cNearBlack > cWhite ? '#111827' : '#ffffff';
+};
+
+/**
  * @returns {boolean}
  */
 export const supportsColorMix = () => {
@@ -79,6 +144,7 @@ export const applyAccentColor = (inputHex) => {
     ? `color-mix(in srgb, ${hex} 15%, transparent)`
     : hexToRgba(hex, 0.15);
   root.style.setProperty('--accent-soft', soft);
+  root.style.setProperty('--text-on-accent', getOnAccentColor(hex));
 
   return { ok: true, hex };
 };
