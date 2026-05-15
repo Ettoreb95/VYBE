@@ -341,6 +341,10 @@ const frOverrides = {
     hapticDesc: 'Vibration au toucher',
     linkPreviews: 'Aperçus de liens',
     linkPreviewsDesc: 'Afficher les aperçus des liens dans les publications',
+    feedLayout: 'Disposition du fil',
+    feedLayoutDesc: 'Afficher les posts sous forme de cartes ou de liste',
+    feedLayoutCard: 'Carte',
+    feedLayoutList: 'Liste',
   },
   errors: {
     network: 'Erreur réseau',

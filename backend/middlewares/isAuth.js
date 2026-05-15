@@ -111,10 +111,8 @@ export const isAuth = async (req, res, next) => {
         });
       }
     } catch (e) {
-      logger.error('Auth Middleware Error:', e.message);
-      return res.status(500).json({
-        success: false,
-        message: 'Internal server error during authentication',
+      logger.warn('Auth blacklist check skipped (cache unavailable)', {
+        error: e?.message || String(e),
       });
     }
 

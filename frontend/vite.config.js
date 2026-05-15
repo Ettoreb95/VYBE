@@ -20,8 +20,9 @@ export default defineConfig(({ mode }) => {
 
         if (!isTraeBridge) return next()
 
-        res.statusCode = 204
-        res.end()
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ ok: true }))
       })
     }
   }
@@ -64,11 +65,29 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
-      strictPort: true,
+      strictPort: false,
       proxy: {
         '/api/v1': {
           target: 'http://localhost:5001',
           changeOrigin: true
+          ,
+          configure(proxy) {
+            proxy.on('error', (err, req, res) => {
+              if (!res || res.headersSent) return
+              const url = req?.url || ''
+              const isAuthMe = url.includes('/api/v1/auth/me')
+
+              res.setHeader('Content-Type', 'application/json')
+              res.statusCode = isAuthMe ? 401 : 503
+              res.end(
+                JSON.stringify({
+                  success: false,
+                  message: isAuthMe ? 'Unauthorized' : 'Backend unavailable',
+                  data: null
+                })
+              )
+            })
+          }
         },
         '/socket.io': {
           target: 'http://localhost:5001',

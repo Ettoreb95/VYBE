@@ -4,12 +4,14 @@ import mongoose from 'mongoose';
 import UserRepository from '../repositories/user.repository.js';
 import PostRepository from '../repositories/post.repository.js';
 import Follow from '../models/follow.model.js';
-import { validatePersonalData } from '../utils/validators.js';
+import { validatePassword, validatePersonalData } from '../utils/validators.js';
 import { sanitizeUser } from '../utils/sanitizeUser.js';
 import { cache } from '../config/redis.js';
 import { invalidateProfileCache } from '../utils/cacheHelpers.js';
 import { createNotification } from '../utils/notificationHelper.js';
 import { syncUserCreateOrUpdate } from '../utils/searchSync.js';
+import bcrypt from 'bcrypt';
+import { revokeAllUserTokens } from './auth/session.service.js';
 
 const themeToDarkMode = (theme) => {
   if (typeof theme !== 'string') return null;
@@ -189,6 +191,33 @@ export class UserService {
       await syncUserCreateOrUpdate(user);
     } catch {}
     return { statusCode: 200, message: 'Profile updated successfully', user };
+  }
+
+  async changePassword({ userId, currentPassword, newPassword }) {
+    if (!currentPassword || !newPassword) {
+      throw new AppError('All fields are required', 400, ErrorCodes.VALIDATION_ERROR);
+    }
+
+    const passV = validatePassword(newPassword);
+    if (!passV.valid) {
+      throw new AppError(passV.error, 400, ErrorCodes.VALIDATION_ERROR, 'newPassword');
+    }
+
+    const user = await UserRepository.findByIdWithSelect(userId, '+password');
+    if (!user) throw new AppError('User not found', 404, ErrorCodes.NOT_FOUND);
+
+    const isMatch = await bcrypt.compare(String(currentPassword), String(user.password || ''));
+    if (!isMatch) {
+      throw new AppError('Invalid current password', 400, ErrorCodes.INVALID_CREDENTIALS);
+    }
+
+    user.password = await bcrypt.hash(String(newPassword), 12);
+    await UserRepository.save(user, { validateBeforeSave: false });
+    try {
+      await revokeAllUserTokens(String(user._id));
+    } catch {}
+
+    return { statusCode: 200, message: 'Password updated' };
   }
 
   async getUserProfile({ username, currentUserId }) {

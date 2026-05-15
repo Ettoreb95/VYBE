@@ -10,6 +10,7 @@ let isRefreshing = false;
 let failedQueue = [];
 let csrfTokenCache = '';
 let csrfFetchedAt = 0;
+let logoutInProgress = false;
 
 const processQueue = (error, token = null) => {
   failedQueue.forEach((prom) => {
@@ -21,6 +22,19 @@ const processQueue = (error, token = null) => {
   });
   failedQueue = [];
 };
+
+const markLogoutInProgress = () => {
+  logoutInProgress = true;
+  isRefreshing = false;
+  csrfTokenCache = '';
+  csrfFetchedAt = 0;
+  processQueue(new Error('LOGOUT_IN_PROGRESS'));
+};
+
+if (typeof window !== 'undefined' && window?.addEventListener) {
+  window.addEventListener('auth:logout-intent', markLogoutInProgress);
+  window.addEventListener('auth:logout', markLogoutInProgress);
+}
 
 // Attach CSRF token proactively for mutating requests
 api.interceptors.request.use(
@@ -58,7 +72,13 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const url = response?.config?.url || '';
+    if (url.includes('/auth/signin') || url.includes('/auth/refresh-token')) {
+      logoutInProgress = false;
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
@@ -91,6 +111,7 @@ api.interceptors.response.use(
     }
 
     if (
+      !logoutInProgress &&
       error.response?.status === 401 &&
       !originalRequest._retry &&
       !originalRequest.url?.includes('/auth/me') &&
@@ -131,6 +152,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
+        markLogoutInProgress();
         if (!originalRequest.url?.includes('/auth/me')) {
           window.dispatchEvent(new CustomEvent('auth:logout'));
         }

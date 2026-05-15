@@ -83,3 +83,18 @@ export const deleteAccount = async () => {
   const response = await client.delete('/users/me');
   return response.data;
 };
+
+export const getSecurityQuestionsStatus = async () => {
+  const response = await client.get('/user/security-questions/status');
+  return response.data;
+};
+
+export const setSecurityQuestions = async ({ currentPassword, questions }) => {
+  const response = await client.post('/user/security-questions', { currentPassword, questions });
+  return response.data;
+};
+
+export const disableSecurityQuestions = async ({ currentPassword }) => {
+  const response = await client.delete('/user/security-questions', { data: { currentPassword } });
+  return response.data;
+};

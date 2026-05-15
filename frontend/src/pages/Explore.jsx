@@ -333,6 +333,7 @@ const Explore = () => {
                   onLoadMore={searchQuery ? null : handleLoadMore}
                   hasMore={searchQuery ? false : hasMore}
                   isExternalLoading={isLoadMoreLoading}
+                  itemClassName="feed-item"
                 />
               )}
             </div>

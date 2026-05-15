@@ -24,6 +24,7 @@ const swaggerDocument = YAML.load(fs.readFileSync(swaggerPath, 'utf8'));
 
 import logger from './utils/logger.js';
 import requestLogger from './middlewares/requestLogger.js';
+import { correlationIdMiddleware } from './middlewares/correlationId.js';
 import { metricsMiddleware, metricsAuth, metricsHandler } from './middlewares/metrics.js';
 import {
   globalLimiter,
@@ -78,6 +79,7 @@ const corsAllowedOrigins = corsOriginEnv
 const backendUrlFromEnv = (process.env.BACKEND_URL || '').trim();
 
 // ─── 0. Prometheus metrics ────────────────────────────────────────────
+app.use(correlationIdMiddleware);
 app.use(metricsMiddleware);
 app.get('/metrics', metricsAuth, metricsHandler);
 app.use(requestLogger);
@@ -168,6 +170,17 @@ app.use(
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       if (corsAllowedOrigins.includes(origin)) return callback(null, true);
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        (/^https?:\/\/localhost:\d+$/i.test(origin) ||
+          /^https?:\/\/127\.0\.0\.1:\d+$/i.test(origin) ||
+          /^https?:\/\/0\.0\.0\.0:\d+$/i.test(origin) ||
+          /^https?:\/\/10\.\d{1,3}\.\d{1,3}\.\d{1,3}:\d+$/i.test(origin) ||
+          /^https?:\/\/192\.168\.\d{1,3}\.\d{1,3}:\d+$/i.test(origin) ||
+          /^https?:\/\/172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}:\d+$/i.test(origin))
+      ) {
+        return callback(null, true);
+      }
       if (/^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)) return callback(null, true);
       return callback(null, false);
     },
@@ -338,6 +351,7 @@ app.use('/api/v1/auth', noCacheMiddleware);
 app.use('/api/v1/auth', authRoutes);
 app.get('/api/v1/posts', shortCacheMiddleware, (req, res, next) => next());
 app.use('/api/v1/user', userRoutes);
+app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/posts', postRoutes);
 app.use('/api/v1/comments', commentRoutes);
 app.use('/api/v1/threads', threadRoutes);

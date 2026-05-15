@@ -1,6 +1,6 @@
 import express from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
-import { upload } from '../middlewares/multer.js';
+import { uploadAvatar, uploadPostMedia } from '../middlewares/uploadMiddleware.js';
 import {
   createPost,
   getPosts,
@@ -34,7 +34,7 @@ router.post(
   '/create',
   isAuth,
   authLimiter,
-  upload.fields([
+  uploadPostMedia.fields([
     { name: 'file', maxCount: 1 },
     { name: 'files', maxCount: 10 },
   ]),
@@ -47,7 +47,7 @@ router.post(
 router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getPosts);
 router.get('/feed/following', isAuth, getFollowingPosts);
 router.get('/feed/top', isAuth, getTopInteractionsPosts);
-router.put('/profile-picture', isAuth, upload.single('file'), updateProfilePicture);
+router.put('/profile-picture', isAuth, uploadAvatar.single('file'), updateProfilePicture);
 router.put('/:id/like', isAuth, authLimiter, requireTopicMembership('like'), likePost);
 router.get('/:id/upload-status', isAuth, getUploadStatus);
 router.get('/:id/likes', isAuth, getPostLikes);

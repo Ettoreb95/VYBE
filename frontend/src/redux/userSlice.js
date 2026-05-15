@@ -11,7 +11,9 @@ const withUiPrefsDefaults = (user) => {
       ? user.uiPrefs
       : {};
   const density = uiPrefs.density || 'comfortable';
-  return { ...user, uiPrefs: { ...uiPrefs, density } };
+  const feedLayout = uiPrefs.feedLayout || 'card';
+  const language = uiPrefs.language || 'it';
+  return { ...user, uiPrefs: { ...uiPrefs, density, feedLayout, language } };
 };
 
 export const loginUser = createAsyncThunk(

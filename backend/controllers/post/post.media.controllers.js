@@ -9,9 +9,8 @@ import {
   translatePost as translatePostService,
   translateText,
 } from '../../services/translator.js';
-import { uploadToCloudinary } from '../../services/media.service.js';
+import { cloudinary } from '../../config/cloudinary.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
-import fs from 'fs/promises';
 
 export const updateProfilePicture = async (req, res, next) => {
   try {
@@ -19,14 +18,10 @@ export const updateProfilePicture = async (req, res, next) => {
     if (!req.file) {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
-    let uploadResult = null;
-    try {
-      const buffer = await fs.readFile(req.file.path);
-      uploadResult = await uploadToCloudinary(buffer, 'profiles');
-    } finally {
-      await fs.unlink(req.file.path).catch(() => {});
-    }
-    if (!uploadResult?.url) {
+
+    const uploadedUrl = req.file.path || null;
+    const uploadedPublicId = req.file.filename || null;
+    if (!uploadedUrl) {
       return next(
         new AppError(
           'Failed to upload profile picture. Please try again.',
@@ -35,15 +30,31 @@ export const updateProfilePicture = async (req, res, next) => {
         ),
       );
     }
-    await User.findByIdAndUpdate(userId, { profileImage: uploadResult.url }, { new: true });
+
+    const current = await User.findById(userId).select('profileImagePublicId');
+    const oldPublicId = current?.profileImagePublicId || null;
+    await User.findByIdAndUpdate(
+      userId,
+      { profileImage: uploadedUrl, profileImagePublicId: uploadedPublicId || null },
+      { new: true },
+    );
+    if (oldPublicId && oldPublicId !== uploadedPublicId) {
+      await cloudinary.uploader.destroy(oldPublicId).catch(() => {});
+    }
     res.status(200).json({
       success: true,
-      profileImage: uploadResult.url,
+      profileImage: uploadedUrl,
       message: 'Profile picture updated successfully',
     });
   } catch (error) {
     next(error);
   }
+};
+
+export const deleteMedia = async (publicId, resourceType) => {
+  if (!publicId) return;
+  const options = resourceType ? { resource_type: resourceType } : undefined;
+  await cloudinary.uploader.destroy(publicId, options);
 };
 
 export const getLinkPreview = async (req, res, next) => {

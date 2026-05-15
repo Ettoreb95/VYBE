@@ -8,6 +8,8 @@ import { applyFontSize } from '../../utils/fontSize';
 import { applyAccentColor, normalizeHexColor } from '../../utils/accentColor';
 import { applyReduceMotion } from '../../utils/reduceMotion';
 import { applyDensity, normalizeDensity } from '../../utils/density';
+import { applyFeedLayout, normalizeFeedLayout } from '../../utils/feedLayout';
+import { normalizeLanguage } from '../../utils/normalizeLanguage';
 
 const UiPreferences = () => {
   const dispatch = useDispatch();
@@ -15,7 +17,7 @@ const UiPreferences = () => {
   const { currentUser, settingsUpdateStatus: _settingsUpdateStatus } = useSelector(
     (state) => state.user,
   );
-  const { t } = useLanguage();
+  const { t, setLanguage, supportedLanguages, language } = useLanguage();
 
   const basePrefs = useMemo(
     () => ({
@@ -24,8 +26,10 @@ const UiPreferences = () => {
       linkPreview: true,
       reduceMotion: false,
       density: 'comfortable',
+      feedLayout: 'card',
       fontSize: 'medium',
       accentColor: '#6366f1',
+      language: 'it',
     }),
     [],
   );
@@ -37,8 +41,10 @@ const UiPreferences = () => {
       linkPreview: true,
       reduceMotion: false,
       density: 'comfortable',
+      feedLayout: 'card',
       fontSize: 'medium',
       accentColor: '#6366f1',
+      language: 'it',
     },
   );
 
@@ -87,6 +93,26 @@ const UiPreferences = () => {
         return;
       }
 
+      if (field === 'feedLayout') {
+        const next = normalizeFeedLayout(value);
+        setLocalPrefs((prev) => ({ ...(prev || basePrefs), feedLayout: next }));
+        applyFeedLayout(next);
+        dispatch(updateUserSettings({ uiPrefs: { feedLayout: next } }));
+        return;
+      }
+
+      if (field === 'language') {
+        const next = normalizeLanguage(value) || 'it';
+        setLocalPrefs((prev) => ({ ...(prev || basePrefs), language: next }));
+        try {
+          setLanguage(next);
+        } catch (_err) {
+          void _err;
+        }
+        dispatch(updateUserSettings({ uiPrefs: { language: next } }));
+        return;
+      }
+
       setLocalPrefs((prev) => ({ ...(prev || basePrefs), [field]: value }));
       if (field === 'darkMode') {
         applyTheme(value);
@@ -108,7 +134,7 @@ const UiPreferences = () => {
       }
       dispatch(updateUserSettings({ uiPrefs: { [field]: value } }));
     },
-    [applyTheme, basePrefs, dispatch],
+    [applyTheme, basePrefs, dispatch, setLanguage],
   );
 
   useEffect(() => {
@@ -123,7 +149,9 @@ const UiPreferences = () => {
       applyFontSize(prefs.fontSize || 'medium');
     });
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+      }
     };
   }, [prefs.fontSize]);
 
@@ -134,6 +162,15 @@ const UiPreferences = () => {
   useEffect(() => {
     applyReduceMotion(Boolean(prefs.reduceMotion));
   }, [prefs.reduceMotion]);
+
+  useEffect(() => {
+    if (!prefs.language) return;
+    try {
+      setLanguage(prefs.language);
+    } catch (_err) {
+      void _err;
+    }
+  }, [prefs.language, setLanguage]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -422,6 +459,81 @@ const UiPreferences = () => {
               );
             })}
           </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+          <div className="mb-2 md:mb-0">
+            <h3 className="font-medium text-[var(--text-primary)]">
+              {t('uiPreferences.feedLayout')}
+            </h3>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t('uiPreferences.feedLayoutDesc')}
+            </p>
+          </div>
+
+          <div className="flex gap-2 p-1 bg-[var(--bg-elevated)] rounded-[var(--radius-md)]">
+            <button
+              type="button"
+              aria-label={t('uiPreferences.feedLayoutCard')}
+              aria-pressed={(prefs.feedLayout || 'card') === 'card'}
+              onClick={() => handlePrefChange('feedLayout', 'card')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] transition-all duration-200 ease-in-out ${
+                (prefs.feedLayout || 'card') === 'card'
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+              }`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor" />
+                <rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor" />
+                <rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor" />
+                <rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor" />
+              </svg>
+              <span className="text-sm font-bold">{t('uiPreferences.feedLayoutCard')}</span>
+            </button>
+
+            <button
+              type="button"
+              aria-label={t('uiPreferences.feedLayoutList')}
+              aria-pressed={(prefs.feedLayout || 'card') === 'list'}
+              onClick={() => handlePrefChange('feedLayout', 'list')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] transition-all duration-200 ease-in-out ${
+                (prefs.feedLayout || 'card') === 'list'
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+              }`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="6" width="16" height="2" rx="1" fill="currentColor" />
+                <rect x="4" y="11" width="16" height="2" rx="1" fill="currentColor" />
+                <rect x="4" y="16" width="16" height="2" rx="1" fill="currentColor" />
+              </svg>
+              <span className="text-sm font-bold">{t('uiPreferences.feedLayoutList')}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+          <div className="mb-2 md:mb-0">
+            <h3 className="font-medium text-[var(--text-primary)]">
+              {t('uiPreferences.language')}
+            </h3>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t('uiPreferences.languageDesc')}
+            </p>
+          </div>
+
+          <select
+            value={prefs.language || language || 'it'}
+            onChange={(e) => handlePrefChange('language', e.target.value)}
+            className="mt-1 block w-full max-w-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+          >
+            {supportedLanguages.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <ToggleSwitch

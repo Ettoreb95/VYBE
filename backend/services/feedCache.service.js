@@ -21,23 +21,39 @@ let antiCartelHits = 0;
 
 export async function getCachedFeed(userId, page) {
   const key = `feed:${userId}:p${page}`;
-  const val = await cache.get(key);
+  let val;
   try {
-    if (val) cacheHits.inc();
+    val = await cache.get(key);
+  } catch (err) {
+    try {
+      logger.warn(`Failed to read feed cache: ${err?.message || 'error'}`);
+    } catch {}
+  }
+  const out = val ?? null;
+  try {
+    if (out) cacheHits.inc();
     else cacheMisses.inc();
   } catch {}
-  return val;
+  return out;
 }
 
 export async function setCachedFeed(userId, page, data) {
   const key = `feed:${userId}:p${page}`;
-  await cache.set(key, data, FEED_TTL);
+  try {
+    await cache.set(key, data, FEED_TTL);
+  } catch (err) {
+    try {
+      logger.warn(`Failed to write feed cache: ${err?.message || 'error'}`);
+    } catch {}
+  }
 }
 
 export async function invalidateFeed(userId) {
   if (typeof redisClient.keys !== 'function') return;
-  const keys = await redisClient.keys(`feed:${userId}:*`);
-  if (keys.length > 0) await redisClient.del(keys);
+  try {
+    const keys = await redisClient.keys(`feed:${userId}:*`);
+    if (keys.length > 0) await redisClient.del(keys);
+  } catch {}
 }
 
 export async function getCachedAntiCartelFeed(userId, page) {

@@ -21,6 +21,10 @@ const postSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    mediaPublicId: {
+      type: String,
+      default: null,
+    },
     mediaType: {
       type: String,
       default: null,
@@ -28,6 +32,7 @@ const postSchema = new mongoose.Schema(
     mediaGallery: [
       {
         url: { type: String },
+        publicId: { type: String, default: null },
         type: { type: String }, // image|video|audio|file
       },
     ],

@@ -22,6 +22,10 @@ import {
   resendConfirmation,
   refresh,
 } from '../controllers/auth.controllers.js';
+import {
+  recoverySqChallenge,
+  recoverySqResetPassword,
+} from '../controllers/securityQuestions.controllers.js';
 import { setup2FA, verify2FA, disable2FA, confirmOtp } from '../controllers/twoFactorController.js';
 import { isAuth } from '../middlewares/isAuth.js';
 import {
@@ -33,6 +37,7 @@ import {
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import { getCsrfToken, verifyCsrf as csrfMiddleware } from '../middlewares/csrf.js';
 import { refreshTokens, revokeAllUserTokens } from '../services/auth/session.service.js';
+import { setAuthCookies } from '../utils/cookie.helper.js';
 import {
   authLimiter,
   signinLimiter,
@@ -73,15 +78,8 @@ router.post('/refresh-token', csrfMiddleware, async (req, res, next) => {
     const rawToken = req.cookies?.['refresh-token'];
     if (!rawToken) return res.status(401).json({ success: false, message: 'NO_REFRESH_TOKEN' });
     const { accessToken, refreshToken } = await refreshTokens(rawToken);
-    res
-      .cookie('refresh-token', refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-        path: '/',
-      })
-      .json({ success: true, accessToken });
+    setAuthCookies(res, accessToken, refreshToken);
+    res.json({ success: true, accessToken });
   } catch (err) {
     next(err);
   }
@@ -129,6 +127,8 @@ router.post(
   validateRequest,
   resendConfirmation,
 );
+router.post('/recovery/security-questions/challenge', recoverySqChallenge);
+router.post('/recovery/security-questions/reset', recoverySqResetPassword);
 router.get('/me', isAuth, getMe);
 
 router.post('/2fa/enable', isAuth, enable2faEmail);

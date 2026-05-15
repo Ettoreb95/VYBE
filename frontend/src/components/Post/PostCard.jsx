@@ -17,7 +17,7 @@ const timeAgo = (iso) => {
   return `${days}g`;
 };
 
-const PostCard = ({ post }) => {
+const PostCard = ({ post, className = '' }) => {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((s) => s.user);
   const [isBookmarking, setIsBookmarking] = useState(false);
@@ -59,7 +59,9 @@ const PostCard = ({ post }) => {
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-4 shadow-[var(--shadow-card)] transition-all">
+    <div
+      className={`${className} bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-4 shadow-[var(--shadow-card)] transition-all`}
+    >
       <div className="flex items-start gap-3">
         <div className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-elevated)] flex-shrink-0">
           {post.author?.profileImage ? (
@@ -188,4 +190,5 @@ export default PostCard;
 
 PostCard.propTypes = {
   post: PropTypes.object,
+  className: PropTypes.string,
 };

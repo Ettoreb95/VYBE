@@ -1,6 +1,7 @@
 frontend/dist/
 node_modules/
 .env
+.env.render
 .env.production
 .env.production.local
 .env.development

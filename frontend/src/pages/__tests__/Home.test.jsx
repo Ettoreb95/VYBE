@@ -22,7 +22,11 @@ vi.mock('../../components/Feed/CreatePost', () => ({
   default: () => <div data-testid="create-post">Create Post Component</div>,
 }));
 vi.mock('../../components/Post/PostCard', () => ({
-  default: ({ post }) => <div data-testid="post-card">{post.content}</div>,
+  default: ({ post, className }) => (
+    <div data-testid="post-card" className={className}>
+      {post.content}
+    </div>
+  ),
 }));
 
 const createStore = (preloadedState) =>
@@ -99,5 +103,6 @@ describe('Home Page', () => {
       },
     });
     expect(screen.getByTestId('post-card')).toHaveTextContent('Hello');
+    expect(screen.getByTestId('post-card')).toHaveClass('feed-item');
   });
 });

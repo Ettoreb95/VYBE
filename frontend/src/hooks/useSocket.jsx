@@ -21,7 +21,11 @@ export const SocketProvider = ({ children }) => {
     if (window.location.pathname.startsWith('/preview-')) return;
 
     // Handle Demo User - Mock Socket Behavior
-    if (currentUser?._id === 'mock-user-1') {
+    const isDemoUser =
+      localStorage.getItem('isDemo') ||
+      currentUser?._id === 'mock-user-id' ||
+      currentUser?._id === 'mock-user-1';
+    if (isDemoUser) {
       console.log('Demo User detected: skipping socket connection and using mock data');
       setOnlineUsers(['mock-user-2', 'mock-user-3', 'mock-user-4']); // Mock online users IDs
       return;

@@ -96,6 +96,7 @@ export const signIn = async (req, res, next) => {
       password,
       ip: req.ip || req.headers['x-forwarded-for'] || '',
       userAgent: req.get('user-agent') || '',
+      correlationId: req.correlationId,
       otp,
     });
     if (result.body) {

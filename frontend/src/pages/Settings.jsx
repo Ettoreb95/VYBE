@@ -81,16 +81,6 @@ const Settings = () => {
     }
   }, [activeTab]);
 
-  useEffect(() => {
-    if (currentUser?.uiPrefs?.darkMode) {
-      try {
-        localStorage.setItem('theme', currentUser.uiPrefs.darkMode);
-      } catch (_err) {
-        void _err;
-      }
-    }
-  }, [currentUser?.uiPrefs?.darkMode]);
-
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
     setSearchParams({ tab: tabId });

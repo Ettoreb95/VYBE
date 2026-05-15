@@ -9,10 +9,15 @@ import mongoose from 'mongoose';
 import logger from './utils/logger.js';
 import app from './app.js';
 import { registerHealthcheck } from './healthcheck.js';
+import { initSocketServer } from './socketServer.js';
+import { registerConnectionHandlers } from './socketHandlers/connectionHandler.js';
 
 registerHealthcheck(app);
 
 const server = http.createServer(app);
+const io = await initSocketServer(server);
+app.set('io', io);
+registerConnectionHandlers(io);
 
 import './queues/mediaQueue.js';
 import { initMeilisearch } from './config/meilisearch.js';
@@ -21,7 +26,7 @@ import { startPythonWorker } from './workers/pythonWorker.js';
 import { cleanupExpiredTokens } from './services/auth/emailConfirmation.service.js';
 import { cleanupExpiredOtp2fa } from './services/auth/otp2fa.service.js';
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 const connectToMongoDB = async () => {
   await mongoose.connect(process.env.MONGO_URI);

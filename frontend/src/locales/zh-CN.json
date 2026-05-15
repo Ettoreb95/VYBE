@@ -1,0 +1,454 @@
+{
+  "settings": {
+    "title": "设置",
+    "loading": "正在加载设置...",
+    "loginRequired": "登录后才能修改设置",
+    "tabs": {
+      "profile": "个人资料",
+      "privacy": "隐私",
+      "notifications": "通知",
+      "preferences": "偏好",
+      "account": "账号",
+      "language": "语言"
+    }
+  },
+  "language": {
+    "title": "语言",
+    "subtitle": "选择界面语言",
+    "platformLabel": "平台语言",
+    "saved": "语言已保存",
+    "saving": "正在保存...",
+    "error": "保存语言时出错",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    }
+  },
+  "navbar": {
+    "home": "Home",
+    "explore": "发现",
+    "messages": "消息",
+    "notifications": "通知",
+    "profile": "我的",
+    "settings": "设置",
+    "logout": "退出登录",
+    "create_post": "发帖",
+    "favorites": "收藏",
+    "topics": "话题",
+    "status": "状态"
+  },
+  "feed": {
+    "relevant": "推荐",
+    "friends": "好友",
+    "newThread": "新帖子",
+    "media": "Media",
+    "topic": "话题",
+    "resetFilters": "重置筛选",
+    "noFriendsContent": "未找到好友内容。",
+    "noRelevantContent": "未找到相关帖子。",
+    "seenAll": "你已看完全部内容",
+    "createPost": "发布",
+    "visibleInThreads": "在 {{count}} 个帖子中可见",
+    "publicGeneral": "公开 - 通用",
+    "titleFor": "标题",
+    "thinking": "{{username}}，你在想什么？",
+    "createPoll": "创建投票",
+    "yourQuestion": "你的问题",
+    "option": "Option",
+    "addOption": "添加选项",
+    "deadline": "截止时间",
+    "answerType": "答案类型",
+    "pollTypes": {
+      "text": "文本",
+      "multiple": "多选",
+      "scale": "量表 1-5"
+    },
+    "errors": {
+      "fileTooLarge": "文件过大（最大 50MB）",
+      "unsupportedFormat": "不支持的格式"
+    },
+    "pollQuestionError": "请输入问题",
+    "pollOptionError": "选项不能为空",
+    "pollDeadlineError": "截止时间必须是未来时间",
+    "createPostError": "发布失败",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "集成",
+      "visione": "愿景",
+      "domanda": "提问",
+      "fonte": "来源",
+      "thread": "帖子"
+    },
+    "newPost": "新帖子",
+    "placeholder": "你在想什么？",
+    "like": {
+      "one": "{{count}} 赞",
+      "other": "{{count}} 赞"
+    },
+    "comment": {
+      "one": "{{count}} 条评论",
+      "other": "{{count}} 条评论"
+    },
+    "share": "分享",
+    "repost": "转发",
+    "noPostsYet": "你的动态里还没有内容",
+    "loadMore": "加载更多",
+    "type": {
+      "insight": "Insight",
+      "poll": "投票",
+      "link": "链接",
+      "thread": "帖子"
+    },
+    "actions": {
+      "like": "点赞",
+      "unlike": "取消点赞",
+      "comment": "评论",
+      "share": "分享",
+      "save": "收藏",
+      "unsave": "取消收藏",
+      "report": "举报",
+      "delete": "删除"
+    },
+    "create": {
+      "title": "标题",
+      "content": "内容",
+      "placeholder": "写点什么...",
+      "submit": "发布",
+      "success": "发布成功！",
+      "cancel": "取消"
+    }
+  },
+  "threadModal": {
+    "title": "选择帖子",
+    "errorLoading": "无法加载帖子。",
+    "noSubscriptions": "你还未订阅任何帖子。",
+    "unknownUser": "未知用户"
+  },
+  "common": {
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "loading": "加载中...",
+    "error": "Error",
+    "success": "成功",
+    "confirm": "确认",
+    "close": "关闭",
+    "back": "返回",
+    "backHome": "返回首页",
+    "search": "Search",
+    "noResults": "暂无结果",
+    "seeAll": "查看全部",
+    "required": "必填",
+    "optional": "可选",
+    "views": "浏览",
+    "posted_by": "发布者",
+    "date_format": "{{date}} {{time}}"
+  },
+  "auth": {
+    "login": "登录",
+    "signup": "注册",
+    "logout": "退出",
+    "email": "Email",
+    "password": "密码",
+    "username": "用户名",
+    "forgotPassword": "忘记密码？",
+    "noAccount": "还没有账号？",
+    "hasAccount": "已有账号？",
+    "welcomeBack": "欢迎回到 VYBE",
+    "createAccount": "创建账号",
+    "invalidEmail": "邮箱格式不正确",
+    "passwordTooShort": "密码太短",
+    "usernameTaken": "用户名已被占用",
+    "full_name": "姓名",
+    "confirm_password": "确认密码",
+    "reset_password": "重置密码",
+    "login_success": "登录成功",
+    "signup_success": "注册完成",
+    "logout_success": "已退出登录",
+    "personalData": "个人信息",
+    "passwordStrength": {
+      "weak": "弱",
+      "medium": "中",
+      "strong": "强"
+    },
+    "validation": {
+      "required": "必填项",
+      "email_invalid": "邮箱格式不正确",
+      "password_short": "密码太短（至少 8 位）",
+      "password_mismatch": "两次密码不一致",
+      "password_complexity": "密码需包含大写字母和数字",
+      "username_min": "用户名太短（至少 3 位）",
+      "username_max": "用户名太长（最多 20 位）",
+      "username_pattern": "仅支持字母、数字和下划线"
+    },
+    "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "找回密码",
+      "instructions": "输入邮箱，我们会发送重置链接。",
+      "sending": "发送中...",
+      "sendLink": "发送链接",
+      "success": "请查收邮箱中的重置链接。",
+      "errorGeneric": "发生错误，请稍后再试。"
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "管理密码与账号访问。",
+    "passwordMismatch": "两次密码不一致",
+    "passwordLength": "密码至少 8 位",
+    "confirmPassword": "确认密码",
+    "currentPassword": "当前密码",
+    "newPassword": "新密码",
+    "changePassword": "修改密码",
+    "sessions": "活跃会话",
+    "logoutAll": "退出所有设备",
+    "deleteAccountDesc": "永久删除账号及所有内容。",
+    "deleteAccountWarning": "此操作不可撤销。你的数据、帖子与关注者将被永久删除。",
+    "deleteConfirmation": "输入用户名以确认",
+    "twoFactor": "双重验证",
+    "twoFactorDesc": "通过第二层安全保护账号",
+    "twoFactorNote": "使用 Google Authenticator 或 Aegis 等应用",
+    "comingSoon": "即将推出",
+    "twoFactorTitle": "双重验证（2FA）",
+    "enable2FA": "启用 2FA",
+    "scanQR": "使用 Google Authenticator / Aegis / Raivo 扫码：",
+    "enterCode": "输入 6 位验证码：",
+    "2faSuccess": "2FA 已启用！",
+    "setupError": "2FA 设置出错",
+    "invalidCode": "验证码无效",
+    "qrAlt": "2FA 二维码"
+  },
+  "profileForm": {
+    "name": "名",
+    "surname": "姓",
+    "age": "年龄",
+    "sex": "性别",
+    "select": "请选择...",
+    "male": "男",
+    "female": "女",
+    "other": "其他",
+    "country": "国家/地区",
+    "profession": "职业",
+    "bio": "Bio",
+    "invalidFormat": "格式不正确。请使用 JPG、PNG、GIF 或 WEBP。",
+    "fileTooLarge": "文件过大。最大 5MB。",
+    "validation": {
+      "nameRequired": "名字必填",
+      "nameMin": "名字太短",
+      "lettersOnly": "仅限字母",
+      "surnameRequired": "姓氏必填",
+      "surnameMin": "姓氏太短",
+      "ageRequired": "年龄必填",
+      "ageNumber": "年龄必须是数字",
+      "ageMin": "必须年满 16 岁",
+      "ageMax": "年龄不正确",
+      "ageInteger": "年龄必须是整数",
+      "sexRequired": "性别必填",
+      "sexInvalid": "性别不正确",
+      "countryRequired": "国家/地区必填",
+      "countryInvalid": "国家/地区代码不正确",
+      "usernameRequired": "用户名必填",
+      "usernameMin": "用户名太短",
+      "bioMax": "简介过长（最多 160 字）"
+    }
+  },
+  "profile": {
+    "editProfile": "编辑资料",
+    "profilePhotoAlt": "头像",
+    "coverAlt": "封面图",
+    "mediaAlt": "资料媒体",
+    "noMedia": "暂无可显示的媒体",
+    "followers": "粉丝",
+    "following": "关注",
+    "posts": "帖子",
+    "bio": "Bio",
+    "joinedDate": "{{date}} 加入",
+    "noPostsYet": "还没有帖子",
+    "followButton": "关注",
+    "unfollowButton": "取消关注",
+    "messageButton": "Message",
+    "followAction": "关注",
+    "followingAction": "已关注",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "位置",
+    "website": "网站",
+    "joined": "Joined",
+    "no_posts": "暂无帖子",
+    "follow": "关注",
+    "unfollow": "取消关注",
+    "loadError": "加载资料失败",
+    "followed": "你已关注 {{username}}",
+    "unfollowed": "你已取消关注 {{username}}",
+    "notFound": "未找到资料"
+  },
+  "explore": {
+    "title": "发现",
+    "trending": "热门",
+    "suggested": "为你推荐",
+    "searchPlaceholder": "搜索 VYBE",
+    "topics": "话题",
+    "people": "用户",
+    "noResults": "未找到结果",
+    "resultsFor": "搜索结果",
+    "noResultsDesc": "未找到与“{{query}}”相关的结果",
+    "resetFilters": "重置筛选",
+    "action": {
+      "loadMore": "加载更多"
+    },
+    "empty": {
+      "noUsers": "暂无可发现的用户"
+    },
+    "timeRange": {
+      "all": "全部",
+      "month": "本月",
+      "week": "本周"
+    },
+    "tabs": {
+      "similarPeople": "相似用户",
+      "discoverPeople": "发现用户"
+    },
+    "addInterests": "添加兴趣以发现相似的人",
+    "editInterests": "编辑兴趣"
+  },
+  "notifications": {
+    "title": "通知",
+    "markAllRead": "全部标为已读",
+    "empty": "暂无通知",
+    "types": {
+      "like": "赞了你的帖子",
+      "comment": "评论了你的帖子",
+      "follow": "关注了你",
+      "mention": "提到了你",
+      "repost": "转发了你的帖子"
+    }
+  },
+  "messages": {
+    "title": "消息",
+    "newMessage": "新消息",
+    "searchConversations": "搜索会话...",
+    "typeMessage": "输入消息...",
+    "send": "Send",
+    "empty": "暂无消息",
+    "noConversationSelected": "请选择会话",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "上次在线 {{time}}",
+    "noConversationsFound": "未找到会话",
+    "noRecentConversations": "暂无最近会话"
+  },
+  "privacy": {
+    "title": "隐私",
+    "subtitle": "管理你的隐私设置",
+    "publicProfile": "公开资料",
+    "publicProfileDesc": "任何人都可以查看你的帖子和资料",
+    "showEmail": "显示邮箱",
+    "showEmailDesc": "在个人资料中显示邮箱地址",
+    "allowMessages": "允许私信",
+    "allowMessagesDesc": "任何人都可以给你发送私信",
+    "allowFollow": "允许关注",
+    "allowFollowDesc": "任何人都可以关注你"
+  },
+  "uiPreferences": {
+    "title": "界面偏好",
+    "subtitle": "自定义 VYBE 外观",
+    "appearance": "外观",
+    "appearanceDesc": "选择你喜欢的主题。",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "accentColor": "主色",
+    "accentColorDesc": "自定义按钮与高亮元素颜色",
+    "hapticFeedback": "触觉反馈",
+    "hapticDesc": "触摸时震动",
+    "reduceMotion": "减少动画",
+    "reduceMotionDesc": "关闭过渡与动画以减轻视觉负担",
+    "linkPreviews": "链接预览",
+    "linkPreviewsDesc": "在帖子中显示链接预览",
+    "density": "动态密度",
+    "densityDesc": "调整动态间距",
+    "densityCompact": "紧凑",
+    "densityComfortable": "标准",
+    "densityCozy": "宽松",
+    "feedLayout": "动态布局",
+    "feedLayoutDesc": "以卡片或列表显示帖子",
+    "feedLayoutCard": "卡片",
+    "feedLayoutList": "列表",
+    "language": "语言",
+    "languageDesc": "选择界面语言",
+    "fontSize": "文字大小",
+    "fontSizeDesc": "调整全局文字大小",
+    "fontSmall": "小",
+    "fontMedium": "标准",
+    "fontLarge": "大"
+  },
+  "time": {
+    "yearsAgo": "{{count}} 年前",
+    "monthsAgo": "{{count}} 个月前",
+    "daysAgo": "{{count}} 天前",
+    "hoursAgo": "{{count}} 小时前",
+    "minutesAgo": "{{count}} 分钟前",
+    "secondsAgo": "{{count}} 秒前"
+  },
+  "topics": {
+    "all": "全部话题",
+    "scrollLeft": "向左滚动",
+    "scrollRight": "向右滚动"
+  },
+  "threads": {
+    "hideConfirm": "要隐藏这个帖子吗？",
+    "hideThread": "隐藏帖子",
+    "newMessages": "新消息",
+    "replyPlaceholder": "发布回复..."
+  },
+  "errors": {
+    "network": "网络错误",
+    "unauthorized": "未授权",
+    "forbidden": "拒绝访问",
+    "notFound": "资源不存在",
+    "serverError": "服务器错误",
+    "timeout": "请求超时",
+    "unknown": "未知错误"
+  },
+  "post": {
+    "create": {
+      "title": "标题",
+      "content": "内容",
+      "placeholder": "写点什么...",
+      "submit": "发布",
+      "success": "发布成功！",
+      "cancel": "取消"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "投票",
+      "link": "链接",
+      "thread": "帖子"
+    },
+    "actions": {
+      "like": "点赞",
+      "unlike": "取消点赞",
+      "comment": "评论",
+      "share": "分享",
+      "save": "收藏",
+      "unsave": "取消收藏",
+      "report": "举报",
+      "delete": "删除"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "发现",
+    "notifications": "通知",
+    "messages": "消息",
+    "profile": "我的",
+    "settings": "设置",
+    "create_post": "发帖",
+    "favorites": "收藏",
+    "topics": "话题"
+  }
+}

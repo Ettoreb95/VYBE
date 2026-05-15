@@ -5,22 +5,41 @@ const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
   const getInitialTheme = () => {
-    // FORCE LIGHT MODE FOR PREVIEW - Ignore localStorage for now to fix user issue
-    return 'light';
-    /*
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme) {
-      return savedTheme;
+    try {
+      const savedTheme = localStorage.getItem('theme');
+      if (!savedTheme) return 'system';
+      const t = String(savedTheme).trim();
+      if (t === 'dark' || t === 'light' || t === 'system') return t;
+      if (t === 'On') return 'dark';
+      if (t === 'Off') return 'light';
+      if (t === 'System') return 'system';
+      return 'system';
+    } catch (_err) {
+      void _err;
+      return 'system';
     }
-    return 'light';
-    */
   };
 
   const [theme, setTheme] = useState(getInitialTheme);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
+    const root = document.documentElement;
+    const resolvedTheme =
+      theme === 'system'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light'
+        : theme;
+
+    root.setAttribute('data-theme', resolvedTheme);
+    if (resolvedTheme === 'dark') root.classList.add('dark');
+    else root.classList.remove('dark');
+
+    try {
+      localStorage.setItem('theme', theme);
+    } catch (_err) {
+      void _err;
+    }
   }, [theme]);
 
   const toggleTheme = () => {

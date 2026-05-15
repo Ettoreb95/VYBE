@@ -7,6 +7,8 @@ import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
 import { useLanguage } from './contexts/LanguageContext';
 import { applyDensity } from './utils/density';
+import { applyFeedLayout, getStoredFeedLayout } from './utils/feedLayout';
+import { normalizeLanguage } from './utils/normalizeLanguage';
 import PropTypes from 'prop-types';
 
 // Styles
@@ -136,9 +138,11 @@ const FollowingFeedPage = () => {
 
 const App = () => {
   const dispatch = useDispatch();
-  const { t } = useLanguage();
+  const { t, setLanguage, language } = useLanguage();
   const navigate = useNavigate();
   const density = useSelector((state) => state.user?.currentUser?.uiPrefs?.density);
+  const feedLayout = useSelector((state) => state.user?.currentUser?.uiPrefs?.feedLayout);
+  const preferredLanguage = useSelector((state) => state.user?.currentUser?.uiPrefs?.language);
 
   // 4. useEffect al mount: dispatcha fetchMe()
   useEffect(() => {
@@ -150,6 +154,21 @@ const App = () => {
   useEffect(() => {
     applyDensity(density || 'comfortable');
   }, [density]);
+
+  useEffect(() => {
+    applyFeedLayout(feedLayout || getStoredFeedLayout() || 'card');
+  }, [feedLayout]);
+
+  useEffect(() => {
+    if (typeof preferredLanguage !== 'string' || !preferredLanguage.trim()) return;
+    const next = normalizeLanguage(preferredLanguage) || 'it';
+    if (next === language) return;
+    try {
+      setLanguage(next);
+    } catch (_err) {
+      void _err;
+    }
+  }, [preferredLanguage, language, setLanguage]);
 
   useEffect(() => {
     const handleLogout = () => {

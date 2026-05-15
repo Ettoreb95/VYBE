@@ -35,7 +35,7 @@
     "audit:report": "npm audit --json > audit-report.json",
     "security:check": "npx better-npm-audit audit --level moderate",
     "start:prod": "pm2-runtime start ecosystem.config.cjs --env production",
-    "health": "curl -sf http://localhost:5000/api/v1/health || exit 1",
+    "health": "curl -sf http://localhost:5001/api/v1/health || exit 1",
     "predeploy": "bash scripts/predeploy-check.sh",
     "migrate:follows": "node --experimental-vm-modules scripts/migrateFollowsToCollection.js",
     "migrate:likes": "node --experimental-vm-modules scripts/migrateLikesToCollection.js"
@@ -64,8 +64,10 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.0.3",
     "multer": "^2.0.2",
+    "multer-storage-cloudinary": "^4.0.0",
     "nodemailer": "^8.0.2",
     "otplib": "^12.0.1",
+    "otpauth": "^9.3.6",
     "pdf-parse": "^2.4.5",
     "pm2": "^5.4.3",
     "prom-client": "^15.1.3",
@@ -86,7 +88,6 @@
     "eslint-config-prettier": "^10.1.8",
     "jest": "^29.7.0",
     "mongodb-memory-server": "^9.1.6",
-    "otpauth": "^9.3.6",
     "prettier": "^3.8.1",
     "supertest": "^6.3.4"
   }

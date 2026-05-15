@@ -1,0 +1,454 @@
+{
+  "settings": {
+    "title": "Настройки",
+    "loading": "Загрузка настроек...",
+    "loginRequired": "Войдите, чтобы изменить настройки",
+    "tabs": {
+      "profile": "Профиль",
+      "privacy": "Конфиденциальность",
+      "notifications": "Уведомления",
+      "preferences": "Предпочтения",
+      "account": "Аккаунт",
+      "language": "Язык"
+    }
+  },
+  "language": {
+    "title": "Язык",
+    "subtitle": "Выберите язык интерфейса",
+    "platformLabel": "Язык платформы",
+    "saved": "Язык успешно сохранён",
+    "saving": "Сохранение...",
+    "error": "Ошибка при сохранении языка",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    }
+  },
+  "navbar": {
+    "home": "Home",
+    "explore": "Обзор",
+    "messages": "Сообщения",
+    "notifications": "Уведомления",
+    "profile": "Профиль",
+    "settings": "Настройки",
+    "logout": "Выйти",
+    "create_post": "Новая публикация",
+    "favorites": "Избранное",
+    "topics": "Темы",
+    "status": "Статус"
+  },
+  "feed": {
+    "relevant": "Релевантное",
+    "friends": "Друзья",
+    "newThread": "Новый тред",
+    "media": "Media",
+    "topic": "Тема",
+    "resetFilters": "Сбросить фильтры",
+    "noFriendsContent": "Контент от друзей не найден.",
+    "noRelevantContent": "Релевантные треды не найдены.",
+    "seenAll": "Вы всё посмотрели",
+    "createPost": "Создать пост",
+    "visibleInThreads": "Видно в тредах: {{count}}",
+    "publicGeneral": "Публично — Общее",
+    "titleFor": "Заголовок для",
+    "thinking": "О чём вы думаете, {{username}}?",
+    "createPoll": "Создать опрос",
+    "yourQuestion": "Ваш вопрос",
+    "option": "Option",
+    "addOption": "Добавить вариант",
+    "deadline": "Срок",
+    "answerType": "Тип ответа",
+    "pollTypes": {
+      "text": "Текст",
+      "multiple": "Несколько вариантов",
+      "scale": "Шкала 1–5"
+    },
+    "errors": {
+      "fileTooLarge": "Файл слишком большой (макс. 50 МБ)",
+      "unsupportedFormat": "Неподдерживаемый формат"
+    },
+    "pollQuestionError": "Введите вопрос",
+    "pollOptionError": "Варианты не могут быть пустыми",
+    "pollDeadlineError": "Срок должен быть в будущем",
+    "createPostError": "Ошибка при создании поста",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "Интеграция",
+      "visione": "Видение",
+      "domanda": "Вопрос",
+      "fonte": "Источник",
+      "thread": "Тред"
+    },
+    "newPost": "Новая публикация",
+    "placeholder": "О чём вы думаете?",
+    "like": {
+      "one": "{{count}} лайк",
+      "other": "{{count}} лайков"
+    },
+    "comment": {
+      "one": "{{count}} комментарий",
+      "other": "{{count}} комментариев"
+    },
+    "share": "Поделиться",
+    "repost": "Репост",
+    "noPostsYet": "В вашем фиде нет постов",
+    "loadMore": "Загрузить ещё",
+    "type": {
+      "insight": "Insight",
+      "poll": "Опрос",
+      "link": "Ссылка",
+      "thread": "Тред"
+    },
+    "actions": {
+      "like": "Лайк",
+      "unlike": "Убрать лайк",
+      "comment": "Комментировать",
+      "share": "Поделиться",
+      "save": "Сохранить",
+      "unsave": "Убрать",
+      "report": "Пожаловаться",
+      "delete": "Удалить"
+    },
+    "create": {
+      "title": "Заголовок",
+      "content": "Текст",
+      "placeholder": "Напишите что-нибудь...",
+      "submit": "Опубликовать",
+      "success": "Пост опубликован!",
+      "cancel": "Отмена"
+    }
+  },
+  "threadModal": {
+    "title": "Выбрать тред",
+    "errorLoading": "Не удалось загрузить треды.",
+    "noSubscriptions": "Вы не подписаны ни на один тред.",
+    "unknownUser": "Неизвестный пользователь"
+  },
+  "common": {
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "loading": "Загрузка...",
+    "error": "Error",
+    "success": "Готово",
+    "confirm": "Подтвердить",
+    "close": "Закрыть",
+    "back": "Назад",
+    "backHome": "На главную",
+    "search": "Search",
+    "noResults": "Нет результатов",
+    "seeAll": "Показать всё",
+    "required": "Обязательно",
+    "optional": "Необязательно",
+    "views": "Просмотры",
+    "posted_by": "Опубликовано",
+    "date_format": "{{date}} в {{time}}"
+  },
+  "auth": {
+    "login": "Войти",
+    "signup": "Регистрация",
+    "logout": "Выйти",
+    "email": "Email",
+    "password": "Пароль",
+    "username": "Имя пользователя",
+    "forgotPassword": "Забыли пароль?",
+    "noAccount": "Нет аккаунта?",
+    "hasAccount": "Уже есть аккаунт?",
+    "welcomeBack": "С возвращением в VYBE",
+    "createAccount": "Создайте аккаунт",
+    "invalidEmail": "Некорректный email",
+    "passwordTooShort": "Пароль слишком короткий",
+    "usernameTaken": "Имя пользователя занято",
+    "full_name": "Полное имя",
+    "confirm_password": "Подтвердите пароль",
+    "reset_password": "Сбросить пароль",
+    "login_success": "Вход выполнен",
+    "signup_success": "Регистрация завершена",
+    "logout_success": "Вы вышли",
+    "personalData": "Личные данные",
+    "passwordStrength": {
+      "weak": "Слабый",
+      "medium": "Средний",
+      "strong": "Сильный"
+    },
+    "validation": {
+      "required": "Обязательное поле",
+      "email_invalid": "Некорректный email",
+      "password_short": "Пароль слишком короткий (мин. 8 символов)",
+      "password_mismatch": "Пароли не совпадают",
+      "password_complexity": "Пароль должен содержать заглавную букву и цифру",
+      "username_min": "Имя пользователя слишком короткое (мин. 3 символа)",
+      "username_max": "Имя пользователя слишком длинное (макс. 20 символов)",
+      "username_pattern": "Только буквы, цифры и подчёркивания"
+    },
+    "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "Восстановить пароль",
+      "instructions": "Введите email — мы отправим ссылку для сброса.",
+      "sending": "Отправка...",
+      "sendLink": "Отправить ссылку",
+      "success": "Проверьте почту — ссылка отправлена.",
+      "errorGeneric": "Произошла ошибка. Попробуйте позже."
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "Управляйте паролем и доступом к аккаунту.",
+    "passwordMismatch": "Пароли не совпадают",
+    "passwordLength": "Пароль должен быть не короче 8 символов",
+    "confirmPassword": "Подтвердите пароль",
+    "currentPassword": "Текущий пароль",
+    "newPassword": "Новый пароль",
+    "changePassword": "Сменить пароль",
+    "sessions": "Активные сессии",
+    "logoutAll": "Выйти со всех устройств",
+    "deleteAccountDesc": "Удалить аккаунт и весь контент навсегда.",
+    "deleteAccountWarning": "Действие необратимо. Все данные, посты и подписчики будут удалены навсегда.",
+    "deleteConfirmation": "Введите имя пользователя для подтверждения",
+    "twoFactor": "Двухфакторная аутентификация",
+    "twoFactorDesc": "Защитите аккаунт вторым уровнем безопасности",
+    "twoFactorNote": "Используйте приложение вроде Google Authenticator или Aegis",
+    "comingSoon": "Скоро",
+    "twoFactorTitle": "Двухфакторная аутентификация (2FA)",
+    "enable2FA": "Включить 2FA",
+    "scanQR": "Сканируйте в Google Authenticator / Aegis / Raivo:",
+    "enterCode": "Введите 6-значный код:",
+    "2faSuccess": "2FA успешно включена!",
+    "setupError": "Ошибка при настройке 2FA",
+    "invalidCode": "Неверный код",
+    "qrAlt": "QR-код для 2FA"
+  },
+  "profileForm": {
+    "name": "Имя",
+    "surname": "Фамилия",
+    "age": "Возраст",
+    "sex": "Пол",
+    "select": "Выберите...",
+    "male": "Мужской",
+    "female": "Женский",
+    "other": "Другое",
+    "country": "Страна",
+    "profession": "Профессия",
+    "bio": "Bio",
+    "invalidFormat": "Неверный формат. Используйте JPG, PNG, GIF или WEBP.",
+    "fileTooLarge": "Файл слишком большой. Макс. 5 МБ.",
+    "validation": {
+      "nameRequired": "Имя обязательно",
+      "nameMin": "Имя слишком короткое",
+      "lettersOnly": "Только буквы",
+      "surnameRequired": "Фамилия обязательна",
+      "surnameMin": "Фамилия слишком короткая",
+      "ageRequired": "Возраст обязателен",
+      "ageNumber": "Возраст должен быть числом",
+      "ageMin": "Вам должно быть не менее 16 лет",
+      "ageMax": "Некорректный возраст",
+      "ageInteger": "Возраст должен быть целым числом",
+      "sexRequired": "Пол обязателен",
+      "sexInvalid": "Некорректный пол",
+      "countryRequired": "Страна обязательна",
+      "countryInvalid": "Некорректный код страны",
+      "usernameRequired": "Имя пользователя обязательно",
+      "usernameMin": "Имя пользователя слишком короткое",
+      "bioMax": "Bio слишком длинная (макс. 160 символов)"
+    }
+  },
+  "profile": {
+    "editProfile": "Редактировать профиль",
+    "profilePhotoAlt": "Фото профиля",
+    "coverAlt": "Обложка",
+    "mediaAlt": "Медиа профиля",
+    "noMedia": "Нет медиа",
+    "followers": "Подписчики",
+    "following": "Подписки",
+    "posts": "Посты",
+    "bio": "Bio",
+    "joinedDate": "Присоединился {{date}}",
+    "noPostsYet": "Постов пока нет",
+    "followButton": "Подписаться",
+    "unfollowButton": "Отписаться",
+    "messageButton": "Message",
+    "followAction": "Подписаться",
+    "followingAction": "Подписки",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "Местоположение",
+    "website": "Сайт",
+    "joined": "Joined",
+    "no_posts": "Нет постов",
+    "follow": "Подписаться",
+    "unfollow": "Отписаться",
+    "loadError": "Ошибка загрузки профиля",
+    "followed": "Вы подписались на {{username}}",
+    "unfollowed": "Вы отписались от {{username}}",
+    "notFound": "Профиль не найден"
+  },
+  "explore": {
+    "title": "Обзор",
+    "trending": "В тренде",
+    "suggested": "Рекомендации",
+    "searchPlaceholder": "Поиск в VYBE",
+    "topics": "Темы",
+    "people": "Люди",
+    "noResults": "Ничего не найдено",
+    "resultsFor": "Результаты для",
+    "noResultsDesc": "Ничего не найдено по запросу \"{{query}}\"",
+    "resetFilters": "Сбросить фильтры",
+    "action": {
+      "loadMore": "Загрузить ещё"
+    },
+    "empty": {
+      "noUsers": "Сейчас нет пользователей для поиска"
+    },
+    "timeRange": {
+      "all": "За всё время",
+      "month": "За месяц",
+      "week": "За неделю"
+    },
+    "tabs": {
+      "similarPeople": "Похожие люди",
+      "discoverPeople": "Найти людей"
+    },
+    "addInterests": "Добавьте интересы, чтобы находить похожих людей",
+    "editInterests": "Редактировать интересы"
+  },
+  "notifications": {
+    "title": "Уведомления",
+    "markAllRead": "Отметить все как прочитанные",
+    "empty": "Нет уведомлений",
+    "types": {
+      "like": "поставил(а) лайк вашему посту",
+      "comment": "прокомментировал(а) ваш пост",
+      "follow": "подписался(лась) на вас",
+      "mention": "упомянул(а) вас",
+      "repost": "сделал(а) репост вашего поста"
+    }
+  },
+  "messages": {
+    "title": "Сообщения",
+    "newMessage": "Новое сообщение",
+    "searchConversations": "Поиск диалогов...",
+    "typeMessage": "Напишите сообщение...",
+    "send": "Send",
+    "empty": "Нет сообщений",
+    "noConversationSelected": "Выберите диалог",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Был(а) в сети {{time}}",
+    "noConversationsFound": "Диалоги не найдены",
+    "noRecentConversations": "Нет недавних диалогов"
+  },
+  "privacy": {
+    "title": "Конфиденциальность",
+    "subtitle": "Управляйте приватностью",
+    "publicProfile": "Публичный профиль",
+    "publicProfileDesc": "Любой может видеть ваши посты и профиль",
+    "showEmail": "Показывать email",
+    "showEmailDesc": "Показывать email в профиле",
+    "allowMessages": "Разрешить сообщения",
+    "allowMessagesDesc": "Любой может отправлять вам личные сообщения",
+    "allowFollow": "Разрешить подписки",
+    "allowFollowDesc": "Любой может подписаться на вас"
+  },
+  "uiPreferences": {
+    "title": "Настройки интерфейса",
+    "subtitle": "Настройте внешний вид VYBE",
+    "appearance": "Оформление",
+    "appearanceDesc": "Выберите предпочитаемую тему.",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "accentColor": "Основной цвет",
+    "accentColorDesc": "Настройте цвет кнопок и активных элементов",
+    "hapticFeedback": "Тактильная отдача",
+    "hapticDesc": "Вибрация при касании",
+    "reduceMotion": "Уменьшить анимации",
+    "reduceMotionDesc": "Отключить переходы и анимации, чтобы снизить нагрузку",
+    "linkPreviews": "Превью ссылок",
+    "linkPreviewsDesc": "Показывать превью ссылок в постах",
+    "density": "Плотность фида",
+    "densityDesc": "Настройте расстояние между постами",
+    "densityCompact": "Компактно",
+    "densityComfortable": "Обычно",
+    "densityCozy": "Удобно",
+    "feedLayout": "Макет фида",
+    "feedLayoutDesc": "Показывать посты карточками или списком",
+    "feedLayoutCard": "Карточки",
+    "feedLayoutList": "Список",
+    "language": "Язык",
+    "languageDesc": "Выберите язык интерфейса",
+    "fontSize": "Размер текста",
+    "fontSizeDesc": "Настройте размер текста в приложении",
+    "fontSmall": "Маленький",
+    "fontMedium": "Обычный",
+    "fontLarge": "Большой"
+  },
+  "time": {
+    "yearsAgo": "{{count}} лет назад",
+    "monthsAgo": "{{count}} мес. назад",
+    "daysAgo": "{{count}} дн. назад",
+    "hoursAgo": "{{count}} ч назад",
+    "minutesAgo": "{{count}} мин назад",
+    "secondsAgo": "{{count}} сек назад"
+  },
+  "topics": {
+    "all": "Все темы",
+    "scrollLeft": "Прокрутить влево",
+    "scrollRight": "Прокрутить вправо"
+  },
+  "threads": {
+    "hideConfirm": "Скрыть этот тред?",
+    "hideThread": "Скрыть тред",
+    "newMessages": "Новые сообщения",
+    "replyPlaceholder": "Напишите ответ..."
+  },
+  "errors": {
+    "network": "Ошибка сети",
+    "unauthorized": "Не авторизовано",
+    "forbidden": "Доступ запрещён",
+    "notFound": "Ресурс не найден",
+    "serverError": "Ошибка сервера",
+    "timeout": "Превышено время ожидания",
+    "unknown": "Неизвестная ошибка"
+  },
+  "post": {
+    "create": {
+      "title": "Заголовок",
+      "content": "Текст",
+      "placeholder": "Напишите что-нибудь...",
+      "submit": "Опубликовать",
+      "success": "Пост опубликован!",
+      "cancel": "Отмена"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "Опрос",
+      "link": "Ссылка",
+      "thread": "Тред"
+    },
+    "actions": {
+      "like": "Лайк",
+      "unlike": "Убрать лайк",
+      "comment": "Комментировать",
+      "share": "Поделиться",
+      "save": "Сохранить",
+      "unsave": "Убрать",
+      "report": "Пожаловаться",
+      "delete": "Удалить"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Обзор",
+    "notifications": "Уведомления",
+    "messages": "Сообщения",
+    "profile": "Профиль",
+    "settings": "Настройки",
+    "create_post": "Новая публикация",
+    "favorites": "Избранное",
+    "topics": "Темы"
+  }
+}

@@ -21,6 +21,43 @@ const Login = () => {
 
   const isDev = import.meta.env.DEV;
 
+  useEffect(() => {
+    try {
+      const rememberedEmail = localStorage.getItem('rememberedEmail') || '';
+      if (rememberedEmail) {
+        setEmail(rememberedEmail);
+        setRememberMe(true);
+      }
+    } catch (_err) {
+      void _err;
+    }
+  }, []);
+
+  const handleEnterToNextField = (e) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    const form = e.currentTarget?.form || e.currentTarget?.closest?.('form');
+    if (!form) return;
+    const fields = Array.from(form.querySelectorAll('input, textarea, select')).filter((el) => {
+      if (!el || el.disabled) return false;
+      if (el.tagName === 'INPUT') {
+        const t = String(el.getAttribute('type') || '').toLowerCase();
+        if (t === 'hidden' || t === 'checkbox' || t === 'radio') return false;
+      }
+      return true;
+    });
+    const index = fields.indexOf(e.currentTarget);
+    if (index < 0) return;
+    const next = fields[index + 1];
+    if (next) {
+      next.focus();
+      return;
+    }
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    }
+  };
+
   const inputClassName = useMemo(
     () =>
       'appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 resize-none leading-tight',
@@ -48,16 +85,30 @@ const Login = () => {
       setLocalError(t('auth.validation.required'));
       return;
     }
+    try {
+      if (rememberMe) {
+        localStorage.setItem('rememberedEmail', trimmedEmail);
+      } else {
+        localStorage.removeItem('rememberedEmail');
+      }
+    } catch (_err) {
+      void _err;
+    }
     dispatch(loginUser({ email: trimmedEmail, password, rememberMe }));
   };
 
   const handleDemoLogin = () => {
+    try {
+      localStorage.setItem('isDemo', 'true');
+    } catch (_err) {
+      void _err;
+    }
     dispatch(
       setCurrentUser({
-        _id: 'mock-user-1',
+        _id: 'mock-user-id',
         username: 'DemoUser',
         email: 'demo@vybe.com',
-        profileImage: null,
+        profileImage: 'https://ui-avatars.com/api/?name=Demo+User&background=8B5A3C&color=fff',
         createdAt: new Date().toISOString(),
       }),
     );
@@ -104,13 +155,16 @@ const Login = () => {
       <form className="mt-8 space-y-6" onSubmit={handleSubmit} noValidate>
         <div className="space-y-4">
           <div>
-            <textarea
-              rows={1}
+            <input
+              type="email"
+              name="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={handleEnterToNextField}
               className={inputClassName}
               placeholder={t('auth.email')}
               aria-label={t('auth.email')}
+              autoComplete="email"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -119,18 +173,20 @@ const Login = () => {
           </div>
 
           <div className="relative">
-            <textarea
-              rows={1}
+            <input
+              type={passwordVisible ? 'text' : 'password'}
+              name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={handleEnterToNextField}
               className={`${inputClassName} pr-10`}
               placeholder="••••••••"
               aria-label={t('auth.password')}
+              autoComplete="current-password"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               disabled={authStatus === 'loading'}
-              style={passwordVisible ? undefined : { WebkitTextSecurity: 'disc' }}
             />
             <button
               type="button"

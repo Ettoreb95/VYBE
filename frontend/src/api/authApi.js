@@ -90,3 +90,17 @@ export const resendConfirmation = async ({ email }) => {
   const response = await client.post('/auth/resend-confirmation', { email });
   return response.data;
 };
+
+export const recoverySqChallenge = async ({ email }) => {
+  const response = await client.post('/auth/recovery/security-questions/challenge', { email });
+  return response.data;
+};
+
+export const recoverySqResetPassword = async ({ challengeToken, answers, newPassword }) => {
+  const response = await client.post('/auth/recovery/security-questions/reset', {
+    challengeToken,
+    answers,
+    newPassword,
+  });
+  return response.data;
+};

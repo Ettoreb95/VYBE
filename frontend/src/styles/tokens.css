@@ -50,7 +50,11 @@
   --space-16: 64px;
 
   /* TIPOGRAFIA */
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ar: 'Noto Sans Arabic', 'Tahoma', system-ui, sans-serif;
+  --font-ja: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
+  --font-zh: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  --font-body: var(--font-ui);
   --text-xs: calc(11px * var(--font-scale, 1));
   --text-sm: calc(13px * var(--font-scale, 1));
   --text-base: calc(15px * var(--font-scale, 1));
@@ -69,6 +73,18 @@
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --duration-slow: 400ms;
+}
+
+html:lang(ar) {
+  --font-body: var(--font-ar);
+}
+
+html:lang(ja) {
+  --font-body: var(--font-ja);
+}
+
+html:lang(zh-CN) {
+  --font-body: var(--font-zh);
 }
 
 [data-theme='dark'] {

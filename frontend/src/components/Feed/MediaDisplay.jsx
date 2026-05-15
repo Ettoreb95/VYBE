@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FileAudio, ExternalLink, FileText } from 'lucide-react';
 import PropTypes from 'prop-types';
 
-const MediaDisplay = ({ mediaUrl, mediaType, link, title }) => {
+const MediaDisplay = ({ mediaUrl, mediaType, link, title, showLinkPreview = true }) => {
   const [showTranscription, setShowTranscription] = useState(false);
   const [transcription, setTranscription] = useState(null);
 
@@ -60,6 +60,21 @@ const MediaDisplay = ({ mediaUrl, mediaType, link, title }) => {
   }
 
   if (link && link.url) {
+    if (!showLinkPreview) {
+      return (
+        <div className="border border-[var(--border-subtle)] rounded-[var(--radius-lg)] overflow-hidden bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] transition-colors">
+          <a href={link.url} target="_blank" rel="noopener noreferrer" className="block p-4">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]">
+              <ExternalLink size={18} />
+              <span className="font-medium break-all">{link.url}</span>
+            </div>
+            <div className="mt-2 text-xs text-[var(--text-muted)]">
+              <span>{new URL(link.url).hostname}</span>
+            </div>
+          </a>
+        </div>
+      );
+    }
     return (
       <div className="border border-[var(--border-subtle)] rounded-[var(--radius-lg)] overflow-hidden bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] transition-colors">
         <a href={link.url} target="_blank" rel="noopener noreferrer" className="block group">
@@ -241,5 +256,6 @@ MediaDisplay.propTypes = {
   link: PropTypes.object,
   mediaType: PropTypes.string,
   mediaUrl: PropTypes.string,
+  showLinkPreview: PropTypes.bool,
   title: PropTypes.string,
 };

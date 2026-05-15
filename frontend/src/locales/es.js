@@ -341,6 +341,10 @@ const esOverrides = {
     hapticDesc: 'Vibración al tocar',
     linkPreviews: 'Vistas Previas de Enlaces',
     linkPreviewsDesc: 'Mostrar vistas previas de enlaces en publicaciones',
+    feedLayout: 'Diseño del feed',
+    feedLayoutDesc: 'Muestra los posts como tarjetas o como lista',
+    feedLayoutCard: 'Tarjeta',
+    feedLayoutList: 'Lista',
   },
   errors: {
     network: 'Error de red',

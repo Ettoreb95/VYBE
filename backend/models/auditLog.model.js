@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 
 const ACTIONS = [
+  'LOGIN_ATTEMPT',
+  'LOGIN_FAILED',
+  'LOGIN_BLOCKED',
+  'LOGIN_2FA_REQUIRED',
   'LOGIN',
   'LOGOUT',
   'DELETE_POST',
@@ -11,6 +15,9 @@ const ACTIONS = [
   'PASSWORD_RESET_REQUEST',
   'PASSWORD_RESET_TOKEN',
   'LOCK_ACCOUNT',
+  'RECOVERY_SQ_CHALLENGE',
+  'RECOVERY_SQ_FAILED',
+  'RECOVERY_SQ_RESET',
   'OTP_2FA_SENT',
   'OTP_2FA_VERIFIED',
   'OTP_2FA_FAILED',
@@ -26,6 +33,7 @@ const auditLogSchema = new mongoose.Schema(
     ipHash: { type: String, default: '' },
     userAgent: { type: String, default: '' },
     resource: { type: String, default: '' },
+    meta: { type: mongoose.Schema.Types.Mixed, default: {} },
     timestamp: { type: Date, default: Date.now },
     success: { type: Boolean, default: true },
   },
@@ -43,7 +51,14 @@ export const hashWithSalt = (value) => {
   return crypto.createHash('sha256').update(`${value}${salt}`).digest('hex');
 };
 
-export async function saveAuditLog({ action, req, userId, resource = '', success = true }) {
+export async function saveAuditLog({
+  action,
+  req,
+  userId,
+  resource = '',
+  success = true,
+  meta = {},
+}) {
   try {
     const hashedUserId = hashWithSalt(userId || 'anonymous');
     const ipHash = hashWithSalt(req?.ip || 'unknown');
@@ -54,6 +69,7 @@ export async function saveAuditLog({ action, req, userId, resource = '', success
       ipHash,
       userAgent,
       resource,
+      meta,
       timestamp: new Date(),
       success,
     });

@@ -1,0 +1,454 @@
+{
+  "settings": {
+    "title": "الإعدادات",
+    "loading": "جارٍ تحميل الإعدادات...",
+    "loginRequired": "سجّل الدخول لتغيير الإعدادات",
+    "tabs": {
+      "profile": "الملف الشخصي",
+      "privacy": "الخصوصية",
+      "notifications": "الإشعارات",
+      "preferences": "التفضيلات",
+      "account": "الحساب",
+      "language": "اللغة"
+    }
+  },
+  "language": {
+    "title": "اللغة",
+    "subtitle": "اختر لغة الواجهة",
+    "platformLabel": "لغة المنصة",
+    "saved": "تم حفظ اللغة بنجاح",
+    "saving": "جارٍ الحفظ...",
+    "error": "حدث خطأ أثناء حفظ اللغة",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    }
+  },
+  "navbar": {
+    "home": "Home",
+    "explore": "استكشاف",
+    "messages": "الرسائل",
+    "notifications": "الإشعارات",
+    "profile": "الملف",
+    "settings": "الإعدادات",
+    "logout": "تسجيل الخروج",
+    "create_post": "منشور جديد",
+    "favorites": "المفضلة",
+    "topics": "المواضيع",
+    "status": "الحالة"
+  },
+  "feed": {
+    "relevant": "الأكثر صلة",
+    "friends": "الأصدقاء",
+    "newThread": "موضوع جديد",
+    "media": "Media",
+    "topic": "الموضوع",
+    "resetFilters": "إعادة ضبط الفلاتر",
+    "noFriendsContent": "لم يتم العثور على محتوى من الأصدقاء.",
+    "noRelevantContent": "لم يتم العثور على مواضيع ذات صلة.",
+    "seenAll": "لقد شاهدت كل شيء",
+    "createPost": "إنشاء منشور",
+    "visibleInThreads": "ظاهر في {{count}} مواضيع",
+    "publicGeneral": "عام - عام",
+    "titleFor": "عنوان لـ",
+    "thinking": "بماذا تفكر يا {{username}}؟",
+    "createPoll": "إنشاء استطلاع",
+    "yourQuestion": "سؤالك",
+    "option": "Option",
+    "addOption": "إضافة خيار",
+    "deadline": "الموعد النهائي",
+    "answerType": "نوع الإجابة",
+    "pollTypes": {
+      "text": "نص",
+      "multiple": "اختيار متعدد",
+      "scale": "مقياس 1-5"
+    },
+    "errors": {
+      "fileTooLarge": "الملف كبير جدًا (الحد الأقصى 50MB)",
+      "unsupportedFormat": "صيغة غير مدعومة"
+    },
+    "pollQuestionError": "يرجى إدخال سؤال",
+    "pollOptionError": "لا يمكن أن تكون الخيارات فارغة",
+    "pollDeadlineError": "يجب أن يكون الموعد النهائي في المستقبل",
+    "createPostError": "حدث خطأ أثناء إنشاء المنشور",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "تكامل",
+      "visione": "رؤية",
+      "domanda": "سؤال",
+      "fonte": "مصدر",
+      "thread": "موضوع"
+    },
+    "newPost": "منشور جديد",
+    "placeholder": "بماذا تفكر؟",
+    "like": {
+      "one": "إعجاب {{count}}",
+      "other": "إعجابات {{count}}"
+    },
+    "comment": {
+      "one": "تعليق {{count}}",
+      "other": "تعليقات {{count}}"
+    },
+    "share": "مشاركة",
+    "repost": "إعادة نشر",
+    "noPostsYet": "لا توجد منشورات في خلاصتك",
+    "loadMore": "تحميل المزيد",
+    "type": {
+      "insight": "Insight",
+      "poll": "استطلاع",
+      "link": "رابط",
+      "thread": "موضوع"
+    },
+    "actions": {
+      "like": "إعجاب",
+      "unlike": "إلغاء الإعجاب",
+      "comment": "تعليق",
+      "share": "مشاركة",
+      "save": "حفظ",
+      "unsave": "إلغاء الحفظ",
+      "report": "إبلاغ",
+      "delete": "حذف"
+    },
+    "create": {
+      "title": "العنوان",
+      "content": "المحتوى",
+      "placeholder": "اكتب شيئًا...",
+      "submit": "نشر",
+      "success": "تم نشر المنشور!",
+      "cancel": "إلغاء"
+    }
+  },
+  "threadModal": {
+    "title": "اختر موضوعًا",
+    "errorLoading": "تعذر تحميل المواضيع.",
+    "noSubscriptions": "أنت غير مشترك في أي موضوع.",
+    "unknownUser": "مستخدم غير معروف"
+  },
+  "common": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "loading": "جارٍ التحميل...",
+    "error": "Error",
+    "success": "تم",
+    "confirm": "تأكيد",
+    "close": "إغلاق",
+    "back": "رجوع",
+    "backHome": "العودة للرئيسية",
+    "search": "Search",
+    "noResults": "لا توجد نتائج",
+    "seeAll": "عرض الكل",
+    "required": "مطلوب",
+    "optional": "اختياري",
+    "views": "مشاهدات",
+    "posted_by": "نُشر بواسطة",
+    "date_format": "{{date}} في {{time}}"
+  },
+  "auth": {
+    "login": "تسجيل الدخول",
+    "signup": "إنشاء حساب",
+    "logout": "تسجيل الخروج",
+    "email": "Email",
+    "password": "كلمة المرور",
+    "username": "اسم المستخدم",
+    "forgotPassword": "نسيت كلمة المرور؟",
+    "noAccount": "لا تملك حسابًا؟",
+    "hasAccount": "لديك حساب بالفعل؟",
+    "welcomeBack": "مرحبًا بعودتك إلى VYBE",
+    "createAccount": "أنشئ حسابك",
+    "invalidEmail": "بريد إلكتروني غير صالح",
+    "passwordTooShort": "كلمة المرور قصيرة جدًا",
+    "usernameTaken": "اسم المستخدم مستخدم",
+    "full_name": "الاسم الكامل",
+    "confirm_password": "تأكيد كلمة المرور",
+    "reset_password": "إعادة تعيين كلمة المرور",
+    "login_success": "تم تسجيل الدخول بنجاح",
+    "signup_success": "اكتمل التسجيل",
+    "logout_success": "تم تسجيل الخروج",
+    "personalData": "البيانات الشخصية",
+    "passwordStrength": {
+      "weak": "ضعيفة",
+      "medium": "متوسطة",
+      "strong": "قوية"
+    },
+    "validation": {
+      "required": "حقل مطلوب",
+      "email_invalid": "بريد إلكتروني غير صالح",
+      "password_short": "كلمة المرور قصيرة جدًا (الحد الأدنى 8 أحرف)",
+      "password_mismatch": "كلمتا المرور غير متطابقتين",
+      "password_complexity": "يجب أن تحتوي كلمة المرور على حرف كبير ورقم",
+      "username_min": "اسم المستخدم قصير جدًا (الحد الأدنى 3 أحرف)",
+      "username_max": "اسم المستخدم طويل جدًا (الحد الأقصى 20 حرفًا)",
+      "username_pattern": "أحرف وأرقام وشرطة سفلية فقط"
+    },
+    "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "استعادة كلمة المرور",
+      "instructions": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.",
+      "sending": "جارٍ الإرسال...",
+      "sendLink": "إرسال رابط الاستعادة",
+      "success": "تحقق من بريدك الإلكتروني للحصول على رابط الاستعادة.",
+      "errorGeneric": "حدث خطأ. حاول مرة أخرى لاحقًا."
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "إدارة كلمة المرور والوصول إلى الحساب.",
+    "passwordMismatch": "كلمتا المرور غير متطابقتين",
+    "passwordLength": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "currentPassword": "كلمة المرور الحالية",
+    "newPassword": "كلمة مرور جديدة",
+    "changePassword": "تغيير كلمة المرور",
+    "sessions": "الجلسات النشطة",
+    "logoutAll": "تسجيل الخروج من كل الأجهزة",
+    "deleteAccountDesc": "حذف حسابك وكل محتواك نهائيًا.",
+    "deleteAccountWarning": "هذا الإجراء لا يمكن التراجع عنه. سيتم حذف بياناتك ومنشوراتك ومتابعيك نهائيًا.",
+    "deleteConfirmation": "اكتب اسم المستخدم للتأكيد",
+    "twoFactor": "المصادقة الثنائية",
+    "twoFactorDesc": "احمِ حسابك بطبقة أمان إضافية",
+    "twoFactorNote": "استخدم تطبيقًا مثل Google Authenticator أو Aegis",
+    "comingSoon": "قريبًا",
+    "twoFactorTitle": "المصادقة الثنائية (2FA)",
+    "enable2FA": "تفعيل 2FA",
+    "scanQR": "امسح باستخدام Google Authenticator / Aegis / Raivo:",
+    "enterCode": "أدخل الرمز المكوّن من 6 أرقام:",
+    "2faSuccess": "تم تفعيل 2FA بنجاح!",
+    "setupError": "خطأ أثناء إعداد 2FA",
+    "invalidCode": "رمز غير صالح",
+    "qrAlt": "رمز QR لـ 2FA"
+  },
+  "profileForm": {
+    "name": "الاسم",
+    "surname": "اللقب",
+    "age": "العمر",
+    "sex": "الجنس",
+    "select": "اختر...",
+    "male": "ذكر",
+    "female": "أنثى",
+    "other": "آخر",
+    "country": "الدولة",
+    "profession": "المهنة",
+    "bio": "Bio",
+    "invalidFormat": "صيغة غير صحيحة. استخدم JPG أو PNG أو GIF أو WEBP.",
+    "fileTooLarge": "الملف كبير جدًا. الحد الأقصى 5MB.",
+    "validation": {
+      "nameRequired": "الاسم مطلوب",
+      "nameMin": "الاسم قصير جدًا",
+      "lettersOnly": "حروف فقط",
+      "surnameRequired": "اللقب مطلوب",
+      "surnameMin": "اللقب قصير جدًا",
+      "ageRequired": "العمر مطلوب",
+      "ageNumber": "يجب أن يكون العمر رقمًا",
+      "ageMin": "يجب أن يكون العمر 16 عامًا على الأقل",
+      "ageMax": "عمر غير صالح",
+      "ageInteger": "يجب أن يكون العمر عددًا صحيحًا",
+      "sexRequired": "الجنس مطلوب",
+      "sexInvalid": "جنس غير صالح",
+      "countryRequired": "الدولة مطلوبة",
+      "countryInvalid": "رمز دولة غير صالح",
+      "usernameRequired": "اسم المستخدم مطلوب",
+      "usernameMin": "اسم المستخدم قصير جدًا",
+      "bioMax": "النبذة طويلة جدًا (الحد الأقصى 160 حرفًا)"
+    }
+  },
+  "profile": {
+    "editProfile": "تعديل الملف",
+    "profilePhotoAlt": "صورة الملف الشخصي",
+    "coverAlt": "صورة الغلاف",
+    "mediaAlt": "وسائط الملف",
+    "noMedia": "لا توجد وسائط للعرض",
+    "followers": "المتابعون",
+    "following": "يتابع",
+    "posts": "المنشورات",
+    "bio": "Bio",
+    "joinedDate": "انضم في {{date}}",
+    "noPostsYet": "لا توجد منشورات بعد",
+    "followButton": "متابعة",
+    "unfollowButton": "إلغاء المتابعة",
+    "messageButton": "Message",
+    "followAction": "متابعة",
+    "followingAction": "يتابع",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "الموقع",
+    "website": "الموقع الإلكتروني",
+    "joined": "Joined",
+    "no_posts": "لا توجد منشورات",
+    "follow": "متابعة",
+    "unfollow": "إلغاء المتابعة",
+    "loadError": "حدث خطأ أثناء تحميل الملف",
+    "followed": "أصبحت تتابع {{username}}",
+    "unfollowed": "ألغيت متابعة {{username}}",
+    "notFound": "الملف غير موجود"
+  },
+  "explore": {
+    "title": "استكشاف",
+    "trending": "الأكثر رواجًا",
+    "suggested": "مقترح لك",
+    "searchPlaceholder": "ابحث في VYBE",
+    "topics": "المواضيع",
+    "people": "الأشخاص",
+    "noResults": "لا توجد نتائج",
+    "resultsFor": "نتائج لـ",
+    "noResultsDesc": "لا توجد نتائج لـ \"{{query}}\"",
+    "resetFilters": "إعادة ضبط الفلاتر",
+    "action": {
+      "loadMore": "تحميل المزيد"
+    },
+    "empty": {
+      "noUsers": "لا يوجد مستخدمون لاكتشافهم الآن"
+    },
+    "timeRange": {
+      "all": "كل الوقت",
+      "month": "هذا الشهر",
+      "week": "هذا الأسبوع"
+    },
+    "tabs": {
+      "similarPeople": "أشخاص مشابهون",
+      "discoverPeople": "اكتشف أشخاصًا"
+    },
+    "addInterests": "أضف اهتمامات للعثور على أشخاص مثلك",
+    "editInterests": "تعديل الاهتمامات"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "markAllRead": "تحديد الكل كمقروء",
+    "empty": "لا توجد إشعارات",
+    "types": {
+      "like": "أعجب بمنشورك",
+      "comment": "علّق على منشورك",
+      "follow": "بدأ بمتابعتك",
+      "mention": "ذكرك",
+      "repost": "أعاد نشر منشورك"
+    }
+  },
+  "messages": {
+    "title": "الرسائل",
+    "newMessage": "رسالة جديدة",
+    "searchConversations": "ابحث في المحادثات...",
+    "typeMessage": "اكتب رسالة...",
+    "send": "Send",
+    "empty": "لا توجد رسائل",
+    "noConversationSelected": "اختر محادثة",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "آخر ظهور {{time}}",
+    "noConversationsFound": "لا توجد محادثات",
+    "noRecentConversations": "لا توجد محادثات حديثة"
+  },
+  "privacy": {
+    "title": "الخصوصية",
+    "subtitle": "إدارة إعدادات الخصوصية",
+    "publicProfile": "ملف عام",
+    "publicProfileDesc": "يمكن لأي شخص رؤية منشوراتك وملفك",
+    "showEmail": "إظهار البريد",
+    "showEmailDesc": "إظهار بريدك الإلكتروني في الملف",
+    "allowMessages": "السماح بالرسائل",
+    "allowMessagesDesc": "يمكن لأي شخص إرسال رسائل مباشرة لك",
+    "allowFollow": "السماح بالمتابعة",
+    "allowFollowDesc": "يمكن لأي شخص متابعتك"
+  },
+  "uiPreferences": {
+    "title": "تفضيلات الواجهة",
+    "subtitle": "خصّص مظهر VYBE",
+    "appearance": "المظهر",
+    "appearanceDesc": "اختر النمط المفضل لديك.",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "accentColor": "اللون الأساسي",
+    "accentColorDesc": "خصّص لون الأزرار والعناصر النشطة",
+    "hapticFeedback": "ردود فعل لمسية",
+    "hapticDesc": "اهتزاز عند اللمس",
+    "reduceMotion": "تقليل الحركة",
+    "reduceMotionDesc": "إيقاف الانتقالات والحركات لتقليل الإجهاد البصري",
+    "linkPreviews": "معاينات الروابط",
+    "linkPreviewsDesc": "إظهار معاينات الروابط في المنشورات",
+    "density": "كثافة الخلاصة",
+    "densityDesc": "اضبط المسافات بين المنشورات في الخلاصة",
+    "densityCompact": "مضغوط",
+    "densityComfortable": "عادي",
+    "densityCozy": "مريح",
+    "feedLayout": "تخطيط الخلاصة",
+    "feedLayoutDesc": "عرض المنشورات كبطاقات أو كقائمة",
+    "feedLayoutCard": "بطاقات",
+    "feedLayoutList": "قائمة",
+    "language": "اللغة",
+    "languageDesc": "اختر لغة الواجهة",
+    "fontSize": "حجم النص",
+    "fontSizeDesc": "اضبط حجم النص في التطبيق",
+    "fontSmall": "صغير",
+    "fontMedium": "عادي",
+    "fontLarge": "كبير"
+  },
+  "time": {
+    "yearsAgo": "قبل {{count}} سنة",
+    "monthsAgo": "قبل {{count}} شهر",
+    "daysAgo": "قبل {{count}} يوم",
+    "hoursAgo": "قبل {{count}} ساعة",
+    "minutesAgo": "قبل {{count}} دقيقة",
+    "secondsAgo": "قبل {{count}} ثانية"
+  },
+  "topics": {
+    "all": "كل المواضيع",
+    "scrollLeft": "تمرير لليسار",
+    "scrollRight": "تمرير لليمين"
+  },
+  "threads": {
+    "hideConfirm": "هل تريد إخفاء هذا الموضوع؟",
+    "hideThread": "إخفاء الموضوع",
+    "newMessages": "رسائل جديدة",
+    "replyPlaceholder": "اكتب ردك..."
+  },
+  "errors": {
+    "network": "خطأ في الشبكة",
+    "unauthorized": "غير مصرح",
+    "forbidden": "تم رفض الوصول",
+    "notFound": "المورد غير موجود",
+    "serverError": "خطأ في الخادم",
+    "timeout": "انتهت مهلة الطلب",
+    "unknown": "خطأ غير معروف"
+  },
+  "post": {
+    "create": {
+      "title": "العنوان",
+      "content": "المحتوى",
+      "placeholder": "اكتب شيئًا...",
+      "submit": "نشر",
+      "success": "تم نشر المنشور!",
+      "cancel": "إلغاء"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "استطلاع",
+      "link": "رابط",
+      "thread": "موضوع"
+    },
+    "actions": {
+      "like": "إعجاب",
+      "unlike": "إلغاء الإعجاب",
+      "comment": "تعليق",
+      "share": "مشاركة",
+      "save": "حفظ",
+      "unsave": "إلغاء الحفظ",
+      "report": "إبلاغ",
+      "delete": "حذف"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "استكشاف",
+    "notifications": "الإشعارات",
+    "messages": "الرسائل",
+    "profile": "الملف",
+    "settings": "الإعدادات",
+    "create_post": "منشور جديد",
+    "favorites": "المفضلة",
+    "topics": "المواضيع"
+  }
+}

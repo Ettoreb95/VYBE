@@ -31,6 +31,31 @@ const Signup = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
 
+  const handleEnterToNextField = (e) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    const form = e.currentTarget?.form || e.currentTarget?.closest?.('form');
+    if (!form) return;
+    const fields = Array.from(form.querySelectorAll('input, textarea, select')).filter((el) => {
+      if (!el || el.disabled) return false;
+      if (el.tagName === 'INPUT') {
+        const t = String(el.getAttribute('type') || '').toLowerCase();
+        if (t === 'hidden' || t === 'checkbox' || t === 'radio') return false;
+      }
+      return true;
+    });
+    const index = fields.indexOf(e.currentTarget);
+    if (index < 0) return;
+    const next = fields[index + 1];
+    if (next) {
+      next.focus();
+      return;
+    }
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    }
+  };
+
   const inputClassName = useMemo(
     () =>
       'appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 resize-none leading-tight',
@@ -294,6 +319,7 @@ const Signup = () => {
               rows={1}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.name ? 'border-[var(--error)]' : ''}`}
               placeholder="Nome"
               aria-label="Nome"
@@ -312,6 +338,7 @@ const Signup = () => {
               rows={1}
               value={surname}
               onChange={(e) => setSurname(e.target.value)}
+              onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.surname ? 'border-[var(--error)]' : ''}`}
               placeholder="Cognome"
               aria-label="Cognome"
@@ -395,6 +422,7 @@ const Signup = () => {
                 setUsernameSuggestions([]);
                 setUsernameSuggestError('');
               }}
+              onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.username ? 'border-[var(--error)]' : ''}`}
               placeholder={t('auth.username')}
               aria-label={t('auth.username')}
@@ -438,6 +466,7 @@ const Signup = () => {
               rows={1}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.email ? 'border-[var(--error)]' : ''}`}
               placeholder={t('auth.email')}
               aria-label={t('auth.email')}
@@ -456,6 +485,7 @@ const Signup = () => {
               rows={1}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={handleEnterToNextField}
               className={`${inputClassName} pr-10 ${fieldErrors.password ? 'border-[var(--error)]' : ''}`}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
@@ -483,6 +513,7 @@ const Signup = () => {
               rows={1}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+              onKeyDown={handleEnterToNextField}
               className={`${inputClassName} pr-10 ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
               placeholder="Confirm password"
               aria-label="Confirm password"

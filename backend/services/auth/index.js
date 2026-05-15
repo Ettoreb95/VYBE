@@ -15,6 +15,8 @@ export {
   validatePasswordResetToken as validatePasswordResetTokenService,
   resetPasswordWithToken as resetPasswordWithTokenService,
   resendResetLink as resendResetLinkService,
+  createRecoverySecurityQuestionsChallenge as createRecoverySecurityQuestionsChallengeService,
+  resetPasswordWithSecurityQuestions as resetPasswordWithSecurityQuestionsService,
 } from './password.service.js';
 export {
   setup2FAService,
@@ -47,6 +49,8 @@ const authService = {
   requestReset: Password.requestReset,
   confirmReset: Password.confirmReset,
   verifyEmail: Password.verifyEmail,
+  createRecoverySecurityQuestionsChallenge: Password.createRecoverySecurityQuestionsChallenge,
+  resetPasswordWithSecurityQuestions: Password.resetPasswordWithSecurityQuestions,
   setup2FAService: TwoFA.setup2FAService,
   verify2FAService: TwoFA.verify2FAService,
   disable2FAService: TwoFA.disable2FAService,

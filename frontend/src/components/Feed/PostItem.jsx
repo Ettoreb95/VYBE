@@ -38,6 +38,16 @@ const PostItem = ({ post }) => {
   const location = useLocation();
   const formatters = useFormatters();
 
+  const triggerHaptic = () => {
+    try {
+      if (currentUser?.uiPrefs?.vibration && typeof navigator?.vibrate === 'function') {
+        navigator.vibrate(15);
+      }
+    } catch (_err) {
+      void _err;
+    }
+  };
+
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState(post.comments || []);
   const [commentContent, setCommentContent] = useState('');
@@ -58,6 +68,7 @@ const PostItem = ({ post }) => {
   const handleToggleFavorite = async (e) => {
     e.stopPropagation();
     if (!currentUser) return;
+    triggerHaptic();
 
     try {
       if (isFavorited) {
@@ -111,12 +122,14 @@ const PostItem = ({ post }) => {
   const handleLike = (e) => {
     e.stopPropagation();
     if (currentUser) {
+      triggerHaptic();
       dispatch(toggleLike(_id));
     }
   };
 
   const handleCommentClick = (e) => {
     e.stopPropagation();
+    triggerHaptic();
     handleNavigateToThread();
   };
 
@@ -300,7 +313,13 @@ const PostItem = ({ post }) => {
         {/* Media Section */}
         {(mediaUrl || link) && (
           <div className="mt-3" onClick={(e) => e.stopPropagation()}>
-            <MediaDisplay mediaUrl={mediaUrl} mediaType={mediaType} link={link} title={title} />
+            <MediaDisplay
+              mediaUrl={mediaUrl}
+              mediaType={mediaType}
+              link={link}
+              title={title}
+              showLinkPreview={currentUser?.uiPrefs?.linkPreview !== false}
+            />
           </div>
         )}
       </div>

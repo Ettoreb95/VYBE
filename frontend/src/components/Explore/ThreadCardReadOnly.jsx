@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, MessageCircle } from 'lucide-react';
 
-const ThreadCardReadOnly = ({ thread }) => {
+const ThreadCardReadOnly = ({ thread, className = '' }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id, author, title, excerpt, tags, metrics, timestamp } = thread;
@@ -20,7 +20,7 @@ const ThreadCardReadOnly = ({ thread }) => {
   return (
     <div
       onClick={handleClick}
-      className="group relative w-full bg-white dark:bg-[var(--bg-surface)] border border-[rgba(0,0,0,0.06)] dark:border-[var(--border-subtle)] rounded-xl p-4 cursor-pointer transition-all duration-200 ease-out hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] hover:scale-[1.01]"
+      className={`${className} group relative w-full bg-white dark:bg-[var(--bg-surface)] border border-[rgba(0,0,0,0.06)] dark:border-[var(--border-subtle)] rounded-xl p-4 cursor-pointer transition-all duration-200 ease-out hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] hover:scale-[1.01]`}
     >
       {/* Badge - Position Absolute */}
       <div className="absolute top-3 right-3 bg-[rgba(0,0,0,0.05)] dark:bg-[rgba(255,255,255,0.1)] px-2 py-1 rounded text-[10px] font-medium text-[var(--text-secondary)] z-10 pointer-events-none">
@@ -110,6 +110,7 @@ ThreadCardReadOnly.propTypes = {
     }).isRequired,
     timestamp: PropTypes.string.isRequired,
   }).isRequired,
+  className: PropTypes.string,
 };
 
 export default ThreadCardReadOnly;

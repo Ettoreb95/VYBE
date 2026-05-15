@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
-import { incrementNotificationCount, logoutUser } from '../../redux/userSlice';
+import { incrementNotificationCount, logoutUser, setCurrentUser } from '../../redux/userSlice';
 import {
   SearchIcon,
   NotificationsIcon,
@@ -284,8 +284,15 @@ const Header = () => {
   }, []);
 
   const handleLogout = async () => {
-    await dispatch(logoutUser());
-    navigate('/login');
+    setIsDropdownOpen(false);
+    try {
+      await dispatch(logoutUser()).unwrap();
+    } catch (_err) {
+      void _err;
+    } finally {
+      dispatch(setCurrentUser(null));
+      navigate('/login', { replace: true });
+    }
   };
 
   // Stati per la simulazione real-time

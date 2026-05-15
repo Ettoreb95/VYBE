@@ -1,0 +1,454 @@
+{
+  "settings": {
+    "title": "設定",
+    "loading": "設定を読み込み中...",
+    "loginRequired": "設定を変更するにはログインしてください",
+    "tabs": {
+      "profile": "プロフィール",
+      "privacy": "プライバシー",
+      "notifications": "通知",
+      "preferences": "設定",
+      "account": "アカウント",
+      "language": "言語"
+    }
+  },
+  "language": {
+    "title": "言語",
+    "subtitle": "表示言語を選択",
+    "platformLabel": "プラットフォーム言語",
+    "saved": "言語を保存しました",
+    "saving": "保存中...",
+    "error": "言語の保存に失敗しました",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    }
+  },
+  "navbar": {
+    "home": "Home",
+    "explore": "探索",
+    "messages": "メッセージ",
+    "notifications": "通知",
+    "profile": "プロフィール",
+    "settings": "設定",
+    "logout": "ログアウト",
+    "create_post": "新規投稿",
+    "favorites": "お気に入り",
+    "topics": "トピック",
+    "status": "ステータス"
+  },
+  "feed": {
+    "relevant": "おすすめ",
+    "friends": "友だち",
+    "newThread": "新規スレッド",
+    "media": "Media",
+    "topic": "トピック",
+    "resetFilters": "フィルターをリセット",
+    "noFriendsContent": "友だちの投稿が見つかりませんでした。",
+    "noRelevantContent": "おすすめのスレッドが見つかりませんでした。",
+    "seenAll": "すべて表示しました",
+    "createPost": "投稿する",
+    "visibleInThreads": "{{count}} 件のスレッドに表示",
+    "publicGeneral": "公開 - 一般",
+    "titleFor": "タイトル",
+    "thinking": "{{username}}さん、今なにしてる？",
+    "createPoll": "投票を作成",
+    "yourQuestion": "質問",
+    "option": "Option",
+    "addOption": "選択肢を追加",
+    "deadline": "期限",
+    "answerType": "回答タイプ",
+    "pollTypes": {
+      "text": "テキスト",
+      "multiple": "複数選択",
+      "scale": "スケール 1-5"
+    },
+    "errors": {
+      "fileTooLarge": "ファイルが大きすぎます（最大 50MB）",
+      "unsupportedFormat": "未対応の形式です"
+    },
+    "pollQuestionError": "質問を入力してください",
+    "pollOptionError": "選択肢は空にできません",
+    "pollDeadlineError": "期限は未来の日付にしてください",
+    "createPostError": "投稿に失敗しました",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "統合",
+      "visione": "ビジョン",
+      "domanda": "質問",
+      "fonte": "ソース",
+      "thread": "スレッド"
+    },
+    "newPost": "新規投稿",
+    "placeholder": "今なにしてる？",
+    "like": {
+      "one": "いいね {{count}}",
+      "other": "いいね {{count}}"
+    },
+    "comment": {
+      "one": "コメント {{count}}",
+      "other": "コメント {{count}}"
+    },
+    "share": "共有",
+    "repost": "リポスト",
+    "noPostsYet": "フィードに投稿がありません",
+    "loadMore": "さらに読み込む",
+    "type": {
+      "insight": "Insight",
+      "poll": "投票",
+      "link": "リンク",
+      "thread": "スレッド"
+    },
+    "actions": {
+      "like": "いいね",
+      "unlike": "いいね解除",
+      "comment": "コメント",
+      "share": "共有",
+      "save": "保存",
+      "unsave": "保存解除",
+      "report": "報告",
+      "delete": "削除"
+    },
+    "create": {
+      "title": "タイトル",
+      "content": "内容",
+      "placeholder": "入力してください...",
+      "submit": "投稿",
+      "success": "投稿しました！",
+      "cancel": "キャンセル"
+    }
+  },
+  "threadModal": {
+    "title": "スレッドを選択",
+    "errorLoading": "スレッドを読み込めませんでした。",
+    "noSubscriptions": "購読しているスレッドがありません。",
+    "unknownUser": "不明なユーザー"
+  },
+  "common": {
+    "save": "保存",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "edit": "編集",
+    "loading": "読み込み中...",
+    "error": "Error",
+    "success": "完了",
+    "confirm": "確認",
+    "close": "閉じる",
+    "back": "戻る",
+    "backHome": "ホームへ戻る",
+    "search": "Search",
+    "noResults": "結果がありません",
+    "seeAll": "すべて表示",
+    "required": "必須",
+    "optional": "任意",
+    "views": "閲覧数",
+    "posted_by": "投稿者",
+    "date_format": "{{date}} {{time}}"
+  },
+  "auth": {
+    "login": "ログイン",
+    "signup": "登録",
+    "logout": "ログアウト",
+    "email": "Email",
+    "password": "パスワード",
+    "username": "ユーザー名",
+    "forgotPassword": "パスワードを忘れましたか？",
+    "noAccount": "アカウントがありませんか？",
+    "hasAccount": "すでにアカウントがありますか？",
+    "welcomeBack": "VYBEへようこそ",
+    "createAccount": "アカウントを作成",
+    "invalidEmail": "メールアドレスが正しくありません",
+    "passwordTooShort": "パスワードが短すぎます",
+    "usernameTaken": "ユーザー名は使用されています",
+    "full_name": "氏名",
+    "confirm_password": "パスワード確認",
+    "reset_password": "パスワード再設定",
+    "login_success": "ログインしました",
+    "signup_success": "登録が完了しました",
+    "logout_success": "ログアウトしました",
+    "personalData": "個人情報",
+    "passwordStrength": {
+      "weak": "弱い",
+      "medium": "普通",
+      "strong": "強い"
+    },
+    "validation": {
+      "required": "必須項目です",
+      "email_invalid": "メールアドレスが正しくありません",
+      "password_short": "パスワードが短すぎます（8文字以上）",
+      "password_mismatch": "パスワードが一致しません",
+      "password_complexity": "大文字と数字を含めてください",
+      "username_min": "ユーザー名が短すぎます（3文字以上）",
+      "username_max": "ユーザー名が長すぎます（20文字以内）",
+      "username_pattern": "英数字とアンダースコアのみ"
+    },
+    "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "パスワードを再設定",
+      "instructions": "メールアドレスを入力すると再設定リンクを送信します。",
+      "sending": "送信中...",
+      "sendLink": "リンクを送信",
+      "success": "メールを確認してください。",
+      "errorGeneric": "エラーが発生しました。後でもう一度お試しください。"
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "パスワードとアカウントの安全性を管理します。",
+    "passwordMismatch": "パスワードが一致しません",
+    "passwordLength": "パスワードは8文字以上にしてください",
+    "confirmPassword": "パスワード確認",
+    "currentPassword": "現在のパスワード",
+    "newPassword": "新しいパスワード",
+    "changePassword": "パスワード変更",
+    "sessions": "アクティブなセッション",
+    "logoutAll": "すべての端末からログアウト",
+    "deleteAccountDesc": "アカウントとすべてのコンテンツを完全に削除します。",
+    "deleteAccountWarning": "この操作は取り消せません。データ、投稿、フォロワーは完全に削除されます。",
+    "deleteConfirmation": "確認のためユーザー名を入力してください",
+    "twoFactor": "2要素認証",
+    "twoFactorDesc": "セキュリティを強化するために2要素認証を有効にします",
+    "twoFactorNote": "Google Authenticator や Aegis などのアプリを使用します",
+    "comingSoon": "近日公開",
+    "twoFactorTitle": "2要素認証（2FA）",
+    "enable2FA": "2FA を有効化",
+    "scanQR": "Google Authenticator / Aegis / Raivo でスキャン：",
+    "enterCode": "6桁コードを入力：",
+    "2faSuccess": "2FA を有効にしました！",
+    "setupError": "2FA の設定でエラーが発生しました",
+    "invalidCode": "コードが無効です",
+    "qrAlt": "2FA 用 QR コード"
+  },
+  "profileForm": {
+    "name": "名",
+    "surname": "姓",
+    "age": "年齢",
+    "sex": "性別",
+    "select": "選択...",
+    "male": "男性",
+    "female": "女性",
+    "other": "その他",
+    "country": "国",
+    "profession": "職業",
+    "bio": "Bio",
+    "invalidFormat": "形式が正しくありません。JPG/PNG/GIF/WEBP を使用してください。",
+    "fileTooLarge": "ファイルが大きすぎます。最大 5MB。",
+    "validation": {
+      "nameRequired": "名は必須です",
+      "nameMin": "名が短すぎます",
+      "lettersOnly": "文字のみ",
+      "surnameRequired": "姓は必須です",
+      "surnameMin": "姓が短すぎます",
+      "ageRequired": "年齢は必須です",
+      "ageNumber": "年齢は数字で入力してください",
+      "ageMin": "16歳以上である必要があります",
+      "ageMax": "年齢が正しくありません",
+      "ageInteger": "年齢は整数で入力してください",
+      "sexRequired": "性別は必須です",
+      "sexInvalid": "性別が正しくありません",
+      "countryRequired": "国は必須です",
+      "countryInvalid": "国コードが正しくありません",
+      "usernameRequired": "ユーザー名は必須です",
+      "usernameMin": "ユーザー名が短すぎます",
+      "bioMax": "自己紹介が長すぎます（最大160文字）"
+    }
+  },
+  "profile": {
+    "editProfile": "プロフィール編集",
+    "profilePhotoAlt": "プロフィール写真",
+    "coverAlt": "カバー画像",
+    "mediaAlt": "プロフィールメディア",
+    "noMedia": "表示できるメディアがありません",
+    "followers": "フォロワー",
+    "following": "フォロー中",
+    "posts": "投稿",
+    "bio": "Bio",
+    "joinedDate": "{{date}} に参加",
+    "noPostsYet": "投稿がありません",
+    "followButton": "フォロー",
+    "unfollowButton": "フォロー解除",
+    "messageButton": "Message",
+    "followAction": "フォロー",
+    "followingAction": "フォロー中",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "場所",
+    "website": "Webサイト",
+    "joined": "Joined",
+    "no_posts": "投稿なし",
+    "follow": "フォロー",
+    "unfollow": "フォロー解除",
+    "loadError": "プロフィールの読み込みに失敗しました",
+    "followed": "{{username}} をフォローしました",
+    "unfollowed": "{{username}} のフォローを解除しました",
+    "notFound": "プロフィールが見つかりません"
+  },
+  "explore": {
+    "title": "探索",
+    "trending": "トレンド",
+    "suggested": "おすすめ",
+    "searchPlaceholder": "VYBE を検索",
+    "topics": "トピック",
+    "people": "ユーザー",
+    "noResults": "結果が見つかりません",
+    "resultsFor": "検索結果",
+    "noResultsDesc": "「{{query}}」の結果はありません",
+    "resetFilters": "フィルターをリセット",
+    "action": {
+      "loadMore": "さらに読み込む"
+    },
+    "empty": {
+      "noUsers": "現在、表示できるユーザーがいません"
+    },
+    "timeRange": {
+      "all": "すべて",
+      "month": "今月",
+      "week": "今週"
+    },
+    "tabs": {
+      "similarPeople": "似ている人",
+      "discoverPeople": "ユーザーを探す"
+    },
+    "addInterests": "興味を追加しておすすめを最適化",
+    "editInterests": "興味を編集"
+  },
+  "notifications": {
+    "title": "通知",
+    "markAllRead": "すべて既読にする",
+    "empty": "通知はありません",
+    "types": {
+      "like": "あなたの投稿にいいねしました",
+      "comment": "あなたの投稿にコメントしました",
+      "follow": "あなたをフォローしました",
+      "mention": "あなたをメンションしました",
+      "repost": "あなたの投稿をリポストしました"
+    }
+  },
+  "messages": {
+    "title": "メッセージ",
+    "newMessage": "新規メッセージ",
+    "searchConversations": "会話を検索...",
+    "typeMessage": "メッセージを入力...",
+    "send": "Send",
+    "empty": "メッセージはありません",
+    "noConversationSelected": "会話を選択してください",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "最終オンライン {{time}}",
+    "noConversationsFound": "会話が見つかりません",
+    "noRecentConversations": "最近の会話はありません"
+  },
+  "privacy": {
+    "title": "プライバシー",
+    "subtitle": "プライバシー設定を管理",
+    "publicProfile": "公開プロフィール",
+    "publicProfileDesc": "誰でもあなたの投稿とプロフィールを閲覧できます",
+    "showEmail": "メールを表示",
+    "showEmailDesc": "プロフィールにメールアドレスを表示します",
+    "allowMessages": "メッセージを許可",
+    "allowMessagesDesc": "誰でもダイレクトメッセージを送信できます",
+    "allowFollow": "フォローを許可",
+    "allowFollowDesc": "誰でもあなたをフォローできます"
+  },
+  "uiPreferences": {
+    "title": "表示設定",
+    "subtitle": "VYBE の見た目をカスタマイズ",
+    "appearance": "外観",
+    "appearanceDesc": "テーマを選択します。",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "accentColor": "アクセントカラー",
+    "accentColorDesc": "ボタンや強調表示の色を変更します",
+    "hapticFeedback": "触覚フィードバック",
+    "hapticDesc": "タップ時にバイブレーション",
+    "reduceMotion": "アニメーションを減らす",
+    "reduceMotionDesc": "視覚的負荷を減らすためアニメーションを無効化します",
+    "linkPreviews": "リンクプレビュー",
+    "linkPreviewsDesc": "投稿内のリンクのプレビューを表示します",
+    "density": "フィード密度",
+    "densityDesc": "投稿間の余白を調整します",
+    "densityCompact": "コンパクト",
+    "densityComfortable": "標準",
+    "densityCozy": "ゆったり",
+    "feedLayout": "フィード表示",
+    "feedLayoutDesc": "カード表示 / リスト表示を切り替えます",
+    "feedLayoutCard": "カード",
+    "feedLayoutList": "リスト",
+    "language": "言語",
+    "languageDesc": "表示言語を選択します",
+    "fontSize": "文字サイズ",
+    "fontSizeDesc": "アプリ全体の文字サイズを調整します",
+    "fontSmall": "小",
+    "fontMedium": "標準",
+    "fontLarge": "大"
+  },
+  "time": {
+    "yearsAgo": "{{count}}年前",
+    "monthsAgo": "{{count}}か月前",
+    "daysAgo": "{{count}}日前",
+    "hoursAgo": "{{count}}時間前",
+    "minutesAgo": "{{count}}分前",
+    "secondsAgo": "{{count}}秒前"
+  },
+  "topics": {
+    "all": "すべてのトピック",
+    "scrollLeft": "左へスクロール",
+    "scrollRight": "右へスクロール"
+  },
+  "threads": {
+    "hideConfirm": "このスレッドを非表示にしますか？",
+    "hideThread": "スレッドを非表示",
+    "newMessages": "新着メッセージ",
+    "replyPlaceholder": "返信を投稿..."
+  },
+  "errors": {
+    "network": "ネットワークエラー",
+    "unauthorized": "未認証",
+    "forbidden": "アクセスが拒否されました",
+    "notFound": "見つかりませんでした",
+    "serverError": "サーバーエラー",
+    "timeout": "タイムアウト",
+    "unknown": "不明なエラー"
+  },
+  "post": {
+    "create": {
+      "title": "タイトル",
+      "content": "内容",
+      "placeholder": "入力してください...",
+      "submit": "投稿",
+      "success": "投稿しました！",
+      "cancel": "キャンセル"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "投票",
+      "link": "リンク",
+      "thread": "スレッド"
+    },
+    "actions": {
+      "like": "いいね",
+      "unlike": "いいね解除",
+      "comment": "コメント",
+      "share": "共有",
+      "save": "保存",
+      "unsave": "保存解除",
+      "report": "報告",
+      "delete": "削除"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "探索",
+    "notifications": "通知",
+    "messages": "メッセージ",
+    "profile": "プロフィール",
+    "settings": "設定",
+    "create_post": "新規投稿",
+    "favorites": "お気に入り",
+    "topics": "トピック"
+  }
+}

@@ -6,6 +6,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ToastProvider } from './components/ToastProvider';
 import store from './redux/store';
+import { applyFeedLayout, getStoredFeedLayout } from './utils/feedLayout';
 import './styles/tokens.css';
 import './styles/global.css';
 import App from './App.jsx';
@@ -14,6 +15,8 @@ import monitoring from './monitoring';
 
 // Initialize monitoring
 monitoring.init();
+
+applyFeedLayout(getStoredFeedLayout() || 'card');
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

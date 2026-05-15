@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { logoutUser } from '../redux/userSlice';
+import { logoutUser, setCurrentUser } from '../redux/userSlice';
 import useCurrentUser from '../hooks/useCurrentUser';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -17,10 +17,15 @@ const Navbar = () => {
 
   const isActive = (path) => location.pathname === path;
 
-  const handleLogout = () => {
-    dispatch(logoutUser()).then(() => {
-      navigate('/login');
-    });
+  const handleLogout = async () => {
+    try {
+      await dispatch(logoutUser()).unwrap();
+    } catch (_err) {
+      void _err;
+    } finally {
+      dispatch(setCurrentUser(null));
+      navigate('/login', { replace: true });
+    }
   };
 
   const handleSearch = (e) => {

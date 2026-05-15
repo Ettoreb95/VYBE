@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
@@ -101,5 +101,33 @@ describe('App Integration Tests', () => {
 
     // Should redirect to / (which redirects to /login)
     expect(document.body).toBeTruthy();
+  });
+
+  it("non forza 'it' quando currentUser è null: rispetta cookie vybe_lang", async () => {
+    document.cookie = 'vybe_lang=de; Path=/';
+    const store = createMockStore({
+      user: {
+        currentUser: null,
+        isInitialized: true,
+      },
+    });
+
+    render(
+      <Provider store={store}>
+        <HelmetProvider>
+          <MemoryRouter initialEntries={['/preview-i18n']}>
+            <LanguageProvider>
+              <ToastProvider>
+                <App />
+              </ToastProvider>
+            </LanguageProvider>
+          </MemoryRouter>
+        </HelmetProvider>
+      </Provider>,
+    );
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe('de');
+    });
   });
 });

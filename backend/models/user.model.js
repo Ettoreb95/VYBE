@@ -62,6 +62,12 @@ const userSchema = new mongoose.Schema(
         enum: ['compact', 'comfortable', 'cozy'],
         default: 'comfortable',
       },
+      feedLayout: { type: String, enum: ['card', 'list'], default: 'card' },
+      language: {
+        type: String,
+        enum: ['it', 'en', 'de', 'fr', 'es', 'pt-BR', 'ru', 'tr', 'ja', 'ar', 'zh-CN'],
+        default: 'it',
+      },
     },
     preferredLanguage: { type: String, default: 'auto' },
 

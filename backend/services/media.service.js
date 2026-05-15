@@ -40,6 +40,6 @@ export async function uploadToCloudinary(input, folder = 'posts') {
   });
 }
 
-export async function deleteFromCloudinary(publicId) {
-  return cloudinary.uploader.destroy(publicId);
+export async function deleteFromCloudinary(publicId, options) {
+  return cloudinary.uploader.destroy(publicId, options);
 }

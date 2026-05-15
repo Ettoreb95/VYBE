@@ -11,6 +11,7 @@ const ExploreThreadList = ({
   onLoadMore,
   hasMore,
   isExternalLoading,
+  itemClassName = '',
 }) => {
   const { t } = useLanguage();
   // Internal state for filter if not controlled
@@ -135,11 +136,11 @@ const ExploreThreadList = ({
           if (index === visibleThreads.length - 1) {
             return (
               <div ref={lastThreadElementRef} key={thread.id}>
-                <ThreadCardReadOnly thread={thread} />
+                <ThreadCardReadOnly thread={thread} className={itemClassName} />
               </div>
             );
           } else {
-            return <ThreadCardReadOnly key={thread.id} thread={thread} />;
+            return <ThreadCardReadOnly key={thread.id} thread={thread} className={itemClassName} />;
           }
         })}
       </div>
@@ -161,6 +162,7 @@ ExploreThreadList.propTypes = {
   onLoadMore: PropTypes.func,
   hasMore: PropTypes.bool,
   isExternalLoading: PropTypes.bool,
+  itemClassName: PropTypes.string,
 };
 
 export default ExploreThreadList;

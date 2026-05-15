@@ -1,0 +1,454 @@
+{
+  "settings": {
+    "title": "Configurações",
+    "loading": "Carregando configurações...",
+    "loginRequired": "Faça login para alterar as configurações",
+    "tabs": {
+      "profile": "Perfil",
+      "privacy": "Privacidade",
+      "notifications": "Notificações",
+      "preferences": "Preferências",
+      "account": "Conta",
+      "language": "Idioma"
+    }
+  },
+  "language": {
+    "title": "Idioma",
+    "subtitle": "Escolha o idioma da interface",
+    "platformLabel": "Idioma da plataforma",
+    "saved": "Idioma salvo com sucesso",
+    "saving": "Salvando...",
+    "error": "Erro ao salvar o idioma",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    }
+  },
+  "navbar": {
+    "home": "Home",
+    "explore": "Explorar",
+    "messages": "Mensagens",
+    "notifications": "Notificações",
+    "profile": "Perfil",
+    "settings": "Configurações",
+    "logout": "Sair",
+    "create_post": "Nova publicação",
+    "favorites": "Favoritos",
+    "topics": "Tópicos",
+    "status": "Status"
+  },
+  "feed": {
+    "relevant": "Relevantes",
+    "friends": "Amigos",
+    "newThread": "Novo tópico",
+    "media": "Media",
+    "topic": "Tópico",
+    "resetFilters": "Redefinir filtros",
+    "noFriendsContent": "Nenhum conteúdo de amigos encontrado.",
+    "noRelevantContent": "Nenhum tópico relevante encontrado.",
+    "seenAll": "Você já viu tudo",
+    "createPost": "Criar publicação",
+    "visibleInThreads": "Visível em {{count}} tópicos",
+    "publicGeneral": "Público - Geral",
+    "titleFor": "Título para",
+    "thinking": "No que você está pensando, {{username}}?",
+    "createPoll": "Criar enquete",
+    "yourQuestion": "Sua pergunta",
+    "option": "Option",
+    "addOption": "Adicionar opção",
+    "deadline": "Prazo",
+    "answerType": "Tipo de resposta",
+    "pollTypes": {
+      "text": "Texto",
+      "multiple": "Múltipla escolha",
+      "scale": "Escala 1-5"
+    },
+    "errors": {
+      "fileTooLarge": "Arquivo muito grande (máx. 50MB)",
+      "unsupportedFormat": "Formato não suportado"
+    },
+    "pollQuestionError": "Digite uma pergunta",
+    "pollOptionError": "As opções não podem ficar vazias",
+    "pollDeadlineError": "O prazo deve estar no futuro",
+    "createPostError": "Erro ao criar a publicação",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "Integração",
+      "visione": "Visão",
+      "domanda": "Pergunta",
+      "fonte": "Fonte",
+      "thread": "Tópico"
+    },
+    "newPost": "Nova publicação",
+    "placeholder": "No que você está pensando?",
+    "like": {
+      "one": "{{count}} curtida",
+      "other": "{{count}} curtidas"
+    },
+    "comment": {
+      "one": "{{count}} comentário",
+      "other": "{{count}} comentários"
+    },
+    "share": "Compartilhar",
+    "repost": "Republicar",
+    "noPostsYet": "Nenhuma publicação no seu feed",
+    "loadMore": "Carregar mais",
+    "type": {
+      "insight": "Insight",
+      "poll": "Enquete",
+      "link": "Link",
+      "thread": "Tópico"
+    },
+    "actions": {
+      "like": "Curtir",
+      "unlike": "Descurtir",
+      "comment": "Comentar",
+      "share": "Compartilhar",
+      "save": "Salvar",
+      "unsave": "Remover",
+      "report": "Denunciar",
+      "delete": "Excluir"
+    },
+    "create": {
+      "title": "Título",
+      "content": "Conteúdo",
+      "placeholder": "Escreva algo...",
+      "submit": "Publicar",
+      "success": "Publicação feita!",
+      "cancel": "Cancelar"
+    }
+  },
+  "threadModal": {
+    "title": "Selecionar tópico",
+    "errorLoading": "Não foi possível carregar os tópicos.",
+    "noSubscriptions": "Você não está inscrito em nenhum tópico.",
+    "unknownUser": "Usuário desconhecido"
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "loading": "Carregando...",
+    "error": "Error",
+    "success": "Sucesso",
+    "confirm": "Confirmar",
+    "close": "Fechar",
+    "back": "Voltar",
+    "backHome": "Voltar para o início",
+    "search": "Search",
+    "noResults": "Nenhum resultado",
+    "seeAll": "Ver tudo",
+    "required": "Obrigatório",
+    "optional": "Opcional",
+    "views": "Visualizações",
+    "posted_by": "Publicado por",
+    "date_format": "{{date}} às {{time}}"
+  },
+  "auth": {
+    "login": "Entrar",
+    "signup": "Criar conta",
+    "logout": "Sair",
+    "email": "Email",
+    "password": "Senha",
+    "username": "Nome de usuário",
+    "forgotPassword": "Esqueceu a senha?",
+    "noAccount": "Ainda não tem conta?",
+    "hasAccount": "Já tem uma conta?",
+    "welcomeBack": "Bem-vindo de volta ao VYBE",
+    "createAccount": "Crie sua conta",
+    "invalidEmail": "Email inválido",
+    "passwordTooShort": "Senha muito curta",
+    "usernameTaken": "Nome de usuário indisponível",
+    "full_name": "Nome completo",
+    "confirm_password": "Confirmar senha",
+    "reset_password": "Redefinir senha",
+    "login_success": "Login realizado com sucesso",
+    "signup_success": "Cadastro concluído",
+    "logout_success": "Saiu da conta",
+    "personalData": "Dados pessoais",
+    "passwordStrength": {
+      "weak": "Fraca",
+      "medium": "Média",
+      "strong": "Forte"
+    },
+    "validation": {
+      "required": "Campo obrigatório",
+      "email_invalid": "Email inválido",
+      "password_short": "Senha muito curta (mín. 8 caracteres)",
+      "password_mismatch": "As senhas não conferem",
+      "password_complexity": "A senha deve conter uma letra maiúscula e um número",
+      "username_min": "Nome de usuário muito curto (mín. 3 caracteres)",
+      "username_max": "Nome de usuário muito longo (máx. 20 caracteres)",
+      "username_pattern": "Apenas letras, números e underscore"
+    },
+    "emailPlaceholder": "voce@email.com",
+    "forgot": {
+      "title": "Recuperar senha",
+      "instructions": "Digite seu email e enviaremos um link para redefinir.",
+      "sending": "Enviando...",
+      "sendLink": "Enviar link",
+      "success": "Confira seu email para o link de recuperação.",
+      "errorGeneric": "Ocorreu um erro. Tente novamente mais tarde."
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "Gerencie sua senha e o acesso à conta.",
+    "passwordMismatch": "As senhas não conferem",
+    "passwordLength": "A senha deve ter pelo menos 8 caracteres",
+    "confirmPassword": "Confirmar senha",
+    "currentPassword": "Senha atual",
+    "newPassword": "Nova senha",
+    "changePassword": "Alterar senha",
+    "sessions": "Sessões ativas",
+    "logoutAll": "Sair de todos os dispositivos",
+    "deleteAccountDesc": "Exclua permanentemente sua conta e todo o seu conteúdo.",
+    "deleteAccountWarning": "Esta ação é irreversível. Todos os seus dados, publicações e seguidores serão excluídos permanentemente.",
+    "deleteConfirmation": "Digite seu nome de usuário para confirmar",
+    "twoFactor": "Autenticação de dois fatores",
+    "twoFactorDesc": "Proteja sua conta com uma segunda camada de segurança",
+    "twoFactorNote": "Use um app como Google Authenticator ou Aegis",
+    "comingSoon": "Em breve",
+    "twoFactorTitle": "Autenticação de dois fatores (2FA)",
+    "enable2FA": "Ativar 2FA",
+    "scanQR": "Escaneie com Google Authenticator / Aegis / Raivo:",
+    "enterCode": "Digite o código de 6 dígitos:",
+    "2faSuccess": "2FA ativada com sucesso!",
+    "setupError": "Erro ao configurar a 2FA",
+    "invalidCode": "Código inválido",
+    "qrAlt": "QR Code para 2FA"
+  },
+  "profileForm": {
+    "name": "Nome",
+    "surname": "Sobrenome",
+    "age": "Idade",
+    "sex": "Sexo",
+    "select": "Selecione...",
+    "male": "Masculino",
+    "female": "Feminino",
+    "other": "Outro",
+    "country": "País",
+    "profession": "Profissão",
+    "bio": "Bio",
+    "invalidFormat": "Formato inválido. Use JPG, PNG, GIF ou WEBP.",
+    "fileTooLarge": "Arquivo muito grande. Máx. 5MB.",
+    "validation": {
+      "nameRequired": "Nome é obrigatório",
+      "nameMin": "Nome muito curto",
+      "lettersOnly": "Apenas letras",
+      "surnameRequired": "Sobrenome é obrigatório",
+      "surnameMin": "Sobrenome muito curto",
+      "ageRequired": "Idade é obrigatória",
+      "ageNumber": "A idade deve ser um número",
+      "ageMin": "Você precisa ter pelo menos 16 anos",
+      "ageMax": "Idade inválida",
+      "ageInteger": "A idade deve ser um inteiro",
+      "sexRequired": "Sexo é obrigatório",
+      "sexInvalid": "Sexo inválido",
+      "countryRequired": "País é obrigatório",
+      "countryInvalid": "Código de país inválido",
+      "usernameRequired": "Nome de usuário é obrigatório",
+      "usernameMin": "Nome de usuário muito curto",
+      "bioMax": "Bio muito longa (máx. 160 caracteres)"
+    }
+  },
+  "profile": {
+    "editProfile": "Editar perfil",
+    "profilePhotoAlt": "Foto de perfil",
+    "coverAlt": "Imagem de capa",
+    "mediaAlt": "Mídia do perfil",
+    "noMedia": "Nenhuma mídia para mostrar",
+    "followers": "Seguidores",
+    "following": "Seguindo",
+    "posts": "Publicações",
+    "bio": "Bio",
+    "joinedDate": "Entrou em {{date}}",
+    "noPostsYet": "Nenhuma publicação ainda",
+    "followButton": "Seguir",
+    "unfollowButton": "Deixar de seguir",
+    "messageButton": "Message",
+    "followAction": "Seguir",
+    "followingAction": "Seguindo",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "Localização",
+    "website": "Site",
+    "joined": "Joined",
+    "no_posts": "Sem publicações",
+    "follow": "Seguir",
+    "unfollow": "Deixar de seguir",
+    "loadError": "Erro ao carregar o perfil",
+    "followed": "Agora você segue {{username}}",
+    "unfollowed": "Você deixou de seguir {{username}}",
+    "notFound": "Perfil não encontrado"
+  },
+  "explore": {
+    "title": "Explorar",
+    "trending": "Em alta",
+    "suggested": "Sugestões para você",
+    "searchPlaceholder": "Buscar no VYBE",
+    "topics": "Tópicos",
+    "people": "Pessoas",
+    "noResults": "Nenhum resultado encontrado",
+    "resultsFor": "Resultados para",
+    "noResultsDesc": "Nenhum resultado para \"{{query}}\"",
+    "resetFilters": "Redefinir filtros",
+    "action": {
+      "loadMore": "Carregar mais"
+    },
+    "empty": {
+      "noUsers": "Nenhum usuário para descobrir agora"
+    },
+    "timeRange": {
+      "all": "Todo o tempo",
+      "month": "Este mês",
+      "week": "Esta semana"
+    },
+    "tabs": {
+      "similarPeople": "Pessoas parecidas",
+      "discoverPeople": "Descobrir pessoas"
+    },
+    "addInterests": "Adicione interesses para encontrar pessoas como você",
+    "editInterests": "Editar interesses"
+  },
+  "notifications": {
+    "title": "Notificações",
+    "markAllRead": "Marcar tudo como lido",
+    "empty": "Sem notificações",
+    "types": {
+      "like": "curtiu sua publicação",
+      "comment": "comentou sua publicação",
+      "follow": "começou a seguir você",
+      "mention": "mencionou você",
+      "repost": "republicou sua publicação"
+    }
+  },
+  "messages": {
+    "title": "Mensagens",
+    "newMessage": "Nova mensagem",
+    "searchConversations": "Buscar conversas...",
+    "typeMessage": "Digite uma mensagem...",
+    "send": "Send",
+    "empty": "Sem mensagens",
+    "noConversationSelected": "Selecione uma conversa",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Visto por último {{time}}",
+    "noConversationsFound": "Nenhuma conversa encontrada",
+    "noRecentConversations": "Nenhuma conversa recente"
+  },
+  "privacy": {
+    "title": "Privacidade",
+    "subtitle": "Gerencie sua privacidade",
+    "publicProfile": "Perfil público",
+    "publicProfileDesc": "Qualquer pessoa pode ver suas publicações e seu perfil",
+    "showEmail": "Mostrar email",
+    "showEmailDesc": "Mostrar seu email no perfil",
+    "allowMessages": "Permitir mensagens",
+    "allowMessagesDesc": "Qualquer pessoa pode enviar mensagens diretas",
+    "allowFollow": "Permitir seguir",
+    "allowFollowDesc": "Qualquer pessoa pode seguir você"
+  },
+  "uiPreferences": {
+    "title": "Preferências da interface",
+    "subtitle": "Personalize a aparência do VYBE",
+    "appearance": "Aparência",
+    "appearanceDesc": "Escolha seu tema preferido.",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "accentColor": "Cor principal",
+    "accentColorDesc": "Personalize a cor de botões e elementos ativos",
+    "hapticFeedback": "Feedback tátil",
+    "hapticDesc": "Vibração ao tocar",
+    "reduceMotion": "Reduzir animações",
+    "reduceMotionDesc": "Desativa transições e animações para reduzir fadiga visual",
+    "linkPreviews": "Prévia de links",
+    "linkPreviewsDesc": "Mostrar prévias de links nas publicações",
+    "density": "Densidade do feed",
+    "densityDesc": "Ajuste o espaçamento entre publicações no feed",
+    "densityCompact": "Compacto",
+    "densityComfortable": "Normal",
+    "densityCozy": "Confortável",
+    "feedLayout": "Layout do feed",
+    "feedLayoutDesc": "Mostrar posts como cards ou como lista",
+    "feedLayoutCard": "Card",
+    "feedLayoutList": "Lista",
+    "language": "Idioma",
+    "languageDesc": "Escolha o idioma da interface",
+    "fontSize": "Tamanho do texto",
+    "fontSizeDesc": "Ajuste o tamanho do texto no app",
+    "fontSmall": "Pequeno",
+    "fontMedium": "Normal",
+    "fontLarge": "Grande"
+  },
+  "time": {
+    "yearsAgo": "há {{count}} anos",
+    "monthsAgo": "há {{count}} meses",
+    "daysAgo": "há {{count}} dias",
+    "hoursAgo": "há {{count}} h",
+    "minutesAgo": "há {{count}} min",
+    "secondsAgo": "há {{count}} s"
+  },
+  "topics": {
+    "all": "Todos os tópicos",
+    "scrollLeft": "Rolar para a esquerda",
+    "scrollRight": "Rolar para a direita"
+  },
+  "threads": {
+    "hideConfirm": "Deseja ocultar este tópico?",
+    "hideThread": "Ocultar tópico",
+    "newMessages": "Novas mensagens",
+    "replyPlaceholder": "Publique sua resposta..."
+  },
+  "errors": {
+    "network": "Erro de rede",
+    "unauthorized": "Não autorizado",
+    "forbidden": "Acesso negado",
+    "notFound": "Recurso não encontrado",
+    "serverError": "Erro no servidor",
+    "timeout": "Tempo esgotado",
+    "unknown": "Erro desconhecido"
+  },
+  "post": {
+    "create": {
+      "title": "Título",
+      "content": "Conteúdo",
+      "placeholder": "Escreva algo...",
+      "submit": "Publicar",
+      "success": "Publicação feita!",
+      "cancel": "Cancelar"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "Enquete",
+      "link": "Link",
+      "thread": "Tópico"
+    },
+    "actions": {
+      "like": "Curtir",
+      "unlike": "Descurtir",
+      "comment": "Comentar",
+      "share": "Compartilhar",
+      "save": "Salvar",
+      "unsave": "Remover",
+      "report": "Denunciar",
+      "delete": "Excluir"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Explorar",
+    "notifications": "Notificações",
+    "messages": "Mensagens",
+    "profile": "Perfil",
+    "settings": "Configurações",
+    "create_post": "Nova publicação",
+    "favorites": "Favoritos",
+    "topics": "Tópicos"
+  }
+}

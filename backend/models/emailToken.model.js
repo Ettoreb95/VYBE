@@ -6,7 +6,7 @@ const emailTokenSchema = new mongoose.Schema(
     token: { type: String, required: true, unique: true, index: true },
     tokenType: {
       type: String,
-      enum: ['confirmation', 'password_reset', 'otp_2fa', 'lock_account'],
+      enum: ['confirmation', 'password_reset', 'otp_2fa', 'lock_account', 'recovery_sq'],
       default: 'confirmation',
       index: true,
     },
