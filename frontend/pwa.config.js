@@ -13,7 +13,14 @@ export function createPwaOptions() {
       type: 'module',
     },
     injectManifest: {
-      globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
+      globPatterns: [
+        'index.html',
+        'registerSW.js',
+        'assets/index-*.js',
+        'assets/*-vendor-*.js',
+        'assets/index-*.css',
+        '**/*.{ico,png,svg,webp,json,txt,xml}',
+      ],
     },
   };
 }

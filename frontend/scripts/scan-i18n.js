@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import it from '../src/locales/it.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,7 +18,9 @@ const flattenKeys = (obj, prefix = '') => {
   }, {});
 };
 
-const definedKeys = new Set(Object.keys(flattenKeys(it)));
+const baselinePath = path.resolve(__dirname, '../src/locales/en.json');
+const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf-8'));
+const definedKeys = new Set(Object.keys(flattenKeys(baseline)));
 
 // Regex to find t('key') or t("key")
 const regex = /t\(['"]([a-zA-Z0-9_.]+)['"]/g;

@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import Header from './Header';
 import Footer from './Footer';
 import LeftSidebar from './LeftSidebar';
 import BackToTop from './BackToTop';
 import BottomNav from './BottomNav';
-import PageAnalyzer from '../Dev/PageAnalyzer';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import useSocket from '../../hooks/useSocket';
+import { config } from '../../config';
 import PropTypes from 'prop-types';
+
+const PageAnalyzer = lazy(() => import('../Dev/PageAnalyzer'));
 
 const MainLayout = ({ children }) => {
   const { currentUser: _currentUser } = useCurrentUser();
@@ -40,7 +42,11 @@ const MainLayout = ({ children }) => {
       <BackToTop />
 
       {/* Page Analyzer (Dev Tool) */}
-      <PageAnalyzer />
+      {config.enablePageAnalyzer && (
+        <Suspense fallback={null}>
+          <PageAnalyzer />
+        </Suspense>
+      )}
 
       {/* Mobile Bottom Navigation */}
       <div className="md:hidden">

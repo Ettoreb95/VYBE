@@ -5,7 +5,12 @@ import ToggleSwitch from './ToggleSwitch';
 import { useLanguage } from '../../contexts/LanguageContext';
 import useTheme from '../../hooks/useTheme';
 import { applyFontSize } from '../../utils/fontSize';
-import { applyAccentColor, normalizeHexColor } from '../../utils/accentColor';
+import {
+  applyAccentColor,
+  contrastRatio,
+  normalizeHexColor,
+  relativeLuminance,
+} from '../../utils/accentColor';
 import { applyReduceMotion } from '../../utils/reduceMotion';
 import { applyDensity, normalizeDensity } from '../../utils/density';
 import { applyFeedLayout, normalizeFeedLayout } from '../../utils/feedLayout';
@@ -28,7 +33,7 @@ const UiPreferences = () => {
       density: 'comfortable',
       feedLayout: 'card',
       fontSize: 'medium',
-      accentColor: '#6366f1',
+      accentColor: '#8b5a3c',
       language: 'it',
     }),
     [],
@@ -43,7 +48,7 @@ const UiPreferences = () => {
       density: 'comfortable',
       feedLayout: 'card',
       fontSize: 'medium',
-      accentColor: '#6366f1',
+      accentColor: '#8b5a3c',
       language: 'it',
     },
   );
@@ -57,6 +62,16 @@ const UiPreferences = () => {
   const accentButtonRefs = useRef([]);
   const customColorInputRef = useRef(null);
   const densityButtonRefs = useRef([]);
+
+  const customAccentButton = useMemo(() => {
+    const hex = normalizeHexColor(prefs.accentColor || '#8b5a3c') || '#8b5a3c';
+    const l = relativeLuminance(hex) ?? 0;
+    const cWhite = contrastRatio(l, 1);
+    const cBlack = contrastRatio(l, 0);
+    const on = cWhite >= cBlack ? '#ffffff' : '#000000';
+
+    return { hex, on };
+  }, [prefs.accentColor]);
 
   const applyTheme = useCallback(
     (mode) => {
@@ -156,7 +171,7 @@ const UiPreferences = () => {
   }, [prefs.fontSize]);
 
   useEffect(() => {
-    applyAccentColor(prefs.accentColor || '#6366f1');
+    applyAccentColor(prefs.accentColor || '#8b5a3c');
   }, [prefs.accentColor]);
 
   useEffect(() => {
@@ -262,6 +277,7 @@ const UiPreferences = () => {
             </p>
           </div>
           <div
+            data-testid="ui-accent-radiogroup"
             className="flex items-center gap-2 flex-wrap"
             role="radiogroup"
             aria-label={t('uiPreferences.accentColor')}
@@ -275,8 +291,9 @@ const UiPreferences = () => {
               '#eab308',
               '#22c55e',
               '#0ea5e9',
+              '#8b5a3c',
             ].map((hex, idx, arr) => {
-              const active = (prefs.accentColor || '#6366f1') === hex;
+              const active = (prefs.accentColor || '#8b5a3c') === hex;
               return (
                 <button
                   key={hex}
@@ -329,7 +346,7 @@ const UiPreferences = () => {
             <input
               ref={customColorInputRef}
               type="color"
-              value={prefs.accentColor || '#6366f1'}
+              value={prefs.accentColor || '#8b5a3c'}
               onChange={(e) => handlePrefChange('accentColor', e.target.value)}
               className="sr-only"
               aria-label={t('uiPreferences.accentColor')}
@@ -337,10 +354,38 @@ const UiPreferences = () => {
             <button
               type="button"
               onClick={() => customColorInputRef.current?.click()}
-              className="w-7 h-7 rounded-full cursor-pointer flex items-center justify-center border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
-              style={{ backgroundColor: prefs.accentColor || '#6366f1' }}
+              data-testid="ui-custom-accent-button"
+              className="w-7 h-7 rounded-full cursor-pointer flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+              style={{
+                backgroundImage:
+                  'conic-gradient(from 90deg, #ef4444, #f97316, #eab308, #22c55e, #0ea5e9, #6366f1, #8b5cf6, #ec4899, #ef4444)',
+                backgroundColor: '#ffffff',
+                padding: '2px',
+              }}
               aria-label={t('uiPreferences.accentColor')}
-            />
+            >
+              <span
+                className="w-full h-full rounded-full flex items-center justify-center border border-[var(--border)]"
+                style={{ backgroundColor: customAccentButton.hex }}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                  style={{ color: customAccentButton.on }}
+                >
+                  <path
+                    d="M12 5v14M5 12h14"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </button>
           </div>
         </div>
 
@@ -530,7 +575,8 @@ const UiPreferences = () => {
           >
             {supportedLanguages.map((opt) => (
               <option key={opt.code} value={opt.code}>
-                {opt.label}
+                {(opt.flag ? `${opt.flag} ` : '') +
+                  t(`language.names.${opt.code}`, undefined, opt.nativeLabel || opt.label)}
               </option>
             ))}
           </select>

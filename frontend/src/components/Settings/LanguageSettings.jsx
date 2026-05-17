@@ -1,17 +1,8 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateUserSettings, resetUpdateStatus } from '../../redux/userSlice';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { supportedLanguages, useLanguage } from '../../contexts/LanguageContext';
 import PropTypes from 'prop-types';
-
-// Definizione delle lingue supportate
-const LANGUAGES = [
-  { code: 'it', label: 'Italiano', flag: '🇮🇹', nativeLabel: 'Italiano' },
-  { code: 'en', label: 'American English', flag: '🇺🇸', nativeLabel: 'English' },
-  { code: 'es', label: 'Español', flag: '🇪🇸', nativeLabel: 'Español' },
-  { code: 'fr', label: 'Français', flag: '🇫🇷', nativeLabel: 'Français' },
-  { code: 'de', label: 'Deutsch', flag: '🇩🇪', nativeLabel: 'Deutsch' },
-];
 
 const LanguageSettings = () => {
   const dispatch = useDispatch();
@@ -53,12 +44,18 @@ const LanguageSettings = () => {
             `}
     >
       <div className="flex items-center gap-4">
-        <span className="text-3xl" role="img" aria-label={language.label}>
+        <span
+          className="text-3xl"
+          role="img"
+          aria-label={t(`language.names.${language.code}`, undefined, language.nativeLabel)}
+        >
           {language.flag}
         </span>
         <div className="flex flex-col">
           <span className="font-medium text-[var(--text-primary)]">{language.nativeLabel}</span>
-          <span className="text-xs text-[var(--text-secondary)]">{language.label}</span>
+          <span className="text-xs text-[var(--text-secondary)]">
+            {t(`language.names.${language.code}`, undefined, language.nativeLabel)}
+          </span>
         </div>
       </div>
 
@@ -99,7 +96,7 @@ const LanguageSettings = () => {
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {LANGUAGES.map((lang) => (
+          {supportedLanguages.map((lang) => (
             <LanguageCard
               key={`ui-${lang.code}`}
               language={lang}

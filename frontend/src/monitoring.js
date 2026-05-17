@@ -1,25 +1,15 @@
-// Simple monitoring placeholder (Sentry-like interface)
-// In a real app, you would initialize Sentry here
-
 const init = () => {
-  // console.log('Monitoring initialized');
-  if (process.env.NODE_ENV === 'production') {
-    // Sentry.init({ dsn: "..." });
-  }
+  void 0;
 };
 
 const captureException = (error, context = {}) => {
-  if (process.env.NODE_ENV === 'production') {
-    // Sentry.captureException(error, { extra: context });
-  } else {
+  if (import.meta.env.DEV) {
     console.error('[Monitoring] Exception captured:', error, context);
   }
 };
 
 const captureMessage = (message, level = 'info') => {
-  if (process.env.NODE_ENV === 'production') {
-    // Sentry.captureMessage(message, level);
-  } else {
+  if (import.meta.env.DEV) {
     console.log(`[Monitoring] ${level.toUpperCase()}: ${message}`);
   }
 };

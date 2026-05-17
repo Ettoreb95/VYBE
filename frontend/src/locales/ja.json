@@ -3,13 +3,38 @@
     "title": "設定",
     "loading": "設定を読み込み中...",
     "loginRequired": "設定を変更するにはログインしてください",
+    "saved": "保存しました",
     "tabs": {
       "profile": "プロフィール",
       "privacy": "プライバシー",
       "notifications": "通知",
       "preferences": "設定",
       "account": "アカウント",
-      "language": "言語"
+      "language": "言語",
+      "security": "セキュリティ",
+      "appearance": "外観",
+      "danger": "危険ゾーン"
+    },
+    "account": {
+      "title": "アカウント",
+      "subtitle": "メール、ユーザー名、パスワードを変更します。",
+      "changeEmail": "メールを変更",
+      "changeUsername": "ユーザー名を変更",
+      "usernameUnavailable": "ユーザー名は使用できません",
+      "changePassword": "パスワードを変更"
+    },
+    "security": {
+      "title": "セキュリティ",
+      "disable2FA": "2FA を無効化",
+      "noActiveSessions": "アクティブなセッションが見つかりません。",
+      "device": "端末",
+      "revoke": "取り消す",
+      "accessLogs": "アクセス履歴",
+      "noRecentAccess": "最近のアクセスはありません。"
+    },
+    "danger": {
+      "subtitle": "アカウントとすべてのデータを完全に削除します。",
+      "deleteAccount": "アカウントを削除"
     }
   },
   "language": {
@@ -24,10 +49,23 @@
       "en": "English",
       "es": "Español",
       "fr": "Français"
+    },
+    "names": {
+      "it": "イタリア語",
+      "en": "英語",
+      "de": "ドイツ語",
+      "fr": "フランス語",
+      "es": "スペイン語",
+      "pt-BR": "ポルトガル語（ブラジル）",
+      "ru": "ロシア語",
+      "tr": "トルコ語",
+      "ja": "日本語",
+      "ar": "アラビア語",
+      "zh-CN": "中国語（簡体）"
     }
   },
   "navbar": {
-    "home": "Home",
+    "home": "ホーム",
     "explore": "探索",
     "messages": "メッセージ",
     "notifications": "通知",
@@ -37,26 +75,41 @@
     "create_post": "新規投稿",
     "favorites": "お気に入り",
     "topics": "トピック",
-    "status": "ステータス"
+    "status": "ステータス",
+    "menu": "メニュー",
+    "userMenu": "ユーザーメニュー"
   },
   "feed": {
     "relevant": "おすすめ",
     "friends": "友だち",
     "newThread": "新規スレッド",
-    "media": "Media",
+    "media": "メディア",
     "topic": "トピック",
     "resetFilters": "フィルターをリセット",
     "noFriendsContent": "友だちの投稿が見つかりませんでした。",
     "noRelevantContent": "おすすめのスレッドが見つかりませんでした。",
     "seenAll": "すべて表示しました",
     "createPost": "投稿する",
+    "pollResultsFilename": "poll",
+    "topics": {
+      "insight": "インサイト"
+    },
     "visibleInThreads": "{{count}} 件のスレッドに表示",
     "publicGeneral": "公開 - 一般",
+    "interactionScore": "エンゲージメントスコア",
+    "openDiscussion": "オープンディスカッション",
+    "removeFromFavorites": "お気に入りから削除",
+    "addToFavorites": "お気に入りに追加",
+    "postOptions": "投稿オプション",
+    "commentCategory": "コメントカテゴリ",
+    "commentPlaceholder": "コメントを書く...",
+    "sendComment": "送信",
+    "noCommentsYet": "まだコメントがありません",
     "titleFor": "タイトル",
     "thinking": "{{username}}さん、今なにしてる？",
     "createPoll": "投票を作成",
     "yourQuestion": "質問",
-    "option": "Option",
+    "option": "選択肢",
     "addOption": "選択肢を追加",
     "deadline": "期限",
     "answerType": "回答タイプ",
@@ -67,14 +120,17 @@
     },
     "errors": {
       "fileTooLarge": "ファイルが大きすぎます（最大 50MB）",
-      "unsupportedFormat": "未対応の形式です"
+      "unsupportedFormat": "未対応の形式です",
+      "commentError": "コメントを投稿できませんでした。もう一度お試しください。",
+      "voteError": "投票を送信できませんでした。もう一度お試しください。",
+      "exportError": "結果をエクスポートできませんでした。もう一度お試しください。"
     },
     "pollQuestionError": "質問を入力してください",
     "pollOptionError": "選択肢は空にできません",
     "pollDeadlineError": "期限は未来の日付にしてください",
     "createPostError": "投稿に失敗しました",
     "categories": {
-      "insight": "Insight",
+      "insight": "インサイト",
       "integrazione": "統合",
       "visione": "ビジョン",
       "domanda": "質問",
@@ -83,6 +139,8 @@
     },
     "newPost": "新規投稿",
     "placeholder": "今なにしてる？",
+    "mediaLinkPlaceholder": "リンクを貼り付け（YouTube、Vimeo、SoundCloud...）",
+    "labelPlaceholder": "ラベル",
     "like": {
       "one": "いいね {{count}}",
       "other": "いいね {{count}}"
@@ -96,7 +154,7 @@
     "noPostsYet": "フィードに投稿がありません",
     "loadMore": "さらに読み込む",
     "type": {
-      "insight": "Insight",
+      "insight": "インサイト",
       "poll": "投票",
       "link": "リンク",
       "thread": "スレッド"
@@ -132,26 +190,41 @@
     "delete": "削除",
     "edit": "編集",
     "loading": "読み込み中...",
-    "error": "Error",
+    "error": "エラー",
     "success": "完了",
     "confirm": "確認",
     "close": "閉じる",
+    "show": "表示",
+    "hide": "非表示",
     "back": "戻る",
     "backHome": "ホームへ戻る",
-    "search": "Search",
+    "search": "検索",
     "noResults": "結果がありません",
     "seeAll": "すべて表示",
     "required": "必須",
     "optional": "任意",
     "views": "閲覧数",
     "posted_by": "投稿者",
-    "date_format": "{{date}} {{time}}"
+    "date_format": "{{date}} {{time}}",
+    "metaTitle": "VYBE",
+    "metaDescription": "VYBEでつながり、共有し、成長しよう。",
+    "backToTop": "ページ上部へ",
+    "online": "オンライン",
+    "offline": "オフライン",
+    "user": "ユーザー",
+    "thread": "スレッド",
+    "terms": "利用規約",
+    "cookies": "クッキー",
+    "available": "利用可能"
+  },
+  "validation": {
+    "emailRequired": "メールアドレスは必須です"
   },
   "auth": {
     "login": "ログイン",
     "signup": "登録",
     "logout": "ログアウト",
-    "email": "Email",
+    "email": "メール",
     "password": "パスワード",
     "username": "ユーザー名",
     "forgotPassword": "パスワードを忘れましたか？",
@@ -185,9 +258,31 @@
       "username_pattern": "英数字とアンダースコアのみ"
     },
     "emailPlaceholder": "you@email.com",
+    "securityQuestions": {
+      "questions": {
+        "birth_city": "生まれた都市はどこですか？",
+        "first_pet": "最初のペットの名前は？",
+        "first_school": "最初に通った学校の名前は？",
+        "favorite_teacher": "一番好きだった先生の名前は？",
+        "childhood_nickname": "子どもの頃のあだ名は？",
+        "first_job": "最初の仕事は何でしたか？"
+      }
+    },
     "forgot": {
       "title": "パスワードを再設定",
       "instructions": "メールアドレスを入力すると再設定リンクを送信します。",
+      "mode": {
+        "email": "メール",
+        "securityQuestions": "秘密の質問"
+      },
+      "continue": "続ける",
+      "recoverAccount": "アカウントを復旧",
+      "sqUnavailable": "このアカウントでは秘密の質問による復旧は利用できません。メールでの復旧を使用してください。",
+      "sqExpired": "復旧セッションの有効期限が切れました。もう一度お試しください。",
+      "passwordMismatch": "パスワードが一致しません。",
+      "completeAllAnswers": "すべての質問に回答してください。",
+      "newPasswordLabel": "新しいパスワード",
+      "confirmPasswordLabel": "パスワード（確認）",
       "sending": "送信中...",
       "sendLink": "リンクを送信",
       "success": "メールを確認してください。",
@@ -215,14 +310,19 @@
     "enable2FA": "2FA を有効化",
     "scanQR": "Google Authenticator / Aegis / Raivo でスキャン：",
     "enterCode": "6桁コードを入力：",
+    "codePlaceholder": "000000",
     "2faSuccess": "2FA を有効にしました！",
     "setupError": "2FA の設定でエラーが発生しました",
     "invalidCode": "コードが無効です",
-    "qrAlt": "2FA 用 QR コード"
+    "qrAlt": "2FA 用 QR コード",
+    "securityQuestions": {
+      "answerPlaceholder": "回答"
+    }
   },
   "profileForm": {
     "name": "名",
     "surname": "姓",
+    "birthDate": "生年月日",
     "age": "年齢",
     "sex": "性別",
     "select": "選択...",
@@ -268,7 +368,7 @@
     "noPostsYet": "投稿がありません",
     "followButton": "フォロー",
     "unfollowButton": "フォロー解除",
-    "messageButton": "Message",
+    "messageButton": "メッセージ",
     "followAction": "フォロー",
     "followingAction": "フォロー中",
     "role": {
@@ -284,12 +384,27 @@
     "loadError": "プロフィールの読み込みに失敗しました",
     "followed": "{{username}} をフォローしました",
     "unfollowed": "{{username}} のフォローを解除しました",
-    "notFound": "プロフィールが見つかりません"
+    "notFound": "プロフィールが見つかりません",
+    "noBio": "自己紹介はありません",
+    "changeAvatar": "アバターを変更",
+    "linkCopied": "プロフィールリンクをコピーしました",
+    "message": "メッセージ",
+    "blockUser": "ユーザーをブロック",
+    "reportUser": "ユーザーを報告",
+    "threads": "スレッド",
+    "likes": "いいね",
+    "media": "メディア",
+    "noLikes": "表示できるいいねはありません",
+    "noPosts": "表示できる投稿はありません",
+    "createFirstPost": "最初の投稿を作成",
+    "noThreads": "表示できるスレッドはありません",
+    "userBlocked": "このユーザーはブロックされています"
   },
   "explore": {
     "title": "探索",
     "trending": "トレンド",
     "suggested": "おすすめ",
+    "subtitle": "スレッド、トピック、ユーザーを見つけよう。",
     "searchPlaceholder": "VYBE を検索",
     "topics": "トピック",
     "people": "ユーザー",
@@ -298,10 +413,21 @@
     "noResultsDesc": "「{{query}}」の結果はありません",
     "resetFilters": "フィルターをリセット",
     "action": {
-      "loadMore": "さらに読み込む"
+      "loadMore": "さらに読み込む",
+      "visitProfile": "プロフィールを見る"
     },
     "empty": {
-      "noUsers": "現在、表示できるユーザーがいません"
+      "noUsers": "現在、表示できるユーザーがいません",
+      "noNewThreads": "現在、新しいスレッドはありません。",
+      "changeFilters": "フィルターを変更して、もっと表示してみてください。"
+    },
+    "filters": {
+      "forYou": "おすすめ",
+      "trending": "トレンド"
+    },
+    "affinity": {
+      "commonThreads": "共通のスレッド {{count}} 件",
+      "interests": "興味"
     },
     "timeRange": {
       "all": "すべて",
@@ -318,6 +444,25 @@
   "notifications": {
     "title": "通知",
     "markAllRead": "すべて既読にする",
+    "subtitle": "アクティビティを最新の状態に保ちます。",
+    "unread": "未読",
+    "muteAll": "すべての通知をミュート",
+    "muteAllDesc": "通知を一時的に停止します。",
+    "pushTitle": "プッシュ通知",
+    "browserPush": "ブラウザプッシュ",
+    "browserPushDesc": "ブラウザでプッシュ通知を受け取ります。",
+    "mobilePush": "モバイルプッシュ",
+    "emailTitle": "メール通知",
+    "weeklyDigest": "週間ダイジェスト",
+    "weeklyDigestDesc": "週次のまとめをメールで受け取ります。",
+    "securityAlerts": "セキュリティアラート",
+    "activityTitle": "アクティビティ",
+    "activity": {
+      "likes": "いいね",
+      "comments": "コメント"
+    },
+    "followRequests": "フォローリクエスト",
+    "followedPosts": "フォロー中のユーザーの投稿",
     "empty": "通知はありません",
     "types": {
       "like": "あなたの投稿にいいねしました",
@@ -332,11 +477,12 @@
     "newMessage": "新規メッセージ",
     "searchConversations": "会話を検索...",
     "typeMessage": "メッセージを入力...",
-    "send": "Send",
+    "send": "送信",
+    "typing": "入力中…",
     "empty": "メッセージはありません",
     "noConversationSelected": "会話を選択してください",
-    "online": "Online",
-    "offline": "Offline",
+    "online": "オンライン",
+    "offline": "オフライン",
     "lastSeen": "最終オンライン {{time}}",
     "noConversationsFound": "会話が見つかりません",
     "noRecentConversations": "最近の会話はありません"
@@ -351,16 +497,30 @@
     "allowMessages": "メッセージを許可",
     "allowMessagesDesc": "誰でもダイレクトメッセージを送信できます",
     "allowFollow": "フォローを許可",
-    "allowFollowDesc": "誰でもあなたをフォローできます"
+    "allowFollowDesc": "誰でもあなたをフォローできます",
+    "postVisibility": "投稿の公開範囲",
+    "postVisibilityDesc": "投稿を誰に表示するか選択します。",
+    "commentVisibility": "コメントの公開範囲",
+    "commentVisibilityDesc": "誰がコメントできるか選択します。",
+    "tagApproval": "タグ承認",
+    "options": {
+      "public": "公開",
+      "private": "非公開",
+      "everyone": "全員",
+      "onlyMe": "自分のみ",
+      "nobody": "誰も",
+      "requireApproval": "承認が必要",
+      "allowAlways": "常に許可"
+    }
   },
   "uiPreferences": {
     "title": "表示設定",
     "subtitle": "VYBE の見た目をカスタマイズ",
     "appearance": "外観",
     "appearanceDesc": "テーマを選択します。",
-    "light": "Light",
-    "dark": "Dark",
-    "system": "System",
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム",
     "accentColor": "アクセントカラー",
     "accentColorDesc": "ボタンや強調表示の色を変更します",
     "hapticFeedback": "触覚フィードバック",
@@ -397,13 +557,123 @@
   "topics": {
     "all": "すべてのトピック",
     "scrollLeft": "左へスクロール",
-    "scrollRight": "右へスクロール"
+    "scrollRight": "右へスクロール",
+    "page": {
+      "title": "トピック",
+      "subtitle": "カテゴリーを探索してディスカッションに参加しましょう。",
+      "filters": {
+        "all": "すべて",
+        "trending": "トレンド",
+        "followed": "フォロー中"
+      },
+      "trendingSection": "トレンド",
+      "trendingBadge": "トレンド",
+      "followAction": "フォロー",
+      "unfollowAction": "フォロー解除",
+      "listTitleFollowed": "フォロー中のトピック",
+      "listTitleAll": "すべてのカテゴリー",
+      "followers": "フォロワー",
+      "empty": {
+        "searchTitle": "トピックが見つかりません",
+        "searchSubtitle": "「{{query}}」に一致するトピックはありません",
+        "clearSearch": "検索をクリア",
+        "followedEmpty": "まだトピックをフォローしていません。",
+        "exploreTopics": "トピックを探す",
+        "noTopics": "利用可能なトピックはありません。"
+      }
+    },
+    "items": {
+      "tech": {
+        "name": "テクノロジー",
+        "description": "テクノロジー、ガジェット、ソフトウェアの最新情報。"
+      },
+      "ai": {
+        "name": "AI",
+        "description": "人工知能、機械学習、そして自動化の未来。"
+      },
+      "art": {
+        "name": "アート",
+        "description": "絵画、彫刻、デジタルなど、視覚的な創造性のすべて。"
+      },
+      "music": {
+        "name": "音楽",
+        "description": "アルバム、ライブ、楽器、音楽理論についてのディスカッション。"
+      },
+      "gaming": {
+        "name": "ゲーム",
+        "description": "ビデオゲーム、eスポーツ、レビュー、ゲーマーコミュニティ。"
+      },
+      "crypto": {
+        "name": "暗号資産",
+        "description": "Bitcoin、Ethereum、DeFi など暗号資産の世界。"
+      },
+      "startups": {
+        "name": "スタートアップ",
+        "description": "起業、ベンチャーキャピタル、成功ストーリー。"
+      },
+      "design": {
+        "name": "デザイン",
+        "description": "UI/UX、グラフィックデザイン、建築、ビジュアルトレンド。"
+      },
+      "politics": {
+        "name": "政治",
+        "description": "政治ニュース、議論、社会経済的分析。"
+      },
+      "science": {
+        "name": "科学",
+        "description": "科学的発見、宇宙、生物学、研究。"
+      }
+    }
+  },
+  "favorites": {
+    "title": "お気に入り",
+    "savedCount": {
+      "zero": "{{count}} 件の保存済みスレッド",
+      "one": "{{count}} 件の保存済みスレッド",
+      "other": "{{count}} 件の保存済みスレッド"
+    },
+    "sort": {
+      "label": "並び替え",
+      "values": {
+        "title": "タイトル",
+        "topic": "トピック",
+        "data": "日付",
+        "autore": "作者"
+      }
+    },
+    "order": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "errors": {
+      "loadFailed": "お気に入りを読み込めませんでした。後でもう一度お試しください。"
+    },
+    "retry": "再試行",
+    "empty": {
+      "searchTitle": "結果が見つかりません",
+      "searchSubtitle": "「{{query}}」に一致するスレッドはありません。",
+      "resetFilters": "フィルターをリセット",
+      "noSaved": "保存済みスレッドはありません。"
+    },
+    "byAuthor": "{{username}}",
+    "published": "{{time}}に公開",
+    "saved": "{{time}}に保存",
+    "remove": "お気に入りから削除",
+    "toast": {
+      "removed": "お気に入りから削除しました",
+      "removeError": "削除中にエラーが発生しました"
+    }
   },
   "threads": {
     "hideConfirm": "このスレッドを非表示にしますか？",
     "hideThread": "スレッドを非表示",
     "newMessages": "新着メッセージ",
-    "replyPlaceholder": "返信を投稿..."
+    "replyPlaceholder": "返信を投稿...",
+    "tabs": {
+      "subscribed": "購読中",
+      "friends": "友達"
+    },
+    "empty": "ディスカッションが見つかりません。"
   },
   "errors": {
     "network": "ネットワークエラー",
@@ -440,8 +710,124 @@
       "delete": "削除"
     }
   },
+  "verifyEmail": {
+    "otpPlaceholder": "______"
+  },
+  "admin": {
+    "translations": {
+      "searchPlaceholder": "キーまたはテキストを検索..."
+    },
+    "posts": {
+      "searchPlaceholder": "本文または投稿者で検索..."
+    },
+    "users": {
+      "searchPlaceholder": "ユーザー名またはメールで検索..."
+    }
+  },
+  "footer": {
+    "links": {
+      "privacy": "プライバシーポリシー",
+      "terms": "利用規約",
+      "contact": "お問い合わせ"
+    },
+    "copyright": "© {{year}} VYBE Inc."
+  },
+  "terms": {
+    "pageTitle": "利用規約",
+    "pageMeta": "最終更新: 2026年3月",
+    "documentLines": [
+      "H2|**利用規約（概要）**",
+      "SUB|VYBE プラットフォーム",
+      "P|**バージョン：** 1.0 **施行日：** 03/03/2026 **最終更新：** 04/03/2026",
+      "SUB|1. はじめに・同意",
+      "P|本規約は、VYBE（**プラットフォーム**／**サービス**）へのアクセスおよび利用条件を定めます[1]。",
+      "P|運営者：**[運営者名]**（所在地：**[住所]**、税/VAT：**[コード]**）。",
+      "P|⚠️ **登録および利用により、本規約・プライバシーポリシー・クッキーポリシーに同意したものとみなされます。** 同意できない場合は直ちに利用を中止してください。",
+      "SUB|2. 用語（要約）",
+      "P|ユーザー：登録者。コンテンツ：投稿/コメント/メディア。アカウント：認証情報。フィード：表示される投稿の流れ。JWT：httpOnly Cookie に保存される認証トークン。",
+      "SUB|3. アカウントとセキュリティ",
+      "P|登録には **16歳以上**（GDPR第8条）[2] で、正確かつ最新の情報が必要です。",
+      "P|認証情報の共有、なりすまし、無許可のボット/スクレイピング、アカウントの譲渡は禁止です。",
+      "P|⚠️ 不正アクセスの疑いがある場合は **[セキュリティメール]** へ連絡してください。",
+      "SUB|4. プラットフォームの利用",
+      "P|テキスト/画像/動画の投稿、コメント、いいね、フォロー、リアルタイム通知（Socket.IO）が利用できます。",
+      "P|違法コンテンツ（暴力/テロ/CSAM）、差別・誹謗中傷、マルウェア、スパム/フィッシング、第三者の個人情報の無断公開は禁止です[3]。",
+      "SUB|5. 知的財産",
+      "P|投稿により、運営者に対し、プラットフォーム上での表示・提供に必要な範囲で、世界的・非独占・無償のライセンスを付与します。削除により終了しますが、技術的バックアップは **30日** 保持される場合があります。",
+      "P|ソースコード、デザイン、ロゴ、DB 等は運営者の権利に帰属し、無断複製やリバースエンジニアリングは禁止です[4]。",
+      "SUB|6. 免責・責任制限",
+      "P|VYBE は「現状有姿」かつ「提供可能な範囲」で提供され、常時稼働や完全無欠を保証しません。",
+      "P|法令で認められる範囲で、第三者のコンテンツや間接損害等について責任を負いません。責任総額の上限は **€100** です。",
+      "SUB|7. 変更・停止",
+      "P|規約は更新される場合があります。重要な変更はアプリ内/メール等で通知され、通知から **30日** 後の継続利用は同意とみなされます[6]。",
+      "P|📦 サービス終了時、60日以内にデータをエクスポート（JSON/CSV）できる場合があります。",
+      "SUB|8. 補償",
+      "P|ユーザーは、規約違反や投稿内容に起因する請求等について運営者を補償することに同意します。",
+      "SUB|9. 準拠法",
+      "P|本規約はイタリア法に準拠します。消費者については居住地の裁判所が管轄します（Art. 66-bis）[7]。",
+      "SUB|10. 連絡先",
+      "P|サポート：[サポートメール] • プライバシー：[EMAIL PRIVACY] • DMCA：[EMAIL DMCA] • セキュリティ：[セキュリティメール] • 住所：[住所、郵便番号、市区町村]",
+      "SUB|技術付録（要約）",
+      "P|フロントエンド: React 18 + Vite • バックエンド: Node.js + Express • DB: MongoDB • 認証: JWT • リアルタイム: Socket.IO • メディア: Cloudinary • アップロード: Multer"
+    ],
+    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
+  },
+  "rightSidebar": {
+    "newsTitle": "VYBEニュース",
+    "newsSubtitle": "VYBEに参加してトピックをフォローし、スレッドを保存し、ユーザーとつながろう。",
+    "whoToFollowTitle": "おすすめユーザー"
+  },
+  "languageSettings": {
+    "platformLanguage": "プラットフォーム言語",
+    "platformLanguageDesc": "インターフェース全体で使用する言語を選択します。",
+    "saving": "保存中…",
+    "saveSuccess": "保存しました",
+    "saveError": "保存できませんでした。もう一度お試しください。"
+  },
+  "offline": {
+    "title": "オフラインです",
+    "description": "インターネット接続がありません。一部の機能が利用できない場合があります。",
+    "backHome": "ホームへ戻る",
+    "retry": "再試行",
+    "banner": "⚡ オフラインです — 一部の機能は利用できません"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "description": "お探しのページが見つかりませんでした。",
+    "backHome": "ホームへ戻る"
+  },
+  "cookieBanner": {
+    "textBefore": "サービスを動作させるために技術的なCookieを使用します。詳しくは",
+    "privacyLink": "プライバシーポリシー",
+    "textAfter": "をご覧ください。",
+    "decline": "拒否",
+    "accept": "同意"
+  },
+  "activityIndicator": {
+    "dnd": "取り込み中：新しいスレッドを作成しています",
+    "active": "アクティビティを検出",
+    "idle": "アイドル"
+  },
+  "contact": {
+    "pageTitle": "お問い合わせ",
+    "subtitle": "質問や提案がありますか？お手伝いします。",
+    "channelsTitle": "次の方法でご連絡いただけます：",
+    "channels": {
+      "emailLabel": "メール：",
+      "twitterLabel": "Twitter/X：",
+      "addressLabel": "住所：",
+      "addressValue": "Via dell'Innovazione 42, 20100 Milan, Italy"
+    },
+    "supportHoursTitle": "サポート時間",
+    "supportHoursBody": "サポートチームは月曜〜金曜 9:00〜18:00（CET）に対応します。"
+  },
+  "privacyPolicy": {
+    "pageTitle": "プライバシーポリシー",
+    "pageMeta": "最終更新: 2026年3月3日",
+    "document": "H2|**VYBE プライバシーポリシー**\nP|VYBE（**当社**、**私たち**、または**プラットフォーム**）は、あなたのプライバシー保護に努めています。このプライバシーポリシーは、GDPR（EU規則2016/679）および適用されるイタリア法に従い、当社が個人データをどのように収集・利用・保管・保護するかを説明します。\nH2|1. 管理者\nP|管理者は **VYBE Social Network** です。\nP|登録事務所：**[FULL ADDRESS]** — VAT/Tax ID：**[VAT]** — Email：**privacy@vybe.social** — PEC：**[PEC ADDRESS]**。\nH2|2. 収集する個人データ\nSUB|2.1 お客様が提供するデータ\nP|登録情報：ユーザー名、メールアドレス、パスワード（ハッシュ化）。\nP|プロフィール情報：プロフィール画像、自己紹介、および公開を選択した情報。\nP|ユーザー生成コンテンツ：投稿、コメント、メディア、リアクション。\nP|ソーシャルのやり取り：フォロー／フォロワーの一覧。\nSUB|2.2 自動的に収集されるデータ\nP|技術情報：IPアドレス、ブラウザ種別、OS、画面解像度。\nP|利用情報：アクセス時刻、閲覧ページ、セッション時間、操作履歴。\nP|Cookie等：セッション識別子、設定、認証トークン（httpOnly CookieのJWT）。\nP|リアルタイム接続情報：Socket.IOにより管理されるオンライン／オフライン状態。\nSUB|2.3 特別カテゴリのデータ\nP|当社は、ユーザーが自発的に公開しない限り、特別カテゴリのデータを意図的に収集しません。\nH2|3. 目的と法的根拠\nP|当社は、サービス提供、認証、セキュリティ確保、ソーシャル機能（フォロー／いいね／コメント）の提供、サービス連絡、プラットフォーム改善のために個人データを処理します。\nP|法的根拠には、契約の履行（GDPR第6条1項b）、正当な利益（同f）、法的義務の遵守（同c）、必要に応じた同意（同a）などが含まれます。\nH2|4. セキュリティ対策\nP|当社は、リスクに応じた技術的・組織的対策（パスワードのハッシュ化、JWT認証、本番環境でのセキュアCookie、CORS許可リスト、入力検証、監視、バックアップ、アクセス制御等）を実施します。\nH2|5. 共有\nP|当社は、GDPRに準拠した契約の下で、許可された担当者および信頼できる処理者とデータを共有する場合があります。\nP|例：**Cloudinary**（メディアホスティング）、**MongoDB Atlas**（データベース）、**[Hosting Provider]**（インフラ）。\nH2|6. 国際移転\nP|EEA域外への移転がある場合、標準契約条項（SCC）または十分性認定などの適切な保護措置に基づきます。\nH2|7. 保管期間\nP|当社は、目的達成に必要な期間および法令で求められる期間に限りデータを保持します。期間はデータ種別により異なります。\nH2|8. お客様の権利\nP|アクセス、訂正、消去、制限、データポータビリティ、異議申立ての権利を行使でき、該当する場合は同意を撤回できます。\nP|権利行使は **privacy@vybe.social** までご連絡ください。\nH2|9. Cookie\nP|当社はサービス提供とセキュリティ確保のためにCookie等を使用します。設定はブラウザから管理できます。\nH2|10. 連絡先\nP|プライバシーに関するお問い合わせは **privacy@vybe.social** へご連絡ください。"
+  },
   "nav": {
-    "home": "Home",
+    "home": "ホーム",
     "explore": "探索",
     "notifications": "通知",
     "messages": "メッセージ",

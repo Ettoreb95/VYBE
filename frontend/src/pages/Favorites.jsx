@@ -6,6 +6,7 @@ import { getFavorites } from '../api/favoritesApi';
 import { removePostFromFavorites } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
 import { useFormatters } from '../hooks/useFormatters';
+import { useLanguage } from '../contexts/LanguageContext';
 
 // --- COMPONENT STATE ---
 const Favorites = () => {
@@ -14,6 +15,7 @@ const Favorites = () => {
   const dispatch = useDispatch();
   const { addToast } = useToast();
   const formatters = useFormatters();
+  const { t } = useLanguage();
   const [favorites, setFavorites] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -31,7 +33,7 @@ const Favorites = () => {
         setError(null);
       } catch (err) {
         console.error('Failed to fetch favorites', err);
-        setError('Impossibile caricare i preferiti. Riprova più tardi.');
+        setError(t('favorites.errors.loadFailed'));
       } finally {
         setIsLoading(false);
       }
@@ -130,12 +132,12 @@ const Favorites = () => {
       setTimeout(() => {
         setFavorites((prev) => prev.filter((f) => f.post?._id !== postId));
         setIsRemoving(null);
-        addToast('Rimosso dai preferiti', 'success');
+        addToast(t('favorites.toast.removed'), 'success');
       }, 300);
     } catch (error) {
       console.error('Failed to remove favorite', error);
       setIsRemoving(null);
-      addToast('Errore durante la rimozione', 'error');
+      addToast(t('favorites.toast.removeError'), 'error');
     }
   };
 
@@ -151,9 +153,11 @@ const Favorites = () => {
   return (
     <div className="max-w-2xl mx-auto">
       {/* 【A】HEADER SEZIONE */}
-      <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-2 px-4 md:px-0">Preferiti</h1>
+      <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-2 px-4 md:px-0">
+        {t('favorites.title')}
+      </h1>
       <p className="text-sm text-[var(--text-muted)] mb-4 px-4 md:px-0">
-        {sorted.length} thread salvati
+        {t('favorites.savedCount', { count: sorted.length })}
       </p>
 
       <div className="flex items-center justify-between mb-4 px-4 md:px-0">
@@ -162,7 +166,14 @@ const Favorites = () => {
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             className="flex items-center gap-2 px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-secondary)] hover:border-[var(--border-medium)] transition-colors"
           >
-            <span>Ordina per: {sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}</span>
+            <span>
+              {t('favorites.sort.label')}:{' '}
+              {t(
+                `favorites.sort.values.${sortBy === 'titolo' ? 'title' : sortBy}`,
+                undefined,
+                sortBy,
+              )}
+            </span>
             <ChevronDown
               size={14}
               className={`transition-transform duration-200 ${isMenuOpen ? 'rotate-180' : ''}`}
@@ -184,7 +195,11 @@ const Favorites = () => {
                       : 'text-[var(--text-secondary)]'
                   }`}
                 >
-                  {value.charAt(0).toUpperCase() + value.slice(1)}
+                  {t(
+                    `favorites.sort.values.${value === 'titolo' ? 'title' : value}`,
+                    undefined,
+                    value,
+                  )}
                 </button>
               ))}
             </div>
@@ -194,7 +209,7 @@ const Favorites = () => {
         <button
           onClick={() => setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
           className="p-1.5 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
-          title={sortDir === 'asc' ? 'Ordine crescente' : 'Ordine decrescente'}
+          title={sortDir === 'asc' ? t('favorites.order.asc') : t('favorites.order.desc')}
         >
           {sortDir === 'asc' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
@@ -224,7 +239,7 @@ const Favorites = () => {
               onClick={() => window.location.reload()}
               className="mt-4 px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
             >
-              Riprova
+              {t('favorites.retry')}
             </button>
           </div>
         ) : isLoading ? (
@@ -237,15 +252,17 @@ const Favorites = () => {
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
                 <Search className="w-8 h-8 text-[var(--text-muted)] opacity-50" />
               </div>
-              <p className="text-[var(--text-secondary)] font-medium">Nessun risultato trovato</p>
+              <p className="text-[var(--text-secondary)] font-medium">
+                {t('favorites.empty.searchTitle')}
+              </p>
               <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
-                Nessun thread corrisponde alla tua ricerca "{filterText}".
+                {t('favorites.empty.searchSubtitle', { query: filterText })}
               </p>
               <button
                 onClick={() => handleFilterChange('')}
                 className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
               >
-                Reset filtri
+                {t('favorites.empty.resetFilters')}
               </button>
             </div>
           ) : (
@@ -253,7 +270,7 @@ const Favorites = () => {
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-base)] mb-4">
                 <Bookmark className="w-8 h-8 text-[var(--text-muted)]" />
               </div>
-              <p className="text-[var(--text-secondary)]">Nessun thread salvato.</p>
+              <p className="text-[var(--text-secondary)]">{t('favorites.empty.noSaved')}</p>
             </div>
           )
         ) : (
@@ -297,7 +314,7 @@ const Favorites = () => {
 
                   {/* Riga 2: autore */}
                   <p className="text-sm text-[var(--text-secondary)] mb-2">
-                    Di {fav.post.author?.username}
+                    {t('favorites.byAuthor', { username: fav.post.author?.username || '' })}
                   </p>
 
                   {/* Riga 3: stats + timestamp */}
@@ -309,9 +326,11 @@ const Favorites = () => {
                       <MessageCircle size={12} /> {formatters.compact(fav.post.commentsCount)}
                     </span>
                     <span className="hidden sm:inline">·</span>
-                    <span>pubblicato {formatters.relative(fav.post.createdAt)}</span>
+                    <span>
+                      {t('favorites.published', { time: formatters.relative(fav.post.createdAt) })}
+                    </span>
                     <span>·</span>
-                    <span>salvato {formatters.relative(fav.savedAt)}</span>
+                    <span>{t('favorites.saved', { time: formatters.relative(fav.savedAt) })}</span>
                   </div>
                 </div>
 
@@ -322,7 +341,7 @@ const Favorites = () => {
                     handleRemove(fav.post._id);
                   }}
                   className="flex-shrink-0 self-start p-1.5 rounded-full text-[var(--accent)] hover:text-[var(--error)] hover:bg-[var(--bg-hover)] transition-colors"
-                  title="Rimuovi dai preferiti"
+                  title={t('favorites.remove')}
                 >
                   <Bookmark size={16} fill="currentColor" />
                 </button>

@@ -137,12 +137,12 @@ const NotificationSettings = () => {
 
         <SectionHeader title={t('notifications.activityTitle', 'Activity Notifications')} />
         <ToggleSwitch
-          label={t('feed.like')}
+          label={t('notifications.activity.likes')}
           checked={notifications.likes}
           onChange={(val) => handleToggle('likes', val)}
         />
         <ToggleSwitch
-          label={t('feed.comment')}
+          label={t('notifications.activity.comments')}
           checked={notifications.comments}
           onChange={(val) => handleToggle('comments', val)}
         />

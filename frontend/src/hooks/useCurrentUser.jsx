@@ -21,7 +21,7 @@ const useCurrentUser = () => {
   }, [currentUser?.uiPrefs?.fontSize]);
 
   useEffect(() => {
-    applyAccentColor(currentUser?.uiPrefs?.accentColor || '#6366f1');
+    applyAccentColor(currentUser?.uiPrefs?.accentColor || '#8b5a3c');
   }, [currentUser?.uiPrefs?.accentColor]);
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useThreadMeta } from '../hooks/useThreadMeta';
 import { ArrowLeft, Heart, MessageCircle, Share2, Send, MoreHorizontal } from 'lucide-react';
 import useCurrentUser from '../hooks/useCurrentUser';
+import { useLanguage } from '../contexts/LanguageContext';
 import { fetchPostById, fetchComments, createComment, toggleLikePost } from '../api/threads';
 import { votePoll, exportPollToCSV } from '../api/postApi';
 import { getThreadById, getThreadComments } from '../utils/mockExploreAlgorithms';
@@ -14,6 +15,7 @@ const ThreadDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useCurrentUser();
+  const { t } = useLanguage();
 
   const [post, setPost] = useState(null);
 
@@ -482,7 +484,7 @@ const ThreadDetail = () => {
                 <textarea
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
-                  placeholder="Scrivi una risposta..."
+                  placeholder={t('threads.replyPlaceholder')}
                   className="flex-1 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl px-4 py-2 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none h-10 min-h-[40px] max-h-32"
                   rows={1}
                 />

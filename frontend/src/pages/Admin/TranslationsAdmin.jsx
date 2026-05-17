@@ -4,10 +4,10 @@ import { localeSchema } from '../../locales/schema';
 import { useFormatters } from '../../hooks/useFormatters';
 
 // Import base locales
-import it from '../../locales/it';
-import en from '../../locales/en';
-import es from '../../locales/es';
-import fr from '../../locales/fr';
+import it from '../../locales/it.json';
+import en from '../../locales/en.json';
+import es from '../../locales/es.json';
+import fr from '../../locales/fr.json';
 
 // Configuration
 const STORAGE_KEY_OVERRIDES = 'vybe_i18n_overrides';
@@ -316,7 +316,7 @@ const TranslationsAdmin = () => {
       <div className="bg-[var(--bg-surface)] p-4 rounded-lg shadow mb-6 flex flex-wrap gap-4 items-center">
         <input
           type="text"
-          placeholder="Search keys or text..."
+          placeholder={_t('admin.translations.searchPlaceholder')}
           className="bg-[var(--bg-input)] border border-[var(--border)] rounded px-3 py-2 text-sm w-64 focus:outline-none focus:border-[var(--accent)]"
           value={filters.search}
           onChange={(e) => setFilters({ ...filters, search: e.target.value })}

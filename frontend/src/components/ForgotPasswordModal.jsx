@@ -32,18 +32,6 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
     [],
   );
 
-  const questionLabels = useMemo(
-    () => ({
-      birth_city: 'In quale città sei nato?',
-      first_pet: 'Nome del tuo primo animale domestico?',
-      first_school: 'Nome della tua prima scuola?',
-      favorite_teacher: 'Nome del tuo insegnante preferito?',
-      childhood_nickname: 'Qual era il tuo soprannome da bambino?',
-      first_job: 'Qual è stato il tuo primo lavoro?',
-    }),
-    [],
-  );
-
   if (!isOpen) return null;
 
   const handleClose = () => {
@@ -78,9 +66,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
         const questions = Array.isArray(res?.data?.questions) ? res.data.questions : [];
         if (!challengeToken || questions.length === 0) {
           setStatus('error');
-          setErrorMessage(
-            "Recupero tramite domande non disponibile per questo account. Usa l'invio email.",
-          );
+          setErrorMessage(t('auth.forgot.sqUnavailable'));
           return;
         }
         setSqChallengeToken(challengeToken);
@@ -111,12 +97,12 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
     }
     if (!sqChallengeToken) {
       setStatus('error');
-      setErrorMessage('Sessione di recupero scaduta. Riprova.');
+      setErrorMessage(t('auth.forgot.sqExpired'));
       return;
     }
     if (!sqNewPassword || sqNewPassword !== sqConfirmPassword) {
       setStatus('error');
-      setErrorMessage('Le password non coincidono.');
+      setErrorMessage(t('auth.forgot.passwordMismatch'));
       return;
     }
     const answers = sqQuestions.map((qid) => ({
@@ -125,7 +111,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
     }));
     if (answers.some((a) => !String(a.answer || '').trim())) {
       setStatus('error');
-      setErrorMessage('Completa tutte le risposte.');
+      setErrorMessage(t('auth.forgot.completeAllAnswers'));
       return;
     }
 
@@ -222,7 +208,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                     : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
                 }`}
               >
-                Email
+                {t('auth.forgot.mode.email')}
               </button>
               <button
                 type="button"
@@ -238,7 +224,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                     : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
                 }`}
               >
-                Domande
+                {t('auth.forgot.mode.securityQuestions')}
               </button>
             </div>
 
@@ -278,7 +264,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                 {sqQuestions.map((qid) => (
                   <div key={qid}>
                     <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
-                      {questionLabels[qid] || qid}
+                      {t(`auth.securityQuestions.questions.${qid}`, undefined, qid)}
                     </label>
                     <input
                       type="text"
@@ -292,7 +278,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
 
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
-                    Nuova password
+                    {t('auth.forgot.newPasswordLabel')}
                   </label>
                   <input
                     type="password"
@@ -305,7 +291,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
-                    Conferma password
+                    {t('auth.forgot.confirmPasswordLabel')}
                   </label>
                   <input
                     type="password"
@@ -322,7 +308,9 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                   disabled={status === 'loading'}
                   className={`w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${status === 'loading' ? 'bg-[var(--accent-soft)] cursor-not-allowed' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
                 >
-                  {status === 'loading' ? t('auth.forgot.sending') : 'Recupera account'}
+                  {status === 'loading'
+                    ? t('auth.forgot.sending')
+                    : t('auth.forgot.recoverAccount')}
                 </button>
 
                 <button
@@ -339,7 +327,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                   }}
                   className="w-full py-2 px-4 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium rounded-[var(--radius-md)] transition-colors border border-[var(--border-subtle)]"
                 >
-                  Indietro
+                  {t('common.back')}
                 </button>
               </form>
             ) : (
@@ -371,7 +359,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                   {status === 'loading'
                     ? t('auth.forgot.sending')
                     : mode === 'securityQuestions'
-                      ? 'Continua'
+                      ? t('auth.forgot.continue')
                       : t('auth.forgot.sendLink')}
                 </button>
               </form>

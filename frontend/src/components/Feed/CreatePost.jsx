@@ -529,7 +529,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                         </span>
                         <input
                           type="url"
-                          placeholder="Incolla qui il link (YouTube, Vimeo, SoundCloud...)"
+                          placeholder={t('feed.mediaLinkPlaceholder')}
                           value={mediaLink}
                           onChange={handleMediaLinkChange}
                           className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-full pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-[var(--accent)] transition-all"
@@ -681,8 +681,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                     readOnly
                     disabled
                     className="bg-transparent text-sm text-[var(--text-secondary)] placeholder-[var(--text-muted)] focus:outline-none w-24 sm:w-32 truncate font-medium cursor-pointer opacity-100"
-                    placeholder="Etichetta"
-                    aria-label="Etichetta"
+                    placeholder={t('feed.labelPlaceholder')}
+                    aria-label={t('feed.labelPlaceholder')}
                     tabIndex="-1"
                   />
                   <select

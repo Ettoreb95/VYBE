@@ -64,7 +64,7 @@ export default function TwoFactorSetup() {
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="000000"
+                placeholder={t('accountSecurity.codePlaceholder')}
                 value={token}
                 onChange={(e) => setToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="px-3 py-2 border border-[var(--border)] rounded-md bg-[var(--bg-base)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] w-32 text-center tracking-widest"

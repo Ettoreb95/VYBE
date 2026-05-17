@@ -5,12 +5,14 @@ import { useFormatters } from '../hooks/useFormatters';
 import { getTopicById, getThreadsByTopic } from '../data/mockTopics';
 import ThreadCardReadOnly from '../components/Explore/ThreadCardReadOnly';
 import TopicQuickNav from '../components/Explore/TopicQuickNav';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const TopicDetail = () => {
   const { topicId } = useParams();
   const formatters = useFormatters();
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
 
   // State
   const [topic, setTopic] = useState(null);
@@ -137,11 +139,13 @@ const TopicDetail = () => {
                 <topic.icon size={32} />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-[var(--text-primary)]">{topic.name}</h1>
+                <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+                  {t(`topics.items.${topic.id}.name`, undefined, topic.name)}
+                </h1>
                 <div className="flex items-center gap-4 text-sm text-[var(--text-secondary)] mt-1">
                   <span className="flex items-center gap-1">
                     <Users size={14} />
-                    {formatters.compact(topic.followers)} followers
+                    {formatters.compact(topic.followers)} {t('topics.page.followers')}
                   </span>
                 </div>
               </div>
@@ -161,16 +165,16 @@ const TopicDetail = () => {
               {isFollowing ? (
                 <>
                   <Check size={16} />
-                  Seguito
+                  {t('topics.page.filters.followed')}
                 </>
               ) : (
-                'Segui Topic'
+                t('topics.page.followAction')
               )}
             </button>
           </div>
 
           <p className="mt-4 text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            {topic.description}
+            {t(`topics.items.${topic.id}.description`, undefined, topic.description)}
           </p>
         </div>
       </div>

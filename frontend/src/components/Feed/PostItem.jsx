@@ -329,7 +329,7 @@ const PostItem = ({ post }) => {
         <div className="flex gap-2">
           <button
             onClick={handleLike}
-            aria-label={isLiked ? t('feed.unlike') : t('feed.like')}
+            aria-label={isLiked ? t('feed.actions.unlike') : t('feed.actions.like')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${
               isLiked
                 ? 'bg-[var(--accent-soft)] text-[var(--accent)]'

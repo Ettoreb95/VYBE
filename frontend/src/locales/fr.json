@@ -3,13 +3,38 @@
     "title": "Paramètres",
     "loading": "Chargement des paramètres...",
     "loginRequired": "Connectez-vous pour modifier les paramètres",
+    "saved": "Enregistré",
     "tabs": {
       "profile": "Profil",
       "privacy": "Confidentialité",
       "notifications": "Notifications",
       "preferences": "Préférences",
       "account": "Compte",
-      "language": "Langue"
+      "language": "Langue",
+      "security": "Sécurité",
+      "appearance": "Apparence",
+      "danger": "Zone dangereuse"
+    },
+    "account": {
+      "title": "Compte",
+      "subtitle": "Modifiez l’e-mail, le nom d’utilisateur et le mot de passe.",
+      "changeEmail": "Modifier l’e-mail",
+      "changeUsername": "Modifier le nom d’utilisateur",
+      "usernameUnavailable": "Nom d’utilisateur indisponible",
+      "changePassword": "Modifier le mot de passe"
+    },
+    "security": {
+      "title": "Sécurité",
+      "disable2FA": "Désactiver la 2FA",
+      "noActiveSessions": "Aucune session active trouvée.",
+      "device": "Appareil",
+      "revoke": "Révoquer",
+      "accessLogs": "Historique des accès",
+      "noRecentAccess": "Aucun accès récent."
+    },
+    "danger": {
+      "subtitle": "Supprimez définitivement votre compte et toutes les données.",
+      "deleteAccount": "Supprimer le compte"
     }
   },
   "language": {
@@ -24,10 +49,23 @@
       "en": "English",
       "es": "Español",
       "fr": "Français"
+    },
+    "names": {
+      "it": "Italien",
+      "en": "Anglais",
+      "de": "Allemand",
+      "fr": "Français",
+      "es": "Espagnol",
+      "pt-BR": "Portugais (Brésil)",
+      "ru": "Russe",
+      "tr": "Turc",
+      "ja": "Japonais",
+      "ar": "Arabe",
+      "zh-CN": "Chinois (simplifié)"
     }
   },
   "navbar": {
-    "home": "Home",
+    "home": "Accueil",
     "explore": "Explorer",
     "messages": "Messages",
     "notifications": "Notifications",
@@ -37,7 +75,9 @@
     "create_post": "Nouveau post",
     "favorites": "Favoris",
     "topics": "Sujets",
-    "status": "Statut"
+    "status": "Statut",
+    "menu": "Menu",
+    "userMenu": "Menu utilisateur"
   },
   "feed": {
     "relevant": "Pertinent",
@@ -67,7 +107,10 @@
     },
     "errors": {
       "fileTooLarge": "Fichier trop volumineux (max 50 Mo)",
-      "unsupportedFormat": "Format non pris en charge"
+      "unsupportedFormat": "Format non pris en charge",
+      "commentError": "Impossible de publier le commentaire. Réessayez.",
+      "voteError": "Impossible d’envoyer votre vote. Réessayez.",
+      "exportError": "Impossible d’exporter les résultats. Réessayez."
     },
     "pollQuestionError": "Veuillez saisir une question",
     "pollOptionError": "Les options ne peuvent pas être vides",
@@ -83,6 +126,8 @@
     },
     "newPost": "Nouveau post",
     "placeholder": "À quoi pensez-vous ?",
+    "mediaLinkPlaceholder": "Collez ici le lien (YouTube, Vimeo, SoundCloud...)",
+    "labelPlaceholder": "Libellé",
     "like": {
       "one": "{{count}} j’aime",
       "other": "{{count}} j’aime"
@@ -118,7 +163,20 @@
       "submit": "Publier",
       "success": "Post publié !",
       "cancel": "Annuler"
-    }
+    },
+    "pollResultsFilename": "sondage",
+    "topics": {
+      "insight": "Insight"
+    },
+    "interactionScore": "Score d’engagement",
+    "openDiscussion": "Ouvrir la discussion",
+    "removeFromFavorites": "Retirer des favoris",
+    "addToFavorites": "Ajouter aux favoris",
+    "postOptions": "Options du post",
+    "commentCategory": "Catégorie de commentaire",
+    "commentPlaceholder": "Écrire un commentaire...",
+    "sendComment": "Envoyer",
+    "noCommentsYet": "Aucun commentaire pour le moment"
   },
   "threadModal": {
     "title": "Sélectionner un fil",
@@ -127,25 +185,40 @@
     "unknownUser": "Utilisateur inconnu"
   },
   "common": {
+    "metaTitle": "VYBE",
+    "metaDescription": "Connectez-vous, partagez et grandissez avec VYBE.",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
     "loading": "Chargement...",
-    "error": "Error",
+    "error": "Erreur",
     "success": "Succès",
     "confirm": "Confirmer",
     "close": "Fermer",
+    "show": "Afficher",
+    "hide": "Masquer",
     "back": "Retour",
     "backHome": "Retour à l’accueil",
-    "search": "Search",
+    "search": "Rechercher",
     "noResults": "Aucun résultat",
     "seeAll": "Voir tout",
     "required": "Obligatoire",
     "optional": "Optionnel",
+    "backToTop": "Retour en haut",
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "user": "Utilisateur",
+    "thread": "Thread",
+    "terms": "Conditions",
+    "cookies": "Cookies",
+    "available": "Disponible",
     "views": "Vues",
     "posted_by": "Publié par",
     "date_format": "{{date}} à {{time}}"
+  },
+  "validation": {
+    "emailRequired": "L’email est obligatoire"
   },
   "auth": {
     "login": "Connexion",
@@ -188,10 +261,32 @@
     "forgot": {
       "title": "Récupérer le mot de passe",
       "instructions": "Saisissez votre email et nous vous enverrons un lien de réinitialisation.",
+      "mode": {
+        "email": "Email",
+        "securityQuestions": "Questions de sécurité"
+      },
       "sending": "Envoi...",
+      "continue": "Continuer",
       "sendLink": "Envoyer le lien",
       "success": "Vérifiez votre email pour le lien de récupération.",
+      "recoverAccount": "Récupérer le compte",
+      "sqUnavailable": "La récupération via questions de sécurité n’est pas disponible pour ce compte. Utilisez la récupération par email.",
+      "sqExpired": "La session de récupération a expiré. Réessayez.",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "completeAllAnswers": "Veuillez répondre à toutes les questions.",
+      "newPasswordLabel": "Nouveau mot de passe",
+      "confirmPasswordLabel": "Confirmer le mot de passe",
       "errorGeneric": "Une erreur est survenue. Réessayez plus tard."
+    },
+    "securityQuestions": {
+      "questions": {
+        "birth_city": "Dans quelle ville êtes-vous né(e) ?",
+        "first_pet": "Quel était le nom de votre premier animal de compagnie ?",
+        "first_school": "Quel était le nom de votre première école ?",
+        "favorite_teacher": "Quel était le nom de votre professeur préféré ?",
+        "childhood_nickname": "Quel était votre surnom d’enfant ?",
+        "first_job": "Quel a été votre premier emploi ?"
+      }
     }
   },
   "accountSecurity": {
@@ -215,14 +310,19 @@
     "enable2FA": "Activer la 2FA",
     "scanQR": "Scannez avec Google Authenticator / Aegis / Raivo :",
     "enterCode": "Entrez le code à 6 chiffres :",
+    "codePlaceholder": "000000",
     "2faSuccess": "2FA activée avec succès !",
     "setupError": "Erreur lors de la configuration 2FA",
     "invalidCode": "Code invalide",
-    "qrAlt": "QR Code pour la 2FA"
+    "qrAlt": "QR Code pour la 2FA",
+    "securityQuestions": {
+      "answerPlaceholder": "Réponse"
+    }
   },
   "profileForm": {
     "name": "Prénom",
     "surname": "Nom",
+    "birthDate": "Date de naissance",
     "age": "Âge",
     "sex": "Sexe",
     "select": "Sélectionner...",
@@ -276,18 +376,33 @@
       "f": "Admin"
     },
     "location": "Localisation",
-    "website": "Website",
-    "joined": "Joined",
+    "website": "Site web",
+    "joined": "A rejoint",
     "no_posts": "Aucun post",
     "follow": "Suivre",
     "unfollow": "Ne plus suivre",
     "loadError": "Erreur lors du chargement du profil",
     "followed": "Vous suivez maintenant {{username}}",
     "unfollowed": "Vous ne suivez plus {{username}}",
-    "notFound": "Profil introuvable"
+    "notFound": "Profil introuvable",
+    "noBio": "Aucune bio",
+    "changeAvatar": "Changer d’avatar",
+    "linkCopied": "Lien du profil copié",
+    "message": "Message",
+    "blockUser": "Bloquer l’utilisateur",
+    "reportUser": "Signaler l’utilisateur",
+    "threads": "Fils",
+    "likes": "J’aime",
+    "media": "Médias",
+    "noLikes": "Aucun like à afficher",
+    "noPosts": "Aucun post à afficher",
+    "createFirstPost": "Créez votre premier post",
+    "noThreads": "Aucun fil à afficher",
+    "userBlocked": "Cet utilisateur est bloqué"
   },
   "explore": {
     "title": "Explorer",
+    "subtitle": "Découvrez des fils, des sujets et des personnes.",
     "trending": "Tendances",
     "suggested": "Suggéré pour vous",
     "searchPlaceholder": "Rechercher sur VYBE",
@@ -298,10 +413,21 @@
     "noResultsDesc": "Aucun résultat pour \"{{query}}\"",
     "resetFilters": "Réinitialiser les filtres",
     "action": {
-      "loadMore": "Charger plus"
+      "loadMore": "Charger plus",
+      "visitProfile": "Voir le profil"
     },
     "empty": {
-      "noUsers": "Aucun utilisateur à découvrir pour le moment"
+      "noUsers": "Aucun utilisateur à découvrir pour le moment",
+      "noNewThreads": "Aucun nouveau fil pour le moment.",
+      "changeFilters": "Essayez de modifier les filtres pour en voir plus."
+    },
+    "filters": {
+      "forYou": "Pour vous",
+      "trending": "Tendances"
+    },
+    "affinity": {
+      "commonThreads": "{{count}} fils en commun",
+      "interests": "Centres d’intérêt"
     },
     "timeRange": {
       "all": "Tout le temps",
@@ -317,8 +443,27 @@
   },
   "notifications": {
     "title": "Notifications",
+    "subtitle": "Restez à jour avec votre activité.",
     "markAllRead": "Tout marquer comme lu",
+    "unread": "Non lues",
     "empty": "Aucune notification",
+    "muteAll": "Mettre en sourdine toutes les notifications",
+    "muteAllDesc": "Mettre temporairement en pause toutes les notifications.",
+    "pushTitle": "Notifications push",
+    "browserPush": "Push navigateur",
+    "browserPushDesc": "Recevez des notifications push dans votre navigateur.",
+    "mobilePush": "Push mobile",
+    "emailTitle": "Notifications par email",
+    "weeklyDigest": "Récapitulatif hebdomadaire",
+    "weeklyDigestDesc": "Recevez un résumé hebdomadaire par email.",
+    "securityAlerts": "Alertes de sécurité",
+    "activityTitle": "Activité",
+    "activity": {
+      "likes": "J’aime",
+      "comments": "Commentaires"
+    },
+    "followRequests": "Demandes d’abonnement",
+    "followedPosts": "Posts des personnes que vous suivez",
     "types": {
       "like": "a aimé votre post",
       "comment": "a commenté votre post",
@@ -331,12 +476,13 @@
     "title": "Messages",
     "newMessage": "Nouveau message",
     "searchConversations": "Rechercher des conversations...",
+    "typing": "Saisie…",
     "typeMessage": "Écrire un message...",
-    "send": "Send",
+    "send": "Envoyer",
     "empty": "Aucun message",
     "noConversationSelected": "Sélectionnez une conversation",
-    "online": "Online",
-    "offline": "Offline",
+    "online": "En ligne",
+    "offline": "Hors ligne",
     "lastSeen": "Vu pour la dernière fois {{time}}",
     "noConversationsFound": "Aucune conversation trouvée",
     "noRecentConversations": "Aucune conversation récente"
@@ -351,16 +497,30 @@
     "allowMessages": "Autoriser les messages",
     "allowMessagesDesc": "Tout le monde peut vous envoyer des messages privés",
     "allowFollow": "Autoriser le suivi",
-    "allowFollowDesc": "Tout le monde peut vous suivre"
+    "allowFollowDesc": "Tout le monde peut vous suivre",
+    "postVisibility": "Visibilité des posts",
+    "postVisibilityDesc": "Choisissez qui peut voir vos posts.",
+    "commentVisibility": "Visibilité des commentaires",
+    "commentVisibilityDesc": "Choisissez qui peut commenter vos posts.",
+    "tagApproval": "Approbation des tags",
+    "options": {
+      "public": "Public",
+      "private": "Privé",
+      "everyone": "Tout le monde",
+      "onlyMe": "Moi uniquement",
+      "nobody": "Personne",
+      "requireApproval": "Approbation requise",
+      "allowAlways": "Toujours autoriser"
+    }
   },
   "uiPreferences": {
     "title": "Préférences d’interface",
     "subtitle": "Personnalisez l’apparence de VYBE",
     "appearance": "Apparence",
     "appearanceDesc": "Choisissez votre thème préféré.",
-    "light": "Light",
-    "dark": "Dark",
-    "system": "System",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
     "accentColor": "Couleur principale",
     "accentColorDesc": "Personnalisez la couleur des boutons et des éléments actifs",
     "hapticFeedback": "Retour haptique",
@@ -397,13 +557,123 @@
   "topics": {
     "all": "Tous les sujets",
     "scrollLeft": "Faire défiler à gauche",
-    "scrollRight": "Faire défiler à droite"
+    "scrollRight": "Faire défiler à droite",
+    "page": {
+      "title": "Sujets",
+      "subtitle": "Explorez les catégories et rejoignez les discussions.",
+      "filters": {
+        "all": "Tous",
+        "trending": "Tendance",
+        "followed": "Suivis"
+      },
+      "trendingSection": "Tendances",
+      "trendingBadge": "Tendance",
+      "followAction": "Suivre",
+      "unfollowAction": "Ne plus suivre",
+      "listTitleFollowed": "Sujets suivis",
+      "listTitleAll": "Toutes les catégories",
+      "followers": "abonnés",
+      "empty": {
+        "searchTitle": "Aucun sujet trouvé",
+        "searchSubtitle": "Aucun sujet ne correspond à \"{{query}}\"",
+        "clearSearch": "Effacer la recherche",
+        "followedEmpty": "Vous ne suivez encore aucun sujet.",
+        "exploreTopics": "Explorer les sujets",
+        "noTopics": "Aucun sujet disponible."
+      }
+    },
+    "items": {
+      "tech": {
+        "name": "Technologie",
+        "description": "Dernières nouveautés du monde de la technologie, des gadgets et des logiciels."
+      },
+      "ai": {
+        "name": "IA",
+        "description": "Intelligence artificielle, Machine Learning et l'avenir de l'automatisation."
+      },
+      "art": {
+        "name": "Art",
+        "description": "Peinture, sculpture, numérique et tout ce qui relève de la créativité visuelle."
+      },
+      "music": {
+        "name": "Musique",
+        "description": "Discussions sur les albums, concerts, instruments et théorie musicale."
+      },
+      "gaming": {
+        "name": "Gaming",
+        "description": "Jeux vidéo, eSports, critiques et communautés de joueurs."
+      },
+      "crypto": {
+        "name": "Crypto",
+        "description": "Bitcoin, Ethereum, DeFi et l'univers des cryptomonnaies."
+      },
+      "startups": {
+        "name": "Startups",
+        "description": "Entrepreneuriat, capital-risque et histoires de réussite."
+      },
+      "design": {
+        "name": "Design",
+        "description": "UI/UX, design graphique, architecture et tendances visuelles."
+      },
+      "politics": {
+        "name": "Politique",
+        "description": "Actualité politique, débats et analyses socio-économiques."
+      },
+      "science": {
+        "name": "Science",
+        "description": "Découvertes scientifiques, espace, biologie et recherche."
+      }
+    }
+  },
+  "favorites": {
+    "title": "Favoris",
+    "savedCount": {
+      "zero": "{{count}} fils enregistrés",
+      "one": "{{count}} fil enregistré",
+      "other": "{{count}} fils enregistrés"
+    },
+    "sort": {
+      "label": "Trier par",
+      "values": {
+        "title": "Titre",
+        "topic": "Sujet",
+        "data": "Date",
+        "autore": "Auteur"
+      }
+    },
+    "order": {
+      "asc": "Ordre croissant",
+      "desc": "Ordre décroissant"
+    },
+    "errors": {
+      "loadFailed": "Impossible de charger les favoris. Réessayez plus tard."
+    },
+    "retry": "Réessayer",
+    "empty": {
+      "searchTitle": "Aucun résultat",
+      "searchSubtitle": "Aucun fil ne correspond à votre recherche \"{{query}}\".",
+      "resetFilters": "Réinitialiser les filtres",
+      "noSaved": "Aucun fil enregistré."
+    },
+    "byAuthor": "Par {{username}}",
+    "published": "publié {{time}}",
+    "saved": "enregistré {{time}}",
+    "remove": "Retirer des favoris",
+    "toast": {
+      "removed": "Retiré des favoris",
+      "removeError": "Erreur lors de la suppression"
+    }
   },
   "threads": {
     "hideConfirm": "Voulez-vous masquer ce fil ?",
     "hideThread": "Masquer le fil",
     "newMessages": "Nouveaux messages",
-    "replyPlaceholder": "Publiez votre réponse..."
+    "replyPlaceholder": "Publiez votre réponse...",
+    "tabs": {
+      "subscribed": "Abonnements",
+      "friends": "Amis"
+    },
+    "empty": "Aucune discussion trouvée."
   },
   "errors": {
     "network": "Erreur réseau",
@@ -439,6 +709,262 @@
       "report": "Signaler",
       "delete": "Supprimer"
     }
+  },
+  "verifyEmail": {
+    "otpPlaceholder": "______"
+  },
+  "admin": {
+    "translations": {
+      "searchPlaceholder": "Rechercher des clés ou du texte..."
+    },
+    "posts": {
+      "searchPlaceholder": "Rechercher par texte ou auteur..."
+    },
+    "users": {
+      "searchPlaceholder": "Rechercher par nom d'utilisateur ou e-mail..."
+    }
+  },
+  "footer": {
+    "links": {
+      "privacy": "Politique de confidentialité",
+      "terms": "Conditions d'utilisation",
+      "contact": "Contact"
+    },
+    "copyright": "© {{year}} VYBE Inc."
+  },
+  "rightSidebar": {
+    "newsTitle": "Actualités VYBE",
+    "newsSubtitle": "Rejoignez VYBE pour suivre des sujets, enregistrer des threads et vous connecter avec des personnes.",
+    "whoToFollowTitle": "Qui suivre"
+  },
+  "languageSettings": {
+    "platformLanguage": "Langue de la plateforme",
+    "platformLanguageDesc": "Choisissez la langue utilisée dans toute l’interface.",
+    "saving": "Enregistrement…",
+    "saveSuccess": "Enregistré",
+    "saveError": "Impossible d’enregistrer. Réessayez."
+  },
+  "offline": {
+    "title": "Vous êtes hors ligne",
+    "description": "Pas de connexion Internet. Certaines fonctionnalités peuvent être indisponibles.",
+    "backHome": "Retour à l’accueil",
+    "retry": "Réessayer",
+    "banner": "⚡ Vous êtes hors ligne — certaines fonctionnalités sont indisponibles"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "Désolé, nous ne trouvons pas la page que vous recherchez.",
+    "backHome": "Retour à l’accueil"
+  },
+  "cookieBanner": {
+    "textBefore": "Nous utilisons des cookies techniques pour faire fonctionner le service. Consultez notre",
+    "privacyLink": "Politique de confidentialité",
+    "textAfter": ".",
+    "decline": "Refuser",
+    "accept": "Accepter"
+  },
+  "activityIndicator": {
+    "dnd": "Ne pas déranger : rédaction d’un nouveau fil",
+    "active": "Activité détectée",
+    "idle": "Inactif"
+  },
+  "contact": {
+    "pageTitle": "Contact",
+    "subtitle": "Vous avez des questions ou des suggestions ? Nous sommes là pour vous aider.",
+    "channelsTitle": "Vous pouvez nous contacter via ces canaux :",
+    "channels": {
+      "emailLabel": "Email :",
+      "twitterLabel": "Twitter/X :",
+      "addressLabel": "Adresse :",
+      "addressValue": "Via dell'Innovazione 42, 20100 Milan, Italie"
+    },
+    "supportHoursTitle": "Horaires du support",
+    "supportHoursBody": "Notre équipe support est disponible du lundi au vendredi, de 9:00 à 18:00 CET."
+  },
+  "privacyPolicy": {
+    "pageTitle": "Politique de confidentialité",
+    "pageMeta": "Dernière mise à jour : 3 mars 2026",
+    "document": "H2|**POLITIQUE DE CONFIDENTIALITÉ VYBE**\nP|VYBE (**nous**, **notre** ou la **Plateforme**) s’engage à protéger votre vie privée. Cette Politique de confidentialité explique comment nous collectons, utilisons, stockons et protégeons les données personnelles conformément au RGPD (Règlement UE 2016/679) et au droit italien applicable.\nH2|1. Responsable du traitement\nP|Le Responsable du traitement est **VYBE Social Network**.\nP|Siège : **[FULL ADDRESS]** — N° TVA/Code fiscal : **[VAT]** — Email : **privacy@vybe.social** — PEC : **[PEC ADDRESS]**.\nH2|2. Données personnelles collectées\nSUB|2.1 Données que vous fournissez\nP|Données d’inscription : nom d’utilisateur, adresse email, mot de passe (haché).\nP|Données de profil : photo de profil, bio et toute information publique que vous choisissez de partager.\nP|Contenu généré par l’utilisateur : posts, commentaires, médias, réactions.\nP|Interactions sociales : listes d’abonnements/abonnés.\nSUB|2.2 Données collectées automatiquement\nP|Données techniques : adresse IP, type de navigateur, système d’exploitation, résolution d’écran.\nP|Données d’usage : horodatages d’accès, pages visitées, durée de session, interactions.\nP|Cookies et technologies similaires : identifiants de session, préférences, jetons d’authentification (JWT dans des cookies httpOnly).\nP|Données de connexion temps réel : statut en ligne/hors ligne géré via Socket.IO.\nSUB|2.3 Catégories particulières de données\nP|Nous ne collectons pas intentionnellement de catégories particulières de données, sauf si vous les publiez volontairement.\nH2|3. Finalités et bases légales\nP|Nous traitons les données personnelles pour fournir le service, authentifier les utilisateurs, assurer la sécurité, activer les fonctionnalités sociales (abonnements/likes/commentaires), envoyer des communications de service et améliorer la Plateforme.\nP|Les bases légales peuvent inclure l’exécution d’un contrat (art. 6(1)(b) RGPD), l’intérêt légitime (art. 6(1)(f)), le respect d’obligations légales (art. 6(1)(c)) et le consentement lorsque requis (art. 6(1)(a)).\nH2|4. Mesures de sécurité\nP|Nous adoptons des mesures techniques et organisationnelles adaptées au risque, notamment le hachage des mots de passe, l’authentification JWT, des cookies sécurisés en production, une allowlist CORS, la validation des entrées, la surveillance, les sauvegardes et le contrôle d’accès.\nH2|5. Partage des données\nP|Nous pouvons partager des données avec du personnel autorisé et des sous-traitants de confiance dans le cadre d’accords conformes au RGPD.\nP|Exemples : **Cloudinary** (hébergement de médias), **MongoDB Atlas** (base de données), **[Hosting Provider]** (infrastructure).\nH2|6. Transferts internationaux\nP|En cas de transferts hors de l’EEE, nous nous appuyons sur des garanties appropriées telles que les Clauses Contractuelles Types ou des décisions d’adéquation.\nH2|7. Conservation des données\nP|Nous conservons les données aussi longtemps que nécessaire aux finalités indiquées et conformément à la loi ; les durées peuvent varier selon la catégorie de données.\nH2|8. Vos droits\nP|Vous pouvez exercer les droits d’accès, de rectification, d’effacement, de limitation, de portabilité et d’opposition, et retirer votre consentement le cas échéant.\nP|Pour exercer vos droits, contactez **privacy@vybe.social**.\nH2|9. Cookies\nP|Nous utilisons des cookies et technologies similaires pour fournir et sécuriser le service. Vous pouvez gérer vos préférences via les réglages de votre navigateur.\nH2|10. Contact\nP|Pour les demandes de confidentialité, contactez **privacy@vybe.social**."
+  },
+  "terms": {
+    "pageTitle": "Conditions d'utilisation",
+    "pageMeta": "Dernière mise à jour : mars 2026",
+    "documentLines": [
+      "H2|**CONDITIONS D’UTILISATION**",
+      "SUB|PLATEFORME VYBE",
+      "P|**Version :** 1.0 **Date d’entrée en vigueur :** 03/03/2026 **Dernière mise à jour :** 04/03/2026",
+      "SUB|1. INTRODUCTION ET ACCEPTATION",
+      "P|Les présentes Conditions d’utilisation (**Conditions**) régissent l’accès et l’utilisation de la plateforme VYBE (**Plateforme**, **Service**), accessible via le dépôt GitHub Ettoreb95/VYBE et les déploiements associés[1].",
+      "P|La Plateforme est exploitée par **[NOM DU PROPRIÉTAIRE]**, dont le siège est situé à **[ADRESSE]**, N° TVA/identifiant fiscal **[CODE]** (**Propriétaire**, **nous**).",
+      "P|⚠️ **En vous inscrivant et en utilisant VYBE, vous acceptez pleinement ces Conditions, la Politique de confidentialité et la Politique de cookies.** Si vous n’acceptez ne serait‑ce qu’une clause, vous devez cesser immédiatement d’utiliser le Service.",
+      "SUB|2. DÉFINITIONS",
+      "SUB|Terme",
+      "SUB|Définition",
+      "P|Utilisateur",
+      "P|Personne physique inscrite sur la Plateforme via un compte personnel",
+      "P|Contenu",
+      "P|Posts, commentaires, images, vidéos et données de profil publiés par les Utilisateurs",
+      "P|Compte",
+      "P|Identifiants uniques (nom d’utilisateur, email, mot de passe) permettant d’accéder au Service",
+      "P|Fil",
+      "P|Flux agrégé de contenus visible par les Utilisateurs (global ou abonnements)",
+      "P|Jeton JWT",
+      "P|Jeton d’authentification chiffré stocké dans un cookie httpOnly",
+      "P|Cloudinary",
+      "P|Service tiers d’hébergement et de gestion des médias (images/vidéos)",
+      "P|Socket.IO",
+      "P|Protocole WebSocket pour les communications en temps réel (notifications, statut en ligne)",
+      "H2|**Tableau 1 : Définitions des termes clés utilisés dans ce document**",
+      "SUB|3. INSCRIPTION ET GESTION DU COMPTE",
+      "SUB|3.1 Conditions d’accès",
+      "P|Pour vous inscrire sur VYBE, vous devez :",
+      "P|Avoir au moins **16 ans** (âge minimum au sens de l’art. 8 du RGPD)[2]",
+      "P|Fournir des informations **réelles, exactes et à jour**",
+      "P|Créer un mot de passe robuste (minimum 8 caractères)",
+      "P|Accepter la Politique de confidentialité et la Politique de cookies",
+      "SUB|3.2 Responsabilité du compte",
+      "P|Vous êtes **seul responsable** de toutes les activités effectuées via votre Compte. Il est **INTERDIT** de :",
+      "P|Partager vos identifiants avec des tiers",
+      "P|Créer de faux comptes ou usurper l’identité d’autres personnes/entités",
+      "P|Utiliser des bots, des scripts automatisés ou des techniques de scraping non autorisées",
+      "P|Revendre, transférer ou céder votre Compte",
+      "P|⚠️ En cas d’accès non autorisé ou suspect, vous devez nous avertir immédiatement à **[EMAIL SÉCURITÉ]**.",
+      "SUB|3.3 Suspension et suppression",
+      "P|Nous pouvons **suspendre ou supprimer** votre Compte sans préavis en cas de :",
+      "H2|**Violation des présentes Conditions**",
+      "P|Activités frauduleuses ou nuisibles à la Plateforme",
+      "P|Inactivité supérieure à **24 mois consécutifs**",
+      "P|Demande des autorités compétentes",
+      "SUB|4. UTILISATION DE LA PLATEFORME",
+      "SUB|4.1 Services proposés",
+      "P|VYBE vous permet de :",
+      "P|Créer et publier des posts avec du texte, des images et des vidéos",
+      "P|Commenter et liker le contenu d’autres Utilisateurs",
+      "P|Vous abonner / vous désabonner de profils",
+      "P|Consulter des fils personnalisés (global ou abonnements)",
+      "P|Recevoir des notifications en temps réel (via Socket.IO)",
+      "SUB|4.2 Comportements interdits",
+      "P|Il est **STRICTEMENT INTERDIT** de publier ou de transmettre du Contenu qui :",
+      "P|Viole les droits de tiers (droit d’auteur, marques, vie privée)",
+      "P|Est diffamatoire, obscène, menaçant ou discriminatoire",
+      "P|Fait la promotion de la violence, du terrorisme, de contenus pédopornographiques ou d’activités illégales",
+      "P|Contient des virus, des malwares ou du code nuisible",
+      "P|Constitue du spam, du phishing ou des escroqueries",
+      "P|Viole les règles du RGPD (par ex. publication de données personnelles de tiers sans consentement)[3]",
+      "SUB|4.3 Modération",
+      "P|Nous nous réservons le droit (mais **sans obligation**) de surveiller, modifier ou supprimer tout Contenu violant ces Conditions, sans préavis. La suppression n’exclut pas une action en justice.",
+      "SUB|5. PROPRIÉTÉ INTELLECTUELLE",
+      "SUB|5.1 Licence sur votre Contenu",
+      "P|En publiant du Contenu sur VYBE, vous accordez au Propriétaire une **licence mondiale, non exclusive, gratuite, transférable et sous‑licenciable** pour :",
+      "P|Utiliser, reproduire, modifier et adapter le Contenu",
+      "P|Le distribuer publiquement sur la Plateforme",
+      "P|Créer des œuvres dérivées à des fins techniques (p. ex. redimensionnement d’images, transcodage vidéo)",
+      "P|📌 Cette licence prend fin lorsque vous supprimez définitivement le Contenu, à l’exception des copies de sauvegarde techniques conservées pendant **30 jours**.",
+      "SUB|5.2 Propriété de la Plateforme",
+      "P|Le code source, le design, le logo, les bases de données et tous les éléments de la Plateforme sont la **propriété exclusive du Propriétaire**, protégés par :",
+      "P|Le droit d’auteur (Loi 633/1941)",
+      "P|Les règles de l’UE relatives au droit d’auteur",
+      "P|La directive 2019/790/UE (Copyright DSM)",
+      "P|Toute reproduction, distribution ou rétro‑ingénierie est interdite sans autorisation écrite[4].",
+      "SUB|5.3 Signalements d’atteinte au droit d’auteur (DMCA)",
+      "P|Si vous estimez qu’un Contenu porte atteinte à votre droit d’auteur, envoyez une notification à **[EMAIL DMCA]** comprenant :",
+      "P|Identification de l’œuvre protégée",
+      "P|URL du Contenu contesté",
+      "P|Déclaration de bonne foi",
+      "P|Signature électronique/numérique",
+      "SUB|6. LIMITATION DE RESPONSABILITÉ",
+      "SUB|6.1 Fourniture du service",
+      "P|VYBE est fourni **EN L’ÉTAT** et **SELON DISPONIBILITÉ**. Nous **NE GARANTISSONS PAS** :",
+      "P|Un fonctionnement ininterrompu ou sans erreur",
+      "P|Une disponibilité 24/7 (des maintenances planifiées peuvent avoir lieu)",
+      "P|L’absence de bugs, de vulnérabilités ou de perte de données",
+      "SUB|6.2 Exclusions",
+      "P|Dans la mesure permise par le droit applicable, le Propriétaire **N’EST PAS responsable** de :",
+      "P|Contenus publiés par des Utilisateurs tiers",
+      "P|Dommages indirects, accessoires ou consécutifs (p. ex. perte de profits, de données, d’image)",
+      "P|Accès non autorisé à votre Compte en raison d’une négligence dans la gestion des identifiants",
+      "P|Dysfonctionnements de services tiers (Cloudinary, MongoDB Atlas, Socket.IO)",
+      "SUB|6.3 Plafond de responsabilité",
+      "P|La responsabilité totale maximale du Propriétaire au titre de toute réclamation est limitée à **100 € (cent euros)**.",
+      "SUB|7. MODIFICATIONS ET INTERRUPTION DU SERVICE",
+      "H2|**7.1 Modifications des Conditions**",
+      "P|Nous pouvons mettre à jour ces Conditions à tout moment. Les changements substantiels seront notifiés via :",
+      "P|Une bannière dans l’application visible pendant 30 jours",
+      "P|Un email envoyé à l’adresse enregistrée",
+      "P|L’utilisation continue de la Plateforme après **30 jours** à compter de la notification vaut acceptation des modifications[6].",
+      "SUB|7.2 Interruption du service",
+      "P|Nous nous réservons le droit de suspendre ou d’interrompre définitivement VYBE avec un préavis de **90 jours** via notification email.",
+      "P|📦 En cas d’arrêt, vous pourrez **exporter vos données** dans un délai de 60 jours (format JSON/CSV).",
+      "SUB|8. INDEMNISATION",
+      "P|Vous acceptez d’indemniser le Propriétaire, ses employés, partenaires et fournisseurs de toute réclamation, dommage, perte, responsabilité ou coût (y compris honoraires d’avocat) résultant de :",
+      "H2|**Votre violation de ces Conditions**",
+      "P|Contenus que vous publiez portant atteinte aux droits de tiers",
+      "P|Utilisation inappropriée ou illégale de la Plateforme",
+      "SUB|9. DROIT APPLICABLE ET JURIDICTION",
+      "H2|**Ces Conditions sont régies par le droit italien.**",
+      "SUB|9.1 Pour les Utilisateurs consommateurs",
+      "P|Pour les litiges entre Utilisateurs consommateurs et le Propriétaire, la juridiction compétente est le **tribunal du lieu de résidence/domicile du consommateur** (art. 66‑bis du Code de la consommation)[7].",
+      "SUB|9.2 Règlement alternatif des litiges (ADR)",
+      "P|Avant de saisir un tribunal, vous pouvez tenter une **médiation** (Décret législatif 28/2010) ou contacter :",
+      "P|**Co.Re.Com** (Comité régional des communications) de votre région",
+      "P|**Plateforme ODR de l’UE** pour les litiges en ligne : https://ec.europa.eu/consumers/odr[8]",
+      "SUB|10. DIVISIBILITÉ ET INTÉGRALITÉ",
+      "P|Si une clause de ces Conditions est déclarée invalide ou inapplicable, les autres clauses demeurent pleinement en vigueur.",
+      "P|Ces Conditions, ainsi que la Politique de confidentialité et la Politique de cookies, constituent l’**intégralité de l’accord** entre vous et le Propriétaire concernant l’utilisation de VYBE.",
+      "SUB|11. CONTACTS",
+      "SUB|Type",
+      "SUB|Contact",
+      "P|Général",
+      "P|[EMAIL SUPPORT]",
+      "P|Confidentialité/RGPD/DPO",
+      "P|[EMAIL PRIVACY]",
+      "P|Droit d’auteur/DMCA",
+      "P|[EMAIL DMCA]",
+      "P|Sécurité",
+      "P|[EMAIL SÉCURITÉ]",
+      "P|Adresse postale",
+      "P|[RUE, CODE POSTAL, VILLE]",
+      "P|Tableau 2 : Canaux de contact disponibles",
+      "SUB|ANNEXE TECHNIQUE",
+      "SUB|A. Stack technologique VYBE",
+      "SUB|Composant",
+      "SUB|Technologie",
+      "SUB|Fonction",
+      "P|Interface",
+      "P|React 18 + Vite",
+      "P|Interface utilisateur SPA",
+      "P|Serveur",
+      "P|Node.js 18 + Express 4",
+      "P|API RESTful + WebSocket",
+      "P|Base de données",
+      "P|MongoDB + Mongoose ODM",
+      "P|Persistance de données structurées",
+      "P|Authentification",
+      "P|JWT + bcryptjs",
+      "P|Jeton dans cookie httpOnly (validité 7 jours)",
+      "P|Temps réel",
+      "P|Socket.IO 4",
+      "P|Notifications push, statut en ligne",
+      "P|Stockage des médias",
+      "P|Cloudinary",
+      "P|Hébergement images/vidéos (CDN global)",
+      "P|Téléversement",
+      "P|Multer",
+      "P|Gestion multipart/form-data",
+      "P|Tableau 3 : Stack technologique complet de la plateforme",
+      "SUB|B. Mesures de sécurité mises en œuvre",
+      "SUB|Catégorie",
+      "SUB|Mesure",
+      "P|Authentification",
+      "P|Hachage des mots de passe via bcryptjs (salt 10 rounds), JWT signé en HS256",
+      "P|Cookies",
+      "P|httpOnly (pas d’accès JS), Secure (HTTPS prod), SameSite=None/Lax",
+      "P|CORS",
+      "P|Liste blanche des domaines frontend dans la variable CORS_ORIGIN",
+      "P|Limitation de débit",
+      "P|[À METTRE EN PLACE] express-rate-limit sur les endpoints critiques"
+    ],
+    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
   },
   "nav": {
     "home": "Home",

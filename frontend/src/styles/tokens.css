@@ -6,9 +6,9 @@
   --bg-elevated: #ffffff;
   --bg-hover: #f5f0e1;
 
-  --accent: #6366f1;
-  --accent-soft: rgba(99, 102, 241, 0.15);
-  --accent-hover: #4f46e5;
+  --accent: #8b5a3c;
+  --accent-soft: rgba(139, 90, 60, 0.15);
+  --accent-hover: #a67252;
 
   --text-primary: #2d2821;
   --text-secondary: #5c5550;
@@ -95,9 +95,9 @@ html:lang(zh-CN) {
   --bg-hover: #222228; /* stato hover */
 
   /* ACCENT — un colore solo, coerente */
-  --accent: #6366f1;
-  --accent-soft: rgba(99, 102, 241, 0.15);
-  --accent-hover: #818cf8;
+  --accent: #8b5a3c;
+  --accent-soft: rgba(139, 90, 60, 0.15);
+  --accent-hover: #a67252;
 
   /* TESTO */
   --text-primary: #f0f0f2; /* titoli e contenuto principale */

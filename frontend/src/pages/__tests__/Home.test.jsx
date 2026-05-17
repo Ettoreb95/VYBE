@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter } from 'react-router-dom';
+import { LanguageProvider } from '../../contexts/LanguageContext';
 import Home from '../Home';
 
 vi.mock('../../api/client', () => ({
@@ -43,13 +44,40 @@ const renderHome = (preloadedState) => {
   return render(
     <Provider store={store}>
       <MemoryRouter initialEntries={['/']}>
-        <Home />
+        <LanguageProvider>
+          <Home />
+        </LanguageProvider>
       </MemoryRouter>
     </Provider>,
   );
 };
 
 describe('Home Page', () => {
+  beforeEach(() => {
+    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = false;
+    globalThis.__VYBE_TEST_I18N__ = {
+      resources: {
+        it: {
+          explore: {
+            action: { visitProfile: 'Visita profilo' },
+          },
+          rightSidebar: {
+            whoToFollowTitle: 'Chi seguire',
+          },
+        },
+      },
+    };
+    document.cookie = 'vybe_lang=it; Path=/';
+    document.documentElement.lang = 'it';
+    document.documentElement.dir = 'ltr';
+  });
+
+  afterEach(() => {
+    delete globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__;
+    delete globalThis.__VYBE_TEST_I18N__;
+    document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
+  });
+
   it('renders the suggestions section', () => {
     renderHome({
       user: { currentUser: null },

@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { io } from 'socket.io-client';
-import { config } from '../config';
+import { config } from '../services';
 import { logoutUser } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
 import { incrementNotificationCount, setNotificationCount } from '../redux/userSlice';
@@ -17,6 +16,8 @@ export const SocketProvider = ({ children }) => {
   const socketRef = useRef(null);
 
   useEffect(() => {
+    const isDev = import.meta.env.DEV;
+
     // Skip socket connection on preview routes
     if (window.location.pathname.startsWith('/preview-')) return;
 
@@ -26,7 +27,9 @@ export const SocketProvider = ({ children }) => {
       currentUser?._id === 'mock-user-id' ||
       currentUser?._id === 'mock-user-1';
     if (isDemoUser) {
-      console.log('Demo User detected: skipping socket connection and using mock data');
+      if (isDev) {
+        console.log('Demo User detected: skipping socket connection and using mock data');
+      }
       setOnlineUsers(['mock-user-2', 'mock-user-3', 'mock-user-4']); // Mock online users IDs
       return;
     }
@@ -42,54 +45,73 @@ export const SocketProvider = ({ children }) => {
 
     if (socketRef.current) return;
 
-    const socketUrl = config.serverUrl.replace(/\/api(\/v\d+)?$/, '');
+    let cancelled = false;
+    const connect = async () => {
+      try {
+        const mod = await import('socket.io-client');
+        if (cancelled) return;
 
-    const socket = io(socketUrl, {
-      withCredentials: true,
-      reconnectionAttempts: 5,
-      autoConnect: true,
-    });
+        const socketUrl = config.serverUrl.replace(/\/api(\/v\d+)?$/, '');
+        const socket = mod.io(socketUrl, {
+          withCredentials: true,
+          reconnectionAttempts: 5,
+          autoConnect: true,
+        });
 
-    socketRef.current = socket;
+        socketRef.current = socket;
 
-    socket.on('connect', () => {
-      console.log('Socket connected:', socket.id);
-    });
+        socket.on('connect', () => {
+          if (isDev) {
+            console.log('Socket connected:', socket.id);
+          }
+        });
 
-    socket.on('getOnlineUsers', (users) => {
-      setOnlineUsers(users);
-    });
+        socket.on('getOnlineUsers', (users) => {
+          setOnlineUsers(users);
+        });
 
-    socket.on('newNotification', (notification) => {
-      addToast(notification.message || 'Nuova notifica', 'info');
-      dispatch(incrementNotificationCount());
-    });
+        socket.on('newNotification', (notification) => {
+          addToast(notification.message || 'Nuova notifica', 'info');
+          dispatch(incrementNotificationCount());
+        });
 
-    socket.on('notificationRead', (payload) => {
-      // payload may contain { count } or just signal to reset
-      if (typeof payload?.count === 'number') {
-        dispatch(setNotificationCount(payload.count));
-      } else {
-        dispatch(setNotificationCount(0));
+        socket.on('notificationRead', (payload) => {
+          if (typeof payload?.count === 'number') {
+            dispatch(setNotificationCount(payload.count));
+          } else {
+            dispatch(setNotificationCount(0));
+          }
+        });
+
+        socket.on('connect_error', (err) => {
+          if (isDev) {
+            console.error('Socket connection error:', err);
+          }
+          if (
+            err.message &&
+            (err.message.includes('Authentication error') || err.message.includes('Token missing'))
+          ) {
+            if (isDev) {
+              console.warn('Socket authentication failed. Logging out...');
+            }
+            dispatch(logoutUser());
+          }
+        });
+
+        socket.on('disconnect', () => {
+          if (isDev) {
+            console.log('Socket disconnected');
+          }
+        });
+      } catch (_err) {
+        void _err;
       }
-    });
+    };
 
-    socket.on('connect_error', (err) => {
-      console.error('Socket connection error:', err);
-      if (
-        err.message &&
-        (err.message.includes('Authentication error') || err.message.includes('Token missing'))
-      ) {
-        console.warn('Socket authentication failed. Logging out...');
-        dispatch(logoutUser());
-      }
-    });
-
-    socket.on('disconnect', () => {
-      console.log('Socket disconnected');
-    });
+    connect();
 
     return () => {
+      cancelled = true;
       if (socketRef.current) {
         socketRef.current.disconnect();
         socketRef.current = null;

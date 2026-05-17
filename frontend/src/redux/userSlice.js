@@ -282,9 +282,27 @@ const userSlice = createSlice({
         state.updateError = action.payload;
       })
       // Update Settings
-      .addCase(updateUserSettings.pending, (state) => {
+      .addCase(updateUserSettings.pending, (state, action) => {
         state.settingsUpdateStatus = 'loading';
         state.settingsUpdateError = null;
+        const incoming = action?.meta?.arg;
+        if (!state.currentUser || !incoming || typeof incoming !== 'object') return;
+        state.currentUser = {
+          ...state.currentUser,
+          privacySettings: incoming.privacySettings
+            ? { ...(state.currentUser.privacySettings || {}), ...incoming.privacySettings }
+            : state.currentUser.privacySettings,
+          notificationSettings: incoming.notificationSettings
+            ? {
+                ...(state.currentUser.notificationSettings || {}),
+                ...incoming.notificationSettings,
+              }
+            : state.currentUser.notificationSettings,
+          uiPrefs: incoming.uiPrefs
+            ? { ...(state.currentUser.uiPrefs || {}), ...incoming.uiPrefs }
+            : state.currentUser.uiPrefs,
+        };
+        state.currentUser = withUiPrefsDefaults(state.currentUser);
       })
       .addCase(updateUserSettings.fulfilled, (state, action) => {
         state.settingsUpdateStatus = 'succeeded';

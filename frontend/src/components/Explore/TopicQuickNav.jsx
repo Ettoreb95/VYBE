@@ -97,7 +97,7 @@ const TopicQuickNav = ({ currentTopicId }) => {
                         `}
           >
             <span>{topic.emoji}</span>
-            <span>{topic.name}</span>
+            <span>{t(`topics.items.${topic.id}.name`, undefined, topic.name)}</span>
           </NavLink>
         ))}
       </div>

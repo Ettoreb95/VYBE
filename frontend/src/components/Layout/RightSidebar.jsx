@@ -6,6 +6,7 @@ import PropTypes from 'prop-types';
 const RightSidebar = ({ onlineUsers = [] }) => {
   const { currentUser } = useCurrentUser();
   const { t } = useLanguage();
+  const currentYear = new Date().getFullYear();
 
   if (!currentUser) {
     return (
@@ -34,7 +35,7 @@ const RightSidebar = ({ onlineUsers = [] }) => {
         </div>
 
         <div className="text-xs text-[var(--text-muted)] px-2">
-          <p>© 2024 VYBE Inc.</p>
+          <p>{t('footer.copyright', { year: currentYear })}</p>
           <div className="flex space-x-2 mt-1">
             <span className="hover:underline cursor-pointer hover:text-[var(--text-secondary)]">
               {t('privacy.title')}
@@ -89,7 +90,7 @@ const RightSidebar = ({ onlineUsers = [] }) => {
       )}
 
       <div className="text-xs text-[var(--text-muted)] px-2">
-        <p>© 2024 VYBE Inc.</p>
+        <p>{t('footer.copyright', { year: currentYear })}</p>
         <div className="flex space-x-2 mt-1">
           <span className="hover:underline cursor-pointer hover:text-[var(--text-secondary)]">
             {t('privacy.title')}

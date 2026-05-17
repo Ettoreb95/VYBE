@@ -321,8 +321,8 @@ const Signup = () => {
               onChange={(e) => setName(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.name ? 'border-[var(--error)]' : ''}`}
-              placeholder="Nome"
-              aria-label="Nome"
+              placeholder={t('profileForm.name')}
+              aria-label={t('profileForm.name')}
               autoCapitalize="words"
               autoCorrect="off"
               spellCheck={false}
@@ -340,8 +340,8 @@ const Signup = () => {
               onChange={(e) => setSurname(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.surname ? 'border-[var(--error)]' : ''}`}
-              placeholder="Cognome"
-              aria-label="Cognome"
+              placeholder={t('profileForm.surname')}
+              aria-label={t('profileForm.surname')}
               autoCapitalize="words"
               autoCorrect="off"
               spellCheck={false}
@@ -359,8 +359,8 @@ const Signup = () => {
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
                 className={`${inputClassName} ${fieldErrors.birthDate ? 'border-[var(--error)]' : ''}`}
-                placeholder="Data di nascita"
-                aria-label="Data di nascita"
+                placeholder={t('profileForm.birthDate')}
+                aria-label={t('profileForm.birthDate')}
                 min={minBirthDate}
                 max={maxBirthDate}
                 disabled={authStatus === 'loading'}
@@ -501,7 +501,7 @@ const Signup = () => {
               className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
             >
-              {passwordVisible ? 'Hide' : 'Show'}
+              {passwordVisible ? t('common.hide') : t('common.show')}
             </button>
             {fieldErrors.password && (
               <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.password}</p>
@@ -515,8 +515,8 @@ const Signup = () => {
               onChange={(e) => setConfirmPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} pr-10 ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
-              placeholder="Confirm password"
-              aria-label="Confirm password"
+              placeholder={t('auth.confirm_password')}
+              aria-label={t('auth.confirm_password')}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -529,7 +529,7 @@ const Signup = () => {
               className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
               aria-label={confirmVisible ? t('common.hide') : t('common.show')}
             >
-              {confirmVisible ? 'Hide' : 'Show'}
+              {confirmVisible ? t('common.hide') : t('common.show')}
             </button>
             {fieldErrors.confirmPassword && (
               <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.confirmPassword}</p>

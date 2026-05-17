@@ -3,6 +3,7 @@ import { getAdminPosts, deletePost } from '../../api/adminApi';
 import { Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useFormatters } from '../../hooks/useFormatters';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const AdminPosts = () => {
   const [posts, setPosts] = useState([]);
@@ -11,6 +12,7 @@ const AdminPosts = () => {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const formatters = useFormatters();
+  const { t } = useLanguage();
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 400);
@@ -51,7 +53,7 @@ const AdminPosts = () => {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cerca per testo o autore..."
+          placeholder={t('admin.posts.searchPlaceholder')}
           className="flex-1 px-3 py-2 rounded-md bg-[var(--bg-card)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
         />
         <button

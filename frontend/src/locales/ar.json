@@ -3,13 +3,38 @@
     "title": "الإعدادات",
     "loading": "جارٍ تحميل الإعدادات...",
     "loginRequired": "سجّل الدخول لتغيير الإعدادات",
+    "saved": "تم الحفظ",
     "tabs": {
       "profile": "الملف الشخصي",
       "privacy": "الخصوصية",
       "notifications": "الإشعارات",
       "preferences": "التفضيلات",
       "account": "الحساب",
-      "language": "اللغة"
+      "language": "اللغة",
+      "security": "الأمان",
+      "appearance": "المظهر",
+      "danger": "منطقة الخطر"
+    },
+    "account": {
+      "title": "الحساب",
+      "subtitle": "غيّر البريد الإلكتروني واسم المستخدم وكلمة المرور.",
+      "changeEmail": "تغيير البريد الإلكتروني",
+      "changeUsername": "تغيير اسم المستخدم",
+      "usernameUnavailable": "اسم المستخدم غير متاح",
+      "changePassword": "تغيير كلمة المرور"
+    },
+    "security": {
+      "title": "الأمان",
+      "disable2FA": "تعطيل 2FA",
+      "noActiveSessions": "لم يتم العثور على جلسات نشطة.",
+      "device": "الجهاز",
+      "revoke": "إلغاء",
+      "accessLogs": "سجل الدخول",
+      "noRecentAccess": "لا توجد عمليات دخول حديثة."
+    },
+    "danger": {
+      "subtitle": "احذف حسابك وجميع البيانات نهائيًا.",
+      "deleteAccount": "حذف الحساب"
     }
   },
   "language": {
@@ -24,10 +49,23 @@
       "en": "English",
       "es": "Español",
       "fr": "Français"
+    },
+    "names": {
+      "it": "الإيطالية",
+      "en": "الإنجليزية",
+      "de": "الألمانية",
+      "fr": "الفرنسية",
+      "es": "الإسبانية",
+      "pt-BR": "البرتغالية (البرازيل)",
+      "ru": "الروسية",
+      "tr": "التركية",
+      "ja": "اليابانية",
+      "ar": "العربية",
+      "zh-CN": "الصينية (المبسطة)"
     }
   },
   "navbar": {
-    "home": "Home",
+    "home": "الرئيسية",
     "explore": "استكشاف",
     "messages": "الرسائل",
     "notifications": "الإشعارات",
@@ -37,26 +75,41 @@
     "create_post": "منشور جديد",
     "favorites": "المفضلة",
     "topics": "المواضيع",
-    "status": "الحالة"
+    "status": "الحالة",
+    "menu": "القائمة",
+    "userMenu": "قائمة المستخدم"
   },
   "feed": {
     "relevant": "الأكثر صلة",
     "friends": "الأصدقاء",
     "newThread": "موضوع جديد",
-    "media": "Media",
+    "media": "الوسائط",
     "topic": "الموضوع",
     "resetFilters": "إعادة ضبط الفلاتر",
     "noFriendsContent": "لم يتم العثور على محتوى من الأصدقاء.",
     "noRelevantContent": "لم يتم العثور على مواضيع ذات صلة.",
     "seenAll": "لقد شاهدت كل شيء",
     "createPost": "إنشاء منشور",
+    "pollResultsFilename": "poll",
+    "topics": {
+      "insight": "رؤى"
+    },
     "visibleInThreads": "ظاهر في {{count}} مواضيع",
     "publicGeneral": "عام - عام",
+    "interactionScore": "درجة التفاعل",
+    "openDiscussion": "نقاش مفتوح",
+    "removeFromFavorites": "إزالة من المفضلة",
+    "addToFavorites": "إضافة إلى المفضلة",
+    "postOptions": "خيارات المنشور",
+    "commentCategory": "فئة التعليق",
+    "commentPlaceholder": "اكتب تعليقًا...",
+    "sendComment": "إرسال",
+    "noCommentsYet": "لا توجد تعليقات بعد",
     "titleFor": "عنوان لـ",
     "thinking": "بماذا تفكر يا {{username}}؟",
     "createPoll": "إنشاء استطلاع",
     "yourQuestion": "سؤالك",
-    "option": "Option",
+    "option": "خيار",
     "addOption": "إضافة خيار",
     "deadline": "الموعد النهائي",
     "answerType": "نوع الإجابة",
@@ -67,14 +120,17 @@
     },
     "errors": {
       "fileTooLarge": "الملف كبير جدًا (الحد الأقصى 50MB)",
-      "unsupportedFormat": "صيغة غير مدعومة"
+      "unsupportedFormat": "صيغة غير مدعومة",
+      "commentError": "تعذر نشر التعليق. حاول مرة أخرى.",
+      "voteError": "تعذر إرسال تصويتك. حاول مرة أخرى.",
+      "exportError": "تعذر تصدير النتائج. حاول مرة أخرى."
     },
     "pollQuestionError": "يرجى إدخال سؤال",
     "pollOptionError": "لا يمكن أن تكون الخيارات فارغة",
     "pollDeadlineError": "يجب أن يكون الموعد النهائي في المستقبل",
     "createPostError": "حدث خطأ أثناء إنشاء المنشور",
     "categories": {
-      "insight": "Insight",
+      "insight": "رؤى",
       "integrazione": "تكامل",
       "visione": "رؤية",
       "domanda": "سؤال",
@@ -83,6 +139,8 @@
     },
     "newPost": "منشور جديد",
     "placeholder": "بماذا تفكر؟",
+    "mediaLinkPlaceholder": "الصق الرابط هنا (YouTube، Vimeo، SoundCloud...)",
+    "labelPlaceholder": "تسمية",
     "like": {
       "one": "إعجاب {{count}}",
       "other": "إعجابات {{count}}"
@@ -96,7 +154,7 @@
     "noPostsYet": "لا توجد منشورات في خلاصتك",
     "loadMore": "تحميل المزيد",
     "type": {
-      "insight": "Insight",
+      "insight": "رؤى",
       "poll": "استطلاع",
       "link": "رابط",
       "thread": "موضوع"
@@ -132,26 +190,41 @@
     "delete": "حذف",
     "edit": "تعديل",
     "loading": "جارٍ التحميل...",
-    "error": "Error",
+    "error": "خطأ",
     "success": "تم",
     "confirm": "تأكيد",
     "close": "إغلاق",
+    "show": "إظهار",
+    "hide": "إخفاء",
     "back": "رجوع",
     "backHome": "العودة للرئيسية",
-    "search": "Search",
+    "search": "بحث",
     "noResults": "لا توجد نتائج",
     "seeAll": "عرض الكل",
     "required": "مطلوب",
     "optional": "اختياري",
     "views": "مشاهدات",
     "posted_by": "نُشر بواسطة",
-    "date_format": "{{date}} في {{time}}"
+    "date_format": "{{date}} في {{time}}",
+    "metaTitle": "VYBE",
+    "metaDescription": "تواصل وشارك وتطوّر مع VYBE.",
+    "backToTop": "العودة إلى الأعلى",
+    "online": "متصل",
+    "offline": "غير متصل",
+    "user": "مستخدم",
+    "thread": "نقاش",
+    "terms": "الشروط",
+    "cookies": "ملفات تعريف الارتباط",
+    "available": "متاح"
+  },
+  "validation": {
+    "emailRequired": "البريد الإلكتروني مطلوب"
   },
   "auth": {
     "login": "تسجيل الدخول",
     "signup": "إنشاء حساب",
     "logout": "تسجيل الخروج",
-    "email": "Email",
+    "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
     "username": "اسم المستخدم",
     "forgotPassword": "نسيت كلمة المرور؟",
@@ -185,9 +258,31 @@
       "username_pattern": "أحرف وأرقام وشرطة سفلية فقط"
     },
     "emailPlaceholder": "you@email.com",
+    "securityQuestions": {
+      "questions": {
+        "birth_city": "في أي مدينة وُلدت؟",
+        "first_pet": "ما اسم أول حيوان أليف لك؟",
+        "first_school": "ما اسم أول مدرسة التحقت بها؟",
+        "favorite_teacher": "ما اسم معلمك المفضل؟",
+        "childhood_nickname": "ما لقبك في الطفولة؟",
+        "first_job": "ما كانت وظيفتك الأولى؟"
+      }
+    },
     "forgot": {
       "title": "استعادة كلمة المرور",
       "instructions": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.",
+      "mode": {
+        "email": "البريد الإلكتروني",
+        "securityQuestions": "أسئلة الأمان"
+      },
+      "continue": "متابعة",
+      "recoverAccount": "استعادة الحساب",
+      "sqUnavailable": "استعادة الحساب عبر أسئلة الأمان غير متاحة لهذا الحساب. استخدم الاستعادة عبر البريد الإلكتروني.",
+      "sqExpired": "انتهت جلسة الاستعادة. يرجى المحاولة مرة أخرى.",
+      "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+      "completeAllAnswers": "يرجى الإجابة على جميع الأسئلة.",
+      "newPasswordLabel": "كلمة مرور جديدة",
+      "confirmPasswordLabel": "تأكيد كلمة المرور",
       "sending": "جارٍ الإرسال...",
       "sendLink": "إرسال رابط الاستعادة",
       "success": "تحقق من بريدك الإلكتروني للحصول على رابط الاستعادة.",
@@ -215,14 +310,19 @@
     "enable2FA": "تفعيل 2FA",
     "scanQR": "امسح باستخدام Google Authenticator / Aegis / Raivo:",
     "enterCode": "أدخل الرمز المكوّن من 6 أرقام:",
+    "codePlaceholder": "000000",
     "2faSuccess": "تم تفعيل 2FA بنجاح!",
     "setupError": "خطأ أثناء إعداد 2FA",
     "invalidCode": "رمز غير صالح",
-    "qrAlt": "رمز QR لـ 2FA"
+    "qrAlt": "رمز QR لـ 2FA",
+    "securityQuestions": {
+      "answerPlaceholder": "الإجابة"
+    }
   },
   "profileForm": {
     "name": "الاسم",
     "surname": "اللقب",
+    "birthDate": "تاريخ الميلاد",
     "age": "العمر",
     "sex": "الجنس",
     "select": "اختر...",
@@ -268,7 +368,7 @@
     "noPostsYet": "لا توجد منشورات بعد",
     "followButton": "متابعة",
     "unfollowButton": "إلغاء المتابعة",
-    "messageButton": "Message",
+    "messageButton": "رسالة",
     "followAction": "متابعة",
     "followingAction": "يتابع",
     "role": {
@@ -284,12 +384,27 @@
     "loadError": "حدث خطأ أثناء تحميل الملف",
     "followed": "أصبحت تتابع {{username}}",
     "unfollowed": "ألغيت متابعة {{username}}",
-    "notFound": "الملف غير موجود"
+    "notFound": "الملف غير موجود",
+    "noBio": "لا توجد نبذة",
+    "changeAvatar": "تغيير الصورة",
+    "linkCopied": "تم نسخ رابط الملف الشخصي",
+    "message": "رسالة",
+    "blockUser": "حظر المستخدم",
+    "reportUser": "الإبلاغ عن المستخدم",
+    "threads": "النقاشات",
+    "likes": "الإعجابات",
+    "media": "الوسائط",
+    "noLikes": "لا توجد إعجابات لعرضها",
+    "noPosts": "لا توجد منشورات لعرضها",
+    "createFirstPost": "أنشئ أول منشور لك",
+    "noThreads": "لا توجد نقاشات لعرضها",
+    "userBlocked": "هذا المستخدم محظور"
   },
   "explore": {
     "title": "استكشاف",
     "trending": "الأكثر رواجًا",
     "suggested": "مقترح لك",
+    "subtitle": "اكتشف النقاشات والمواضيع والأشخاص.",
     "searchPlaceholder": "ابحث في VYBE",
     "topics": "المواضيع",
     "people": "الأشخاص",
@@ -298,10 +413,21 @@
     "noResultsDesc": "لا توجد نتائج لـ \"{{query}}\"",
     "resetFilters": "إعادة ضبط الفلاتر",
     "action": {
-      "loadMore": "تحميل المزيد"
+      "loadMore": "تحميل المزيد",
+      "visitProfile": "زيارة الملف"
     },
     "empty": {
-      "noUsers": "لا يوجد مستخدمون لاكتشافهم الآن"
+      "noUsers": "لا يوجد مستخدمون لاكتشافهم الآن",
+      "noNewThreads": "لا توجد نقاشات جديدة الآن.",
+      "changeFilters": "جرّب تغيير الفلاتر لعرض المزيد."
+    },
+    "filters": {
+      "forYou": "لك",
+      "trending": "الرائج"
+    },
+    "affinity": {
+      "commonThreads": "{{count}} نقاشات مشتركة",
+      "interests": "الاهتمامات"
     },
     "timeRange": {
       "all": "كل الوقت",
@@ -318,6 +444,25 @@
   "notifications": {
     "title": "الإشعارات",
     "markAllRead": "تحديد الكل كمقروء",
+    "subtitle": "ابقَ على اطلاع بنشاطك.",
+    "unread": "غير مقروء",
+    "muteAll": "كتم كل الإشعارات",
+    "muteAllDesc": "إيقاف الإشعارات مؤقتًا.",
+    "pushTitle": "إشعارات الدفع",
+    "browserPush": "إشعارات المتصفح",
+    "browserPushDesc": "استلم إشعارات الدفع في متصفحك.",
+    "mobilePush": "إشعارات الهاتف",
+    "emailTitle": "إشعارات البريد الإلكتروني",
+    "weeklyDigest": "ملخص أسبوعي",
+    "weeklyDigestDesc": "احصل على ملخص أسبوعي عبر البريد الإلكتروني.",
+    "securityAlerts": "تنبيهات الأمان",
+    "activityTitle": "النشاط",
+    "activity": {
+      "likes": "الإعجابات",
+      "comments": "التعليقات"
+    },
+    "followRequests": "طلبات المتابعة",
+    "followedPosts": "منشورات من تتابعهم",
     "empty": "لا توجد إشعارات",
     "types": {
       "like": "أعجب بمنشورك",
@@ -332,11 +477,12 @@
     "newMessage": "رسالة جديدة",
     "searchConversations": "ابحث في المحادثات...",
     "typeMessage": "اكتب رسالة...",
-    "send": "Send",
+    "send": "إرسال",
+    "typing": "يكتب…",
     "empty": "لا توجد رسائل",
     "noConversationSelected": "اختر محادثة",
-    "online": "Online",
-    "offline": "Offline",
+    "online": "متصل",
+    "offline": "غير متصل",
     "lastSeen": "آخر ظهور {{time}}",
     "noConversationsFound": "لا توجد محادثات",
     "noRecentConversations": "لا توجد محادثات حديثة"
@@ -351,16 +497,30 @@
     "allowMessages": "السماح بالرسائل",
     "allowMessagesDesc": "يمكن لأي شخص إرسال رسائل مباشرة لك",
     "allowFollow": "السماح بالمتابعة",
-    "allowFollowDesc": "يمكن لأي شخص متابعتك"
+    "allowFollowDesc": "يمكن لأي شخص متابعتك",
+    "postVisibility": "خصوصية المنشور",
+    "postVisibilityDesc": "اختر من يمكنه رؤية منشوراتك.",
+    "commentVisibility": "خصوصية التعليقات",
+    "commentVisibilityDesc": "اختر من يمكنه التعليق على منشوراتك.",
+    "tagApproval": "الموافقة على الوسوم",
+    "options": {
+      "public": "عام",
+      "private": "خاص",
+      "everyone": "الجميع",
+      "onlyMe": "أنا فقط",
+      "nobody": "لا أحد",
+      "requireApproval": "يتطلب موافقة",
+      "allowAlways": "السماح دائمًا"
+    }
   },
   "uiPreferences": {
     "title": "تفضيلات الواجهة",
     "subtitle": "خصّص مظهر VYBE",
     "appearance": "المظهر",
     "appearanceDesc": "اختر النمط المفضل لديك.",
-    "light": "Light",
-    "dark": "Dark",
-    "system": "System",
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "النظام",
     "accentColor": "اللون الأساسي",
     "accentColorDesc": "خصّص لون الأزرار والعناصر النشطة",
     "hapticFeedback": "ردود فعل لمسية",
@@ -397,13 +557,123 @@
   "topics": {
     "all": "كل المواضيع",
     "scrollLeft": "تمرير لليسار",
-    "scrollRight": "تمرير لليمين"
+    "scrollRight": "تمرير لليمين",
+    "page": {
+      "title": "المواضيع",
+      "subtitle": "استكشف الفئات وانضم إلى النقاشات.",
+      "filters": {
+        "all": "الكل",
+        "trending": "الرائج",
+        "followed": "المتابَعة"
+      },
+      "trendingSection": "الرائج",
+      "trendingBadge": "رائج",
+      "followAction": "متابعة",
+      "unfollowAction": "إلغاء المتابعة",
+      "listTitleFollowed": "المواضيع التي تتابعها",
+      "listTitleAll": "كل الفئات",
+      "followers": "متابعون",
+      "empty": {
+        "searchTitle": "لم يتم العثور على مواضيع",
+        "searchSubtitle": "لا توجد مواضيع تطابق \"{{query}}\"",
+        "clearSearch": "مسح البحث",
+        "followedEmpty": "لا تتابع أي موضوع بعد.",
+        "exploreTopics": "استكشف المواضيع",
+        "noTopics": "لا توجد مواضيع متاحة."
+      }
+    },
+    "items": {
+      "tech": {
+        "name": "التقنية",
+        "description": "آخر أخبار عالم التقنية والأجهزة والبرمجيات."
+      },
+      "ai": {
+        "name": "الذكاء الاصطناعي",
+        "description": "الذكاء الاصطناعي وتعلّم الآلة ومستقبل الأتمتة."
+      },
+      "art": {
+        "name": "الفن",
+        "description": "الرسم والنحت والفن الرقمي وكل ما يتعلق بالإبداع البصري."
+      },
+      "music": {
+        "name": "الموسيقى",
+        "description": "نقاشات حول الألبومات والحفلات والآلات ونظرية الموسيقى."
+      },
+      "gaming": {
+        "name": "الألعاب",
+        "description": "ألعاب الفيديو والرياضات الإلكترونية والمراجعات ومجتمعات اللاعبين."
+      },
+      "crypto": {
+        "name": "العملات الرقمية",
+        "description": "بيتكوين وإيثريوم وDeFi وعالم العملات الرقمية."
+      },
+      "startups": {
+        "name": "الشركات الناشئة",
+        "description": "ريادة الأعمال ورأس المال الجريء وقصص النجاح."
+      },
+      "design": {
+        "name": "التصميم",
+        "description": "UI/UX والتصميم الجرافيكي والعمارة والاتجاهات البصرية."
+      },
+      "politics": {
+        "name": "السياسة",
+        "description": "أخبار السياسة والنقاشات والتحليلات الاجتماعية والاقتصادية."
+      },
+      "science": {
+        "name": "العلوم",
+        "description": "اكتشافات علمية والفضاء وعلم الأحياء والبحث."
+      }
+    }
+  },
+  "favorites": {
+    "title": "المفضلة",
+    "savedCount": {
+      "zero": "{{count}} مناقشات محفوظة",
+      "one": "{{count}} مناقشة محفوظة",
+      "other": "{{count}} مناقشات محفوظة"
+    },
+    "sort": {
+      "label": "ترتيب حسب",
+      "values": {
+        "title": "العنوان",
+        "topic": "الموضوع",
+        "data": "التاريخ",
+        "autore": "الكاتب"
+      }
+    },
+    "order": {
+      "asc": "ترتيب تصاعدي",
+      "desc": "ترتيب تنازلي"
+    },
+    "errors": {
+      "loadFailed": "تعذر تحميل المفضلة. حاول مرة أخرى لاحقًا."
+    },
+    "retry": "إعادة المحاولة",
+    "empty": {
+      "searchTitle": "لم يتم العثور على نتائج",
+      "searchSubtitle": "لا توجد مناقشات تطابق بحثك \"{{query}}\".",
+      "resetFilters": "إعادة ضبط الفلاتر",
+      "noSaved": "لا توجد مناقشات محفوظة."
+    },
+    "byAuthor": "بواسطة {{username}}",
+    "published": "نُشر {{time}}",
+    "saved": "حُفظ {{time}}",
+    "remove": "إزالة من المفضلة",
+    "toast": {
+      "removed": "تمت الإزالة من المفضلة",
+      "removeError": "حدث خطأ أثناء الإزالة"
+    }
   },
   "threads": {
     "hideConfirm": "هل تريد إخفاء هذا الموضوع؟",
     "hideThread": "إخفاء الموضوع",
     "newMessages": "رسائل جديدة",
-    "replyPlaceholder": "اكتب ردك..."
+    "replyPlaceholder": "اكتب ردك...",
+    "tabs": {
+      "subscribed": "المشتركات",
+      "friends": "الأصدقاء"
+    },
+    "empty": "لم يتم العثور على أي مناقشات."
   },
   "errors": {
     "network": "خطأ في الشبكة",
@@ -440,8 +710,124 @@
       "delete": "حذف"
     }
   },
+  "verifyEmail": {
+    "otpPlaceholder": "______"
+  },
+  "admin": {
+    "translations": {
+      "searchPlaceholder": "ابحث عن المفاتيح أو النص..."
+    },
+    "posts": {
+      "searchPlaceholder": "ابحث بالنص أو المؤلف..."
+    },
+    "users": {
+      "searchPlaceholder": "ابحث باسم المستخدم أو البريد الإلكتروني..."
+    }
+  },
+  "footer": {
+    "links": {
+      "privacy": "سياسة الخصوصية",
+      "terms": "شروط الخدمة",
+      "contact": "اتصل بنا"
+    },
+    "copyright": "© {{year}} VYBE Inc."
+  },
+  "terms": {
+    "pageTitle": "شروط الخدمة",
+    "pageMeta": "آخر تحديث: مارس 2026",
+    "documentLines": [
+      "H2|**شروط وأحكام الاستخدام (ملخص)**",
+      "SUB|منصة VYBE",
+      "P|**الإصدار:** 1.0 **تاريخ النفاذ:** 03/03/2026 **آخر تحديث:** 04/03/2026",
+      "SUB|1. مقدمة وقبول",
+      "P|تنظم هذه الشروط الوصول إلى VYBE (**المنصة**، **الخدمة**) واستخدامها وما يرتبط بها من نشر/تشغيل[1].",
+      "P|تُدار المنصة بواسطة **[اسم المالك]**، العنوان: **[العنوان]**، الرقم الضريبي/‏VAT: **[الرمز]** (**المالك**، **نحن**).",
+      "P|⚠️ **بتسجيلك واستخدامك لـ VYBE فإنك تقبل هذه الشروط وسياسة الخصوصية وسياسة ملفات تعريف الارتباط بالكامل.** إذا لم تقبل أي بند، يجب عليك التوقف فورًا عن استخدام الخدمة.",
+      "SUB|2. تعريفات (مختصر)",
+      "P|المستخدم: شخص مسجل. المحتوى: منشورات/تعليقات/وسائط. الحساب: بيانات الدخول. الخلاصة: تدفق المحتوى. JWT: رمز مصادقة داخل Cookie من نوع httpOnly.",
+      "SUB|3. الحساب والأمان",
+      "P|يجب أن يكون عمرك **16 عامًا** على الأقل (GDPR المادة 8)[2] وأن تقدم معلومات **صحيحة ومحدثة**.",
+      "P|يُحظر مشاركة بيانات الدخول أو انتحال الهوية أو استخدام bots/scraping غير مصرح به أو نقل/بيع الحساب.",
+      "P|⚠️ في حال وجود وصول غير مصرح به أو مشبوه، تواصل معنا على **[بريد الأمان]**.",
+      "SUB|4. استخدام المنصة",
+      "P|يمكنك نشر نصوص وصور/فيديو، والتعليق، والإعجاب، ومتابعة الحسابات، واستلام إشعارات فورية (Socket.IO).",
+      "P|يُحظر المحتوى غير القانوني (عنف/إرهاب/CSAM)، أو التمييز/التشهير، أو البرمجيات الخبيثة، أو spam/phishing، أو نشر بيانات شخصية لغيرك دون موافقة[3].",
+      "SUB|5. الملكية الفكرية",
+      "P|بنشر المحتوى تمنح المالك ترخيصًا عالميًا وغير حصري ومجانيًا لعرض المحتوى وتشغيله داخل المنصة. ينتهي الترخيص بحذف المحتوى، باستثناء نسخ احتياطية تقنية لمدة **30 يومًا**.",
+      "P|الكود والتصميم والشعار وقواعد البيانات ملك حصري للمالك؛ يُحظر النسخ أو الهندسة العكسية دون إذن كتابي[4].",
+      "SUB|6. تحديد المسؤولية",
+      "P|تُقدَّم VYBE \"كما هي\" و\"حسب التوفر\" دون ضمان عملٍ متواصل أو خلوٍ تام من الأخطاء.",
+      "P|ضمن ما يسمح به القانون، لا نتحمل مسؤولية محتوى الأطراف الثالثة أو الأضرار غير المباشرة؛ الحد الأقصى للمسؤولية الإجمالية هو **€100**.",
+      "SUB|7. التغييرات وإيقاف الخدمة",
+      "P|قد نحدّث هذه الشروط. التغييرات الجوهرية سيتم إشعارها داخل التطبيق و/أو عبر البريد. الاستمرار بعد **30 يومًا** يعني القبول[6].",
+      "P|📦 عند الإيقاف، قد تتمكن من تصدير بياناتك خلال 60 يومًا (JSON/CSV).",
+      "SUB|8. التعويض",
+      "P|توافق على تعويض المالك عن المطالبات الناتجة عن مخالفتك للشروط أو عن المحتوى الذي تنشره.",
+      "SUB|9. القانون الحاكم",
+      "P|تخضع هذه الشروط للقانون الإيطالي. وللمستهلكين، يكون الاختصاص لمحكمة محل الإقامة (Art. 66-bis)[7].",
+      "SUB|10. التواصل",
+      "P|الدعم: [بريد الدعم] • الخصوصية: [EMAIL PRIVACY] • DMCA: [EMAIL DMCA] • الأمان: [بريد الأمان] • العنوان: [الشارع، الرمز البريدي، المدينة]",
+      "SUB|ملحق تقني (مختصر)",
+      "P|الواجهة: React 18 + Vite • الخادم: Node.js + Express • قاعدة البيانات: MongoDB • المصادقة: JWT • وقت حقيقي: Socket.IO • الوسائط: Cloudinary • الرفع: Multer"
+    ],
+    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
+  },
+  "rightSidebar": {
+    "newsTitle": "أخبار VYBE",
+    "newsSubtitle": "انضم إلى VYBE لمتابعة المواضيع وحفظ النقاشات والتواصل مع الآخرين.",
+    "whoToFollowTitle": "من تتابع"
+  },
+  "languageSettings": {
+    "platformLanguage": "لغة المنصة",
+    "platformLanguageDesc": "اختر اللغة المستخدمة في الواجهة.",
+    "saving": "جارٍ الحفظ…",
+    "saveSuccess": "تم الحفظ",
+    "saveError": "تعذر الحفظ. حاول مرة أخرى."
+  },
+  "offline": {
+    "title": "أنت غير متصل",
+    "description": "لا يوجد اتصال بالإنترنت. قد لا تتوفر بعض الميزات.",
+    "backHome": "العودة للرئيسية",
+    "retry": "إعادة المحاولة",
+    "banner": "⚡ أنت غير متصل — بعض الميزات غير متاحة"
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "description": "عذرًا، لا يمكننا العثور على الصفحة التي تبحث عنها.",
+    "backHome": "العودة للرئيسية"
+  },
+  "cookieBanner": {
+    "textBefore": "نستخدم ملفات تعريف ارتباط تقنية لتشغيل الخدمة. اطّلع على",
+    "privacyLink": "سياسة الخصوصية",
+    "textAfter": ".",
+    "decline": "رفض",
+    "accept": "قبول"
+  },
+  "activityIndicator": {
+    "dnd": "عدم الإزعاج: جارٍ إنشاء نقاش جديد",
+    "active": "تم رصد نشاط",
+    "idle": "خامل"
+  },
+  "contact": {
+    "pageTitle": "تواصل معنا",
+    "subtitle": "هل لديك أسئلة أو اقتراحات؟ نحن هنا للمساعدة.",
+    "channelsTitle": "يمكنك التواصل معنا عبر هذه القنوات:",
+    "channels": {
+      "emailLabel": "البريد الإلكتروني:",
+      "twitterLabel": "Twitter/X:",
+      "addressLabel": "العنوان:",
+      "addressValue": "Via dell'Innovazione 42, 20100 Milan, Italy"
+    },
+    "supportHoursTitle": "ساعات الدعم",
+    "supportHoursBody": "فريق الدعم متاح من الإثنين إلى الجمعة، 9:00–18:00 بتوقيت وسط أوروبا."
+  },
+  "privacyPolicy": {
+    "pageTitle": "سياسة الخصوصية",
+    "pageMeta": "آخر تحديث: 3 مارس 2026",
+    "document": "H2|**سياسة خصوصية VYBE**\nP|تلتزم VYBE (**نحن**، **لنا**، أو **المنصة**) بحماية خصوصيتك. تشرح سياسة الخصوصية هذه كيف نجمع البيانات الشخصية ونستخدمها ونخزنها ونحميها وفقًا للائحة GDPR (اللائحة الأوروبية 2016/679) والقانون الإيطالي المعمول به.\nH2|1. مسؤول معالجة البيانات\nP|مسؤول معالجة البيانات هو **VYBE Social Network**.\nP|المقر المسجل: **[FULL ADDRESS]** — رقم ضريبة/ضريبة القيمة المضافة: **[VAT]** — البريد الإلكتروني: **privacy@vybe.social** — PEC: **[PEC ADDRESS]**.\nH2|2. البيانات الشخصية التي نجمعها\nSUB|2.1 البيانات التي تقدمها\nP|بيانات التسجيل: اسم المستخدم، عنوان البريد الإلكتروني، كلمة المرور (مُهشّمة).\nP|بيانات الملف الشخصي: صورة الملف، النبذة، وأي معلومات عامة تختار مشاركتها.\nP|محتوى ينشئه المستخدم: المنشورات، التعليقات، الوسائط، التفاعلات.\nP|التفاعلات الاجتماعية: قوائم المتابعة/المتابعين.\nSUB|2.2 بيانات يتم جمعها تلقائيًا\nP|بيانات تقنية: عنوان IP، نوع المتصفح، نظام التشغيل، دقة الشاشة.\nP|بيانات الاستخدام: أوقات الوصول، الصفحات التي تمت زيارتها، مدة الجلسة، التفاعلات.\nP|ملفات تعريف الارتباط وتقنيات مشابهة: معرّفات الجلسة، التفضيلات، رموز المصادقة (JWT في ملفات تعريف ارتباط httpOnly).\nP|بيانات الاتصال الفوري: حالة الاتصال/عدم الاتصال المُدارة عبر Socket.IO.\nSUB|2.3 فئات خاصة من البيانات\nP|لا نجمع عمدًا فئات خاصة من البيانات إلا إذا قمت بنشرها طوعًا.\nH2|3. الأغراض والأسس القانونية\nP|نعالج البيانات الشخصية لتقديم الخدمة ومصادقة المستخدمين وضمان الأمان وتمكين الميزات الاجتماعية (متابعة/إعجاب/تعليقات) وإرسال اتصالات الخدمة وتحسين المنصة.\nP|قد تشمل الأسس القانونية تنفيذ عقد (المادة 6(1)(b) من GDPR)، المصلحة المشروعة (6(1)(f))، الامتثال لالتزامات قانونية (6(1)(c))، والموافقة عند الحاجة (6(1)(a)).\nH2|4. تدابير الأمان\nP|نعتمد تدابير تقنية وتنظيمية مناسبة للمخاطر، بما في ذلك تهشير كلمات المرور، مصادقة JWT، ملفات تعريف ارتباط آمنة في الإنتاج، قائمة سماح CORS، التحقق من المدخلات، المراقبة، النسخ الاحتياطي، والتحكم بالوصول.\nH2|5. مشاركة البيانات\nP|قد نشارك البيانات مع موظفين مخولين ومعالِجين موثوقين بموجب اتفاقيات متوافقة مع GDPR.\nP|أمثلة: **Cloudinary** (استضافة الوسائط)، **MongoDB Atlas** (قاعدة البيانات)، **[Hosting Provider]** (البنية التحتية).\nH2|6. النقل الدولي\nP|عند نقل البيانات خارج المنطقة الاقتصادية الأوروبية، نعتمد على ضمانات مناسبة مثل البنود التعاقدية القياسية أو قرارات الكفاية.\nH2|7. الاحتفاظ بالبيانات\nP|نحتفظ بالبيانات للمدة اللازمة لتحقيق الأغراض المذكورة وبما يقتضيه القانون؛ وقد تختلف فترات الاحتفاظ حسب نوع البيانات.\nH2|8. حقوقك\nP|يمكنك ممارسة حقوق الوصول والتصحيح والحذف والتقييد وقابلية نقل البيانات والاعتراض، وسحب الموافقة عند الاقتضاء.\nP|لممارسة حقوقك، تواصل عبر **privacy@vybe.social**.\nH2|9. ملفات تعريف الارتباط\nP|نستخدم ملفات تعريف الارتباط وتقنيات مشابهة لتقديم الخدمة وتأمينها. يمكنك إدارة التفضيلات من إعدادات المتصفح.\nH2|10. التواصل\nP|لطلبات الخصوصية، تواصل عبر **privacy@vybe.social**."
+  },
   "nav": {
-    "home": "Home",
+    "home": "الرئيسية",
     "explore": "استكشاف",
     "notifications": "الإشعارات",
     "messages": "الرسائل",

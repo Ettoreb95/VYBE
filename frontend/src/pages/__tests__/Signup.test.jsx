@@ -25,7 +25,10 @@ describe('Signup Page - validation and submission', () => {
     await user.type(await screen.findByLabelText(/username/i), 'newuser');
     await user.type(await screen.findByLabelText(/email/i), 'test@example.com');
     await user.type(await screen.findByLabelText(/^password$/i), 'Password1!');
-    await user.type(await screen.findByLabelText(/confirm password/i), 'Password1!');
+    await user.type(
+      await screen.findByLabelText(/confirm password|conferma password/i),
+      'Password1!',
+    );
     await user.type(await screen.findByLabelText(/^nome$/i), 'Mario');
     await user.type(await screen.findByLabelText(/^cognome$/i), 'Rossi');
     await user.type(await screen.findByLabelText(/data di nascita/i), '1990-01-01');
@@ -51,7 +54,10 @@ describe('Signup Page - validation and submission', () => {
     // Password mismatch
     await user.clear(await screen.findByLabelText(/^password$/i));
     await user.type(await screen.findByLabelText(/^password$/i), 'Password1!');
-    await user.type(await screen.findByLabelText(/confirm password/i), 'Different!');
+    await user.type(
+      await screen.findByLabelText(/confirm password|conferma password/i),
+      'Different!',
+    );
     await user.click(screen.getByRole('button', { name: /registrati/i }));
     expect(await screen.findByText(/le password non coincidono/i)).toBeInTheDocument();
   });
@@ -93,7 +99,10 @@ describe('Signup Page - validation and submission', () => {
     await user.type(await screen.findByLabelText(/username/i), 'taken');
     await user.type(await screen.findByLabelText(/email/i), 'test@example.com');
     await user.type(await screen.findByLabelText(/^password$/i), 'Password1!');
-    await user.type(await screen.findByLabelText(/confirm password/i), 'Password1!');
+    await user.type(
+      await screen.findByLabelText(/confirm password|conferma password/i),
+      'Password1!',
+    );
     await user.type(await screen.findByLabelText(/^nome$/i), 'Mario');
     await user.type(await screen.findByLabelText(/^cognome$/i), 'Rossi');
     await user.type(await screen.findByLabelText(/data di nascita/i), '1990-01-01');

@@ -3,11 +3,13 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import * as authApi from '../api/authApi';
 import { resetAuthStatus } from '../redux/userSlice';
+import { useLanguage } from '../contexts/LanguageContext';
 
 export default function VerifyEmail() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const { t } = useLanguage();
   const emailFromState = location.state?.email || '';
 
   const [email, setEmail] = useState(emailFromState);
@@ -109,7 +111,7 @@ export default function VerifyEmail() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)]"
-                  placeholder="La tua email"
+                  placeholder={t('auth.emailPlaceholder')}
                 />
               </div>
             )}
@@ -125,7 +127,7 @@ export default function VerifyEmail() {
                 maxLength={6}
                 required
                 className="w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] text-center text-2xl tracking-[0.5em] font-mono"
-                placeholder="______"
+                placeholder={t('verifyEmail.otpPlaceholder')}
               />
             </div>
 

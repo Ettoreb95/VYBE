@@ -89,7 +89,7 @@ const ProfileForm = () => {
           if (!result.available) {
             setError('username', {
               type: 'manual',
-              message: t('profileForm.validation.usernameTaken', 'Username già in uso'),
+              message: t('auth.usernameTaken'),
             });
           } else {
             clearErrors('username');
@@ -118,12 +118,12 @@ const ProfileForm = () => {
       // Validate file type and size
       const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
       if (!validTypes.includes(file.type)) {
-        alert(t('profileForm.invalidFormat', 'Formato non valido. Usa JPG, PNG, GIF o WEBP.'));
+        alert(t('profileForm.invalidFormat'));
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
         // 5MB
-        alert(t('profileForm.fileTooLarge', 'File troppo grande. Massimo 5MB.'));
+        alert(t('profileForm.fileTooLarge'));
         return;
       }
 
@@ -169,7 +169,7 @@ const ProfileForm = () => {
         {/* Avatar Upload Placeholder */}
         <div className="mb-4">
           <label className="block text-sm font-medium text-[var(--text-secondary)]">
-            {t('profileForm.profilePhoto')}
+            {t('profile.profilePhotoAlt')}
           </label>
           <div className="mt-1 flex items-center space-x-4">
             <div className="h-16 w-16 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden relative">

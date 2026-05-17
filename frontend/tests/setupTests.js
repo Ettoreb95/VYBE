@@ -128,8 +128,8 @@ const translate = (resources, language, fallbackLanguage) => (key, vars) => {
   return key;
 };
 
-const { default: it } = await import('../src/locales/it.js');
-const { default: en } = await import('../src/locales/en.js');
+const { default: it } = await import('../src/locales/it.json');
+const { default: en } = await import('../src/locales/en.json');
 
 globalThis.__VYBE_TEST_I18N__ = {
   language: 'it',

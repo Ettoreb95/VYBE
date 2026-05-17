@@ -1,8 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LanguageProvider } from '../../../contexts/LanguageContext';
+import { useLanguage } from '../../../contexts/LanguageContext';
 import LeftSidebar from '../LeftSidebar';
 
 vi.mock('../../../hooks/useCurrentUser', () => ({
@@ -23,16 +24,16 @@ describe('LeftSidebar i18n', () => {
   });
 
   it.each([
-    ['en', { explore: 'Explore', settings: 'Settings' }],
-    ['de', { explore: 'Entdecken', settings: 'Einstellungen' }],
-    ['fr', { explore: 'Explorer', settings: 'Paramètres' }],
-    ['es', { explore: 'Explorar', settings: 'Configuración' }],
-    ['pt-BR', { explore: 'Explorar', settings: 'Configurações' }],
-    ['ru', { explore: 'Обзор', settings: 'Настройки' }],
-    ['tr', { explore: 'Keşfet', settings: 'Ayarlar' }],
-    ['ja', { explore: '探索', settings: '設定' }],
-    ['ar', { explore: 'استكشاف', settings: 'الإعدادات' }],
-    ['zh-CN', { explore: '发现', settings: '设置' }],
+    ['en', { home: 'Home', favorites: 'Favorites', topics: 'Topics' }],
+    ['de', { home: 'Startseite', favorites: 'Favoriten', topics: 'Themen' }],
+    ['fr', { home: 'Accueil', favorites: 'Favoris', topics: 'Sujets' }],
+    ['es', { home: 'Inicio', favorites: 'Favoritos', topics: 'Temas' }],
+    ['pt-BR', { home: 'Início', favorites: 'Favoritos', topics: 'Tópicos' }],
+    ['ru', { home: 'Главная', favorites: 'Избранное', topics: 'Темы' }],
+    ['tr', { home: 'Ana Sayfa', favorites: 'Favoriler', topics: 'Konular' }],
+    ['ja', { home: 'ホーム', favorites: 'お気に入り', topics: 'トピック' }],
+    ['ar', { home: 'الرئيسية', favorites: 'المفضلة', topics: 'المواضيع' }],
+    ['zh-CN', { home: '首页', favorites: '收藏', topics: '话题' }],
   ])('nav labels match selected language (%s)', async (lang, expected) => {
     document.cookie = `vybe_lang=${encodeURIComponent(lang)}; Path=/`;
 
@@ -45,8 +46,60 @@ describe('LeftSidebar i18n', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(expected.explore)).toBeInTheDocument();
-      expect(screen.getByText(expected.settings)).toBeInTheDocument();
+      expect(screen.getByText(expected.home)).toBeInTheDocument();
+      expect(screen.getByText(expected.favorites)).toBeInTheDocument();
+      expect(screen.getByText(expected.topics)).toBeInTheDocument();
+    });
+  });
+
+  it('updates Topics and Favorites labels when switching language multiple times', async () => {
+    const Controls = () => {
+      const { setLanguage } = useLanguage();
+      return (
+        <div>
+          <button onClick={() => setLanguage('it')}>it</button>
+          <button onClick={() => setLanguage('zh-CN')}>zh</button>
+          <button onClick={() => setLanguage('fr')}>fr</button>
+        </div>
+      );
+    };
+
+    document.cookie = `vybe_lang=${encodeURIComponent('it')}; Path=/`;
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LanguageProvider>
+          <Controls />
+          <LeftSidebar />
+        </LanguageProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Home')).toBeInTheDocument();
+      expect(screen.getByText('Preferiti')).toBeInTheDocument();
+      expect(screen.getByText('Argomenti')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('zh'));
+    await waitFor(() => {
+      expect(screen.getByText('首页')).toBeInTheDocument();
+      expect(screen.getByText('收藏')).toBeInTheDocument();
+      expect(screen.getByText('话题')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('fr'));
+    await waitFor(() => {
+      expect(screen.getByText('Accueil')).toBeInTheDocument();
+      expect(screen.getByText('Favoris')).toBeInTheDocument();
+      expect(screen.getByText('Sujets')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('it'));
+    await waitFor(() => {
+      expect(screen.getByText('Home')).toBeInTheDocument();
+      expect(screen.getByText('Preferiti')).toBeInTheDocument();
+      expect(screen.getByText('Argomenti')).toBeInTheDocument();
     });
   });
 });

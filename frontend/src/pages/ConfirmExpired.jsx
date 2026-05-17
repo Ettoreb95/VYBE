@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
+import { useLanguage } from '../contexts/LanguageContext';
 
 export default function ConfirmExpired() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
@@ -60,7 +62,7 @@ export default function ConfirmExpired() {
               onChange={(e) => setEmail(e.target.value)}
               required
               className="w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)]"
-              placeholder="La tua email"
+              placeholder={t('auth.emailPlaceholder')}
             />
 
             <button

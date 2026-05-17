@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 /**
  * ActivityIndicator Component
@@ -10,6 +11,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
  */
 const ActivityIndicator = () => {
   const [status, setStatus] = useState('idle'); // 'idle', 'active', 'dnd'
+  const { t } = useLanguage();
   const statusRef = useRef('idle');
   const frameRef = useRef(null);
   const idleTimeoutRef = useRef(null);
@@ -106,11 +108,11 @@ const ActivityIndicator = () => {
   const getLabel = () => {
     switch (status) {
       case 'dnd':
-        return 'Modalità Non Disturbare: Scrittura nuovo thread in corso';
+        return t('activityIndicator.dnd');
       case 'active':
-        return 'Attività rilevata';
+        return t('activityIndicator.active');
       default:
-        return 'Inattivo';
+        return t('activityIndicator.idle');
     }
   };
 

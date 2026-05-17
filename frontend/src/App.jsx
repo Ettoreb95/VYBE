@@ -138,7 +138,7 @@ const FollowingFeedPage = () => {
 
 const App = () => {
   const dispatch = useDispatch();
-  const { t, setLanguage, language } = useLanguage();
+  const { t, setLanguage } = useLanguage();
   const navigate = useNavigate();
   const density = useSelector((state) => state.user?.currentUser?.uiPrefs?.density);
   const feedLayout = useSelector((state) => state.user?.currentUser?.uiPrefs?.feedLayout);
@@ -162,13 +162,12 @@ const App = () => {
   useEffect(() => {
     if (typeof preferredLanguage !== 'string' || !preferredLanguage.trim()) return;
     const next = normalizeLanguage(preferredLanguage) || 'it';
-    if (next === language) return;
     try {
       setLanguage(next);
     } catch (_err) {
       void _err;
     }
-  }, [preferredLanguage, language, setLanguage]);
+  }, [preferredLanguage, setLanguage]);
 
   useEffect(() => {
     const handleLogout = () => {

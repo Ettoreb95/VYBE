@@ -272,7 +272,7 @@ const AccountSecurity = () => {
                 value={sqA1}
                 onChange={(e) => setSqA1(e.target.value)}
                 className="block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
-                placeholder="Risposta"
+                placeholder={t('accountSecurity.securityQuestions.answerPlaceholder')}
               />
             </div>
 
@@ -296,7 +296,7 @@ const AccountSecurity = () => {
                 value={sqA2}
                 onChange={(e) => setSqA2(e.target.value)}
                 className="block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
-                placeholder="Risposta"
+                placeholder={t('accountSecurity.securityQuestions.answerPlaceholder')}
               />
             </div>
 

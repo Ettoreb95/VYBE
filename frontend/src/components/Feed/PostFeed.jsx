@@ -88,29 +88,31 @@ const PostFeed = ({
     };
   }, [handleObserver, feedType]);
 
+  const fixedPillBarClassName =
+    'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 flex items-center gap-2 mb-8 overflow-x-auto pb-2 scrollbar-hide w-[90vw] max-w-4xl';
+
   // Tabs Component
   const FeedTabs = () => (
-    <div className="flex p-1 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] shadow-sm w-fit mx-auto mb-6">
-      <button
-        onClick={() => setFeedType('subscribed_engagement')}
-        className={`min-w-[120px] px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap text-center ${
-          feedType === 'subscribed_engagement'
-            ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
-        }`}
-      >
-        {t('feed.relevant')}
-      </button>
-      <button
-        onClick={() => setFeedType('friends_content')}
-        className={`min-w-[120px] px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap text-center ${
-          feedType === 'friends_content'
-            ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
-        }`}
-      >
-        {t('feed.friends')}
-      </button>
+    <div data-testid="feed-pillbar" className={fixedPillBarClassName}>
+      {[
+        { id: 'subscribed_engagement', label: t('feed.relevant') },
+        { id: 'friends_content', label: t('feed.friends') },
+      ].map((item) => (
+        <button
+          key={item.id}
+          onClick={() => setFeedType(item.id)}
+          className={`
+                                px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors
+                                ${
+                                  feedType === item.id
+                                    ? 'bg-[var(--accent)] text-white shadow-sm'
+                                    : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                                }
+                            `}
+        >
+          {item.label}
+        </button>
+      ))}
     </div>
   );
 

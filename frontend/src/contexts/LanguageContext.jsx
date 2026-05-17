@@ -9,19 +9,20 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 import { normalizeLanguage } from '../utils/normalizeLanguage';
+import { config } from '../services';
 
 export const supportedLanguages = [
-  { code: 'it', label: '🇮🇹 Italiano' },
-  { code: 'en', label: '🇬🇧 English' },
-  { code: 'de', label: '🇩🇪 Deutsch' },
-  { code: 'fr', label: '🇫🇷 Français' },
-  { code: 'es', label: '🇪🇸 Español' },
-  { code: 'pt-BR', label: '🇧🇷 Português (Brasil)' },
-  { code: 'ru', label: '🇷🇺 Русский' },
-  { code: 'tr', label: '🇹🇷 Türkçe' },
-  { code: 'ja', label: '🇯🇵 日本語' },
-  { code: 'ar', label: '🇸🇦 العربية' },
-  { code: 'zh-CN', label: '🇨🇳 简体中文' },
+  { code: 'it', flag: '🇮🇹', nativeLabel: 'Italiano', label: '🇮🇹 Italiano' },
+  { code: 'en', flag: '🇬🇧', nativeLabel: 'English', label: '🇬🇧 English' },
+  { code: 'de', flag: '🇩🇪', nativeLabel: 'Deutsch', label: '🇩🇪 Deutsch' },
+  { code: 'fr', flag: '🇫🇷', nativeLabel: 'Français', label: '🇫🇷 Français' },
+  { code: 'es', flag: '🇪🇸', nativeLabel: 'Español', label: '🇪🇸 Español' },
+  { code: 'pt-BR', flag: '🇧🇷', nativeLabel: 'Português (Brasil)', label: '🇧🇷 Português (Brasil)' },
+  { code: 'ru', flag: '🇷🇺', nativeLabel: 'Русский', label: '🇷🇺 Русский' },
+  { code: 'tr', flag: '🇹🇷', nativeLabel: 'Türkçe', label: '🇹🇷 Türkçe' },
+  { code: 'ja', flag: '🇯🇵', nativeLabel: '日本語', label: '🇯🇵 日本語' },
+  { code: 'ar', flag: '🇸🇦', nativeLabel: 'العربية', label: '🇸🇦 العربية' },
+  { code: 'zh-CN', flag: '🇨🇳', nativeLabel: '简体中文', label: '🇨🇳 简体中文' },
 ];
 
 const DEFAULT_LANGUAGE = 'it';
@@ -79,6 +80,18 @@ export const LanguageProvider = ({ children }) => {
     }
 
     try {
+      const mode = import.meta?.env?.MODE;
+      const isTest = mode === 'test';
+      const configured = isTest ? globalThis.__VYBE_TEST_I18N__?.language : null;
+      if (testResources && typeof configured === 'string' && configured.trim()) {
+        const normalized = normalizeLanguage(configured);
+        if (SUPPORTED_LANGUAGE_SET.has(normalized)) return normalized;
+      }
+    } catch (_err) {
+      void _err;
+    }
+
+    try {
       const fromUser = globalThis?.document?.documentElement?.lang;
       if (typeof fromUser === 'string' && fromUser.trim()) {
         const normalized = normalizeLanguage(fromUser);
@@ -99,7 +112,7 @@ export const LanguageProvider = ({ children }) => {
     }
 
     return DEFAULT_LANGUAGE;
-  }, [readLanguageCookie]);
+  }, [readLanguageCookie, testResources]);
 
   const [language, setLanguageState] = useState(initialLanguage);
   const [loading, setLoading] = useState(() => !testResources);
@@ -208,14 +221,116 @@ export const LanguageProvider = ({ children }) => {
     };
   }, [language, loadLocale]);
 
+  const preloadedAllRef = useRef(false);
+  useEffect(() => {
+    if (preloadedAllRef.current) return;
+    if (testResourcesRef.current) return;
+    if (loading) return;
+    preloadedAllRef.current = true;
+
+    const schedule = (fn) => {
+      if (typeof globalThis.requestIdleCallback === 'function') {
+        globalThis.requestIdleCallback(fn, { timeout: 2000 });
+        return;
+      }
+      if (typeof globalThis.requestAnimationFrame === 'function') {
+        globalThis.requestAnimationFrame(() => fn());
+        return;
+      }
+      setTimeout(fn, 0);
+    };
+
+    const shouldPrefetch = () => {
+      try {
+        const conn = globalThis.navigator?.connection;
+        if (!conn) return true;
+        if (conn.saveData) return false;
+        const effectiveType = String(conn.effectiveType || '').toLowerCase();
+        if (effectiveType.includes('2g')) return false;
+        return true;
+      } catch (_err) {
+        void _err;
+        return true;
+      }
+    };
+
+    const readRecentLanguages = () => {
+      try {
+        const raw = localStorage.getItem('vybe_lang_recent');
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter((v) => typeof v === 'string');
+      } catch (_err) {
+        void _err;
+        return [];
+      }
+    };
+
+    const dedupe = (list) => {
+      const seen = new Set();
+      const out = [];
+      for (const v of list) {
+        if (!v || seen.has(v)) continue;
+        seen.add(v);
+        out.push(v);
+      }
+      return out;
+    };
+
+    schedule(() => {
+      const mode = String(config.i18nPrefetch || 'recent')
+        .toLowerCase()
+        .trim();
+      if (mode === 'none' || mode === 'off' || mode === 'false') return;
+      if (!shouldPrefetch()) return;
+
+      const recent = readRecentLanguages();
+      const preferred =
+        mode === 'all'
+          ? dedupe([language, FALLBACK_LANGUAGE, ...supportedLanguages.map((l) => l.code)])
+          : dedupe([language, FALLBACK_LANGUAGE, ...recent]).filter((code) =>
+              supportedLanguages.some((l) => l.code === code),
+            );
+
+      let idx = 0;
+      const step = async () => {
+        if (idx >= preferred.length) return;
+        const code = preferred[idx++];
+        try {
+          await loadLocale(code);
+        } catch (_err) {
+          void _err;
+        }
+        schedule(step);
+      };
+      schedule(step);
+    });
+  }, [loadLocale, loading]);
+
+  const rememberLanguage = useCallback((code) => {
+    try {
+      const normalized = normalizeLanguage(code);
+      if (!SUPPORTED_LANGUAGE_SET.has(normalized)) return;
+      const raw = localStorage.getItem('vybe_lang_recent');
+      const prev = raw ? JSON.parse(raw) : [];
+      const list = Array.isArray(prev) ? prev.filter((v) => typeof v === 'string') : [];
+      const next = [normalized, ...list.filter((v) => v !== normalized)].slice(0, 3);
+      localStorage.setItem('vybe_lang_recent', JSON.stringify(next));
+    } catch (_err) {
+      void _err;
+    }
+  }, []);
+
   const setLanguage = useCallback(
     (next) => {
       const normalized = normalizeLanguage(next);
       const target = SUPPORTED_LANGUAGE_SET.has(normalized) ? normalized : FALLBACK_LANGUAGE;
       setLanguageState((prev) => (prev === target ? prev : target));
       writeLanguageCookie(target);
+      rememberLanguage(target);
     },
-    [writeLanguageCookie],
+    [rememberLanguage, writeLanguageCookie],
   );
 
   const getByPath = useCallback((obj, key) => {
@@ -237,8 +352,7 @@ export const LanguageProvider = ({ children }) => {
   const missingKeysRef = useRef(new Set());
   const reportMissingKey = useCallback(
     (key) => {
-      const isDev = process.env.NODE_ENV !== 'production';
-      if (!isDev) return;
+      if (!import.meta.env.DEV) return;
       if (!key || missingKeysRef.current.has(key)) return;
       missingKeysRef.current.add(key);
       console.warn('[i18n] Missing key:', key, { language });
@@ -248,8 +362,7 @@ export const LanguageProvider = ({ children }) => {
 
   const verifiedRef = useRef(new Set());
   useEffect(() => {
-    const isDev = process.env.NODE_ENV !== 'production';
-    if (!isDev) return;
+    if (!import.meta.env.DEV) return;
     if (!language || verifiedRef.current.has(language)) return;
     if (!activeDict || !fallbackDict) return;
 
@@ -342,17 +455,28 @@ export const LanguageProvider = ({ children }) => {
     [activeDict, fallbackDict, getByPath, interpolate, reportMissingKey],
   );
 
+  const getValue = useCallback(
+    (key) => {
+      if (!key) return undefined;
+      const fromActive = getByPath(activeDict, key);
+      if (fromActive !== undefined) return fromActive;
+      return getByPath(fallbackDict, key);
+    },
+    [activeDict, fallbackDict, getByPath],
+  );
+
   // Memoize context value
   const value = useMemo(
     () => ({
       language,
       setLanguage,
       t,
+      getValue,
       supportedLanguages,
       isRTL,
       loading,
     }),
-    [language, setLanguage, t, isRTL, loading],
+    [language, setLanguage, t, getValue, isRTL, loading],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
@@ -362,11 +486,12 @@ export const LanguageProvider = ({ children }) => {
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
   if (!context) {
-    if (process.env.NODE_ENV === 'test') {
+    if (import.meta.env.MODE === 'test') {
       return {
         language: DEFAULT_LANGUAGE,
         setLanguage: () => {},
         t: (key, _vars, fallback) => fallback ?? key,
+        getValue: () => undefined,
         supportedLanguages,
         isRTL: false,
         loading: false,

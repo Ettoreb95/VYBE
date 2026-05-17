@@ -5,11 +5,13 @@ import CreatePost from '../components/Feed/CreatePost';
 import PostCard from '../components/Post/PostCard';
 import client from '../api/client';
 import { fetchMainFeedInitial, fetchMainFeedMore } from '../redux/postSlice';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Home = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
   const { currentUser } = useSelector((s) => s.user);
   const { posts, initialLoading, isRefreshing, hasMore, nextCursor } = useSelector((s) => s.posts);
   const [suggestedUsers, setSuggestedUsers] = useState([]);
@@ -158,7 +160,9 @@ const Home = () => {
         <aside className="hidden lg:block">
           <div className="sticky top-[100px] space-y-4">
             <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-4">
-              <div className="font-semibold text-[var(--text-primary)] mb-3">Chi seguire</div>
+              <div className="font-semibold text-[var(--text-primary)] mb-3">
+                {t('rightSidebar.whoToFollowTitle')}
+              </div>
               {loadingSuggestions ? (
                 <div className="space-y-3">
                   {[1, 2, 3, 4, 5].map((i) => (
@@ -199,7 +203,7 @@ const Home = () => {
                         onClick={() => navigate(`/u/${u.username}`)}
                         className="px-3 py-1.5 text-sm rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                       >
-                        Vedi
+                        {t('explore.action.visitProfile')}
                       </button>
                     </div>
                   ))}

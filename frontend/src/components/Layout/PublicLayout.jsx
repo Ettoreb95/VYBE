@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import BackToTop from './BackToTop';
 import Footer from './Footer';
-import PageAnalyzer from '../Dev/PageAnalyzer';
+import { config } from '../../config';
 import PropTypes from 'prop-types';
+
+const PageAnalyzer = lazy(() => import('../Dev/PageAnalyzer'));
 
 const PublicLayout = ({ children }) => {
   return (
@@ -56,7 +58,11 @@ const PublicLayout = ({ children }) => {
       </div>
 
       <BackToTop />
-      <PageAnalyzer />
+      {config.enablePageAnalyzer && (
+        <Suspense fallback={null}>
+          <PageAnalyzer />
+        </Suspense>
+      )}
     </div>
   );
 };

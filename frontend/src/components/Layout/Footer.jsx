@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const { t } = useLanguage();
 
   return (
     <footer className="w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] py-8 mt-auto transition-colors duration-300">
@@ -22,26 +24,26 @@ const Footer = () => {
             <Link
               to="/privacy"
               className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
-              aria-label="Privacy policy"
-              title="Privacy policy"
+              aria-label={t('footer.links.privacy')}
+              title={t('footer.links.privacy')}
             >
-              Privacy policy
+              {t('footer.links.privacy')}
             </Link>
             <Link
               to="/terms"
               className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
-              aria-label="Termini di servizio"
-              title="Termini di servizio"
+              aria-label={t('footer.links.terms')}
+              title={t('footer.links.terms')}
             >
-              Termini di servizio
+              {t('footer.links.terms')}
             </Link>
             <Link
               to="/contact"
               className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
-              aria-label="Contatti"
-              title="Contatti"
+              aria-label={t('footer.links.contact')}
+              title={t('footer.links.contact')}
             >
-              Contatti
+              {t('footer.links.contact')}
             </Link>
           </div>
         </div>

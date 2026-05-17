@@ -180,7 +180,7 @@ const Login = () => {
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} pr-10`}
-              placeholder="••••••••"
+              placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="current-password"
               autoCapitalize="none"
