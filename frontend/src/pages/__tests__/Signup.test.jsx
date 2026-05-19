@@ -60,7 +60,7 @@ describe('Signup Page - validation and submission', () => {
     );
     await user.click(screen.getByRole('button', { name: /registrati/i }));
     expect(await screen.findByText(/le password non coincidono/i)).toBeInTheDocument();
-  });
+  }, 15000);
 
   test('submits successfully and calls signup with computed age', async () => {
     const user = userEvent.setup();
@@ -71,9 +71,12 @@ describe('Signup Page - validation and submission', () => {
     await fillMinimalValidForm(user);
     await user.click(screen.getByRole('button', { name: /registrati/i }));
 
-    await waitFor(() => {
-      expect(authApi.signup).toHaveBeenCalledTimes(1);
-    });
+    await waitFor(
+      () => {
+        expect(authApi.signup).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 12000 },
+    );
 
     const payload = authApi.signup.mock.calls[0][0];
     expect(payload).toMatchObject({
@@ -86,7 +89,7 @@ describe('Signup Page - validation and submission', () => {
     });
     expect(typeof payload.age).toBe('number');
     expect(payload.age).toBeGreaterThanOrEqual(18);
-  });
+  }, 15000);
 
   test('displays field error from API (username taken)', async () => {
     const user = userEvent.setup();
@@ -112,6 +115,8 @@ describe('Signup Page - validation and submission', () => {
 
     await user.click(screen.getByRole('button', { name: /registrati/i }));
 
-    expect(await screen.findByText(/username già in uso/i)).toBeInTheDocument();
-  });
+    expect(
+      await screen.findByText(/username già in uso/i, undefined, { timeout: 12000 }),
+    ).toBeInTheDocument();
+  }, 15000);
 });

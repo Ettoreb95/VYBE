@@ -17,7 +17,7 @@ const Login = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
-  const [localError, setLocalError] = useState('');
+  const [localErrorKey, setLocalErrorKey] = useState('');
 
   const isDev = import.meta.env.DEV;
 
@@ -79,10 +79,10 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLocalError('');
+    setLocalErrorKey('');
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setLocalError(t('auth.validation.required'));
+      setLocalErrorKey('auth.validation.required');
       return;
     }
     try {
@@ -131,7 +131,7 @@ const Login = () => {
         </p>
       </div>
 
-      {(authStatus === 'failed' || localError) && (
+      {(authStatus === 'failed' || localErrorKey) && (
         <div className="bg-[var(--error-soft)] border-l-4 border-[var(--error)] p-4 mb-4 mt-4 rounded-r-[var(--radius-md)]">
           <div className="flex">
             <div className="flex-shrink-0">
@@ -145,7 +145,7 @@ const Login = () => {
             </div>
             <div className="ml-3">
               <p className="text-sm text-[var(--error)]">
-                {localError || authError?.message || t('common.error')}
+                {localErrorKey ? t(localErrorKey) : authError?.message || t('common.error')}
               </p>
             </div>
           </div>
@@ -241,11 +241,11 @@ const Login = () => {
               onClick={() => setRememberMe((v) => !v)}
               className="w-5 h-5 inline-flex items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
               aria-pressed={rememberMe}
-              aria-label="Ricordati"
+              aria-label={t('auth.rememberMe')}
             >
               <span className="leading-none">{rememberMe ? '✓' : ''}</span>
             </button>
-            <span>Ricordati</span>
+            <span>{t('auth.rememberMe')}</span>
           </div>
 
           <div className="text-sm">
@@ -284,7 +284,7 @@ const Login = () => {
                 onClick={handleDemoLogin}
                 className="w-full flex justify-center py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200"
               >
-                Guest access
+                {t('auth.guestAccess')}
               </button>
             </>
           )}

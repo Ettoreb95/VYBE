@@ -2,8 +2,11 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import { LanguageProvider } from '../../../contexts/LanguageContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import messagesReducer from '../../../redux/messagesSlice';
 import LeftSidebar from '../LeftSidebar';
 
 vi.mock('../../../hooks/useCurrentUser', () => ({
@@ -11,11 +14,22 @@ vi.mock('../../../hooks/useCurrentUser', () => ({
 }));
 
 describe('LeftSidebar i18n', () => {
+  const renderWithProviders = (ui) => {
+    const store = configureStore({
+      reducer: {
+        messages: messagesReducer,
+      },
+    });
+
+    return render(<Provider store={store}>{ui}</Provider>);
+  };
+
   beforeEach(() => {
     globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = true;
     document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
     document.documentElement.lang = 'it';
     document.documentElement.dir = 'ltr';
+    localStorage.removeItem('vybe_topics_view');
   });
 
   afterEach(() => {
@@ -37,7 +51,7 @@ describe('LeftSidebar i18n', () => {
   ])('nav labels match selected language (%s)', async (lang, expected) => {
     document.cookie = `vybe_lang=${encodeURIComponent(lang)}; Path=/`;
 
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={['/']}>
         <LanguageProvider>
           <LeftSidebar />
@@ -66,7 +80,7 @@ describe('LeftSidebar i18n', () => {
 
     document.cookie = `vybe_lang=${encodeURIComponent('it')}; Path=/`;
 
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={['/']}>
         <LanguageProvider>
           <Controls />

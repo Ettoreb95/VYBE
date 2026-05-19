@@ -18,6 +18,42 @@ import { monitoring } from './services';
 // Initialize monitoring
 monitoring.init();
 
+if ('serviceWorker' in navigator && 'caches' in globalThis) {
+  (async () => {
+    try {
+      if (sessionStorage.getItem('vybe:sw-reset') === '1') return;
+
+      const host = window.location.hostname;
+      const isLocal =
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === '0.0.0.0' ||
+        host.endsWith('.local');
+      const shouldForceReset = import.meta.env.DEV || isLocal;
+
+      const cacheStorage = globalThis.caches;
+      const keys = await cacheStorage.keys();
+      const hasVybeCache = keys.some((k) => k.startsWith('vybe-'));
+      if (!hasVybeCache) return;
+
+      const hasLegacyVybeCache = keys.some(
+        (k) => k.startsWith('vybe-assets-v1') || k.startsWith('vybe-api-v1'),
+      );
+      if (!shouldForceReset && !hasLegacyVybeCache) return;
+
+      sessionStorage.setItem('vybe:sw-reset', '1');
+      await Promise.all(
+        keys.filter((k) => k.startsWith('vybe-')).map((k) => cacheStorage.delete(k)),
+      );
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+      window.location.reload();
+    } catch (_err) {
+      void _err;
+    }
+  })();
+}
+
 applyFeedLayout(getStoredFeedLayout() || 'card');
 
 ReactDOM.createRoot(document.getElementById('root')).render(

@@ -9,6 +9,7 @@ import threadsReducer from '@/redux/threadSlice';
 import messagesReducer from '@/redux/messagesSlice';
 import favoritesReducer from '@/redux/favoritesSlice';
 import { LanguageProvider } from '@/contexts/LanguageContext';
+import { ToastProvider } from '@/components/ToastProvider';
 
 export function createTestStore(preloadedState) {
   return configureStore({
@@ -28,10 +29,11 @@ export function renderWithProviders(ui, { route = '/', store, preloadedState } =
   const Wrapper = ({ children }) => (
     <Provider store={usedStore}>
       <LanguageProvider>
-        <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+        <ToastProvider>
+          <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+        </ToastProvider>
       </LanguageProvider>
     </Provider>
   );
   return { store: usedStore, ...render(ui, { wrapper: Wrapper }) };
 }
-

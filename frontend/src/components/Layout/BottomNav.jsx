@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Compass, MessageCircle, User, Menu, Bookmark, Hash } from 'lucide-react';
+import { useSelector } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useLanguage } from '../../contexts/LanguageContext';
 
@@ -8,6 +9,19 @@ const BottomNav = () => {
   const { currentUser } = useCurrentUser();
   const { t } = useLanguage();
   const location = useLocation();
+  const unreadTotalFromStore = useSelector((s) => s.messages?.unreadTotal || 0);
+  const isDemoMode = import.meta.env.VITE_DEMO === '1';
+  const demoUnreadRaw =
+    import.meta.env.DEV || isDemoMode
+      ? new URLSearchParams(location.search).get('demoUnread')
+      : null;
+  const demoUnread = demoUnreadRaw != null ? Number(demoUnreadRaw) : null;
+  const unreadTotal = Number.isFinite(demoUnread)
+    ? Math.max(0, Math.min(999, Math.trunc(demoUnread)))
+    : isDemoMode
+      ? 7
+      : unreadTotalFromStore;
+  const hasUnreadMessages = unreadTotal > 0;
 
   const isActive = (path) => location.pathname === path;
 
@@ -26,32 +40,56 @@ const BottomNav = () => {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] px-6 py-2 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] pb-safe">
-      <nav className="flex justify-between items-center max-w-md mx-auto">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] px-6 py-2 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] pb-safe">
+      <ul className="flex justify-between items-center max-w-md mx-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
+          const isMessages = item.path === '/messages';
           return (
-            <Link
-              key={item.label}
-              to={item.path}
-              className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 ${
-                active
-                  ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <Icon
-                size={24}
-                strokeWidth={active ? 2.5 : 2}
-                className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
-              />
-              <span className="text-[10px] font-medium tracking-tight">{item.label}</span>
-            </Link>
+            <li key={item.label}>
+              <Link
+                to={item.path}
+                className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 ${
+                  active
+                    ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+                aria-label={
+                  isMessages && hasUnreadMessages ? `${item.label} (${unreadTotal})` : item.label
+                }
+              >
+                {isMessages ? (
+                  <span className="relative">
+                    <Icon
+                      size={24}
+                      strokeWidth={active ? 2.5 : 2}
+                      fill={hasUnreadMessages ? 'currentColor' : 'none'}
+                      className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
+                    />
+                    <span
+                      aria-hidden={!hasUnreadMessages}
+                      className={`absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center bg-[var(--accent)] text-white transition-transform transition-opacity duration-200 ease-out origin-center pointer-events-none ${
+                        hasUnreadMessages ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                      }`}
+                    >
+                      {unreadTotal > 99 ? '99+' : unreadTotal}
+                    </span>
+                  </span>
+                ) : (
+                  <Icon
+                    size={24}
+                    strokeWidth={active ? 2.5 : 2}
+                    className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
+                  />
+                )}
+                <span className="text-[10px] font-medium tracking-tight">{item.label}</span>
+              </Link>
+            </li>
           );
         })}
-      </nav>
-    </div>
+      </ul>
+    </nav>
   );
 };
 

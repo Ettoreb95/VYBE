@@ -54,6 +54,21 @@ class MessageRepository {
       },
     );
   }
+  async markAsDelivered(conversationId, userId) {
+    return Message.updateMany(
+      {
+        conversationId,
+        'deliveredTo.user': { $ne: userId },
+        sender: { $ne: userId },
+        deletedAt: { $exists: false },
+      },
+      {
+        $addToSet: {
+          deliveredTo: { user: userId, deliveredAt: new Date() },
+        },
+      },
+    );
+  }
   async unreadCount(conversationId, userId) {
     return Message.countDocuments({
       conversationId,

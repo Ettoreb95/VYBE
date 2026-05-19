@@ -4,9 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { setCurrentUser, updateFollowing } from '../redux/userSlice';
 import ExploreHeader from '../components/Explore/ExploreHeader';
 import ExploreThreadList from '../components/Explore/ExploreThreadList';
-import SimilarPersonCard from '../components/Explore/SimilarPersonCard';
-import ExploreUserList from '../components/Explore/ExploreUserList';
-import { Users, Clock, SearchX } from 'lucide-react';
+import { Clock, SearchX } from 'lucide-react';
 import {
   getRecommendedThreads,
   getTrendingThreads,
@@ -26,10 +24,7 @@ const Explore = () => {
   // Header tabs: 'trend' | 'recent'
   const [headerTab, setHeaderTab] = useState('trend');
 
-  // Right Column tabs: 'affini' | 'persone'
-  const [rightTab, setRightTab] = useState('affini');
-
-  // Thread List filters: 'forYou' | 'trending'
+  // Thread List filters: 'forYou' | 'trending' | 'people'
   const [listFilter, setListFilter] = useState('forYou');
   const [timeRange, setTimeRange] = useState('all'); // 'week' | 'month' | 'all'
   const [searchQuery, setSearchQuery] = useState('');
@@ -38,7 +33,13 @@ const Explore = () => {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const q = params.get('q') || '';
+    const right = (params.get('right') || '').toLowerCase().trim();
     setSearchQuery(q);
+    if (right === 'persone' || right === 'people') {
+      setListFilter('people');
+      setIsLoadingThreads(false);
+      setIsLoadMoreLoading(false);
+    }
   }, [location.search]);
 
   // Data states
@@ -49,10 +50,6 @@ const Explore = () => {
   // Loading states
   const [isLoadingThreads, setIsLoadingThreads] = useState(true);
   const [isLoadMoreLoading, setIsLoadMoreLoading] = useState(false);
-
-  // People states
-  const [similarPeople, setSimilarPeople] = useState([]);
-  const [isLoadingPeople, setIsLoadingPeople] = useState(true);
 
   // Real Users states
   const [allUsers, setAllUsers] = useState([]);
@@ -69,13 +66,18 @@ const Explore = () => {
 
   const handleListFilterChange = (filter) => {
     setListFilter(filter);
-    setPage(1);
-    setThreads([]);
-    setHasMore(true);
-    setIsLoadingThreads(true);
+    if (filter !== 'people') {
+      setPage(1);
+      setThreads([]);
+      setHasMore(true);
+      setIsLoadingThreads(true);
 
-    if (filter === 'trending') setHeaderTab('trend');
-    if (filter === 'forYou') setHeaderTab('recent');
+      if (filter === 'trending') setHeaderTab('trend');
+      if (filter === 'forYou') setHeaderTab('recent');
+    } else {
+      setIsLoadingThreads(false);
+      setIsLoadMoreLoading(false);
+    }
   };
 
   const handleTimeRangeChange = (range) => {
@@ -125,6 +127,7 @@ const Explore = () => {
 
   // Fetch Threads Logic (Mock)
   useEffect(() => {
+    if (listFilter === 'people') return;
     if (location.pathname === '/preview-explore') {
       dispatch(
         setCurrentUser({
@@ -184,33 +187,6 @@ const Explore = () => {
     fetchThreads();
   }, [listFilter, timeRange, page, location.pathname, dispatch]);
 
-  // Fetch Similar People (Mock)
-  useEffect(() => {
-    const fetchPeople = async () => {
-      setIsLoadingPeople(true);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      const people = Array.from({ length: 5 }).map((_, i) => ({
-        id: `person-${i}`,
-        avatar: undefined,
-        name: `Nome Cognome ${i + 1}`,
-        handle: `@username_${i + 1}`,
-        bio: 'Designer, Developer e appassionato di tecnologia. Mi piace costruire cose.',
-        affinity: {
-          commonThreads: Math.floor(Math.random() * 5),
-          sharedInterests: ['Tech', 'Design', 'Startup', 'Art'],
-        },
-      }));
-
-      setSimilarPeople(people);
-      setIsLoadingPeople(false);
-    };
-
-    if (rightTab === 'affini') {
-      fetchPeople();
-    }
-  }, [rightTab]);
-
   // Fetch Real Users
   useEffect(() => {
     const fetchRealUsers = async () => {
@@ -239,10 +215,10 @@ const Explore = () => {
       }
     };
 
-    if (rightTab === 'persone') {
+    if (listFilter === 'people') {
       fetchRealUsers();
     }
-  }, [peoplePage, rightTab]);
+  }, [peoplePage, listFilter]);
 
   const handleFilterClick = () => {
     console.log('Filter clicked');
@@ -257,6 +233,17 @@ const Explore = () => {
       )
     : threads;
 
+  const displayedUsers = searchQuery
+    ? allUsers.filter((u) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          u.username?.toLowerCase().includes(q) ||
+          u.name?.toLowerCase().includes(q) ||
+          u.email?.toLowerCase().includes(q)
+        );
+      })
+    : allUsers;
+
   return (
     <div className="relative min-h-screen bg-[var(--bg-base)]">
       <ExploreHeader
@@ -266,36 +253,43 @@ const Explore = () => {
       />
 
       <div className="w-full max-w-[1400px] mx-auto px-4 lg:px-6 py-6 lg:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
-          {/* Left Column: Threads Feed */}
+        <div className="grid grid-cols-1 gap-8">
           <div className="flex flex-col min-w-0">
-            {searchQuery && displayedThreads.length > 0 && (
-              <div className="mb-4 text-[var(--text-secondary)]">
-                {t('explore.resultsFor')}{' '}
-                <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
-              </div>
-            )}
-
-            {searchQuery && displayedThreads.length === 0 && !isLoadingThreads && (
-              <div className="text-center py-12 bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)]">
-                <div className="h-12 w-12 mx-auto mb-3 text-[var(--text-muted)] opacity-50">
-                  <SearchX size={48} strokeWidth={1.5} />
+            {searchQuery &&
+              ((listFilter !== 'people' && displayedThreads.length > 0) ||
+                (listFilter === 'people' && displayedUsers.length > 0)) && (
+                <div className="mb-4 text-[var(--text-secondary)]">
+                  {t('explore.resultsFor')}{' '}
+                  <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
                 </div>
-                <p className="text-[var(--text-secondary)] font-medium">{t('common.noResults')}</p>
-                <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
-                  {t('explore.noResultsDesc', { query: searchQuery })}
-                </p>
-                <button
-                  onClick={() => {
-                    setSearchQuery('');
-                    navigate(location.pathname, { replace: true });
-                  }}
-                  className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
-                >
-                  {t('explore.resetFilters')}
-                </button>
-              </div>
-            )}
+              )}
+
+            {searchQuery &&
+              ((listFilter !== 'people' && displayedThreads.length === 0 && !isLoadingThreads) ||
+                (listFilter === 'people' &&
+                  displayedUsers.length === 0 &&
+                  !isLoadingRealUsers)) && (
+                <div className="text-center py-12 bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)]">
+                  <div className="h-12 w-12 mx-auto mb-3 text-[var(--text-muted)] opacity-50">
+                    <SearchX size={48} strokeWidth={1.5} />
+                  </div>
+                  <p className="text-[var(--text-secondary)] font-medium">
+                    {t('common.noResults')}
+                  </p>
+                  <p className="text-[var(--text-muted)] text-sm mt-1 mb-4">
+                    {t('explore.noResultsDesc', { query: searchQuery })}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setSearchQuery('');
+                      navigate(location.pathname, { replace: true });
+                    }}
+                    className="px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-medium)] rounded-[var(--radius-md)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                  >
+                    {t('explore.resetFilters')}
+                  </button>
+                </div>
+              )}
 
             {listFilter === 'trending' && !searchQuery && (
               <div className="flex items-center gap-2 mb-4 px-1">
@@ -316,7 +310,7 @@ const Explore = () => {
               className="flex flex-col gap-[var(--feed-gap)] p-[var(--feed-padding)] transition-all duration-200 ease-in-out"
               style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
             >
-              {isLoadingThreads ? (
+              {listFilter !== 'people' && isLoadingThreads ? (
                 <div className="flex flex-col gap-[var(--feed-gap)]">
                   {[1, 2, 3].map((i) => (
                     <div
@@ -334,87 +328,11 @@ const Explore = () => {
                   hasMore={searchQuery ? false : hasMore}
                   isExternalLoading={isLoadMoreLoading}
                   itemClassName="feed-item"
-                />
-              )}
-            </div>
-          </div>
-
-          {/* Right Column: People */}
-          <div className="flex flex-col gap-6">
-            <div className="sticky top-[100px]">
-              {/* Tabs for Right Column */}
-              <div className="flex items-center gap-6 mb-4 border-b border-[var(--border-subtle)] pb-1">
-                <button
-                  onClick={() => setRightTab('affini')}
-                  className={`
-                                        text-sm font-medium pb-2 transition-all duration-200 relative
-                                        ${
-                                          rightTab === 'affini'
-                                            ? 'text-[var(--text-primary)]'
-                                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                        }
-                                    `}
-                >
-                  {t('explore.tabs.similarPeople')}
-                  {rightTab === 'affini' && (
-                    <span className="absolute bottom-[-5px] left-0 w-full h-[2px] bg-[var(--accent)] rounded-t-full" />
-                  )}
-                </button>
-                <button
-                  onClick={() => setRightTab('persone')}
-                  className={`
-                                        text-sm font-medium pb-2 transition-all duration-200 relative
-                                        ${
-                                          rightTab === 'persone'
-                                            ? 'text-[var(--text-primary)]'
-                                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                        }
-                                    `}
-                >
-                  {t('explore.tabs.discoverPeople')}
-                  {rightTab === 'persone' && (
-                    <span className="absolute bottom-[-5px] left-0 w-full h-[2px] bg-[var(--accent)] rounded-t-full" />
-                  )}
-                </button>
-              </div>
-
-              {/* Content based on Tab */}
-              {rightTab === 'affini' ? (
-                isLoadingPeople ? (
-                  <div className="space-y-4">
-                    {[1, 2, 3].map((i) => (
-                      <div
-                        key={i}
-                        className="h-[280px] bg-[var(--bg-surface)] rounded-xl animate-pulse border border-[var(--border-subtle)]"
-                      ></div>
-                    ))}
-                  </div>
-                ) : similarPeople.length > 0 ? (
-                  <div className="flex flex-col gap-4">
-                    {similarPeople.map((person) => (
-                      <SimilarPersonCard key={person.id} person={person} />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center p-8 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] text-center">
-                    <div className="w-12 h-12 text-[var(--text-secondary)] mb-3 opacity-50">
-                      <Users size={48} strokeWidth={1.5} />
-                    </div>
-                    <p className="text-[14px] text-[var(--text-secondary)] mb-4">
-                      {t('explore.addInterests')}
-                    </p>
-                    <button className="px-4 py-1.5 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent)]/90 transition-colors">
-                      {t('explore.editInterests')}
-                    </button>
-                  </div>
-                )
-              ) : (
-                <ExploreUserList
-                  users={allUsers}
-                  isLoading={isLoadingRealUsers && peoplePage === 1}
-                  hasMore={hasMoreUsers}
-                  isLoadMoreLoading={isLoadMorePeopleLoading}
-                  onLoadMore={handleLoadMorePeople}
+                  peopleUsers={displayedUsers}
+                  isPeopleLoading={isLoadingRealUsers && peoplePage === 1}
+                  hasMorePeople={hasMoreUsers}
+                  isPeopleLoadMoreLoading={isLoadMorePeopleLoading}
+                  onLoadMorePeople={handleLoadMorePeople}
                   onFollow={handleFollowUser}
                   onUnfollow={handleUnfollowUser}
                   followingIds={currentUser?.following || []}

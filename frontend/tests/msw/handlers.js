@@ -10,10 +10,9 @@ const demoUser = {
 };
 
 const demoConversation = {
-  id: 'c1',
-  participants: [{ id: 'u1', name: 'Demo User' }, { id: 'u2', name: 'Mario Rossi' }],
-  otherUser: { id: 'u2', name: 'Mario Rossi' },
-  lastMessage: 'Ciao!',
+  _id: 'c1',
+  participants: [{ _id: 'u1', name: 'Demo User' }, { _id: 'u2', name: 'Mario Rossi' }],
+  lastMessage: { text: 'Ciao!' },
   unreadCount: 1,
   timestamp: '10:00',
 };
@@ -92,21 +91,39 @@ export const handlers = [
 
   // Messages
   http.get('*/messages/conversations', () => {
-    return HttpResponse.json({ conversations: [demoConversation] });
+    return HttpResponse.json({ success: true, message: 'ok', data: [demoConversation] });
   }),
-  http.get('*/messages/conversation/:userId', ({ params }) => {
+  http.post('*/messages/conversations/:userId', ({ params }) => {
     const { userId } = params;
-    const conversation = { ...demoConversation, id: 'c1' };
-    const messages = [
-      { id: 'm1', text: 'Ciao!', senderId: userId, createdAt: new Date().toISOString(), readBy: [] },
-    ];
-    return HttpResponse.json({ conversation, messages, hasMore: false });
+    const conversation = {
+      ...demoConversation,
+      participants: [{ _id: demoUser._id, name: 'Demo User' }, { _id: userId, name: 'Mario Rossi' }],
+    };
+    return HttpResponse.json({ success: true, message: 'ok', data: conversation });
   }),
-  http.get('*/messages/:conversationId/messages', ({ params, request: _request }) => {
-    const { conversationId: _conversationId } = params;
-    return HttpResponse.json({ messages: [], hasMore: false });
+  http.get('*/messages/:conversationId', ({ params }) => {
+    const { conversationId } = params;
+    return HttpResponse.json({
+      success: true,
+      message: 'ok',
+      data: {
+        messages: [
+          {
+            _id: 'm1',
+            conversationId,
+            text: 'Ciao!',
+            sender: { _id: 'u2' },
+            createdAt: new Date().toISOString(),
+            readBy: [],
+            attachments: [],
+          },
+        ],
+        nextCursor: null,
+      },
+    });
   }),
-  http.post('*/messages/send', async ({ request }) => {
+  http.post('*/messages/:conversationId', async ({ request, params }) => {
+    const { conversationId } = params;
     const contentType = request.headers.get('content-type') || '';
     let text = '';
     if (contentType.includes('multipart/form-data')) {
@@ -116,9 +133,21 @@ export const handlers = [
       const body = await request.json();
       text = body.text || '';
     }
-    return HttpResponse.json({ message: { id: Math.random().toString(36).slice(2), text, senderId: 'u1', createdAt: new Date().toISOString(), readBy: [] } });
+    return HttpResponse.json({
+      success: true,
+      message: 'ok',
+      data: {
+        _id: Math.random().toString(36).slice(2),
+        conversationId,
+        text,
+        sender: { _id: 'u1' },
+        createdAt: new Date().toISOString(),
+        readBy: [],
+        attachments: [],
+      },
+    });
   }),
-  http.put('*/messages/conversations/:conversationId/read', () => {
+  http.put('*/messages/:conversationId/read', () => {
     return HttpResponse.json({ success: true });
   }),
 

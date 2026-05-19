@@ -21,29 +21,60 @@ const Notifications = () => {
   const { socket } = useSocket() || {};
   const [notifications, setNotifications] = useState([]);
   const [isDeleting, setIsDeleting] = useState(null);
+  const searchParams = new URLSearchParams(location.search);
+  const isDemoNotifications =
+    import.meta.env.VITE_DEMO === '1' ||
+    (import.meta.env.DEV &&
+      import.meta.env.MODE !== 'test' &&
+      searchParams.get('demoNotifications') === '1');
 
   // Fetch notifications and reset badge on mount
   React.useEffect(() => {
     let mounted = true;
-    (async () => {
-      try {
-        const data = await getNotifications();
-        const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
-        if (mounted) {
-          setNotifications(list);
+    if (isDemoNotifications) {
+      const now = Date.now();
+      const list = [
+        {
+          _id: 'demo-notif-1',
+          typeKey: 'mention',
+          read: false,
+          user: 'Mario Rossi',
+          createdAt: new Date(now - 1000 * 60 * 3).toISOString(),
+          targetType: 'post',
+          targetId: 'demo-thread-1',
+        },
+        {
+          _id: 'demo-notif-2',
+          typeKey: 'like',
+          read: true,
+          user: 'Giulia Bianchi',
+          createdAt: new Date(now - 1000 * 60 * 42).toISOString(),
+          targetType: 'post',
+          targetId: 'demo-thread-2',
+        },
+      ];
+      if (mounted) setNotifications(list);
+    } else {
+      (async () => {
+        try {
+          const data = await getNotifications();
+          const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+          if (mounted) {
+            setNotifications(list);
+          }
+        } catch {
+          // silently keep empty list
         }
-      } catch {
-        // silently keep empty list
+      })();
+      dispatch(setNotificationCount(0));
+      if (socket) {
+        socket.emit('notificationRead', { all: true });
       }
-    })();
-    dispatch(setNotificationCount(0));
-    if (socket) {
-      socket.emit('notificationRead', { all: true });
     }
     return () => {
       mounted = false;
     };
-  }, [dispatch, socket]);
+  }, [dispatch, socket, isDemoNotifications]);
 
   // Live updates via Socket.IO
   React.useEffect(() => {
@@ -61,7 +92,9 @@ const Notifications = () => {
     e.stopPropagation();
     try {
       setIsDeleting(id);
-      await deleteNotificationApi(id);
+      if (!isDemoNotifications) {
+        await deleteNotificationApi(id);
+      }
       setTimeout(() => {
         setNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id));
         setIsDeleting(null);
@@ -73,6 +106,14 @@ const Notifications = () => {
   };
 
   const handleNavigate = async (notification) => {
+    if (isDemoNotifications) {
+      setNotifications((prev) =>
+        prev.map((n) =>
+          (n._id || n.id) === (notification._id || notification.id) ? { ...n, read: true } : n,
+        ),
+      );
+      return;
+    }
     // Mark as read if unread
     try {
       if (notification && !notification.read && (notification._id || notification.id)) {
@@ -142,7 +183,7 @@ const Notifications = () => {
                 <div
                   key={id}
                   onClick={() => handleNavigate(notification)}
-                  className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer ${isDeleting === id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
+                  className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer ${!notification.read ? 'bg-[var(--bg-base)]' : ''} ${isDeleting === id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
                 >
                   <div
                     className={`h-10 w-10 rounded-full ${isInfo ? 'bg-[var(--info-soft)] text-[var(--info)]' : 'bg-[var(--success-soft)] text-[var(--success)]'} flex items-center justify-center flex-shrink-0 border border-[var(--border-subtle)]`}
@@ -186,6 +227,9 @@ const Notifications = () => {
                     </p>
                     <p className="text-xs text-[var(--text-muted)] mt-1">{time}</p>
                   </div>
+                  {!notification.read && (
+                    <span className="absolute top-6 right-10 w-2 h-2 rounded-full bg-[var(--accent)]" />
+                  )}
 
                   <button
                     onClick={(e) => deleteNotification(e, id)}

@@ -230,6 +230,8 @@
     "forgotPassword": "Forgot password?",
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
+    "rememberMe": "Remember me",
+    "guestAccess": "Guest access",
     "welcomeBack": "Welcome back to VYBE",
     "createAccount": "Create your account",
     "invalidEmail": "Invalid email",

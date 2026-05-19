@@ -230,6 +230,8 @@
     "forgotPassword": "Забыли пароль?",
     "noAccount": "Нет аккаунта?",
     "hasAccount": "Уже есть аккаунт?",
+    "rememberMe": "Запомнить меня",
+    "guestAccess": "Гостевой доступ",
     "welcomeBack": "С возвращением в VYBE",
     "createAccount": "Создайте аккаунт",
     "invalidEmail": "Некорректный email",

@@ -53,7 +53,16 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const notificationCount = useSelector((state) => state.user?.notificationCount ?? 0);
+  const notificationCountFromStore = useSelector((state) => state.user?.notificationCount ?? 0);
+  const demoNotifRaw = import.meta.env.DEV
+    ? new URLSearchParams(location.search).get('demoNotifCount')
+    : null;
+  const demoNotif = demoNotifRaw != null ? Number(demoNotifRaw) : null;
+  const notificationCount = Number.isFinite(demoNotif)
+    ? Math.max(0, Math.min(99, Math.trunc(demoNotif)))
+    : import.meta.env.VITE_DEMO === '1'
+      ? 2
+      : notificationCountFromStore;
   const posts = useSelector((state) => state.posts?.posts ?? []);
   const [searchTerm, setSearchTerm] = useState('');
 

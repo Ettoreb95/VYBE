@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { SearchX, Loader } from 'lucide-react';
 import ThreadCardReadOnly from './ThreadCardReadOnly';
 import { useLanguage } from '../../contexts/LanguageContext';
+import ExploreUserList from './ExploreUserList';
 
 const ExploreThreadList = ({
   threads = [],
@@ -12,6 +13,14 @@ const ExploreThreadList = ({
   hasMore,
   isExternalLoading,
   itemClassName = '',
+  peopleUsers = [],
+  isPeopleLoading,
+  hasMorePeople,
+  isPeopleLoadMoreLoading,
+  onLoadMorePeople,
+  onFollow,
+  onUnfollow,
+  followingIds = [],
 }) => {
   const { t } = useLanguage();
   // Internal state for filter if not controlled
@@ -35,6 +44,7 @@ const ExploreThreadList = ({
   const filters = [
     { id: 'forYou', label: t('explore.filters.forYou') },
     { id: 'trending', label: t('explore.filters.trending') },
+    { id: 'people', label: t('explore.people') },
   ];
 
   // Infinite scroll logic
@@ -65,6 +75,50 @@ const ExploreThreadList = ({
   // Use full threads array directly if onLoadMore is provided
   const visibleThreads = threads;
 
+  if (activeFilter === 'people') {
+    return (
+      <div className="w-full max-w-4xl mx-auto px-4 bg-transparent pt-24">
+        <div
+          className="fixed top-[168px] left-0 right-0 z-30 flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide py-2 px-4 pointer-events-auto"
+          role="tablist"
+          aria-label={t('explore.title')}
+        >
+          {filters.map((filter) => (
+            <button
+              key={filter.id}
+              type="button"
+              onClick={() => handleFilterClick(filter.id)}
+              role="tab"
+              aria-selected={activeFilter === filter.id}
+              className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap
+                                ${
+                                  activeFilter === filter.id
+                                    ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
+                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
+                                }
+                            `}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
+
+        <div role="region" aria-label={t('explore.people')} className="mt-2">
+          <ExploreUserList
+            users={peopleUsers}
+            isLoading={Boolean(isPeopleLoading)}
+            hasMore={Boolean(hasMorePeople)}
+            isLoadMoreLoading={Boolean(isPeopleLoadMoreLoading)}
+            onLoadMore={onLoadMorePeople}
+            onFollow={onFollow}
+            onUnfollow={onUnfollow}
+            followingIds={followingIds}
+          />
+        </div>
+      </div>
+    );
+  }
+
   // Empty State
   if (!threads || threads.length === 0) {
     return (
@@ -74,7 +128,10 @@ const ExploreThreadList = ({
           {filters.map((filter) => (
             <button
               key={filter.id}
+              type="button"
               onClick={() => handleFilterClick(filter.id)}
+              role="tab"
+              aria-selected={activeFilter === filter.id}
               className={`
                                 px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap
                                 ${
@@ -97,6 +154,7 @@ const ExploreThreadList = ({
             {t('explore.empty.noNewThreads')}
           </p>
           <button
+            type="button"
             onClick={() => handleFilterClick('forYou')} // Reset to default or just trigger action
             className="px-6 py-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium hover:bg-[var(--bg-hover)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-1"
           >
@@ -108,26 +166,31 @@ const ExploreThreadList = ({
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 bg-transparent">
+    <div className="w-full max-w-4xl mx-auto px-4 bg-transparent pt-24">
       {/* Filter Section */}
-      <div className="flex justify-center mb-8 sticky top-[144px] z-30 py-2 md:static md:p-0 md:mx-0 md:mb-8">
-        <div className="flex p-1 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] shadow-sm">
-          {filters.map((filter) => (
-            <button
-              key={filter.id}
-              onClick={() => handleFilterClick(filter.id)}
-              className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap
+      <div
+        className="fixed top-[168px] left-0 right-0 z-30 flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide py-2 px-4 pointer-events-auto"
+        role="tablist"
+        aria-label={t('explore.title')}
+      >
+        {filters.map((filter) => (
+          <button
+            key={filter.id}
+            type="button"
+            onClick={() => handleFilterClick(filter.id)}
+            role="tab"
+            aria-selected={activeFilter === filter.id}
+            className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap
                                 ${
                                   activeFilter === filter.id
                                     ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
                                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
                                 }
                             `}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
+          >
+            {filter.label}
+          </button>
+        ))}
       </div>
 
       {/* Thread List Grid */}
@@ -157,12 +220,20 @@ const ExploreThreadList = ({
 
 ExploreThreadList.propTypes = {
   threads: PropTypes.arrayOf(PropTypes.object),
-  activeFilter: PropTypes.oneOf(['forYou', 'trending']),
+  activeFilter: PropTypes.oneOf(['forYou', 'trending', 'people']),
   onFilterChange: PropTypes.func,
   onLoadMore: PropTypes.func,
   hasMore: PropTypes.bool,
   isExternalLoading: PropTypes.bool,
   itemClassName: PropTypes.string,
+  peopleUsers: PropTypes.arrayOf(PropTypes.object),
+  isPeopleLoading: PropTypes.bool,
+  hasMorePeople: PropTypes.bool,
+  isPeopleLoadMoreLoading: PropTypes.bool,
+  onLoadMorePeople: PropTypes.func,
+  onFollow: PropTypes.func,
+  onUnfollow: PropTypes.func,
+  followingIds: PropTypes.arrayOf(PropTypes.string),
 };
 
 export default ExploreThreadList;

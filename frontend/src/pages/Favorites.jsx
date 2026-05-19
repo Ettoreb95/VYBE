@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Bookmark, Heart, MessageCircle, ChevronUp, ChevronDown, Search } from 'lucide-react';
 import { getFavorites } from '../api/favoritesApi';
@@ -7,6 +7,8 @@ import { removePostFromFavorites } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
 import { useFormatters } from '../hooks/useFormatters';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getTopicById } from '../data/mockTopics';
+import { getThreadById } from '../utils/mockExploreAlgorithms';
 
 // --- COMPONENT STATE ---
 const Favorites = () => {
@@ -16,11 +18,14 @@ const Favorites = () => {
   const { addToast } = useToast();
   const formatters = useFormatters();
   const { t } = useLanguage();
+  const currentUserId = useSelector((state) => state.user?.currentUser?._id) || 'anon';
   const [favorites, setFavorites] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sortBy, setSortBy] = useState('data'); // 'titolo' | 'topic' | 'data' | 'autore'
   const [sortDir, setSortDir] = useState('desc'); // 'asc' | 'desc'
+  const [favoritesMode, setFavoritesMode] = useState('api'); // 'api' | 'local'
+  const [topicFavoriteIds, setTopicFavoriteIds] = useState([]);
 
   // Fetch Favorites
   useEffect(() => {
@@ -30,17 +35,89 @@ const Favorites = () => {
         const data = await getFavorites();
         // Filter out null posts (e.g. deleted posts)
         setFavorites(data.filter((f) => f.post));
+        setFavoritesMode('api');
+        try {
+          const ids = data
+            .filter((f) => f?.post?._id)
+            .map((f) => f.post._id)
+            .filter((v) => typeof v === 'string' && v.trim());
+          localStorage.setItem(`vybe_post_favs:${currentUserId}`, JSON.stringify(ids));
+        } catch (_err) {
+          void _err;
+        }
         setError(null);
       } catch (err) {
-        console.error('Failed to fetch favorites', err);
-        setError(t('favorites.errors.loadFailed'));
+        let loadedAny = false;
+        try {
+          const raw = localStorage.getItem(`vybe_post_favs_preview:${currentUserId}`);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const now = new Date().toISOString();
+            const local = parsed
+              .filter((id) => typeof id === 'string' && id.trim())
+              .map((id) => {
+                const post = getThreadById(id);
+                if (!post) return null;
+                return {
+                  _id: `local-${id}`,
+                  post: {
+                    ...post,
+                    _id: post._id || id,
+                    author: post.author || { username: 'Guest', profileImage: null },
+                    likesCount: post.likesCount || 0,
+                    commentsCount: post.commentsCount || 0,
+                    createdAt: post.createdAt || now,
+                  },
+                  savedAt: now,
+                };
+              })
+              .filter(Boolean);
+            if (local.length > 0) {
+              setFavorites(local);
+              setFavoritesMode('local');
+              setError(null);
+              loadedAny = true;
+            }
+          }
+        } catch (_err) {
+          void _err;
+        }
+        if (!loadedAny) {
+          console.error('Failed to fetch favorites', err);
+          setError(t('favorites.errors.loadFailed'));
+        }
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchFavorites();
-  }, []);
+  }, [currentUserId, t]);
+
+  useEffect(() => {
+    const loadTopicFavs = () => {
+      try {
+        const raw = localStorage.getItem(`vybe_topic_favs:${currentUserId}`);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) {
+          setTopicFavoriteIds([]);
+          return;
+        }
+        setTopicFavoriteIds(parsed.filter((v) => typeof v === 'string' && v.trim()));
+      } catch (_err) {
+        void _err;
+        setTopicFavoriteIds([]);
+      }
+    };
+
+    loadTopicFavs();
+    window.addEventListener('vybe:favoritesChanged', loadTopicFavs);
+    window.addEventListener('storage', loadTopicFavs);
+    return () => {
+      window.removeEventListener('vybe:favoritesChanged', loadTopicFavs);
+      window.removeEventListener('storage', loadTopicFavs);
+    };
+  }, [currentUserId]);
 
   // Get search query from URL
   const searchParams = new URLSearchParams(location.search);
@@ -126,7 +203,32 @@ const Favorites = () => {
   const handleRemove = async (postId) => {
     setIsRemoving(postId);
     try {
-      await dispatch(removePostFromFavorites(postId)).unwrap();
+      if (favoritesMode === 'local') {
+        try {
+          const raw = localStorage.getItem(`vybe_post_favs_preview:${currentUserId}`);
+          const parsed = raw ? JSON.parse(raw) : [];
+          const next = Array.isArray(parsed)
+            ? parsed.filter((id) => String(id) !== String(postId))
+            : [];
+          localStorage.setItem(`vybe_post_favs_preview:${currentUserId}`, JSON.stringify(next));
+          window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+        } catch (_err) {
+          void _err;
+        }
+      } else {
+        await dispatch(removePostFromFavorites(postId)).unwrap();
+        try {
+          const raw = localStorage.getItem(`vybe_post_favs:${currentUserId}`);
+          const parsed = raw ? JSON.parse(raw) : [];
+          const next = Array.isArray(parsed)
+            ? parsed.filter((id) => String(id) !== String(postId))
+            : [];
+          localStorage.setItem(`vybe_post_favs:${currentUserId}`, JSON.stringify(next));
+          window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+        } catch (_err) {
+          void _err;
+        }
+      }
 
       // Wait for animation
       setTimeout(() => {
@@ -143,10 +245,30 @@ const Favorites = () => {
 
   const handleNavigate = (post) => {
     if (!post) return;
-    if (location.pathname.startsWith('/preview-')) {
+    if (favoritesMode === 'local' || location.pathname.startsWith('/preview-')) {
       navigate(`/preview-thread/${post._id}`);
     } else {
       navigate(`/thread/${post._id}`);
+    }
+  };
+
+  const favoriteTopics = useMemo(() => {
+    const list = topicFavoriteIds.map((id) => getTopicById(id)).filter(Boolean);
+    return list;
+  }, [topicFavoriteIds]);
+
+  const removeTopicFavorite = (topicId) => {
+    try {
+      const raw = localStorage.getItem(`vybe_topic_favs:${currentUserId}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      const next = Array.isArray(parsed)
+        ? parsed.filter((id) => String(id) !== String(topicId))
+        : [];
+      localStorage.setItem(`vybe_topic_favs:${currentUserId}`, JSON.stringify(next));
+      setTopicFavoriteIds(next);
+      window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+    } catch (_err) {
+      void _err;
     }
   };
 
@@ -350,6 +472,53 @@ const Favorites = () => {
           </div>
         )}
       </div>
+
+      {favoriteTopics.length > 0 && (
+        <div className="mt-6 mx-4 md:mx-0">
+          <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)]">
+            <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
+              <div className="text-sm font-semibold text-[var(--text-primary)]">
+                {t('topics.page.title', undefined, 'Argomenti')}
+              </div>
+              <div className="text-xs text-[var(--text-muted)]">{favoriteTopics.length}</div>
+            </div>
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {favoriteTopics.map((topic) => (
+                <div
+                  key={topic.id}
+                  className="flex items-center gap-3 p-4 hover:bg-[var(--bg-hover)] transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] shrink-0 text-[var(--accent)]">
+                    <topic.icon size={20} role="img" aria-hidden={false} aria-label={topic.name} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-[var(--text-primary)] whitespace-normal break-words leading-snug">
+                      {t(`topics.items.${topic.id}.name`, undefined, topic.name)}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] line-clamp-1 mt-0.5">
+                      {t(`topics.items.${topic.id}.description`, undefined, topic.description)}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => removeTopicFavorite(topic.id)}
+                    className="flex-shrink-0 self-center p-1.5 rounded-full text-[var(--accent)] hover:text-[var(--error)] hover:bg-[var(--bg-hover)] transition-colors"
+                    title={t('favorites.remove', undefined, 'Rimuovi')}
+                    aria-label={t('favorites.remove', undefined, 'Rimuovi')}
+                  >
+                    <Bookmark size={16} fill="currentColor" />
+                  </button>
+                  <button
+                    onClick={() => navigate(`/topics/${topic.id}`)}
+                    className="px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
+                  >
+                    {t('topics.page.view', undefined, 'Apri')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleLike } from '../../redux/postSlice';
 import * as favoritesApi from '../../api/favoritesApi';
@@ -29,6 +29,22 @@ const PostCard = ({ post, className = '' }) => {
     return post.isLikedByMe;
   }, [post.likes, post.isLikedByMe, currentUser?._id]);
 
+  useEffect(() => {
+    if (!currentUser) {
+      setBookmarked(false);
+      return;
+    }
+    try {
+      const key = `vybe_post_favs:${currentUser._id}`;
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setBookmarked(Array.isArray(parsed) ? parsed.includes(post._id) : false);
+    } catch (_err) {
+      void _err;
+      setBookmarked(false);
+    }
+  }, [currentUser, post._id]);
+
   const handleLike = () => {
     dispatch(toggleLike(post._id));
   };
@@ -44,6 +60,20 @@ const PostCard = ({ post, className = '' }) => {
         await favoritesApi.addFavorite(post._id);
         setBookmarked(true);
       }
+      try {
+        const key = `vybe_post_favs:${currentUser._id}`;
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        const set = new Set(
+          Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : [],
+        );
+        if (bookmarked) set.delete(post._id);
+        else set.add(post._id);
+        localStorage.setItem(key, JSON.stringify(Array.from(set)));
+      } catch (_err) {
+        void _err;
+      }
+      window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
     } finally {
       setIsBookmarking(false);
     }

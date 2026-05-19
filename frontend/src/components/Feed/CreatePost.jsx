@@ -754,7 +754,7 @@ const CreatePost = () => {
 
   return (
     <>
-      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 mb-6">
+      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 mb-6 min-h-[92px]">
         <div className="flex items-center gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="flex-shrink-0">

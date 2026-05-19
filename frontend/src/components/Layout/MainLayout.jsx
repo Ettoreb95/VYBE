@@ -49,9 +49,7 @@ const MainLayout = ({ children }) => {
       )}
 
       {/* Mobile Bottom Navigation */}
-      <div className="md:hidden">
-        <BottomNav />
-      </div>
+      <BottomNav />
     </div>
   );
 };

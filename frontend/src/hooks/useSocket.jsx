@@ -4,6 +4,7 @@ import { config } from '../services';
 import { logoutUser } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
 import { incrementNotificationCount, setNotificationCount } from '../redux/userSlice';
+import { fetchConversations, receiveSocketMessage, clearMessages } from '../redux/messagesSlice';
 import PropTypes from 'prop-types';
 
 const SocketContext = createContext(null);
@@ -16,10 +17,27 @@ export const SocketProvider = ({ children }) => {
   const socketRef = useRef(null);
 
   useEffect(() => {
+    if (!currentUser) {
+      dispatch(clearMessages());
+      return;
+    }
+    if (import.meta.env.VITE_DEMO === '1') {
+      return;
+    }
+    dispatch(fetchConversations());
+  }, [currentUser, dispatch]);
+
+  useEffect(() => {
     const isDev = import.meta.env.DEV;
+    const isDemoMode = import.meta.env.VITE_DEMO === '1';
 
     // Skip socket connection on preview routes
     if (window.location.pathname.startsWith('/preview-')) return;
+
+    if (isDemoMode) {
+      setOnlineUsers(['mock-user-2', 'mock-user-3', 'mock-user-4']);
+      return;
+    }
 
     // Handle Demo User - Mock Socket Behavior
     const isDemoUser =
@@ -73,6 +91,16 @@ export const SocketProvider = ({ children }) => {
         socket.on('newNotification', (notification) => {
           addToast(notification.message || 'Nuova notifica', 'info');
           dispatch(incrementNotificationCount());
+        });
+
+        socket.on('message', (payload) => {
+          if (!payload?.conversationId || !payload?.message) return;
+          dispatch(
+            receiveSocketMessage({
+              conversationId: payload.conversationId,
+              message: payload.message,
+            }),
+          );
         });
 
         socket.on('notificationRead', (payload) => {

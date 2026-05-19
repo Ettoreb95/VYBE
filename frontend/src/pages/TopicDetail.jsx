@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Users } from 'lucide-react';
+import { Users, Check, Bookmark } from 'lucide-react';
 import { useFormatters } from '../hooks/useFormatters';
 import { getTopicById, getThreadsByTopic } from '../data/mockTopics';
 import ThreadCardReadOnly from '../components/Explore/ThreadCardReadOnly';
 import TopicQuickNav from '../components/Explore/TopicQuickNav';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useSelector } from 'react-redux';
 
 const TopicDetail = () => {
   const { topicId } = useParams();
@@ -13,6 +14,7 @@ const TopicDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
+  const currentUserId = useSelector((state) => state.user?.currentUser?._id) || 'anon';
 
   // State
   const [topic, setTopic] = useState(null);
@@ -22,6 +24,7 @@ const TopicDetail = () => {
   const [sortBy, setSortBy] = useState('recent');
   const [isFollowing, setIsFollowing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   // Get search query from URL
   const searchParams = new URLSearchParams(location.search);
@@ -30,6 +33,40 @@ const TopicDetail = () => {
 
   // Refs
   const lastRequestId = useRef(0);
+  const favsStorageKey = useRef(null);
+
+  useEffect(() => {
+    favsStorageKey.current = `vybe_topic_favs:${currentUserId}`;
+  }, [currentUserId]);
+
+  const readFavorite = useCallback((id) => {
+    try {
+      const key = favsStorageKey.current;
+      if (!key) return false;
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return false;
+      return parsed.includes(id);
+    } catch (_err) {
+      void _err;
+      return false;
+    }
+  }, []);
+
+  const writeFavorite = useCallback((id, nextValue) => {
+    try {
+      const key = favsStorageKey.current;
+      if (!key) return;
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      const set = new Set(Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : []);
+      if (nextValue) set.add(id);
+      else set.delete(id);
+      localStorage.setItem(key, JSON.stringify(Array.from(set)));
+    } catch (_err) {
+      void _err;
+    }
+  }, []);
 
   // Sync URL -> State
   useEffect(() => {
@@ -55,11 +92,12 @@ const TopicDetail = () => {
       setTopic(data);
       // Simulate random following state
       setIsFollowing(Math.random() > 0.5);
+      setIsFavorite(readFavorite(topicId));
     } else {
       // Handle not found
       navigate('/not-found');
     }
-  }, [topicId, navigate]);
+  }, [topicId, navigate, readFavorite]);
 
   // Reset page and threads when filter/sort/topic changes
   useEffect(() => {
@@ -111,6 +149,15 @@ const TopicDetail = () => {
     setIsFollowing(!isFollowing);
   };
 
+  const toggleFavorite = () => {
+    setIsFavorite((prev) => {
+      const next = !prev;
+      writeFavorite(topicId, next);
+      window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+      return next;
+    });
+  };
+
   if (!topic) return null;
 
   return (
@@ -136,7 +183,12 @@ const TopicDetail = () => {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-[var(--radius-lg)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] text-[var(--accent)]">
-                <topic.icon size={32} />
+                <topic.icon
+                  size={32}
+                  role="img"
+                  aria-hidden={false}
+                  aria-label={t(`topics.items.${topic.id}.name`, undefined, topic.name)}
+                />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-[var(--text-primary)]">
@@ -151,26 +203,52 @@ const TopicDetail = () => {
               </div>
             </div>
 
-            <button
-              onClick={toggleFollow}
-              className={`
-                                flex items-center justify-center gap-2 px-6 py-2.5 rounded-[var(--radius-full)] font-medium transition-all duration-200
-                                ${
-                                  isFollowing
-                                    ? 'bg-[var(--bg-surface-highlight)] text-[var(--text-primary)] border border-[var(--border-medium)]'
-                                    : 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-md hover:shadow-lg'
-                                }
-                            `}
-            >
-              {isFollowing ? (
-                <>
-                  <Check size={16} />
-                  {t('topics.page.filters.followed')}
-                </>
-              ) : (
-                t('topics.page.followAction')
-              )}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={toggleFavorite}
+                className={`
+                                  w-11 h-11 rounded-full flex items-center justify-center transition-colors
+                                  ${
+                                    isFavorite
+                                      ? 'bg-[var(--accent)] text-white'
+                                      : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
+                                  }
+                              `}
+                title={
+                  isFavorite
+                    ? t('favorites.remove', undefined, 'Rimuovi dai preferiti')
+                    : t('favorites.add', undefined, 'Aggiungi ai preferiti')
+                }
+                aria-label={
+                  isFavorite
+                    ? t('favorites.remove', undefined, 'Rimuovi dai preferiti')
+                    : t('favorites.add', undefined, 'Aggiungi ai preferiti')
+                }
+              >
+                <Bookmark size={18} fill={isFavorite ? 'currentColor' : 'none'} />
+              </button>
+
+              <button
+                onClick={toggleFollow}
+                className={`
+                                  flex items-center justify-center gap-2 px-6 py-2.5 rounded-[var(--radius-full)] font-medium transition-all duration-200
+                                  ${
+                                    isFollowing
+                                      ? 'bg-[var(--bg-surface-highlight)] text-[var(--text-primary)] border border-[var(--border-medium)]'
+                                      : 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-md hover:shadow-lg'
+                                  }
+                              `}
+              >
+                {isFollowing ? (
+                  <>
+                    <Check size={16} />
+                    {t('topics.page.filters.followed')}
+                  </>
+                ) : (
+                  t('topics.page.followAction')
+                )}
+              </button>
+            </div>
           </div>
 
           <p className="mt-4 text-[var(--text-secondary)] max-w-2xl leading-relaxed">

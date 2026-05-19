@@ -50,10 +50,14 @@ export const getMessages = async (req, res) => {
 export const sendMessage = async (req, res) => {
   try {
     const io = req.app.get('io');
+    const files = (req.files && Array.isArray(req.files.files) ? req.files.files : []).concat(
+      req.files && Array.isArray(req.files.file) ? req.files.file : [],
+    );
     const result = await sendMessageService({
       userId: req.userId,
       conversationId: req.params.conversationId,
       text: req.body?.text,
+      files,
       io,
     });
     return res.status(result.status).json(result.body);

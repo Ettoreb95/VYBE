@@ -230,6 +230,8 @@
     "forgotPassword": "Şifreni mi unuttun?",
     "noAccount": "Hesabın yok mu?",
     "hasAccount": "Zaten hesabın var mı?",
+    "rememberMe": "Beni hatırla",
+    "guestAccess": "Misafir erişimi",
     "welcomeBack": "VYBE’a tekrar hoş geldin",
     "createAccount": "Hesabını oluştur",
     "invalidEmail": "Geçersiz email",

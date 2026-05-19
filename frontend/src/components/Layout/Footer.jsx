@@ -4,7 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const { t } = useLanguage();
+  const { t, language, setLanguage, supportedLanguages, loading } = useLanguage();
 
   return (
     <footer className="w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] py-8 mt-auto transition-colors duration-300">
@@ -45,6 +45,26 @@ const Footer = () => {
             >
               {t('footer.links.contact')}
             </Link>
+          </div>
+
+          <div className="flex items-center justify-center md:justify-end">
+            <label htmlFor="footer-language" className="sr-only">
+              {t('language.platformLabel')}
+            </label>
+            <select
+              id="footer-language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              disabled={loading}
+              aria-label={t('language.platformLabel')}
+              className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-[var(--radius-md)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-colors"
+            >
+              {supportedLanguages.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {t(`language.names.${l.code}`, undefined, l.nativeLabel)}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

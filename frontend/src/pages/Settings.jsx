@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useCurrentUser from '../hooks/useCurrentUser';
@@ -20,7 +20,7 @@ const Settings = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const { currentUser } = useSelector((s) => s.user);
+  const { currentUser, updateStatus } = useSelector((s) => s.user);
   const { loading } = useCurrentUser();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'account');
@@ -29,6 +29,8 @@ const Settings = () => {
   const [username, setUsername] = useState(currentUser?.username || '');
   const [usernameAvailable, setUsernameAvailable] = useState(true);
   const [checkingUsername, setCheckingUsername] = useState(false);
+  const profileAutosaveTimerRef = useRef(null);
+  const lastAutosaveKeyRef = useRef('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -51,6 +53,57 @@ const Settings = () => {
     setEmail(currentUser?.email || '');
     setUsername(currentUser?.username || '');
   }, [currentUser]);
+
+  const emailDirty = (email || '') !== (currentUser?.email || '');
+  const usernameDirty = (username || '') !== (currentUser?.username || '');
+  const canSaveProfile =
+    (emailDirty || usernameDirty) &&
+    Boolean(email) &&
+    Boolean(username) &&
+    usernameAvailable &&
+    !checkingUsername &&
+    updateStatus !== 'loading';
+
+  useEffect(() => {
+    if (activeTab !== 'account') return;
+    if (!currentUser?._id) return;
+    if (!canSaveProfile) return;
+
+    const payload = {};
+    if (emailDirty) payload.email = email;
+    if (usernameDirty) payload.username = username;
+    const key = JSON.stringify(payload);
+    if (!key || key === '{}' || key === lastAutosaveKeyRef.current) return;
+
+    if (profileAutosaveTimerRef.current) {
+      clearTimeout(profileAutosaveTimerRef.current);
+    }
+
+    profileAutosaveTimerRef.current = setTimeout(async () => {
+      lastAutosaveKeyRef.current = key;
+      try {
+        await dispatch(updateUserProfile(payload)).unwrap();
+      } catch (_err) {
+        void _err;
+      }
+    }, 500);
+
+    return () => {
+      if (profileAutosaveTimerRef.current) {
+        clearTimeout(profileAutosaveTimerRef.current);
+        profileAutosaveTimerRef.current = null;
+      }
+    };
+  }, [
+    activeTab,
+    canSaveProfile,
+    currentUser?._id,
+    dispatch,
+    email,
+    emailDirty,
+    username,
+    usernameDirty,
+  ]);
 
   useEffect(() => {
     if (activeTab === 'security') {
@@ -235,26 +288,6 @@ const Settings = () => {
 
   if (!currentUser) return <div className="p-8 text-center">{t('settings.loginRequired')}</div>;
 
-  const handleChangeEmail = async (e) => {
-    e.preventDefault();
-    if (!email) return;
-    try {
-      await dispatch(updateUserProfile({ email })).unwrap();
-    } catch (_err) {
-      void _err;
-    }
-  };
-
-  const handleChangeUsername = async (e) => {
-    e.preventDefault();
-    if (!username || !usernameAvailable) return;
-    try {
-      await dispatch(updateUserProfile({ username })).unwrap();
-    } catch (_err) {
-      void _err;
-    }
-  };
-
   const onUsernameInput = async (val) => {
     setUsername(val);
     if (!val || val === currentUser?.username) {
@@ -330,7 +363,12 @@ const Settings = () => {
               <h3 className="font-medium text-[var(--text-primary)] mb-4">
                 {t('settings.account.changeEmail')}
               </h3>
-              <form onSubmit={handleChangeEmail} className="space-y-4 max-w-md">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                }}
+                className="space-y-4 max-w-md"
+              >
                 <input
                   type="email"
                   value={email}
@@ -338,12 +376,6 @@ const Settings = () => {
                   placeholder={t('auth.emailPlaceholder')}
                   className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
-                <button
-                  type="submit"
-                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
-                >
-                  {t('common.save')}
-                </button>
               </form>
             </div>
 
@@ -351,7 +383,12 @@ const Settings = () => {
               <h3 className="font-medium text-[var(--text-primary)] mb-4">
                 {t('settings.account.changeUsername')}
               </h3>
-              <form onSubmit={handleChangeUsername} className="space-y-2 max-w-md">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                }}
+                className="space-y-2 max-w-md"
+              >
                 <div className="relative">
                   <input
                     type="text"
@@ -370,13 +407,6 @@ const Settings = () => {
                     {t('settings.account.usernameUnavailable')}
                   </p>
                 )}
-                <button
-                  type="submit"
-                  disabled={!usernameAvailable || !username}
-                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)] disabled:opacity-50"
-                >
-                  {t('common.save')}
-                </button>
               </form>
             </div>
 

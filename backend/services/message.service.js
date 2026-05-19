@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import ConversationRepository from '../repositories/conversation.repository.js';
 import MessageRepository from '../repositories/message.repository.js';
 import User from '../models/user.model.js';
+import fs from 'fs';
 import {
   decryptConversationKey,
   encryptMessage as encMsg,
@@ -9,6 +10,7 @@ import {
   generateConversationKey,
 } from '../utils/crypto.js';
 import { withSpan } from '../monitoring/tracing-config.js';
+import { cloudinary } from '../config/cloudinary.js';
 
 function getMasterKeyHex() {
   return (process.env.MASTER_ENCRYPTION_KEY || 'a'.repeat(64)).slice(0, 64);
@@ -28,6 +30,38 @@ function safeDecryptMessageContent(content, conversationKey) {
     return decMsg(content.ciphertext, content.iv, content.authTag, conversationKey);
   } catch {
     return null;
+  }
+}
+
+async function uploadMessageAttachment(file) {
+  const mimetype = String(file?.mimetype || '');
+  const resourceType = mimetype.startsWith('video/')
+    ? 'video'
+    : mimetype.startsWith('image/')
+      ? 'image'
+      : 'raw';
+
+  try {
+    const result = await cloudinary.uploader.upload_large(file.path, {
+      folder: 'vybe/messages',
+      resource_type: resourceType,
+      use_filename: true,
+      unique_filename: true,
+      overwrite: false,
+    });
+
+    return {
+      url: result.secure_url,
+      publicId: result.public_id,
+      resourceType: result.resource_type,
+      originalName: file.originalname,
+      mimetype,
+      size: file.size,
+    };
+  } finally {
+    try {
+      await fs.promises.unlink(file.path);
+    } catch {}
   }
 }
 
@@ -160,6 +194,8 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
     return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
   }
 
+  await MessageRepository.markAsDelivered(conversationId, userId);
+
   const limit = 50;
   const query = {
     conversationId,
@@ -185,11 +221,13 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
       _id: m._id,
       conversationId: m.conversationId,
       sender: m.sender,
+      deliveredTo: m.deliveredTo,
       readBy: m.readBy,
       read: m.read,
       createdAt: m.createdAt,
       updatedAt: m.updatedAt,
       text,
+      attachments: Array.isArray(m.attachments) ? m.attachments : [],
     };
   });
 
@@ -203,14 +241,19 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
   };
 }
 
-export async function sendMessageService({ userId, conversationId, text, io }) {
+export async function sendMessageService({ userId, conversationId, text, files, io }) {
   return withSpan('MessageService.sendMessage', async (span) => {
     if (span) {
       span.setAttribute('message.user_id', String(userId));
       span.setAttribute('message.conversation_id', String(conversationId));
     }
-    if (!text || typeof text !== 'string' || text.trim().length === 0) {
-      return { status: 400, body: { success: false, message: 'Testo obbligatorio' } };
+    const normalizedText = typeof text === 'string' ? text.trim() : '';
+    const normalizedFiles = Array.isArray(files) ? files : [];
+    const hasText = normalizedText.length > 0;
+    const hasFiles = normalizedFiles.length > 0;
+
+    if (!hasText && !hasFiles) {
+      return { status: 400, body: { success: false, message: 'Testo o file obbligatorio' } };
     }
 
     const conversation = await ConversationRepository.findById(conversationId).select(
@@ -223,14 +266,32 @@ export async function sendMessageService({ userId, conversationId, text, io }) {
       return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
     }
 
-    const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
-    const keyForEnc = ck || getMasterKeyHex();
-    const { ciphertext, iv, authTag } = encMsg(text.trim(), keyForEnc);
+    let attachments = [];
+    if (hasFiles) {
+      try {
+        attachments = await Promise.all(normalizedFiles.map((f) => uploadMessageAttachment(f)));
+      } catch (_error) {
+        return { status: 500, body: { success: false, message: 'Upload allegato fallito' } };
+      }
+    }
+
+    let content;
+    let isEncrypted = false;
+    if (hasText) {
+      const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
+      const keyForEnc = ck || getMasterKeyHex();
+      const { ciphertext, iv, authTag } = encMsg(normalizedText, keyForEnc);
+      content = { ciphertext, iv, authTag };
+      isEncrypted = Boolean(ck);
+    }
+
     const msg = await MessageRepository.create({
       conversationId,
       sender: userId,
-      content: { ciphertext, iv, authTag },
-      isEncrypted: Boolean(ck),
+      content,
+      isEncrypted,
+      attachments,
+      deliveredTo: [],
       readBy: [{ user: userId, readAt: new Date() }],
     });
 
@@ -250,8 +311,11 @@ export async function sendMessageService({ userId, conversationId, text, io }) {
             _id: msg._id,
             conversationId,
             sender: userId,
-            text: text.trim(),
+            text: hasText ? normalizedText : null,
+            attachments,
             createdAt: msg.createdAt,
+            deliveredTo: [],
+            readBy: msg.readBy,
           },
         });
       }
@@ -266,8 +330,11 @@ export async function sendMessageService({ userId, conversationId, text, io }) {
           _id: msg._id,
           conversationId,
           sender: userId,
-          text: text.trim(),
+          text: hasText ? normalizedText : null,
+          attachments,
           createdAt: msg.createdAt,
+          deliveredTo: [],
+          readBy: msg.readBy,
         },
       },
     };
@@ -304,6 +371,7 @@ export async function markAsReadService({ userId, conversationId, io }) {
     return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
   }
 
+  await MessageRepository.markAsDelivered(conversationId, userId);
   await MessageRepository.markAsRead(conversationId, userId);
 
   const otherId = conversation.participants

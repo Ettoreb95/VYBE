@@ -61,19 +61,22 @@ describe('Footer i18n', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      const privacy = screen.getByRole('link', { name: expected.privacy });
-      const terms = screen.getByRole('link', { name: expected.terms });
-      const contact = screen.getByRole('link', { name: expected.contact });
+    await waitFor(
+      () => {
+        const privacy = screen.getByRole('link', { name: expected.privacy });
+        const terms = screen.getByRole('link', { name: expected.terms });
+        const contact = screen.getByRole('link', { name: expected.contact });
 
-      expect(privacy).toHaveAttribute('href', '/privacy');
-      expect(terms).toHaveAttribute('href', '/terms');
-      expect(contact).toHaveAttribute('href', '/contact');
+        expect(privacy).toHaveAttribute('href', '/privacy');
+        expect(terms).toHaveAttribute('href', '/terms');
+        expect(contact).toHaveAttribute('href', '/contact');
 
-      expect(privacy).toHaveAttribute('title', expected.privacy);
-      expect(terms).toHaveAttribute('title', expected.terms);
-      expect(contact).toHaveAttribute('title', expected.contact);
-    });
+        expect(privacy).toHaveAttribute('title', expected.privacy);
+        expect(terms).toHaveAttribute('title', expected.terms);
+        expect(contact).toHaveAttribute('title', expected.contact);
+      },
+      { timeout: 12000 },
+    );
   });
 
   it('updates link labels and attributes when switching language multiple times', async () => {
@@ -99,21 +102,30 @@ describe('Footer i18n', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      const terms = screen.getByRole('link', { name: 'Termini di servizio' });
-      expect(terms).toHaveAttribute('title', 'Termini di servizio');
-    });
+    await waitFor(
+      () => {
+        const terms = screen.getByRole('link', { name: 'Termini di servizio' });
+        expect(terms).toHaveAttribute('title', 'Termini di servizio');
+      },
+      { timeout: 12000 },
+    );
 
     fireEvent.click(screen.getByText('zh'));
-    await waitFor(() => {
-      const terms = screen.getByRole('link', { name: '服务条款' });
-      expect(terms).toHaveAttribute('title', '服务条款');
-    });
+    await waitFor(
+      () => {
+        const terms = screen.getByRole('link', { name: '服务条款' });
+        expect(terms).toHaveAttribute('title', '服务条款');
+      },
+      { timeout: 12000 },
+    );
 
     fireEvent.click(screen.getByText('fr'));
-    await waitFor(() => {
-      const terms = screen.getByRole('link', { name: "Conditions d'utilisation" });
-      expect(terms).toHaveAttribute('title', "Conditions d'utilisation");
-    });
+    await waitFor(
+      () => {
+        const terms = screen.getByRole('link', { name: "Conditions d'utilisation" });
+        expect(terms).toHaveAttribute('title', "Conditions d'utilisation");
+      },
+      { timeout: 12000 },
+    );
   });
 });

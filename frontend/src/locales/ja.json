@@ -230,6 +230,8 @@
     "forgotPassword": "パスワードを忘れましたか？",
     "noAccount": "アカウントがありませんか？",
     "hasAccount": "すでにアカウントがありますか？",
+    "rememberMe": "ログイン状態を保持",
+    "guestAccess": "ゲストアクセス",
     "welcomeBack": "VYBEへようこそ",
     "createAccount": "アカウントを作成",
     "invalidEmail": "メールアドレスが正しくありません",

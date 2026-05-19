@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
@@ -64,6 +64,10 @@ describe('ThreadDetail ID Handling', () => {
       },
       { timeout: 2000 },
     );
+
+    const favButton = await screen.findByRole('button', { name: /Aggiungi ai preferiti/i });
+    fireEvent.click(favButton);
+    await screen.findByRole('button', { name: /Rimuovi dai preferiti/i });
   });
 });
 

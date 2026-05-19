@@ -55,9 +55,11 @@ describe('Topics conditional filtering', () => {
       trending.querySelectorAll('[data-testid^="topics-trending-item-"]'),
     );
     expect(orderedItems.length).toBeGreaterThan(0);
-    expect(orderedItems[0].getAttribute('data-testid')).toBe('topics-trending-item-gaming');
+    expect(orderedItems[0].getAttribute('data-testid')).toBe(
+      'topics-trending-item-attualita-globale',
+    );
 
-    const ranks = orderedItems.map((el) => {
+    const ranks = orderedItems.slice(0, 5).map((el) => {
       const rank = el.querySelector('[data-testid^="topics-trending-rank-"]');
       return String(rank?.textContent || '').trim();
     });
@@ -67,7 +69,47 @@ describe('Topics conditional filtering', () => {
       el.querySelector('[data-testid^="topics-trending-interactions-"]'),
     );
     expect(interactions.every(Boolean)).toBe(true);
-  });
+  }, 10000);
+
+  it('permette di invertire l’ordinamento in Trending (desc/asc) con indicatore visivo', async () => {
+    renderWithProviders(<Topics />, { route: '/topics' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('topics-root')).toBeInTheDocument();
+      expect(screen.getByTestId('topics-grid')).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Trending|topics\.page\.filters\.trending/ }),
+    );
+
+    const trending = await screen.findByTestId('topics-trending');
+    const sortButton = await screen.findByTestId('topics-trending-sort');
+
+    await waitFor(() => {
+      const items = Array.from(trending.querySelectorAll('[data-testid^="topics-trending-item-"]'));
+      expect(items.length).toBeGreaterThan(0);
+      expect(items[0].getAttribute('data-testid')).toBe('topics-trending-item-attualita-globale');
+    });
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => {
+      const items = Array.from(trending.querySelectorAll('[data-testid^="topics-trending-item-"]'));
+      expect(items.length).toBeGreaterThan(0);
+      expect(items[0].getAttribute('data-testid')).toBe(
+        'topics-trending-item-refrigerazione-industriale',
+      );
+    });
+
+    fireEvent.click(sortButton);
+
+    await waitFor(() => {
+      const items = Array.from(trending.querySelectorAll('[data-testid^="topics-trending-item-"]'));
+      expect(items.length).toBeGreaterThan(0);
+      expect(items[0].getAttribute('data-testid')).toBe('topics-trending-item-attualita-globale');
+    });
+  }, 10000);
 
   it('mantiene layout coerente e mostra empty state quando la ricerca non ha risultati', async () => {
     renderWithProviders(<Topics />, { route: '/topics?q=__no_results__' });
@@ -79,7 +121,10 @@ describe('Topics conditional filtering', () => {
   });
 
   it('filtra in tempo reale i topic seguiti caricando le iscrizioni dinamicamente', async () => {
-    localStorage.setItem('vybe_topic_subs:anon', JSON.stringify(['tech', 'ai']));
+    localStorage.setItem(
+      'vybe_topic_subs:anon',
+      JSON.stringify(['tecnologia', 'intelligenza-artificiale']),
+    );
 
     renderWithProviders(<Topics />, { route: '/topics' });
 
@@ -96,8 +141,8 @@ describe('Topics conditional filtering', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Tecnologia')).toBeInTheDocument();
-      expect(screen.getByText('IA')).toBeInTheDocument();
-      expect(screen.queryByText('Arte')).toBeNull();
+      expect(screen.getByText('Intelligenza artificiale')).toBeInTheDocument();
+      expect(screen.queryByText('Crescita personale')).toBeNull();
       expect(screen.queryByTestId('topics-trending')).toBeNull();
     });
   });

@@ -3,8 +3,8 @@ import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
 
-const API_CACHE = 'vybe-api-v1';
-const ASSETS_CACHE = 'vybe-assets-v1';
+const API_CACHE = 'vybe-api-v2';
+const ASSETS_CACHE = 'vybe-assets-v2';
 const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {

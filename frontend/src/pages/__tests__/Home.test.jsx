@@ -61,9 +61,6 @@ describe('Home Page', () => {
           explore: {
             action: { visitProfile: 'Visita profilo' },
           },
-          rightSidebar: {
-            whoToFollowTitle: 'Chi seguire',
-          },
         },
       },
     };
@@ -78,7 +75,7 @@ describe('Home Page', () => {
     document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
   });
 
-  it('renders the suggestions section', () => {
+  it('does not render the suggestions section', () => {
     renderHome({
       user: { currentUser: null },
       posts: {
@@ -89,7 +86,7 @@ describe('Home Page', () => {
         nextCursor: null,
       },
     });
-    expect(screen.getByText(/Chi seguire/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Chi seguire/i)).not.toBeInTheDocument();
   });
 
   it('renders CreatePost only when user is logged in', () => {

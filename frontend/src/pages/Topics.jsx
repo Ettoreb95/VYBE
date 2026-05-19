@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useFormatters } from '../hooks/useFormatters';
-import { Users, Check, Search } from 'lucide-react';
+import { Users, Check, Search, ChevronDown, ChevronUp } from 'lucide-react';
 import { MOCK_TOPICS } from '../data/mockTopics';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSelector } from 'react-redux';
@@ -23,6 +23,8 @@ const Topics = () => {
   const [topics, setTopics] = useState(MOCK_TOPICS);
   const [filter, setFilter] = useState('all'); // 'all', 'trending', 'followed'
   const [isFading, setIsFading] = useState(false);
+  const [trendingSortDirection, setTrendingSortDirection] = useState('desc'); // 'desc' | 'asc'
+  const [trendingRefreshTick, setTrendingRefreshTick] = useState(0);
   const timeoutRef = useRef(null);
 
   const getTopicName = useCallback(
@@ -98,25 +100,58 @@ const Topics = () => {
     [searchQuery, getTopicName],
   );
 
-  const trendingTopics = useMemo(
-    () => applyTextFilter(topics.filter((t) => t.trending)),
-    [topics, applyTextFilter],
-  );
+  const trendingTopics = useMemo(() => applyTextFilter(topics), [topics, applyTextFilter]);
 
   const getTopicInteractions = useCallback((topic) => {
     const n = Number(topic?.interactions);
     return Number.isFinite(n) ? n : 0;
   }, []);
 
+  const getTopicLastActivityScore = useCallback((topic) => {
+    const explicit = topic?.lastActivityAt ? new Date(topic.lastActivityAt).getTime() : NaN;
+    if (Number.isFinite(explicit)) return explicit;
+    const raw = String(topic?.id || '');
+    let hash = 0;
+    for (let i = 0; i < raw.length; i += 1) {
+      hash = (hash * 31 + raw.charCodeAt(i)) >>> 0;
+    }
+    return hash;
+  }, []);
+
+  useEffect(() => {
+    if (filter !== 'trending') return undefined;
+    const id = setInterval(() => setTrendingRefreshTick((t) => t + 1), 15000);
+    return () => clearInterval(id);
+  }, [filter]);
+
   const rankedTrendingTopics = useMemo(() => {
     const copy = [...trendingTopics];
-    copy.sort((a, b) => getTopicInteractions(b) - getTopicInteractions(a));
+    copy.sort((a, b) => {
+      const aInteractions = getTopicInteractions(a);
+      const bInteractions = getTopicInteractions(b);
+      const primary =
+        trendingSortDirection === 'asc'
+          ? aInteractions - bInteractions
+          : bInteractions - aInteractions;
+      if (primary !== 0) return primary;
+
+      const secondary = getTopicLastActivityScore(b) - getTopicLastActivityScore(a);
+      if (secondary !== 0) return secondary;
+
+      return String(a?.id || '').localeCompare(String(b?.id || ''));
+    });
     return copy;
-  }, [trendingTopics, getTopicInteractions]);
+  }, [
+    trendingTopics,
+    getTopicInteractions,
+    trendingSortDirection,
+    trendingRefreshTick,
+    getTopicLastActivityScore,
+  ]);
 
   const getBaseList = useCallback(() => {
     if (filter === 'all') return topics;
-    if (filter === 'trending') return topics.filter((t) => t.trending);
+    if (filter === 'trending') return topics;
     if (filter === 'followed') return topics.filter((t) => t.isFollowed);
     return topics;
   }, [filter, topics]);
@@ -194,6 +229,29 @@ const Topics = () => {
       <div className="max-w-4xl mx-auto px-4 pb-8 pt-6">
         {filter === 'trending' && hasTrendingResults && (
           <div data-testid="topics-trending" className="mb-10">
+            <div className="flex items-center justify-end mb-3">
+              <button
+                type="button"
+                data-testid="topics-trending-sort"
+                onClick={() =>
+                  setTrendingSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+                }
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-medium)] transition-colors"
+                aria-label={t(
+                  'topics.page.trendingSortAria',
+                  { direction: trendingSortDirection },
+                  trendingSortDirection === 'desc'
+                    ? 'Ordinamento: interazioni decrescente'
+                    : 'Ordinamento: interazioni crescente',
+                )}
+              >
+                {trendingSortDirection === 'desc' ? (
+                  <ChevronDown size={16} />
+                ) : (
+                  <ChevronUp size={16} />
+                )}
+              </button>
+            </div>
             <div
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[var(--feed-gap)] p-[var(--feed-padding)] transition-all duration-200 ease-in-out"
               style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
@@ -213,12 +271,14 @@ const Topics = () => {
                   </div>
                   <div className="flex items-start justify-between mb-2">
                     <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] text-[var(--accent)]">
-                      <topic.icon size={20} />
+                      <topic.icon
+                        size={20}
+                        role="img"
+                        aria-hidden={false}
+                        aria-label={getTopicName(topic)}
+                      />
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="bg-[var(--bg-surface-highlight)] text-[var(--text-secondary)] text-xs font-medium px-2 py-1 rounded-full">
-                        {t('topics.page.trendingBadge')}
-                      </span>
                       <button
                         onClick={(e) => handleToggleFollow(e, topic.id)}
                         className={`
@@ -243,7 +303,7 @@ const Topics = () => {
                       </button>
                     </div>
                   </div>
-                  <h3 className="font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors mb-1">
+                  <h3 className="font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors mb-1 whitespace-normal break-words">
                     {getTopicName(topic)}
                   </h3>
                   <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
@@ -314,11 +374,16 @@ const Topics = () => {
                     className="feed-item group relative flex items-center gap-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] p-[var(--feed-padding)] hover:bg-[var(--bg-surface-hover)] transition-colors"
                   >
                     <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] shrink-0 text-[var(--accent)]">
-                      <topic.icon size={24} />
+                      <topic.icon
+                        size={24}
+                        role="img"
+                        aria-hidden={false}
+                        aria-label={getTopicName(topic)}
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex justify-between items-start">
-                        <h3 className="font-semibold text-[var(--text-primary)] truncate pr-2">
+                        <h3 className="font-semibold text-[var(--text-primary)] pr-2 whitespace-normal break-words leading-snug">
                           {getTopicName(topic)}
                         </h3>
                         <button
