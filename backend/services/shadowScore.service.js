@@ -32,6 +32,8 @@ const WEIGHTS = {
   lowEngagement: -2, // post ignorati dalla community
   cyberbullyingFlag: -20, // flaggato dall'AI per cyberbullismo
   brigadingParticipant: -25, // ha partecipato a un brigading rilevato
+  cartelParticipant: -15, // ha partecipato a un cartello rilevato
+  aiGeneratedContent: -10, // pubblica contenuti generati con IA (flag automatico)
 };
 
 /**
@@ -113,8 +115,15 @@ export async function computeShadowScore(userId) {
  * Usato da altri servizi per applicare penalita'/bonus in tempo reale.
  */
 export async function updateShadowScore(userId, delta, reason) {
+  let deltaValue = delta;
+  let reasonValue = reason;
+  if (typeof delta === 'string' && delta in WEIGHTS) {
+    deltaValue = WEIGHTS[delta];
+    reasonValue = reasonValue || delta;
+  }
+
   const current = await computeShadowScore(userId);
-  const newScore = Math.max(0, Math.min(100, current + delta));
+  const newScore = Math.max(0, Math.min(100, current + Number(deltaValue)));
   await User.findByIdAndUpdate(userId, { shadowScore: newScore });
   // Invalida cache
   try {
@@ -123,7 +132,7 @@ export async function updateShadowScore(userId, delta, reason) {
     logger.warn('[ShadowScore] Impossibile invalidare cache Redis', { userId });
   }
   logger.info(
-    `[ShadowScore] User ${userId}: ${current} -> ${newScore} (${reason}, delta: ${delta})`,
+    `[ShadowScore] User ${userId}: ${current} -> ${newScore} (${reasonValue}, delta: ${deltaValue})`,
   );
   return newScore;
 }
@@ -140,6 +149,13 @@ export async function applyCyberbullyingPenalty(userId) {
  */
 export async function applyBrigadingPenalty(userId) {
   return updateShadowScore(userId, WEIGHTS.brigadingParticipant, 'brigading_participation');
+}
+
+/**
+ * Applica una penalita' di partecipazione a cartello.
+ */
+export async function applyCartelPenalty(userId) {
+  return updateShadowScore(userId, WEIGHTS.cartelParticipant, 'cartel_participation');
 }
 
 /**
@@ -179,6 +195,7 @@ export default {
   updateShadowScore,
   applyCyberbullyingPenalty,
   applyBrigadingPenalty,
+  applyCartelPenalty,
   getFeedPriorityMultiplier,
   injectShadowScore,
   WEIGHTS,

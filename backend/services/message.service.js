@@ -7,13 +7,30 @@ import {
   decryptConversationKey,
   encryptMessage as encMsg,
   decryptMessage as decMsg,
+  decryptField,
+  encryptField,
   generateConversationKey,
 } from '../utils/crypto.js';
 import { withSpan } from '../monitoring/tracing-config.js';
 import { cloudinary } from '../config/cloudinary.js';
+import { computeSharedSecretInitiator, generateEphemeralKeyPair } from '../utils/x3dh.js';
+import crypto from 'crypto';
+import { ratchetEncrypt, ratchetDecrypt } from '../utils/doubleRatchet.js';
+import { deriveAttachmentKey, uploadEncryptedBlobToCloudinary } from './media.service.js';
 
 function getMasterKeyHex() {
-  return (process.env.MASTER_ENCRYPTION_KEY || 'a'.repeat(64)).slice(0, 64);
+  const raw = process.env.MASTER_ENCRYPTION_KEY;
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('MASTER_ENCRYPTION_KEY_MISSING');
+    }
+    return 'a'.repeat(64);
+  }
+  return String(raw).slice(0, 64);
+}
+
+if (process.env.NODE_ENV === 'production') {
+  getMasterKeyHex();
 }
 
 function safeDecryptConversationKey(encryptedKey, keyVersion) {
@@ -31,6 +48,80 @@ function safeDecryptMessageContent(content, conversationKey) {
   } catch {
     return null;
   }
+}
+
+function deriveRootKeyHexFromConversationKeyHex(conversationKeyHex) {
+  const buf = Buffer.from(String(conversationKeyHex || ''), 'hex');
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
+
+function deriveInitialChainKeys(rootKeyHex) {
+  const key = Buffer.from(String(rootKeyHex || ''), 'hex');
+  const sending = crypto.createHmac('sha256', key).update('DR:CKS').digest('hex');
+  const receiving = crypto.createHmac('sha256', key).update('DR:CKR').digest('hex');
+  return { sendingChainKeyHex: sending, receivingChainKeyHex: receiving };
+}
+
+function decryptRatchetStateFromDb(ratchetState) {
+  if (!ratchetState) return null;
+  const rootKeyHex = ratchetState.rootKey ? decryptField(String(ratchetState.rootKey)) : null;
+  const sendingChainKeyHex = ratchetState.sendingChainKey
+    ? decryptField(String(ratchetState.sendingChainKey))
+    : null;
+  const receivingChainKeyHex = ratchetState.receivingChainKey
+    ? decryptField(String(ratchetState.receivingChainKey))
+    : null;
+  const messageIndex = Number(ratchetState.messageIndex || 0);
+  const skippedKeys = Array.isArray(ratchetState.skippedKeys)
+    ? ratchetState.skippedKeys
+        .map((k) => ({
+          header: String(k?.header || ''),
+          messageKeyHex: k?.messageKey ? decryptField(String(k.messageKey)) : '',
+          createdAt: k?.createdAt ? new Date(k.createdAt) : new Date(),
+        }))
+        .filter((k) => k.header && /^[0-9a-f]{64}$/i.test(k.messageKeyHex))
+    : [];
+
+  if (!rootKeyHex) return null;
+  return {
+    rootKeyHex,
+    sendingChainKeyHex: sendingChainKeyHex || null,
+    receivingChainKeyHex: receivingChainKeyHex || null,
+    sendingMessageIndex: messageIndex,
+    receivingMessageIndex: 0,
+    messageIndex,
+    previousChainLength: 0,
+    skippedKeys,
+  };
+}
+
+function encryptRatchetStateForDb(ratchetState) {
+  if (!ratchetState?.rootKeyHex) return null;
+  const rootKey = encryptField(String(ratchetState.rootKeyHex));
+  const sendingChainKey = ratchetState.sendingChainKeyHex
+    ? encryptField(String(ratchetState.sendingChainKeyHex))
+    : null;
+  const receivingChainKey = ratchetState.receivingChainKeyHex
+    ? encryptField(String(ratchetState.receivingChainKeyHex))
+    : null;
+  const messageIndex = Number(ratchetState.sendingMessageIndex || ratchetState.messageIndex || 0);
+  const skipped = Array.isArray(ratchetState.skippedKeys) ? ratchetState.skippedKeys : [];
+  const trimmed = skipped.slice(-50);
+  const skippedKeys = trimmed
+    .map((k) => ({
+      header: String(k?.header || ''),
+      messageKey: k?.messageKeyHex ? encryptField(String(k.messageKeyHex)) : null,
+      createdAt: k?.createdAt ? new Date(k.createdAt) : new Date(),
+    }))
+    .filter((k) => k.header && k.messageKey);
+
+  return {
+    rootKey,
+    sendingChainKey,
+    receivingChainKey,
+    messageIndex,
+    skippedKeys,
+  };
 }
 
 async function uploadMessageAttachment(file) {
@@ -63,6 +154,106 @@ async function uploadMessageAttachment(file) {
       await fs.promises.unlink(file.path);
     } catch {}
   }
+}
+
+function normalizeClientAttachments(input) {
+  const arr = Array.isArray(input) ? input : [];
+  return arr
+    .map((a) => ({
+      url: a?.url ? String(a.url) : null,
+      publicId: a?.publicId ? String(a.publicId) : null,
+      resourceType: a?.resourceType ? String(a.resourceType) : null,
+      originalName: a?.originalName ? String(a.originalName) : null,
+      mimetype: a?.mimetype ? String(a.mimetype) : null,
+      size: typeof a?.size === 'number' ? a.size : a?.size != null ? Number(a.size) : null,
+      isEncrypted: Boolean(a?.isEncrypted),
+      attachmentKey: a?.attachmentKey
+        ? {
+            ciphertext: a.attachmentKey.ciphertext ? String(a.attachmentKey.ciphertext) : null,
+            iv: a.attachmentKey.iv ? String(a.attachmentKey.iv) : null,
+            authTag: a.attachmentKey.authTag ? String(a.attachmentKey.authTag) : null,
+          }
+        : null,
+    }))
+    .filter((a) => a.url);
+}
+
+export async function uploadEncryptedMessageAttachmentService({
+  userId,
+  conversationId,
+  file,
+  attachmentId,
+}) {
+  if (!conversationId) {
+    return {
+      status: 400,
+      body: { success: false, message: 'conversationId obbligatorio', data: null },
+    };
+  }
+  if (!file?.path) {
+    return {
+      status: 400,
+      body: { success: false, message: 'encryptedFile obbligatorio', data: null },
+    };
+  }
+  if (!attachmentId) {
+    return {
+      status: 400,
+      body: { success: false, message: 'attachmentId obbligatorio', data: null },
+    };
+  }
+
+  const conversation = await ConversationRepository.findById(conversationId).select(
+    'participants encryptedKey keyVersion keyAgreementType',
+  );
+  if (
+    !conversation ||
+    !conversation.participants.map((id) => id.toString()).includes(userId.toString())
+  ) {
+    return {
+      status: 404,
+      body: { success: false, message: 'Conversazione non trovata', data: null },
+    };
+  }
+  if (conversation.keyAgreementType !== 'x3dh') {
+    return {
+      status: 400,
+      body: { success: false, message: 'Upload cifrato non disponibile', data: null },
+    };
+  }
+
+  const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
+  if (!ck) {
+    return {
+      status: 503,
+      body: {
+        success: false,
+        code: 'E2E_KEY_UNAVAILABLE',
+        message: 'Impossibile cifrare il messaggio. Riprova.',
+        data: null,
+      },
+    };
+  }
+
+  const attachmentKeyHex = deriveAttachmentKey(ck, String(attachmentId));
+  const attachmentKeyEncrypted = encMsg(attachmentKeyHex, ck);
+  const uploaded = await uploadEncryptedBlobToCloudinary(file.path, {
+    folder: 'messages-encrypted',
+    publicId: String(attachmentId),
+  });
+
+  return {
+    status: 200,
+    body: {
+      success: true,
+      message: 'Upload completato',
+      data: {
+        publicId: uploaded.publicId,
+        url: uploaded.url,
+        attachmentKeyEncrypted,
+      },
+    },
+  };
 }
 
 export async function getConversationsService({ userId }) {
@@ -152,20 +343,93 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
   const keyVersion = process.env.ENCRYPTION_KEY_VERSION || '1';
 
   const participantsKey = [meId.toString(), otherId.toString()].sort().join(':');
-  const rawKeyHex = generateConversationKey();
-  const encryptedKey = encMsg(rawKeyHex, masterHex);
-  const conversation = await ConversationRepository.upsertByParticipantsKey(participantsKey, {
+  const existing = await ConversationRepository.findByParticipantsKey(participantsKey);
+  if (existing) {
+    const populated = await ConversationRepository.findById(existing._id)
+      .populate({ path: 'participants', select: 'username name surname profileImage' })
+      .populate({ path: 'lastMessage', select: 'content text sender createdAt' });
+
+    return {
+      status: 200,
+      body: {
+        success: true,
+        message: 'Conversazione pronta',
+        data: populated,
+      },
+    };
+  }
+
+  const conversationObjectId = new mongoose.Types.ObjectId();
+
+  const [meKeys, otherKeys] = await Promise.all([
+    User.findById(meId).select('publicKey +encryptedPrivateKey encryptedPrivateKey'),
+    User.findById(otherId).select('publicKey'),
+  ]);
+
+  const mePublicKey = meKeys?.publicKey ? String(meKeys.publicKey) : null;
+  const otherPublicKey = otherKeys?.publicKey ? String(otherKeys.publicKey) : null;
+  let mePrivateKeyBase64 =
+    meKeys?.encryptedPrivateKey != null ? String(meKeys.encryptedPrivateKey) : null;
+  if (mePrivateKeyBase64) {
+    try {
+      mePrivateKeyBase64 = decryptField(mePrivateKeyBase64);
+    } catch {}
+  }
+
+  let encryptedKey;
+  let ephemeralPublicKey = null;
+  let keyAgreementType = 'server';
+  let ratchetState = null;
+
+  if (mePublicKey && otherPublicKey && mePrivateKeyBase64) {
+    const { ephemeralPrivateKeyBase64 } = generateEphemeralKeyPair();
+    const x3dh = computeSharedSecretInitiator({
+      initiatorPrivateKeyBase64: mePrivateKeyBase64,
+      recipientPublicKeyBase64: otherPublicKey,
+      ephemeralPrivateKeyBase64,
+      conversationId: conversationObjectId.toString(),
+    });
+    encryptedKey = encMsg(x3dh.sharedKeyHex, masterHex);
+    ephemeralPublicKey = x3dh.ephemeralPublicKeyBase64;
+    keyAgreementType = 'x3dh';
+    const ckHex = safeDecryptConversationKey(encryptedKey, keyVersion);
+    if (ckHex) {
+      const rootKeyHex = deriveRootKeyHexFromConversationKeyHex(ckHex);
+      const { sendingChainKeyHex, receivingChainKeyHex } = deriveInitialChainKeys(rootKeyHex);
+      ratchetState = encryptRatchetStateForDb({
+        rootKeyHex,
+        sendingChainKeyHex,
+        receivingChainKeyHex,
+        sendingMessageIndex: 0,
+        skippedKeys: [],
+      });
+    }
+  } else {
+    const rawKeyHex = generateConversationKey();
+    encryptedKey = encMsg(rawKeyHex, masterHex);
+  }
+
+  const conversation = await ConversationRepository.create({
+    _id: conversationObjectId,
     participants: [meId, otherId],
     participantsKey,
     encryptedKey,
     keyVersion,
+    ephemeralPublicKey,
+    keyAgreementType,
+    ratchetState,
   });
 
   if (!conversation.encryptedKey?.ciphertext) {
     const regenHex = generateConversationKey();
     const regenEncrypted = encMsg(regenHex, masterHex);
     await ConversationRepository.updateById(conversation._id, {
-      $set: { encryptedKey: regenEncrypted, keyVersion },
+      $set: {
+        encryptedKey: regenEncrypted,
+        keyVersion,
+        ephemeralPublicKey: null,
+        keyAgreementType: 'server',
+      },
     });
   }
 
@@ -185,7 +449,7 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
 
 export async function getMessagesService({ userId, conversationId, cursor }) {
   const conversation = await ConversationRepository.findById(conversationId).select(
-    'participants encryptedKey keyVersion',
+    'participants encryptedKey keyVersion keyAgreementType ratchetState ephemeralPublicKey',
   );
   if (
     !conversation ||
@@ -214,8 +478,63 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
   const nextCursor = hasMore ? messages[messages.length - 1].createdAt.toISOString() : null;
 
   const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
+
+  let ratchetTextById = null;
+  if (conversation.keyAgreementType === 'x3dh' && conversation.ratchetState?.rootKey) {
+    try {
+      const decrypted = decryptRatchetStateFromDb(conversation.ratchetState);
+      if (decrypted?.rootKeyHex) {
+        const { sendingChainKeyHex, receivingChainKeyHex } = deriveInitialChainKeys(
+          decrypted.rootKeyHex,
+        );
+        let st = {
+          rootKeyHex: decrypted.rootKeyHex,
+          sendingChainKeyHex,
+          receivingChainKeyHex,
+          localKeyPair: {
+            publicKeyBase64: String(conversation.ephemeralPublicKey || ''),
+            privateKeyBase64: '',
+          },
+          remotePublicKeyBase64: String(conversation.ephemeralPublicKey || ''),
+          sendingMessageIndex: 0,
+          receivingMessageIndex: 0,
+          messageIndex: 0,
+          previousChainLength: 0,
+          skippedKeys: [],
+        };
+
+        const ratchetMsgs = messages
+          .filter((m) => m?.ratchetHeader?.messageIndex != null && m?.content?.ciphertext)
+          .slice()
+          .sort(
+            (a, b) => Number(a.ratchetHeader.messageIndex) - Number(b.ratchetHeader.messageIndex),
+          );
+
+        ratchetTextById = new Map();
+        for (const m of ratchetMsgs) {
+          try {
+            const out = ratchetDecrypt({
+              ratchetState: st,
+              encryptedMessage: {
+                ciphertext: m.content.ciphertext,
+                iv: m.content.iv,
+                authTag: m.content.authTag,
+                ratchetHeader: m.ratchetHeader,
+              },
+            });
+            st = out.nextRatchetState;
+            ratchetTextById.set(String(m._id), out.plaintext);
+          } catch {
+            ratchetTextById.set(String(m._id), null);
+          }
+        }
+      }
+    } catch {}
+  }
+
   const serialized = messages.map((m) => {
-    const decryptedText = safeDecryptMessageContent(m.content, ck);
+    const ratchetText = ratchetTextById ? ratchetTextById.get(String(m._id)) : null;
+    const decryptedText = ratchetText ?? safeDecryptMessageContent(m.content, ck);
     const text = decryptedText || m.text || null;
     return {
       _id: m._id,
@@ -241,73 +560,182 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
   };
 }
 
-export async function sendMessageService({ userId, conversationId, text, files, io }) {
+export async function sendMessageService({
+  userId,
+  conversationId,
+  text,
+  files,
+  attachments: attachmentsInput,
+  io,
+}) {
   return withSpan('MessageService.sendMessage', async (span) => {
     if (span) {
       span.setAttribute('message.user_id', String(userId));
       span.setAttribute('message.conversation_id', String(conversationId));
     }
-    const normalizedText = typeof text === 'string' ? text.trim() : '';
-    const normalizedFiles = Array.isArray(files) ? files : [];
-    const hasText = normalizedText.length > 0;
-    const hasFiles = normalizedFiles.length > 0;
+    try {
+      const normalizedText = typeof text === 'string' ? text.trim() : '';
+      const normalizedFiles = Array.isArray(files) ? files : [];
+      const hasText = normalizedText.length > 0;
+      const hasFiles = normalizedFiles.length > 0;
+      const normalizedClientAttachments = normalizeClientAttachments(attachmentsInput);
+      const hasClientAttachments = normalizedClientAttachments.length > 0;
 
-    if (!hasText && !hasFiles) {
-      return { status: 400, body: { success: false, message: 'Testo o file obbligatorio' } };
-    }
-
-    const conversation = await ConversationRepository.findById(conversationId).select(
-      'participants encryptedKey keyVersion',
-    );
-    if (
-      !conversation ||
-      !conversation.participants.map((id) => id.toString()).includes(userId.toString())
-    ) {
-      return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
-    }
-
-    let attachments = [];
-    if (hasFiles) {
-      try {
-        attachments = await Promise.all(normalizedFiles.map((f) => uploadMessageAttachment(f)));
-      } catch (_error) {
-        return { status: 500, body: { success: false, message: 'Upload allegato fallito' } };
+      if (!hasText && !hasFiles && !hasClientAttachments) {
+        return { status: 400, body: { success: false, message: 'Testo o file obbligatorio' } };
       }
-    }
 
-    let content;
-    let isEncrypted = false;
-    if (hasText) {
-      const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
-      const keyForEnc = ck || getMasterKeyHex();
-      const { ciphertext, iv, authTag } = encMsg(normalizedText, keyForEnc);
-      content = { ciphertext, iv, authTag };
-      isEncrypted = Boolean(ck);
-    }
+      const conversation = await ConversationRepository.findById(conversationId).select(
+        'participants encryptedKey keyVersion keyAgreementType ratchetState ephemeralPublicKey',
+      );
+      if (
+        !conversation ||
+        !conversation.participants.map((id) => id.toString()).includes(userId.toString())
+      ) {
+        return { status: 404, body: { success: false, message: 'Conversazione non trovata' } };
+      }
 
-    const msg = await MessageRepository.create({
-      conversationId,
-      sender: userId,
-      content,
-      isEncrypted,
-      attachments,
-      deliveredTo: [],
-      readBy: [{ user: userId, readAt: new Date() }],
-    });
+      let attachments = [];
+      if (conversation.keyAgreementType === 'x3dh' && hasFiles) {
+        return {
+          status: 400,
+          body: {
+            success: false,
+            code: 'E2E_PLAINTEXT_ATTACHMENT_FORBIDDEN',
+            message: 'Allegati in chiaro non consentiti per conversazioni E2E',
+            data: null,
+          },
+        };
+      }
+      if (hasFiles) {
+        try {
+          attachments = await Promise.all(normalizedFiles.map((f) => uploadMessageAttachment(f)));
+        } catch (_error) {
+          return { status: 500, body: { success: false, message: 'Upload allegato fallito' } };
+        }
+      }
+      if (!hasFiles && hasClientAttachments) {
+        if (conversation.keyAgreementType === 'x3dh') {
+          const invalid = normalizedClientAttachments.some((a) => {
+            const k = a.attachmentKey;
+            return !a.isEncrypted || !k?.ciphertext || !k?.iv || !k?.authTag;
+          });
+          if (invalid) {
+            return {
+              status: 400,
+              body: {
+                success: false,
+                code: 'E2E_ATTACHMENT_INVALID',
+                message: 'Attachment cifrato non valido',
+                data: null,
+              },
+            };
+          }
+        }
+        attachments = normalizedClientAttachments.map((a) => ({
+          ...a,
+          isEncrypted: conversation.keyAgreementType === 'x3dh' ? true : Boolean(a.isEncrypted),
+        }));
+      }
 
-    try {
-      await ConversationRepository.updateLastMessage(conversationId, msg._id);
-    } catch {}
+      let content;
+      let ratchetHeader;
+      let isEncrypted = false;
+      if (hasText) {
+        const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
+        if (!ck) {
+          throw new Error('E2E_KEY_UNAVAILABLE: conversation key could not be decrypted');
+        }
+        if (conversation.keyAgreementType === 'x3dh') {
+          let st = null;
+          try {
+            st = decryptRatchetStateFromDb(conversation.ratchetState);
+          } catch {}
 
-    const otherId = conversation.participants
-      .map((id) => id.toString())
-      .find((id) => id !== userId.toString());
+          if (!st?.rootKeyHex) {
+            const rootKeyHex = deriveRootKeyHexFromConversationKeyHex(ck);
+            const { sendingChainKeyHex, receivingChainKeyHex } = deriveInitialChainKeys(rootKeyHex);
+            st = {
+              rootKeyHex,
+              sendingChainKeyHex,
+              receivingChainKeyHex,
+              sendingMessageIndex: 0,
+              receivingMessageIndex: 0,
+              messageIndex: 0,
+              previousChainLength: 0,
+              skippedKeys: [],
+            };
+          }
 
-    try {
-      if (io && otherId) {
-        io.to(otherId).emit('sendMessage', {
-          conversationId,
-          message: {
+          const eph = String(conversation.ephemeralPublicKey || '');
+          const out = ratchetEncrypt({
+            ratchetState: {
+              ...st,
+              localKeyPair: { publicKeyBase64: eph, privateKeyBase64: '' },
+              remotePublicKeyBase64: eph,
+            },
+            plaintext: normalizedText,
+          });
+          content = { ciphertext: out.ciphertext, iv: out.iv, authTag: out.authTag };
+          ratchetHeader = out.ratchetHeader;
+          isEncrypted = true;
+
+          const nextDb = encryptRatchetStateForDb(out.nextRatchetState);
+          if (nextDb) {
+            await ConversationRepository.updateById(conversationId, {
+              $set: { ratchetState: nextDb },
+            });
+          }
+        } else {
+          const { ciphertext, iv, authTag } = encMsg(normalizedText, ck);
+          content = { ciphertext, iv, authTag };
+          isEncrypted = true;
+        }
+      }
+
+      const msg = await MessageRepository.create({
+        conversationId,
+        sender: userId,
+        content,
+        ratchetHeader,
+        isEncrypted,
+        attachments,
+        deliveredTo: [],
+        readBy: [{ user: userId, readAt: new Date() }],
+      });
+
+      try {
+        await ConversationRepository.updateLastMessage(conversationId, msg._id);
+      } catch {}
+
+      const otherId = conversation.participants
+        .map((id) => id.toString())
+        .find((id) => id !== userId.toString());
+
+      try {
+        if (io && otherId) {
+          io.to(otherId).emit('sendMessage', {
+            conversationId,
+            message: {
+              _id: msg._id,
+              conversationId,
+              sender: userId,
+              text: hasText ? normalizedText : null,
+              attachments,
+              createdAt: msg.createdAt,
+              deliveredTo: [],
+              readBy: msg.readBy,
+            },
+          });
+        }
+      } catch {}
+
+      return {
+        status: 201,
+        body: {
+          success: true,
+          message: 'Messaggio inviato',
+          data: {
             _id: msg._id,
             conversationId,
             sender: userId,
@@ -317,27 +745,23 @@ export async function sendMessageService({ userId, conversationId, text, files, 
             deliveredTo: [],
             readBy: msg.readBy,
           },
-        });
-      }
-    } catch {}
-
-    return {
-      status: 201,
-      body: {
-        success: true,
-        message: 'Messaggio inviato',
-        data: {
-          _id: msg._id,
-          conversationId,
-          sender: userId,
-          text: hasText ? normalizedText : null,
-          attachments,
-          createdAt: msg.createdAt,
-          deliveredTo: [],
-          readBy: msg.readBy,
         },
-      },
-    };
+      };
+    } catch (error) {
+      if (String(error?.message || '').startsWith('E2E_KEY_UNAVAILABLE')) {
+        if (span) span.setAttribute('message.e2e_error', 'E2E_KEY_UNAVAILABLE');
+        return {
+          status: 503,
+          body: {
+            success: false,
+            code: 'E2E_KEY_UNAVAILABLE',
+            message: 'Impossibile cifrare il messaggio. Riprova.',
+            data: null,
+          },
+        };
+      }
+      throw error;
+    }
   });
 }
 

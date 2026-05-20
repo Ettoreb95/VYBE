@@ -49,7 +49,8 @@ export default defineConfig(({ mode }) => {
     plugins,
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        'libsodium-wrappers': 'libsodium-wrappers-sumo'
       }
     },
     build: {

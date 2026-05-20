@@ -6,6 +6,7 @@ import { useToast } from '../components/ToastProvider';
 import { incrementNotificationCount, setNotificationCount } from '../redux/userSlice';
 import { fetchConversations, receiveSocketMessage, clearMessages } from '../redux/messagesSlice';
 import PropTypes from 'prop-types';
+import { useCrypto } from './useCrypto';
 
 const SocketContext = createContext(null);
 
@@ -13,6 +14,7 @@ export const SocketProvider = ({ children }) => {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
   const { addToast } = useToast();
+  const cryptoApi = useCrypto();
   const [onlineUsers, setOnlineUsers] = useState([]);
   const socketRef = useRef(null);
 
@@ -95,12 +97,52 @@ export const SocketProvider = ({ children }) => {
 
         socket.on('message', (payload) => {
           if (!payload?.conversationId || !payload?.message) return;
-          dispatch(
-            receiveSocketMessage({
-              conversationId: payload.conversationId,
-              message: payload.message,
-            }),
-          );
+          const run = async () => {
+            let msg = payload.message;
+            if (msg?.e2e?.ciphertext && msg?.e2e?.nonce && cryptoApi?.isReady) {
+              try {
+                const ck = await cryptoApi.getConversationKey(payload.conversationId);
+                const pt = await cryptoApi.decryptMessage(msg.e2e, ck);
+                msg = { ...msg, text: pt || '[Messaggio non decifrabile]' };
+              } catch {
+                msg = { ...msg, text: '[Messaggio non decifrabile]' };
+              }
+            } else if (msg?.e2e?.ciphertext && msg?.e2e?.nonce) {
+              msg = { ...msg, text: '[Messaggio non decifrabile]' };
+            }
+            dispatch(
+              receiveSocketMessage({
+                conversationId: payload.conversationId,
+                message: msg,
+              }),
+            );
+          };
+          run();
+        });
+
+        socket.on('sendMessage', (payload) => {
+          if (!payload?.conversationId || !payload?.message) return;
+          const run = async () => {
+            let msg = payload.message;
+            if (msg?.e2e?.ciphertext && msg?.e2e?.nonce && cryptoApi?.isReady) {
+              try {
+                const ck = await cryptoApi.getConversationKey(payload.conversationId);
+                const pt = await cryptoApi.decryptMessage(msg.e2e, ck);
+                msg = { ...msg, text: pt || '[Messaggio non decifrabile]' };
+              } catch {
+                msg = { ...msg, text: '[Messaggio non decifrabile]' };
+              }
+            } else if (msg?.e2e?.ciphertext && msg?.e2e?.nonce) {
+              msg = { ...msg, text: '[Messaggio non decifrabile]' };
+            }
+            dispatch(
+              receiveSocketMessage({
+                conversationId: payload.conversationId,
+                message: msg,
+              }),
+            );
+          };
+          run();
         });
 
         socket.on('notificationRead', (payload) => {
@@ -145,7 +187,7 @@ export const SocketProvider = ({ children }) => {
         socketRef.current = null;
       }
     };
-  }, [currentUser, dispatch, addToast]);
+  }, [currentUser, dispatch, addToast, cryptoApi]);
 
   return (
     <SocketContext.Provider value={{ socket: socketRef.current, onlineUsers }}>

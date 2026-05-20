@@ -23,6 +23,8 @@ import './queues/mediaQueue.js';
 import { initMeilisearch } from './config/meilisearch.js';
 import { initialSyncMeili } from './utils/searchSync.js';
 import { startPythonWorker } from './workers/pythonWorker.js';
+import { startBrigadingDetectorWorker } from './workers/brigadingDetector.worker.js';
+import { startCartelGraphWorker } from './workers/cartelGraph.worker.js';
 import { cleanupExpiredTokens } from './services/auth/emailConfirmation.service.js';
 import { cleanupExpiredOtp2fa } from './services/auth/otp2fa.service.js';
 
@@ -76,6 +78,8 @@ server.listen(PORT, async () => {
       String(process.env.REDIS_DISABLED).toLowerCase() !== 'true'
     ) {
       startPythonWorker();
+      startBrigadingDetectorWorker();
+      startCartelGraphWorker();
     }
     initialSyncMeili().catch((err) =>
       logger.warn('[Meili] Initial sync failed (non-blocking):', err.message),

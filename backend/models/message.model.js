@@ -21,6 +21,11 @@ const messageSchema = new mongoose.Schema(
       iv: { type: String, required: false },
       authTag: { type: String, required: false },
     },
+    ratchetHeader: {
+      ephemeralPublicKey: { type: String, default: null },
+      messageIndex: { type: Number, default: null },
+      previousChainLength: { type: Number, default: null },
+    },
     attachments: [
       {
         url: { type: String, required: true },
@@ -29,6 +34,12 @@ const messageSchema = new mongoose.Schema(
         originalName: { type: String, required: false },
         mimetype: { type: String, required: false },
         size: { type: Number, required: false },
+        isEncrypted: { type: Boolean, default: false },
+        attachmentKey: {
+          ciphertext: { type: String, required: false },
+          iv: { type: String, required: false },
+          authTag: { type: String, required: false },
+        },
       },
     ],
     isEncrypted: { type: Boolean, default: true },

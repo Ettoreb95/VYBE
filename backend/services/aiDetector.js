@@ -173,7 +173,7 @@ function detectPositiveOpeners(text) {
  * Core heuristic scoring engine.
  * Returns a raw score (higher = more AI-like).
  */
-export function heuristicAIScore(text) {
+function computeHeuristicScore(text) {
   if (typeof text !== 'string') return 0;
   if (!text || text.length < 30) return 0;
 
@@ -253,17 +253,23 @@ export function heuristicAIScore(text) {
   return Math.max(0, Math.min(100, score));
 }
 
+export function heuristicAIScore(text) {
+  const score = computeHeuristicScore(text);
+  const isAI = score > 65;
+  const isUncertain = score > 35 && score <= 65;
+  const label = isAI ? 'Generato con IA' : isUncertain ? 'Possibile contenuto IA' : 'Umano';
+  return { score, label };
+}
+
 /**
  * Returns a labeled result for AI content detection.
  * Thresholds: 0-30 = human, 30-60 = uncertain, 60-100 = AI
  */
 export async function detectAIContent(text) {
-  const score = heuristicAIScore(text || '');
+  const score = computeHeuristicScore(text || '');
   const isAI = score > 65;
   const isUncertain = score > 35 && score <= 65;
-  let label = null;
-  if (isAI) label = 'Generato con IA';
-  else if (isUncertain) label = 'Possibile contenuto IA';
+  const label = isAI ? 'Generato con IA' : isUncertain ? 'Possibile contenuto IA' : 'Umano';
   return {
     score,
     isAI,

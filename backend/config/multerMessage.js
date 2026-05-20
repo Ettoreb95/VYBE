@@ -42,3 +42,15 @@ export const uploadMessageFiles = (req, _res, next) => {
     return next(new AppError(err.message || 'Upload fallito', 400, ErrorCodes.VALIDATION_ERROR));
   });
 };
+
+export const uploadEncryptedMessageFile = (req, _res, next) => {
+  if (!req.is('multipart/form-data')) return next();
+  const handler = baseUpload.single('encryptedFile');
+  handler(req, _res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      return next(new AppError('File troppo grande (max 5GB)', 400, ErrorCodes.VALIDATION_ERROR));
+    }
+    return next(new AppError(err.message || 'Upload fallito', 400, ErrorCodes.VALIDATION_ERROR));
+  });
+};

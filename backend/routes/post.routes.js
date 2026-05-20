@@ -1,9 +1,11 @@
 import express from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
+import { isAdmin } from '../middlewares/isAdmin.js';
 import { uploadAvatar, uploadPostMedia } from '../middlewares/uploadMiddleware.js';
 import {
   createPost,
   getPosts,
+  getPostAIAnalysis,
   updateProfilePicture,
   likePost,
   sharePost,
@@ -59,6 +61,7 @@ router.get('/search', isAuth, searchQueryValidator, validateRequest, searchPosts
 // Translation endpoints (public, rate limited)
 router.get('/:id/translate', searchLimiter, translatePostController);
 router.get('/:id/comments/:commentId/translate', searchLimiter, translateCommentController);
+router.get('/:id/ai-analysis', isAuth, isAdmin, getPostAIAnalysis);
 // Share endpoint to register Ispira chain
 router.post('/:id/share', isAuth, authLimiter, requireTopicMembership('publish'), sharePost);
 

@@ -18,6 +18,26 @@ const FEED_CACHE_ENABLED =
   String(process.env.FEED_CACHE_ENABLED || 'true').toLowerCase() === 'true';
 let antiCartelChecks = 0;
 let antiCartelHits = 0;
+const ANTICARTEL_REV_KEY_PREFIX = 'feed:anticartel:rev:';
+
+async function getAntiCartelRevision(userId) {
+  const key = `${ANTICARTEL_REV_KEY_PREFIX}${userId}`;
+  try {
+    if (typeof redisClient?.get === 'function') {
+      const val = await redisClient.get(key);
+      const n = parseInt(val || '0', 10);
+      return Number.isFinite(n) ? n : 0;
+    }
+    if (typeof redisClient?.sendCommand === 'function') {
+      const val = await redisClient.sendCommand(['GET', key]);
+      const n = parseInt(String(val || '0'), 10);
+      return Number.isFinite(n) ? n : 0;
+    }
+    return 0;
+  } catch {
+    return 0;
+  }
+}
 
 export async function getCachedFeed(userId, page) {
   const key = `feed:${userId}:p${page}`;
@@ -58,7 +78,8 @@ export async function invalidateFeed(userId) {
 
 export async function getCachedAntiCartelFeed(userId, page) {
   if (!FEED_CACHE_ENABLED) return null;
-  const key = `feed:anticartel:${userId}:${page}`;
+  const rev = await getAntiCartelRevision(userId);
+  const key = `feed:anticartel:${userId}:r${rev}:p${page}`;
   const val = await cache.get(key);
   antiCartelChecks += 1;
   if (val) antiCartelHits += 1;
@@ -81,7 +102,8 @@ export async function getCachedAntiCartelFeed(userId, page) {
 
 export async function setCachedAntiCartelFeed(userId, page, data) {
   if (!FEED_CACHE_ENABLED) return;
-  const key = `feed:anticartel:${userId}:${page}`;
+  const rev = await getAntiCartelRevision(userId);
+  const key = `feed:anticartel:${userId}:r${rev}:p${page}`;
   try {
     await cache.set(key, data, FEED_TTL);
   } catch (err) {

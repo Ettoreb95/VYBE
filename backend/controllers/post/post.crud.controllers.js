@@ -8,17 +8,18 @@ import { isValidContrib } from '../../utils/moderation.js';
 import { fetchUrlMetadata } from '../../utils/urlMetadata.js';
 import { invalidatePattern as invalidateCachePattern } from '../../utils/cache.js';
 import { moderateContent, getContextFromPost } from '../../services/contentModerator.js';
-import { detectAIContent } from '../../services/aiDetector.js';
+import { detectAIContent, heuristicAIScore } from '../../services/aiDetector.js';
 import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
 import { buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
-import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
+import { getCachedFeed, setCachedFeed, invalidateFeed } from '../../services/feedCache.service.js';
 import { invalidateUserFeed } from '../../services/feedCache.service.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import Follow from '../../models/follow.model.js';
 import Like from '../../models/like.model.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
+import { updateShadowScore } from '../../services/shadowScore.service.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -308,6 +309,22 @@ export const createPost = async (req, res, next) => {
       await syncPostCreateOrUpdate(newPost);
     } catch {}
 
+    setImmediate(() => {
+      Promise.resolve()
+        .then(async () => {
+          const contentText = String(newPost?.content || '');
+          const { score } = heuristicAIScore(contentText);
+          if (!(score > 65)) return;
+
+          await Post.updateOne({ _id: newPost._id }, { $set: { aiFlag: true, aiScore: score } });
+
+          await updateShadowScore(userId, 'aiGeneratedContent');
+
+          await Promise.allSettled([invalidateUserFeed(userId), invalidateFeed(userId)]);
+        })
+        .catch(() => {});
+    });
+
     await track('post_created', userId, { topic: topic || 'insight' }, req);
 
     await UserThreadStatus.create({
@@ -336,6 +353,26 @@ export const createPost = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+export const getPostAIAnalysis = async (req, res, next) => {
+  try {
+    const postId = req.params.id;
+    const post = await Post.findById(postId).select('content aiFlag aiScore').lean();
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const { label } = heuristicAIScore(String(post.content || ''));
+
+    return res.status(200).json({
+      aiFlag: Boolean(post.aiFlag),
+      aiScore: post.aiScore ?? null,
+      label,
+    });
+  } catch (error) {
+    return next(error);
   }
 };
 

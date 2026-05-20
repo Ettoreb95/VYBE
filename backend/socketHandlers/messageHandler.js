@@ -15,19 +15,31 @@ export const registerMessageHandlers = (socket, io, userId) => {
       if (convId && enc?.ciphertext) {
         try {
           const conv = await Conversation.findById(convId).select('encryptedKey keyVersion');
-          if (conv?.encryptedKey?.ciphertext) {
-            const ck = decryptConversationKey(conv.encryptedKey, conv.keyVersion);
-            const text = decMsg(enc.ciphertext, enc.iv, enc.authTag, ck);
-            outPayload = {
-              ...outPayload,
-              conversationId: convId,
-              message: {
-                ...(payload.message || {}),
-                text,
-              },
-            };
+          if (!conv?.encryptedKey?.ciphertext) {
+            socket.emit('message:error', {
+              code: 'E2E_KEY_UNAVAILABLE',
+              message: 'Impossibile cifrare il messaggio. Riprova.',
+            });
+            return;
           }
+          const ck = decryptConversationKey(conv.encryptedKey, conv.keyVersion);
+          const text = decMsg(enc.ciphertext, enc.iv, enc.authTag, ck);
+          outPayload = {
+            ...outPayload,
+            conversationId: convId,
+            message: {
+              ...(payload.message || {}),
+              text,
+            },
+          };
         } catch (err) {
+          if (String(err?.message || '').startsWith('E2E_KEY_UNAVAILABLE')) {
+            socket.emit('message:error', {
+              code: 'E2E_KEY_UNAVAILABLE',
+              message: 'Impossibile cifrare il messaggio. Riprova.',
+            });
+            return;
+          }
           logger.warn('Socket handler error', { event: 'sendMessage', error: err.message });
         }
       }
@@ -38,6 +50,13 @@ export const registerMessageHandlers = (socket, io, userId) => {
         }
       }
     } catch (err) {
+      if (String(err?.message || '').startsWith('E2E_KEY_UNAVAILABLE')) {
+        socket.emit('message:error', {
+          code: 'E2E_KEY_UNAVAILABLE',
+          message: 'Impossibile cifrare il messaggio. Riprova.',
+        });
+        return;
+      }
       logger.warn('Socket handler error', { event: 'sendMessage', error: err.message });
     }
   });

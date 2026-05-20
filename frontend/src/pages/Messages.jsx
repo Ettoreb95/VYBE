@@ -6,7 +6,9 @@ import { useToast } from '../components/ToastProvider';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSocket } from '../hooks/useSocket';
 import { useFormatters } from '../hooks/useFormatters';
+import { useCrypto } from '../hooks/useCrypto';
 import { searchUsers as searchUsersApi } from '../api/userApi';
+import E2ESetupBanner from '../components/E2ESetupBanner';
 import {
   fetchConversations,
   openConversationWithUser,
@@ -36,6 +38,7 @@ const Messages = () => {
   const [messageInput, setMessageInput] = useState('');
   const [selectedFiles, setSelectedFiles] = useState([]);
   const { socket, onlineUsers } = useSocket() || {};
+  const cryptoApi = useCrypto();
   const listRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const demoInitRef = useRef(false);
@@ -330,6 +333,7 @@ const Messages = () => {
 
   const handleSendMessage = (e) => {
     e.preventDefault();
+    const plaintextToSend = messageInput;
     if (!messageInput.trim() && (!selectedFiles || selectedFiles.length === 0)) return;
     if (!activeConversationId) return;
     if (isDemoChat) {
@@ -382,11 +386,30 @@ const Messages = () => {
       .unwrap()
       .then(({ message }) => {
         if (socket && otherUser) {
-          socket.emit('sendMessage', {
-            conversationId: activeConversationId,
-            to: otherUser._id || otherUser.id,
-            messageId: message?._id || message?.id,
-          });
+          (async () => {
+            try {
+              const conversationKey = await cryptoApi.getConversationKey(activeConversationId);
+              const e2e = await cryptoApi.encryptMessage(plaintextToSend, conversationKey);
+              socket.emit('sendMessage', {
+                conversationId: activeConversationId,
+                to: otherUser._id || otherUser.id,
+                messageId: message?._id || message?.id,
+                message: {
+                  _id: message?._id || message?.id,
+                  sender: currentUser?._id || currentUser?.id,
+                  e2e,
+                  createdAt: message?.createdAt || new Date().toISOString(),
+                  attachments: Array.isArray(message?.attachments) ? message.attachments : [],
+                },
+              });
+            } catch {
+              socket.emit('sendMessage', {
+                conversationId: activeConversationId,
+                to: otherUser._id || otherUser.id,
+                messageId: message?._id || message?.id,
+              });
+            }
+          })();
         }
       })
       .catch(() => {})
@@ -897,6 +920,10 @@ const Messages = () => {
         >
           <Plus size={18} />
         </button>
+      </div>
+
+      <div className="px-4 md:px-0">
+        <E2ESetupBanner />
       </div>
 
       <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0 h-[calc(100%-80px)] md:grid md:grid-cols-[300px_1fr]">

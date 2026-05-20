@@ -97,7 +97,8 @@ const postSchema = new mongoose.Schema(
     },
     moderationFlag: { type: Boolean, default: false },
     aiLabel: { type: String, default: null },
-    aiScore: { type: Number, default: 0 },
+    aiFlag: { type: Boolean, default: false },
+    aiScore: { type: Number, default: null },
     diversityBoost: { type: Number, default: 0 },
     // Nota: aiLabel/aiScore = moderazione automatica piattaforma; aiDeclaration = dichiarazione volontaria autore
     aiDeclaration: {

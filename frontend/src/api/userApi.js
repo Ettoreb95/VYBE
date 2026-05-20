@@ -98,3 +98,16 @@ export const disableSecurityQuestions = async ({ currentPassword }) => {
   const response = await client.delete('/user/security-questions', { data: { currentPassword } });
   return response.data;
 };
+
+export const getMyE2EKeys = async () => {
+  const response = await client.get('/users/me/keys');
+  return response.data;
+};
+
+export const registerE2EKeys = async ({ publicKeyBase64, encryptedPrivateKey }) => {
+  const response = await client.post('/users/keys/register', {
+    publicKeyBase64,
+    encryptedPrivateKey,
+  });
+  return response.data;
+};
