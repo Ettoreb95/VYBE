@@ -409,16 +409,38 @@ export async function getOrCreateConversationService({ userId, otherUserIdParam 
     encryptedKey = encMsg(rawKeyHex, masterHex);
   }
 
-  const conversation = await ConversationRepository.create({
-    _id: conversationObjectId,
-    participants: [meId, otherId],
-    participantsKey,
-    encryptedKey,
-    keyVersion,
-    ephemeralPublicKey,
-    keyAgreementType,
-    ratchetState,
-  });
+  let conversation;
+  try {
+    conversation = await ConversationRepository.create({
+      _id: conversationObjectId,
+      participants: [meId, otherId],
+      participantsKey,
+      encryptedKey,
+      keyVersion,
+      ephemeralPublicKey,
+      keyAgreementType,
+      ratchetState,
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      const dup = await ConversationRepository.findByParticipantsKey(participantsKey);
+      if (dup) {
+        const populatedDup = await ConversationRepository.findById(dup._id)
+          .populate({ path: 'participants', select: 'username name surname profileImage' })
+          .populate({ path: 'lastMessage', select: 'content text sender createdAt' });
+
+        return {
+          status: 200,
+          body: {
+            success: true,
+            message: 'Conversazione pronta',
+            data: populatedDup,
+          },
+        };
+      }
+    }
+    throw err;
+  }
 
   if (!conversation.encryptedKey?.ciphertext) {
     const regenHex = generateConversationKey();

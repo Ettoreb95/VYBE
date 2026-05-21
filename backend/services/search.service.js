@@ -71,7 +71,7 @@ export async function searchUsers(query, { page = 1, limit = 10 } = {}) {
   const skip = (safePage - 1) * safeLimit;
   const terms = tokenizeQuery(q);
 
-  if (terms.length === 0) return { results: [], total: 0, page: safePage, limit: safeLimit };
+  if (!q) return { results: [], total: 0, page: safePage, limit: safeLimit };
 
   const baseFilter = { 'privacy.indexableBySearch': true, isBanned: false };
   const textFilter = { ...baseFilter, $text: { $search: q } };
