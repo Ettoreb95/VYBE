@@ -12,6 +12,23 @@ const userSchema = new mongoose.Schema(
     isBanned: { type: Boolean, default: false },
     bannedReason: { type: String, default: null },
     bannedAt: { type: Date, default: null },
+    googleId: { type: String, default: null },
+    githubId: { type: String, default: null },
+    pushSubscriptions: {
+      type: [
+        {
+          endpoint: { type: String, required: true },
+          expirationTime: { type: Number, default: null },
+          keys: {
+            p256dh: { type: String, required: true },
+            auth: { type: String, required: true },
+          },
+          userAgent: { type: String, default: '' },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
 
     // Profile Data
     name: { type: String, default: '' },
@@ -441,6 +458,8 @@ userSchema.index({ isBanned: 1, createdAt: -1 });
 userSchema.index({ 'privacy.indexableBySearch': 1, username: 1 });
 userSchema.index({ 'privacy.accountVisibility': 1 });
 userSchema.index({ 'topicMemberships.topic': 1 });
+userSchema.index({ googleId: 1 }, { sparse: true });
+userSchema.index({ githubId: 1 }, { sparse: true });
 
 const User = mongoose.model('User', userSchema);
 export default User;

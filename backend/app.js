@@ -58,14 +58,18 @@ import moderationRoutes from './routes/moderation.routes.js';
 import metricsRoutes from './routes/metrics.routes.js';
 import webhookRoutes from './routes/webhook.routes.js';
 import flagsRouter from './routes/flagsRouter.js';
+import pushRoutes from './routes/push.routes.js';
+import oauthRoutes from './routes/oauth.routes.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
 import { verifyCsrf } from './middlewares/csrf.js';
 import { languageDetector } from './middlewares/languageDetector.js';
 import { ipReputationMiddleware } from './services/ipReputation.service.js';
+import { configurePassport } from './config/passport.config.js';
 
 dotenv.config();
+configurePassport();
 
 const app = express();
 app.set('etag', 'strong');
@@ -349,10 +353,12 @@ app.use('/api', (req, res, next) => {
 app.use('/internal/python', internalPythonRoutes);
 app.use('/metrics', metricsRoutes);
 app.use('/api/v1/auth', noCacheMiddleware);
+app.use('/api/v1/auth', oauthRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.get('/api/v1/posts', shortCacheMiddleware, (req, res, next) => next());
 app.use('/api/v1/user', userRoutes);
 app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/push', pushRoutes);
 app.use('/api/v1/posts', postRoutes);
 app.use('/api/v1/comments', commentRoutes);
 app.use('/api/v1/threads', threadRoutes);

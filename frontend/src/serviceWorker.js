@@ -3,9 +3,10 @@ import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
 
-const API_CACHE = 'vybe-api-v2';
-const ASSETS_CACHE = 'vybe-assets-v2';
-const OFFLINE_URL = '/offline';
+const API_CACHE = 'vybe-api-v3';
+const ASSETS_CACHE = 'vybe-assets-v3';
+const OFFLINE_URL = '/offline.html';
+const OFFLINE_FEED_URL = '/api/v1/posts/feed?offline=1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,6 +38,35 @@ const isApiRequest = (request, url) => {
   return false;
 };
 
+async function tryCacheOfflineFeed(request, response) {
+  try {
+    const url = new URL(request.url);
+    if (!url.pathname.includes('/api/v1/posts/feed')) return;
+    if (!response || response.status !== 200) return;
+    const cloned = response.clone();
+    const data = await cloned.json();
+    const posts = Array.isArray(data?.posts) ? data.posts.slice(0, 20) : [];
+    const next = {
+      success: Boolean(data?.success),
+      message: data?.message || 'OK',
+      posts,
+      nextCursor: null,
+      hasMore: false,
+      offlineCachedAt: new Date().toISOString(),
+    };
+    const cache = await caches.open(API_CACHE);
+    await cache.put(
+      new Request(OFFLINE_FEED_URL, { headers: { accept: 'application/json' } }),
+      new Response(JSON.stringify(next), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+  } catch (_err) {
+    void _err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -55,6 +85,7 @@ self.addEventListener('fetch', (event) => {
           const networkResp = await fetch(request);
           const cache = await caches.open(API_CACHE);
           cache.put(request, networkResp.clone());
+          await tryCacheOfflineFeed(request, networkResp);
           return networkResp;
         } catch (_err) {
           void _err;
@@ -116,8 +147,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'VYBE';
   const options = {
     body: data.body || 'Nuova notifica',
-    icon: data.icon || '/icons/icon-192.png',
-    badge: data.badge || '/icons/icon-192.png',
+    icon: data.icon || '/pwa-192x192.png',
+    badge: data.badge || '/pwa-192x192.png',
     data: {
       url: data.url || '/notifications',
       ...data.data,

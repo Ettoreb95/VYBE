@@ -4,7 +4,6 @@ import { isAdmin } from '../middlewares/isAdmin.js';
 import { uploadAvatar, uploadPostMedia } from '../middlewares/uploadMiddleware.js';
 import {
   createPost,
-  getPosts,
   getPostAIAnalysis,
   updateProfilePicture,
   likePost,
@@ -20,6 +19,7 @@ import {
   translatePostController,
   translateCommentController,
 } from '../controllers/post/index.js';
+import { getFeed } from '../controllers/feed.controller.js';
 import { createReport } from '../controllers/report.controllers.js';
 import { authLimiter, searchLimiter } from '../middlewares/rateLimiter.js';
 import { createPostValidator } from '../middlewares/validators/post.validators.js';
@@ -46,7 +46,7 @@ router.post(
   contentModerator.contentModeratorMiddleware,
   createPost,
 );
-router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getPosts);
+router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getFeed);
 router.get('/feed/following', isAuth, getFollowingPosts);
 router.get('/feed/top', isAuth, getTopInteractionsPosts);
 router.put('/profile-picture', isAuth, uploadAvatar.single('file'), updateProfilePicture);

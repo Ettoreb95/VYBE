@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6366f1" />
+    <title>VYBE — Offline</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        background: #0b1020;
+        color: #e5e7eb;
+      }
+      header {
+        padding: 20px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(11, 16, 32, 0.9);
+        position: sticky;
+        top: 0;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        letter-spacing: 0.2px;
+      }
+      p {
+        margin: 8px 0 0 0;
+        color: rgba(229, 231, 235, 0.75);
+        font-size: 14px;
+      }
+      main {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      .card {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 14px;
+        background: rgba(255, 255, 255, 0.03);
+        margin-bottom: 12px;
+      }
+      .meta {
+        font-size: 12px;
+        color: rgba(229, 231, 235, 0.6);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .title {
+        font-size: 15px;
+        margin: 0 0 6px 0;
+        color: #f9fafb;
+        font-weight: 700;
+      }
+      .content {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.4;
+        color: rgba(229, 231, 235, 0.86);
+        white-space: pre-wrap;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 6;
+        -webkit-box-orient: vertical;
+      }
+      .actions {
+        margin-top: 14px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(99, 102, 241, 0.18);
+        color: #e5e7eb;
+        padding: 10px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn.secondary {
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .muted {
+        color: rgba(229, 231, 235, 0.65);
+        font-size: 12px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>VYBE — Offline</h1>
+      <p>Stai navigando offline. Qui trovi gli ultimi post salvati in cache.</p>
+    </header>
+    <main>
+      <div class="actions">
+        <a class="btn" href="/feed">Apri feed</a>
+        <button class="btn secondary" id="retryBtn" type="button">Riprova connessione</button>
+      </div>
+      <div class="muted" id="status"></div>
+      <div id="list" style="margin-top: 14px"></div>
+    </main>
+
+    <script>
+      const OFFLINE_FEED_URL = '/api/v1/posts/feed?offline=1';
+
+      const byId = (id) => document.getElementById(id);
+      const listEl = byId('list');
+      const statusEl = byId('status');
+      const retryBtn = byId('retryBtn');
+
+      const escapeHtml = (s) =>
+        String(s ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#039;');
+
+      async function readCachedFeed() {
+        if (!('caches' in window)) return null;
+
+        const direct = await caches.match(OFFLINE_FEED_URL);
+        if (direct) return direct;
+
+        const cacheNames = await caches.keys();
+        for (const name of cacheNames) {
+          if (!String(name).startsWith('vybe-api')) continue;
+          const cache = await caches.open(name);
+          const keys = await cache.keys();
+          const candidate = keys.find((req) => {
+            const u = new URL(req.url);
+            return u.pathname.includes('/api/v1/posts/feed');
+          });
+          if (candidate) {
+            const resp = await cache.match(candidate);
+            if (resp) return resp;
+          }
+        }
+        return null;
+      }
+
+      function renderPosts(posts, meta = {}) {
+        const items = Array.isArray(posts) ? posts : [];
+        if (!items.length) {
+          listEl.innerHTML =
+            '<div class="card"><p class="content">Nessun post disponibile in cache.</p></div>';
+          return;
+        }
+
+        const cachedAt = meta.offlineCachedAt ? new Date(meta.offlineCachedAt) : null;
+        statusEl.textContent = cachedAt
+          ? `Ultimo aggiornamento cache: ${cachedAt.toLocaleString()}`
+          : 'Cache disponibile';
+
+        listEl.innerHTML = items
+          .slice(0, 20)
+          .map((p) => {
+            const title = escapeHtml(p.title || '');
+            const content = escapeHtml(p.content || '');
+            const topic = escapeHtml(p.topic || '');
+            const author = escapeHtml(p.author?.username || '');
+            const createdAt = p.createdAt ? new Date(p.createdAt) : null;
+            const when = createdAt && !isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : '';
+            return `
+              <div class="card">
+                <div class="meta">
+                  <div>${topic ? `#${topic}` : ''}</div>
+                  <div>${author ? `@${author}` : ''}${when ? ` · ${when}` : ''}</div>
+                </div>
+                ${title ? `<h2 class="title">${title}</h2>` : ''}
+                <p class="content">${content}</p>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      async function boot() {
+        try {
+          const resp = await readCachedFeed();
+          if (!resp) {
+            renderPosts([]);
+            return;
+          }
+          const data = await resp.json();
+          renderPosts(data?.posts || [], data || {});
+        } catch (_e) {
+          renderPosts([]);
+        }
+      }
+
+      retryBtn.addEventListener('click', () => {
+        window.location.href = '/feed';
+      });
+
+      boot();
+    </script>
+  </body>
+</html>
+

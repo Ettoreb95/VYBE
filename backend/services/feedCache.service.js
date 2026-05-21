@@ -14,6 +14,7 @@ try {
 } catch {}
 
 const FEED_TTL = Number(process.env.FEED_CACHE_TTL || 300);
+const FEED_ML_TTL = 300;
 const FEED_CACHE_ENABLED =
   String(process.env.FEED_CACHE_ENABLED || 'true').toLowerCase() === 'true';
 let antiCartelChecks = 0;
@@ -64,6 +65,26 @@ export async function setCachedFeed(userId, page, data) {
   } catch (err) {
     try {
       logger.warn(`Failed to write feed cache: ${err?.message || 'error'}`);
+    } catch {}
+  }
+}
+
+export async function getCachedMlRanking(userId, signature) {
+  const key = `feed:ml:${userId}:${signature}`;
+  try {
+    return (await cache.get(key)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setCachedMlRanking(userId, signature, data) {
+  const key = `feed:ml:${userId}:${signature}`;
+  try {
+    await cache.set(key, data, FEED_ML_TTL);
+  } catch (err) {
+    try {
+      logger.warn(`Failed to set ML feed cache: ${err?.message || 'error'}`);
     } catch {}
   }
 }

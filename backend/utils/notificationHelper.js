@@ -55,6 +55,20 @@ export async function persistAndEmitNotification({
         io.to(sid).emit('newNotification', eventPayload);
       }
     }
+    if (targets.length === 0 && ['follow', 'like', 'message'].includes(String(type || ''))) {
+      try {
+        const { sendNotification } = await import('../services/push.service.js');
+        const url = type === 'message' ? '/messages' : '/notifications';
+        await sendNotification(receiverId, {
+          title: 'VYBE',
+          body: notification.message || 'Nuova notifica',
+          icon: '/pwa-192x192.png',
+          url,
+        });
+      } catch (_err) {
+        void _err;
+      }
+    }
   } catch (_) {}
 
   return notification;

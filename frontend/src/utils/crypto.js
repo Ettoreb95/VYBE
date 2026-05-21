@@ -27,13 +27,16 @@ export async function encryptPrivateKeyWithPassword(privateKeyBase64, password) 
 
   const salt = sodium.randombytes_buf(sodium.crypto_pwhash_SALTBYTES);
   const nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
+  const isTest =
+    (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.MODE === 'test') ||
+    (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test');
 
   const key = sodium.crypto_pwhash(
     sodium.crypto_secretbox_KEYBYTES,
     String(password || ''),
     salt,
-    sodium.crypto_pwhash_OPSLIMIT_MODERATE,
-    sodium.crypto_pwhash_MEMLIMIT_MODERATE,
+    isTest ? sodium.crypto_pwhash_OPSLIMIT_INTERACTIVE : sodium.crypto_pwhash_OPSLIMIT_MODERATE,
+    isTest ? sodium.crypto_pwhash_MEMLIMIT_INTERACTIVE : sodium.crypto_pwhash_MEMLIMIT_MODERATE,
     sodium.crypto_pwhash_ALG_DEFAULT,
   );
 
@@ -53,13 +56,16 @@ export async function decryptPrivateKeyWithPassword({ ciphertext, nonce, salt },
   const saltBytes = fromBase64(sodium, salt);
   const nonceBytes = fromBase64(sodium, nonce);
   const ctBytes = fromBase64(sodium, ciphertext);
+  const isTest =
+    (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.MODE === 'test') ||
+    (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test');
 
   const key = sodium.crypto_pwhash(
     sodium.crypto_secretbox_KEYBYTES,
     String(password || ''),
     saltBytes,
-    sodium.crypto_pwhash_OPSLIMIT_MODERATE,
-    sodium.crypto_pwhash_MEMLIMIT_MODERATE,
+    isTest ? sodium.crypto_pwhash_OPSLIMIT_INTERACTIVE : sodium.crypto_pwhash_OPSLIMIT_MODERATE,
+    isTest ? sodium.crypto_pwhash_MEMLIMIT_INTERACTIVE : sodium.crypto_pwhash_MEMLIMIT_MODERATE,
     sodium.crypto_pwhash_ALG_DEFAULT,
   );
 

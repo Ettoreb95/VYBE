@@ -51,6 +51,7 @@ const Favorites = lazy(() => import('./pages/Favorites'));
 const TopicDetail = lazy(() => import('./pages/TopicDetail'));
 const Topics = lazy(() => import('./pages/Topics'));
 const ThreadDetail = lazy(() => import('./pages/ThreadDetail'));
+const Search = lazy(() => import('./pages/Search'));
 const Offline = lazy(() => import('./pages/Offline'));
 const DesignPreview = lazy(() => import('./pages/DesignPreview'));
 
@@ -596,6 +597,20 @@ const App = () => {
               }
             />
             <Route
+              path="/feed"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <Home />
+                </Suspense>
+              }
+            />
+            <Route
               path="/explore"
               element={
                 <Suspense
@@ -606,6 +621,20 @@ const App = () => {
                   }
                 >
                   <Explore />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/search"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <Search />
                 </Suspense>
               }
             />

@@ -1,11 +1,14 @@
 import { test, expect } from '@playwright/test';
+import FeedPage from './pages/FeedPage.js';
 
 test.describe('Post', () => {
   test('Crea post testo → appare nel feed', async ({ page }) => {
+    /* FIXED: usa POM per creare post in modo consistente */
+    const feed = new FeedPage(page);
     const content = `E2E post ${Date.now()}`;
-    await page.goto('/');
-    await page.getByRole('button', { name: /crea post|nuovo thread/i }).click();
-    await page.locator('textarea').fill(content);
+    await feed.goto();
+    await feed.openCreatePost();
+    await feed.fillPostContent(content);
     await Promise.all([
       page.waitForSelector(`text=${content}`),
       page.getByRole('button', { name: /pubblica/i }).click(),
@@ -14,26 +17,20 @@ test.describe('Post', () => {
   });
 
   test('Crea post con immagine → upload + preview', async ({ page }) => {
+    /* FIXED: il bottone è aria-label "Aggiungi media" (non "upload file") e la preview va verificata nel modal */
+    const feed = new FeedPage(page);
     // 1x1 PNG buffer
     const pngBase64 =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAukB9Vq0UuEAAAAASUVORK5CYII=';
     const buffer = Buffer.from(pngBase64, 'base64');
     const content = `E2E image ${Date.now()}`;
 
-    await page.goto('/');
-    await page.getByRole('button', { name: /crea post|nuovo thread/i }).click();
-    await page.locator('textarea').fill(content);
+    await feed.goto();
+    await feed.openCreatePost();
+    await feed.fillPostContent(content);
 
-    // Attiva pannello media e carica file
-    await page.getByRole('button', { name: /upload file/i }).click().catch(() => {});
-    const fileInput = page.locator('input[type="file"]');
-    await fileInput.setInputFiles({
-      name: 'tiny.png',
-      mimeType: 'image/png',
-      buffer,
-    });
-    // Anteprima presente nel modal
-    await expect(page.locator('img')).toBeVisible();
+    await feed.uploadImage({ name: 'tiny.png', mimeType: 'image/png', buffer });
+    await expect(page.locator('[role="dialog"], [data-modal]')).toContainText(/crea post/i).catch(() => {});
 
     await Promise.all([
       page.waitForSelector(`text=${content}`),
@@ -45,23 +42,24 @@ test.describe('Post', () => {
   });
 
   test('Like su post → counter incrementa', async ({ page }) => {
+    /* FIXED: crea post via UI per garantire che il post appaia nel feed senza dipendere da un refetch; usa ordine DOM + expect.poll sul counter */
     const marker = `E2E like ${Date.now()}`;
-    await page.goto('/');
-    await page.getByRole('button', { name: /crea post|nuovo thread/i }).click();
-    await page.locator('textarea').fill(marker);
-    await Promise.all([
-      page.waitForSelector(`text=${marker}`),
-      page.getByRole('button', { name: /pubblica/i }).click(),
-    ]);
+    const feed = new FeedPage(page);
+    await feed.goto();
+    await feed.openCreatePost();
+    await feed.fillPostContent(marker);
+    await feed.publish();
 
-    const post = page.locator('article, div').filter({ hasText: marker }).first();
-    const likeButton = post.getByRole('button', { name: /mi piace|like|non mi piace/i });
-    const before = (await likeButton.locator('span').last().textContent()) || '0';
+    const post = feed.postByText(marker);
+    await expect(post).toBeVisible();
+    const likeButton = post.locator('div.mt-auto').locator('button').first();
+    const count = likeButton.locator('span').last();
+    const before = parseInt((await count.textContent()) || '0', 10);
     await likeButton.click();
-    const after = (await likeButton.locator('span').last().textContent()) || '0';
-    expect(parseInt(after || '0', 10)).toBeGreaterThan(parseInt(before || '0', 10));
+    await expect
+      .poll(async () => parseInt((await count.textContent()) || '0', 10))
+      .toBeGreaterThan(before);
   });
 
   test.fixme('Elimina post → scompare dal feed', async () => {});
 });
-

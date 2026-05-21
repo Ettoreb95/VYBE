@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import CircuitBreaker from 'opossum';
 import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
 import UserThreadStatus from '../models/userThreadStatus.model.js';
@@ -11,6 +12,59 @@ import {
 } from './feedCache.service.js';
 import logger from '../utils/logger.js';
 import redisClient from '../config/redis.js';
+import { cache } from '../config/redis.js';
+
+function normalizePythonBaseUrl() {
+  const raw =
+    String(process.env.PYTHON_SIDECAR_URL || process.env.PYTHON_SERVICE_URL || '').trim() ||
+    'http://localhost:5000';
+  return raw.replace(/\/+$/, '');
+}
+
+function clamp01(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return null;
+  return Math.max(0, Math.min(1, x));
+}
+
+function normalizeJsScore(jsScore) {
+  const n = Number(jsScore);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return 1 - Math.exp(-n / 50);
+}
+
+async function fetchPythonScore({ userId, post }) {
+  const base = normalizePythonBaseUrl();
+  const url = `${base}/api/v1/recommend`;
+  const payload = {
+    user_id: String(userId),
+    posts: [
+      {
+        id: String(post?._id || ''),
+        title: String(post?.title || ''),
+        body: String(post?.content || ''),
+        tags: [String(post?.topic || '')].filter(Boolean),
+      },
+    ],
+    user_profile: null,
+  };
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`PYTHON_SCORE_FAILED_${res.status}`);
+  const data = await res.json().catch(() => null);
+  const score = data?.data?.[0]?.score;
+  return clamp01(score);
+}
+
+const pythonScoreBreaker = new CircuitBreaker(fetchPythonScore, {
+  timeout: 2000,
+  errorThresholdPercentage: 50,
+  resetTimeout: 15_000,
+});
 
 export function getUserTier(user) {
   if (!user || !user.createdAt) return 'newbie';
@@ -731,4 +785,43 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
     logger.error('buildAntiCartelFeedCursor: pipeline failed', { userId, cursor, limit, err });
     return { data: [], nextCursor: null, hasMore: false };
   }
+}
+
+export async function getHybridScore(post, userId) {
+  const jsRaw = Number(post?.engagementScore || 0);
+  const js = normalizeJsScore(jsRaw);
+
+  const postId = String(post?._id || '').trim();
+  const uid = String(userId || '').trim();
+  if (!postId || !uid) {
+    return { score: js, mix: 'js', jsScore: js, pyScore: null };
+  }
+
+  const cacheKey = `score:py:${uid}:${postId}`;
+  let py = null;
+  try {
+    const cached = await cache.get(cacheKey);
+    if (cached && typeof cached.score === 'number') {
+      py = clamp01(cached.score);
+    }
+  } catch {}
+
+  if (py == null) {
+    try {
+      py = await pythonScoreBreaker.fire({ userId: uid, post });
+      if (py != null) {
+        await cache.set(cacheKey, { score: py }, 300);
+      }
+    } catch (_e) {
+      void _e;
+      py = null;
+    }
+  }
+
+  if (py == null) {
+    return { score: js, mix: 'js', jsScore: js, pyScore: null };
+  }
+
+  const score = js * 0.6 + py * 0.4;
+  return { score, mix: 'hybrid', jsScore: js, pyScore: py };
 }

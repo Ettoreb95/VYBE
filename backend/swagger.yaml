@@ -16,6 +16,7 @@ tags:
   - name: Notifications
   - name: Health
   - name: Search
+  - name: Media
 
 components:
   securitySchemes:
@@ -337,6 +338,181 @@ paths:
         '200': { description: Logout eseguito }
         '401': { description: Non autorizzato }
         '500': { description: Errore server }
+
+  # ========= Media =========
+  /media/transform:
+    get:
+      tags: [Media]
+      summary: Trasforma URL media (Cloudinary fetch)
+      security: []
+      parameters:
+        - in: query
+          name: url
+          required: true
+          schema: { type: string }
+        - in: query
+          name: w
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: h
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: format
+          required: false
+          schema: { type: string, example: webp }
+      responses:
+        '200':
+          description: URL trasformato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  message: { type: string, example: OK }
+                  data:
+                    type: object
+                    properties:
+                      url: { type: string }
+        '400':
+          description: Parametri invalidi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Provider non configurato
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /media/upload/image:
+    post:
+      tags: [Media]
+      summary: Upload immagine
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Immagine caricata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  message: { type: string, example: Image uploaded }
+                  data:
+                    type: object
+                    properties:
+                      url: { type: string }
+                      publicId: { type: string }
+                      width: { type: integer, nullable: true }
+                      height: { type: integer, nullable: true }
+        '400':
+          description: Validazione fallita
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Errore server
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /media/upload/video:
+    post:
+      tags: [Media]
+      summary: Upload video
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Video caricato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  message: { type: string, example: Video uploaded }
+                  data:
+                    type: object
+                    properties:
+                      url: { type: string }
+                      publicId: { type: string }
+                      duration: { type: number, nullable: true }
+                      thumbnail: { type: string, nullable: true }
+        '400':
+          description: Validazione fallita
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Errore server
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /media/{publicId}:
+    delete:
+      tags: [Media]
+      summary: Elimina media
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Eliminazione eseguita
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  message: { type: string, example: Deleted }
+                  data:
+                    type: object
+                    properties:
+                      deleted: { type: boolean }
+        '401':
+          description: Non autorizzato
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Errore server
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
   /auth/refresh:
     post:
       tags: [Auth]

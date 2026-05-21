@@ -130,7 +130,7 @@ const PostItem = ({ post }) => {
   const handleCommentClick = (e) => {
     e.stopPropagation();
     triggerHaptic();
-    handleNavigateToThread();
+    setShowComments((prev) => !prev);
   };
 
   const handleProfileClick = (e) => {

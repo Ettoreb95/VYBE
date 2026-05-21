@@ -7,6 +7,7 @@ import { incrementNotificationCount, setNotificationCount } from '../redux/userS
 import { fetchConversations, receiveSocketMessage, clearMessages } from '../redux/messagesSlice';
 import PropTypes from 'prop-types';
 import { useCrypto } from './useCrypto';
+import { usePushNotifications } from './usePushNotifications';
 
 const SocketContext = createContext(null);
 
@@ -15,6 +16,7 @@ export const SocketProvider = ({ children }) => {
   const { currentUser } = useSelector((state) => state.user);
   const { addToast } = useToast();
   const cryptoApi = useCrypto();
+  const { showNotificationIfBackground } = usePushNotifications();
   const [onlineUsers, setOnlineUsers] = useState([]);
   const socketRef = useRef(null);
 
@@ -93,6 +95,12 @@ export const SocketProvider = ({ children }) => {
         socket.on('newNotification', (notification) => {
           addToast(notification.message || 'Nuova notifica', 'info');
           dispatch(incrementNotificationCount());
+          showNotificationIfBackground({
+            title: 'VYBE',
+            body: notification.message || 'Nuova notifica',
+            icon: '/pwa-192x192.png',
+            url: '/notifications',
+          });
         });
 
         socket.on('message', (payload) => {
@@ -141,6 +149,12 @@ export const SocketProvider = ({ children }) => {
                 message: msg,
               }),
             );
+            showNotificationIfBackground({
+              title: 'Nuovo messaggio',
+              body: msg?.text || 'Hai ricevuto un nuovo messaggio',
+              icon: '/pwa-192x192.png',
+              url: '/messages',
+            });
           };
           run();
         });
@@ -187,7 +201,7 @@ export const SocketProvider = ({ children }) => {
         socketRef.current = null;
       }
     };
-  }, [currentUser, dispatch, addToast, cryptoApi]);
+  }, [currentUser, dispatch, addToast, cryptoApi, showNotificationIfBackground]);
 
   return (
     <SocketContext.Provider value={{ socket: socketRef.current, onlineUsers }}>
