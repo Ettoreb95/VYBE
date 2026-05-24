@@ -1,16 +1,15 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
+import * as notificationsApi from '../api/notificationsApi';
 
-const API = import.meta.env.VITE_API_URL;
-
+// ── Thunks ──────────────────────────────────────────────────────────────────
 export const fetchNotifications = createAsyncThunk(
-  'notifications/fetch',
+  'notifications/fetchNotifications',
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await axios.get(`${API}/api/notifications`, { withCredentials: true });
-      return data.data;
+      const data = await notificationsApi.getNotifications();
+      return Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Errore');
+      return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
   }
 );
@@ -19,10 +18,10 @@ export const markAsRead = createAsyncThunk(
   'notifications/markAsRead',
   async (id, { rejectWithValue }) => {
     try {
-      await axios.put(`${API}/api/notifications/${id}/read`, {}, { withCredentials: true });
+      await notificationsApi.markAsRead(id);
       return id;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Errore');
+      return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
   }
 );
@@ -31,13 +30,15 @@ export const markAllRead = createAsyncThunk(
   'notifications/markAllRead',
   async (_, { rejectWithValue }) => {
     try {
-      await axios.put(`${API}/api/notifications/read-all`, {}, { withCredentials: true });
+      await notificationsApi.markAllAsRead();
+      return true;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Errore');
+      return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
   }
 );
 
+// ── Slice ───────────────────────────────────────────────────────────────────
 const notificationsSlice = createSlice({
   name: 'notifications',
   initialState: {
@@ -47,28 +48,44 @@ const notificationsSlice = createSlice({
     error: null,
   },
   reducers: {
-    addNotification(state, action) {
+    // Payload da socket in tempo reale
+    addNotification: (state, action) => {
       state.items.unshift(action.payload);
-      if (!action.payload.read) state.unreadCount += 1;
+      if (!action.payload.read) {
+        state.unreadCount += 1;
+      }
     },
-    clearNotifications(state) {
+    clearNotifications: (state) => {
       state.items = [];
       state.unreadCount = 0;
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchNotifications.pending, (state) => { state.loading = true; state.error = null; })
+      // fetchNotifications
+      .addCase(fetchNotifications.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
         state.loading = false;
-        state.items = action.payload ?? [];
-        state.unreadCount = state.items.filter((n) => !n.read).length;
+        state.items = action.payload;
+        state.unreadCount = action.payload.filter((n) => !n.read).length;
       })
-      .addCase(fetchNotifications.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
+      .addCase(fetchNotifications.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      // markAsRead
       .addCase(markAsRead.fulfilled, (state, action) => {
-        const n = state.items.find((i) => i._id === action.payload);
-        if (n && !n.read) { n.read = true; state.unreadCount = Math.max(0, state.unreadCount - 1); }
+        const id = action.payload;
+        const item = state.items.find((n) => n._id === id);
+        if (item && !item.read) {
+          item.read = true;
+          state.unreadCount = Math.max(0, state.unreadCount - 1);
+        }
       })
+      // markAllRead
       .addCase(markAllRead.fulfilled, (state) => {
         state.items.forEach((n) => { n.read = true; });
         state.unreadCount = 0;
@@ -78,8 +95,10 @@ const notificationsSlice = createSlice({
 
 export const { addNotification, clearNotifications } = notificationsSlice.actions;
 
+// ── Selectors ────────────────────────────────────────────────────────────────
 export const selectNotifications = (state) => state.notifications.items;
 export const selectUnreadCount = (state) => state.notifications.unreadCount;
 export const selectNotificationsLoading = (state) => state.notifications.loading;
+export const selectNotificationsError = (state) => state.notifications.error;
 
 export default notificationsSlice.reducer;
