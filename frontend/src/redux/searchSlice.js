@@ -1,44 +1,31 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
+import { searchAll } from '../api/searchApi';
 
-const API = import.meta.env.VITE_API_URL;
-
-export const searchUsers = createAsyncThunk('search/users', async (query, { rejectWithValue }) => {
-  try {
-    const { data } = await axios.get(`${API}/api/users/search?q=${query}`, { withCredentials: true });
-    return { type: 'users', results: data };
-  } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Errore');
+// ── Thunks ──────────────────────────────────────────────────────────────────
+export const fetchSearchResults = createAsyncThunk(
+  'search/fetchSearchResults',
+  async ({ query, type = 'all', page = 1, limit = 10 }, { rejectWithValue }) => {
+    try {
+      const data = await searchAll(query, type, page, limit);
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
+    }
   }
-});
+);
 
-export const searchPosts = createAsyncThunk('search/posts', async (query, { rejectWithValue }) => {
-  try {
-    const { data } = await axios.get(`${API}/api/posts/search?q=${query}`, { withCredentials: true });
-    return { type: 'posts', results: data };
-  } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Errore');
-  }
-});
-
-export const searchAll = createAsyncThunk('search/all', async (query, { rejectWithValue }) => {
-  try {
-    const [usersRes, postsRes] = await Promise.all([
-      axios.get(`${API}/api/users/search?q=${query}`, { withCredentials: true }),
-      axios.get(`${API}/api/posts/search?q=${query}`, { withCredentials: true }),
-    ]);
-    return { users: usersRes.data, posts: postsRes.data };
-  } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Errore');
-  }
-});
-
+// ── Slice ───────────────────────────────────────────────────────────────────
 const searchSlice = createSlice({
   name: 'search',
   initialState: {
     query: '',
-    users: [],
-    posts: [],
+    results: {
+      users: [],
+      posts: [],
+      threads: [],
+      topics: [],
+    },
+    activeFilter: 'all',
     loading: false,
     error: null,
   },
@@ -46,34 +33,46 @@ const searchSlice = createSlice({
     setQuery: (state, action) => {
       state.query = action.payload;
     },
+    setFilter: (state, action) => {
+      state.activeFilter = action.payload;
+    },
     clearSearch: (state) => {
       state.query = '';
-      state.users = [];
-      state.posts = [];
+      state.results = { users: [], posts: [], threads: [], topics: [] };
+      state.activeFilter = 'all';
       state.error = null;
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(searchAll.pending, (state) => { state.loading = true; state.error = null; })
-      .addCase(searchAll.fulfilled, (state, action) => {
+      .addCase(fetchSearchResults.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchSearchResults.fulfilled, (state, action) => {
         state.loading = false;
-        state.users = action.payload.users ?? [];
-        state.posts = action.payload.posts ?? [];
+        const data = action.payload;
+        state.results = {
+          users: data.users ?? [],
+          posts: data.posts ?? [],
+          threads: data.threads ?? [],
+          topics: data.topics ?? [],
+        };
       })
-      .addCase(searchAll.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
-      .addCase(searchUsers.fulfilled, (state, action) => {
-        state.users = action.payload.results ?? [];
-      })
-      .addCase(searchPosts.fulfilled, (state, action) => {
-        state.posts = action.payload.results ?? [];
+      .addCase(fetchSearchResults.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
       });
   },
 });
 
-export const { setQuery, clearSearch } = searchSlice.actions;
-export const selectSearchUsers = (state) => state.search.users;
-export const selectSearchPosts = (state) => state.search.posts;
+export const { setQuery, setFilter, clearSearch } = searchSlice.actions;
+
+// ── Selectors ────────────────────────────────────────────────────────────────
+export const selectSearchResults = (state) => state.search.results;
 export const selectSearchQuery = (state) => state.search.query;
+export const selectActiveFilter = (state) => state.search.activeFilter;
 export const selectSearchLoading = (state) => state.search.loading;
+export const selectSearchError = (state) => state.search.error;
+
 export default searchSlice.reducer;
