@@ -4,6 +4,13 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Bookmark, Heart, MessageCircle, ChevronUp, ChevronDown, Search } from 'lucide-react';
 import { getFavorites } from '../api/favoritesApi';
 import { removePostFromFavorites } from '../redux/userSlice';
+import {
+  fetchBookmarks,
+  toggleBookmark,
+  selectBookmarks,
+  selectIsBookmarked,
+  selectBookmarksLoading,
+} from '../redux/bookmarksSlice';
 import { useToast } from '../components/ToastProvider';
 import { useFormatters } from '../hooks/useFormatters';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -19,7 +26,7 @@ const Favorites = () => {
   const formatters = useFormatters();
   const { t } = useLanguage();
   const currentUserId = useSelector((state) => state.user?.currentUser?._id) || 'anon';
-  const [favorites, setFavorites] = useState([]);
+    const favorites = useSelector(selectBookmarks);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sortBy, setSortBy] = useState('data'); // 'titolo' | 'topic' | 'data' | 'autore'
@@ -29,6 +36,8 @@ const Favorites = () => {
 
   // Fetch Favorites
   useEffect(() => {
+        // Fetch via Redux slice per aggiornare bookmarks state globale
+    dispatch(fetchBookmarks());
     const fetchFavorites = async () => {
       setIsLoading(true);
       try {
@@ -202,6 +211,8 @@ const Favorites = () => {
   // --- STEP 6: REMOVE HANDLER ---
   const handleRemove = async (postId) => {
     setIsRemoving(postId);
+        // Sync con bookmarksSlice Redux
+    dispatch(toggleBookmark(postId));
     try {
       if (favoritesMode === 'local') {
         try {
