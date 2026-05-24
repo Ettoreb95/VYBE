@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { setNotificationCount } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSocket } from '../hooks/useSocket';
 import { useFormatters } from '../hooks/useFormatters';
+import { deleteNotification as deleteNotificationApi } from '../api/notificationsApi';
 import {
-  getNotifications,
-  deleteNotification as deleteNotificationApi,
+  fetchNotifications,
   markAsRead,
-} from '../api/notificationsApi';
+  markAllRead,
+  addNotification,
+  selectNotifications,
+  selectUnreadCount,
+  selectNotificationsLoading,
+} from '../redux/notificationsSlice';
 
 const Notifications = () => {
   const { t } = useLanguage();
@@ -19,7 +24,8 @@ const Notifications = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { socket } = useSocket() || {};
-  const [notifications, setNotifications] = useState([]);
+    const notifications = useSelector(selectNotifications);
+    const unreadCount = useSelector(selectUnreadCount);
   const [isDeleting, setIsDeleting] = useState(null);
   const searchParams = new URLSearchParams(location.search);
   const isDemoNotifications =
@@ -55,17 +61,7 @@ const Notifications = () => {
       ];
       if (mounted) setNotifications(list);
     } else {
-      (async () => {
-        try {
-          const data = await getNotifications();
-          const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
-          if (mounted) {
-            setNotifications(list);
-          }
-        } catch {
-          // silently keep empty list
-        }
-      })();
+            dispatch(fetchNotifications());
       dispatch(setNotificationCount(0));
       if (socket) {
         socket.emit('notificationRead', { all: true });
@@ -80,7 +76,7 @@ const Notifications = () => {
   React.useEffect(() => {
     if (!socket) return;
     const handler = (notif) => {
-      setNotifications((prev) => [notif, ...prev]);
+            dispatch(addNotification(notif));
     };
     socket.on('newNotification', handler);
     return () => {
@@ -117,13 +113,8 @@ const Notifications = () => {
     // Mark as read if unread
     try {
       if (notification && !notification.read && (notification._id || notification.id)) {
-        await markAsRead(notification._id || notification.id);
-        setNotifications((prev) =>
-          prev.map((n) =>
-            (n._id || n.id) === (notification._id || notification.id) ? { ...n, read: true } : n,
-          ),
-        );
-      }
+                  dispatch(markAsRead(notification._id || notification.id));
+        
     } catch (_err) {
       void _err;
     }
@@ -146,6 +137,14 @@ const Notifications = () => {
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">
         {t('notifications.title')}
       </h1>
+            {unreadCount > 0 && (
+        <button
+          onClick={() => dispatch(markAllRead())}
+          className="text-sm text-[var(--accent-primary)] hover:underline mt-1 px-4 md:px-0"
+        >
+          {t('notifications.markAllRead', 'Segna tutto come letto')}
+        </button>
+      )}
 
       <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
         {notifications.length === 0 ? (
