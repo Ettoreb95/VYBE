@@ -16,6 +16,10 @@ import postReducer from './postSlice';
 import threadReducer from './threadSlice';
 import messagesReducer from './messagesSlice';
 import favoritesReducer from './favoritesSlice';
+import notificationsReducer from './notificationsSlice';
+import bookmarksReducer from './bookmarksSlice';
+import searchReducer from './searchSlice';
+import adminReducer from './adminSlice';
 
 // Persisti SOLO currentUser e isInitialized — mai token raw
 const userPersistConfig = {
@@ -31,6 +35,10 @@ const store = configureStore({
     threads: threadReducer,
     messages: messagesReducer,
     favorites: favoritesReducer,
+      notifications: notificationsReducer,
+      bookmarks: bookmarksReducer,
+      search: searchReducer,
+      admin: adminReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
