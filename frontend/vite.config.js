@@ -50,7 +50,9 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
-        'libsodium-wrappers': 'libsodium-wrappers-sumo'
+        'libsodium-wrappers': fileURLToPath(
+          new URL('./node_modules/libsodium-wrappers/dist/modules/libsodium-wrappers.js', import.meta.url)
+        )
       }
     },
     build: {

@@ -14,7 +14,6 @@ import {
   addNotification,
   selectNotifications,
   selectUnreadCount,
-  selectNotificationsLoading,
 } from '../redux/notificationsSlice';
 
 const Notifications = () => {
@@ -24,8 +23,9 @@ const Notifications = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { socket } = useSocket() || {};
-    const notifications = useSelector(selectNotifications);
-    const unreadCount = useSelector(selectUnreadCount);
+  const storeNotifications = useSelector(selectNotifications);
+  const storeUnreadCount = useSelector(selectUnreadCount);
+  const [localNotifications, setLocalNotifications] = useState([]);
   const [isDeleting, setIsDeleting] = useState(null);
   const searchParams = new URLSearchParams(location.search);
   const isDemoNotifications =
@@ -33,6 +33,11 @@ const Notifications = () => {
     (import.meta.env.DEV &&
       import.meta.env.MODE !== 'test' &&
       searchParams.get('demoNotifications') === '1');
+
+  const notifications = isDemoNotifications ? localNotifications : storeNotifications;
+  const unreadCount = isDemoNotifications
+    ? localNotifications.filter((n) => !n.read).length
+    : storeUnreadCount;
 
   // Fetch notifications and reset badge on mount
   React.useEffect(() => {
@@ -59,9 +64,9 @@ const Notifications = () => {
           targetId: 'demo-thread-2',
         },
       ];
-      if (mounted) setNotifications(list);
+      if (mounted) setLocalNotifications(list);
     } else {
-            dispatch(fetchNotifications());
+      dispatch(fetchNotifications());
       dispatch(setNotificationCount(0));
       if (socket) {
         socket.emit('notificationRead', { all: true });
@@ -72,17 +77,23 @@ const Notifications = () => {
     };
   }, [dispatch, socket, isDemoNotifications]);
 
+  React.useEffect(() => {
+    if (isDemoNotifications) return;
+    setLocalNotifications(storeNotifications);
+  }, [storeNotifications, isDemoNotifications]);
+
   // Live updates via Socket.IO
   React.useEffect(() => {
     if (!socket) return;
     const handler = (notif) => {
-            dispatch(addNotification(notif));
+      if (isDemoNotifications) return;
+      dispatch(addNotification(notif));
     };
     socket.on('newNotification', handler);
     return () => {
       socket.off('newNotification', handler);
     };
-  }, [socket]);
+  }, [socket, dispatch, isDemoNotifications]);
 
   const deleteNotification = async (e, id) => {
     e.stopPropagation();
@@ -92,9 +103,12 @@ const Notifications = () => {
         await deleteNotificationApi(id);
       }
       setTimeout(() => {
-        setNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id));
+        setLocalNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id));
         setIsDeleting(null);
       }, 300);
+      if (!isDemoNotifications) {
+        dispatch(fetchNotifications());
+      }
     } catch (error) {
       console.error('Failed to delete notification:', error);
       setIsDeleting(null);
@@ -103,7 +117,7 @@ const Notifications = () => {
 
   const handleNavigate = async (notification) => {
     if (isDemoNotifications) {
-      setNotifications((prev) =>
+      setLocalNotifications((prev) =>
         prev.map((n) =>
           (n._id || n.id) === (notification._id || notification.id) ? { ...n, read: true } : n,
         ),
@@ -113,8 +127,8 @@ const Notifications = () => {
     // Mark as read if unread
     try {
       if (notification && !notification.read && (notification._id || notification.id)) {
-                  dispatch(markAsRead(notification._id || notification.id));
-        
+        dispatch(markAsRead(notification._id || notification.id));
+      }
     } catch (_err) {
       void _err;
     }
@@ -137,7 +151,7 @@ const Notifications = () => {
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">
         {t('notifications.title')}
       </h1>
-            {unreadCount > 0 && (
+      {unreadCount > 0 && (
         <button
           onClick={() => dispatch(markAllRead())}
           className="text-sm text-[var(--accent-primary)] hover:underline mt-1 px-4 md:px-0"

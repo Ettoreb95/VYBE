@@ -38,6 +38,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const [linkPreview, setLinkPreview] = useState(null); // For OGP data
   const [isLinkLoading, setIsLinkLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [hasSubmitted, setHasSubmitted] = useState(false);
   const [pollData, setPollData] = useState({
     question: '',
     options: [
@@ -62,6 +63,18 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const isThreadMode = topic === 'thread';
   const isPollMode = topic === 'domanda';
   const isOverLimit = !isThreadMode && wordCount > WORD_LIMIT;
+  const displayErrorMsg =
+    errorMsg === 'Backend unavailable' ||
+    errorMsg.toLowerCase().includes('backend unavailable') ||
+    errorMsg.toLowerCase().includes('econnrefused')
+      ? 'Backend non raggiungibile. Avvia il backend (http://localhost:5001) o verifica VITE_API_URL.'
+      : errorMsg;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setHasSubmitted(false);
+    setErrorMsg('');
+  }, [isOpen]);
 
   const topics = useMemo(
     () => [
@@ -192,6 +205,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setHasSubmitted(true);
     setErrorMsg('');
 
     if (!content.trim() && filesList.length === 0 && !mediaLink && !pollData.question) return;
@@ -263,6 +277,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
       setSelectedThreads([]);
       setIsMediaExpanded(false);
       setIsInputActive(false);
+      setHasSubmitted(false);
       setErrorMsg('');
       onClose();
     } else {
@@ -278,6 +293,13 @@ const CreatePostModal = ({ isOpen, onClose }) => {
         friendly = 'Livello insufficiente per pubblicare in questo thread (richiesto livello ≥ 1).';
       } else if (code === 'UNAUTHORIZED' || code === 'AUTH_MISSING') {
         friendly = 'Sessione non valida. Effettua l’accesso e riprova.';
+      } else if (
+        friendly === 'Backend unavailable' ||
+        friendly.toLowerCase().includes('backend unavailable') ||
+        friendly.toLowerCase().includes('econnrefused')
+      ) {
+        friendly =
+          'Backend non raggiungibile. Avvia il backend (http://localhost:5001) o verifica VITE_API_URL.';
       }
       setErrorMsg(friendly);
     }
@@ -307,10 +329,10 @@ const CreatePostModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Error Message */}
-        {errorMsg && (
+        {hasSubmitted && displayErrorMsg && (
           <div className="mx-4 mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-red-500 text-sm flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
             <X size={16} />
-            {errorMsg}
+            {displayErrorMsg}
           </div>
         )}
 

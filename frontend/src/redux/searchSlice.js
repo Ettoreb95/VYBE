@@ -11,7 +11,7 @@ export const fetchSearchResults = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 // ── Slice ───────────────────────────────────────────────────────────────────

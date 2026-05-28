@@ -11,7 +11,7 @@ export const fetchBookmarks = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 export const toggleBookmark = createAsyncThunk(
@@ -30,7 +30,7 @@ export const toggleBookmark = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 // ── Slice ───────────────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ export const fetchUsers = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 export const fetchReports = createAsyncThunk(
@@ -21,19 +21,16 @@ export const fetchReports = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
-export const fetchStats = createAsyncThunk(
-  'admin/fetchStats',
-  async (_, { rejectWithValue }) => {
-    try {
-      return await adminApi.getAdminStats();
-    } catch (err) {
-      return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
-    }
+export const fetchStats = createAsyncThunk('admin/fetchStats', async (_, { rejectWithValue }) => {
+  try {
+    return await adminApi.getAdminStats();
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
   }
-);
+});
 
 // auditLogs: riusa i recent reports come proxy di audit trail
 export const fetchAuditLogs = createAsyncThunk(
@@ -44,20 +41,17 @@ export const fetchAuditLogs = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
-export const banUser = createAsyncThunk(
-  'admin/banUser',
-  async (userId, { rejectWithValue }) => {
-    try {
-      const data = await adminApi.banUser(userId);
-      return { userId, ...data };
-    } catch (err) {
-      return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
-    }
+export const banUser = createAsyncThunk('admin/banUser', async (userId, { rejectWithValue }) => {
+  try {
+    const data = await adminApi.banUser(userId);
+    return { userId, ...data };
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
   }
-);
+});
 
 export const resolveReport = createAsyncThunk(
   'admin/resolveReport',
@@ -68,7 +62,7 @@ export const resolveReport = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 // ── Slice ───────────────────────────────────────────────────────────────────
@@ -83,24 +77,38 @@ const adminSlice = createSlice({
     error: null,
   },
   reducers: {
-    clearAdminError: (state) => { state.error = null; },
+    clearAdminError: (state) => {
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     builder
       // fetchUsers
-      .addCase(fetchUsers.pending, (state) => { state.loading = true; state.error = null; })
+      .addCase(fetchUsers.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(fetchUsers.fulfilled, (state, action) => {
         state.loading = false;
         state.users = action.payload?.users ?? action.payload ?? [];
       })
-      .addCase(fetchUsers.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
+      .addCase(fetchUsers.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
       // fetchReports
-      .addCase(fetchReports.pending, (state) => { state.loading = true; state.error = null; })
+      .addCase(fetchReports.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(fetchReports.fulfilled, (state, action) => {
         state.loading = false;
         state.reports = action.payload?.reports ?? action.payload ?? [];
       })
-      .addCase(fetchReports.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
+      .addCase(fetchReports.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
       // fetchStats
       .addCase(fetchStats.fulfilled, (state, action) => {
         state.stats = action.payload ?? {};

@@ -35,10 +35,10 @@ const store = configureStore({
     threads: threadReducer,
     messages: messagesReducer,
     favorites: favoritesReducer,
-      notifications: notificationsReducer,
-      bookmarks: bookmarksReducer,
-      search: searchReducer,
-      admin: adminReducer,
+    notifications: notificationsReducer,
+    bookmarks: bookmarksReducer,
+    search: searchReducer,
+    admin: adminReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

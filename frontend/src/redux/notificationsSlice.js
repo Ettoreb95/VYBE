@@ -11,7 +11,7 @@ export const fetchNotifications = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 export const markAsRead = createAsyncThunk(
@@ -23,7 +23,7 @@ export const markAsRead = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 export const markAllRead = createAsyncThunk(
@@ -35,7 +35,7 @@ export const markAllRead = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
-  }
+  },
 );
 
 // ── Slice ───────────────────────────────────────────────────────────────────
@@ -87,7 +87,9 @@ const notificationsSlice = createSlice({
       })
       // markAllRead
       .addCase(markAllRead.fulfilled, (state) => {
-        state.items.forEach((n) => { n.read = true; });
+        state.items.forEach((n) => {
+          n.read = true;
+        });
         state.unreadCount = 0;
       });
   },
