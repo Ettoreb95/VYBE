@@ -58,10 +58,12 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-            'redux-vendor': ['react-redux', '@reduxjs/toolkit'],
-            'ui-vendor': ['react-helmet-async', 'lucide-react']
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('react-router-dom') || id.includes('/react/') || id.includes('/react-dom/')) return 'react-vendor'
+              if (id.includes('react-redux') || id.includes('@reduxjs/toolkit')) return 'redux-vendor'
+              if (id.includes('react-helmet-async') || id.includes('lucide-react')) return 'ui-vendor'
+            }
           }
         }
       }
@@ -79,7 +81,6 @@ export default defineConfig(({ mode }) => {
               if (!res || res.headersSent) return
               const url = req?.url || ''
               const isAuthMe = url.includes('/api/v1/auth/me')
-
               res.setHeader('Content-Type', 'application/json')
               res.statusCode = isAuthMe ? 401 : 503
               res.end(
