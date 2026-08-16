@@ -1,9 +1,10 @@
 import express from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
-import { upload } from '../middlewares/multer.js';
+import { isAdmin } from '../middlewares/isAdmin.js';
+import { uploadAvatar, uploadPostMedia } from '../middlewares/uploadMiddleware.js';
 import {
   createPost,
-  getPosts,
+  getPostAIAnalysis,
   updateProfilePicture,
   likePost,
   sharePost,
@@ -18,6 +19,7 @@ import {
   translatePostController,
   translateCommentController,
 } from '../controllers/post/index.js';
+import { getFeed } from '../controllers/feed.controller.js';
 import { createReport } from '../controllers/report.controllers.js';
 import { authLimiter, searchLimiter } from '../middlewares/rateLimiter.js';
 import { createPostValidator } from '../middlewares/validators/post.validators.js';
@@ -34,7 +36,7 @@ router.post(
   '/create',
   isAuth,
   authLimiter,
-  upload.fields([
+  uploadPostMedia.fields([
     { name: 'file', maxCount: 1 },
     { name: 'files', maxCount: 10 },
   ]),
@@ -44,10 +46,10 @@ router.post(
   contentModerator.contentModeratorMiddleware,
   createPost,
 );
-router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getPosts);
+router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getFeed);
 router.get('/feed/following', isAuth, getFollowingPosts);
 router.get('/feed/top', isAuth, getTopInteractionsPosts);
-router.put('/profile-picture', isAuth, upload.single('file'), updateProfilePicture);
+router.put('/profile-picture', isAuth, uploadAvatar.single('file'), updateProfilePicture);
 router.put('/:id/like', isAuth, authLimiter, requireTopicMembership('like'), likePost);
 router.get('/:id/upload-status', isAuth, getUploadStatus);
 router.get('/:id/likes', isAuth, getPostLikes);
@@ -59,6 +61,7 @@ router.get('/search', isAuth, searchQueryValidator, validateRequest, searchPosts
 // Translation endpoints (public, rate limited)
 router.get('/:id/translate', searchLimiter, translatePostController);
 router.get('/:id/comments/:commentId/translate', searchLimiter, translateCommentController);
+router.get('/:id/ai-analysis', isAuth, isAdmin, getPostAIAnalysis);
 // Share endpoint to register Ispira chain
 router.post('/:id/share', isAuth, authLimiter, requireTopicMembership('publish'), sharePost);
 

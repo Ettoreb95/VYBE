@@ -22,6 +22,9 @@ const HONEYPOT_PATHS = [
 ];
 
 export function botProtection(req, res, next) {
+  if (process.env.NODE_ENV !== 'production') {
+    return next();
+  }
   const ua = req.headers['user-agent'] || '';
 
   if (HONEYPOT_PATHS.some((p) => req.path.toLowerCase().startsWith(p))) {

@@ -2,7 +2,6 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { genToken } from '../../config/token.js';
-import redisClient from '../../config/redis.js';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
 import logger from '../../utils/logger.js';
@@ -17,10 +16,15 @@ import { decryptField } from '../../utils/fieldEncryption.js';
 import UserRepository from '../../repositories/user.repository.js';
 import RefreshTokenRepository from '../../repositories/refreshToken.repository.js';
 import RefreshToken from '../../models/RefreshToken.js';
+import { saveAuditLog } from '../../models/auditLog.model.js';
+import { revokeToken } from '../tokenBlacklist.js';
 import { sendVerificationEmail } from './email.service.js';
+import { sendEmailConfirmationForUser } from './emailConfirmation.service.js';
+import { sendOtp } from './email.service.js';
+import { generateEmailOtp2fa } from './otp2fa.service.js';
 
 const SELECT_LOGIN =
-  '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +lastLoginDate +loginStreak';
+  '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +isVerified +lastLoginDate +loginStreak';
 const SELECT_EXISTS_ONLY = 'username email emailHash';
 
 async function issueTokens(userId, userAgent) {
@@ -42,19 +46,58 @@ async function issueTokens(userId, userAgent) {
   return { accessToken, refreshToken };
 }
 
-async function blacklistAccessToken(accessToken) {
-  if (!accessToken) return;
-  let ttl = 900;
+export async function finalizeTwoFactorLogin({ userId, userAgent, ip }) {
+  if (!userId) throw new AppError('UserId mancante', 400, ErrorCodes.VALIDATION_ERROR);
+
+  const user = await UserRepository.findById(userId);
+  if (!user) throw new AppError('Utente non trovato', 404, ErrorCodes.NOT_FOUND);
+
+  const { accessToken, refreshToken } = await issueTokens(userId, userAgent);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const lastLogin = user.lastLoginDate ? new Date(user.lastLoginDate) : null;
+  if (lastLogin) lastLogin.setHours(0, 0, 0, 0);
+  const isNewDay = !lastLogin || lastLogin.getTime() < today.getTime();
+  const isConsecutive = lastLogin && today.getTime() - lastLogin.getTime() === 86400000;
+  const loginStreak = isNewDay
+    ? isConsecutive
+      ? (user.loginStreak || 0) + 1
+      : 1
+    : user.loginStreak || 0;
+
+  await UserRepository.updateOne(
+    { _id: userId },
+    {
+      $set: {
+        loginAttempts: 0,
+        loginLockedUntil: null,
+        lastLoginAt: new Date(),
+        lastLoginIP: ip || '',
+        lastLoginDate: isNewDay ? new Date() : user.lastLoginDate || new Date(),
+        loginStreak,
+      },
+    },
+  );
+
+  const safeUser = await UserRepository.findById(userId);
+  return { statusCode: 200, accessToken, refreshToken, user: safeUser };
+}
+
+async function revokeAccessToken({ accessToken, tokenJti, tokenExp }) {
+  let jti = tokenJti ? String(tokenJti) : '';
+  let exp = Number(tokenExp || 0);
+
   try {
-    const d = jwt.decode(accessToken);
-    if (d?.exp) {
-      const rem = d.exp - Math.floor(Date.now() / 1000);
-      if (rem > 0) ttl = rem;
+    if ((!jti || !exp) && accessToken) {
+      const decoded = jwt.decode(accessToken);
+      if (decoded?.jti) jti = String(decoded.jti);
+      if (decoded?.exp) exp = Number(decoded.exp);
     }
   } catch {}
-  try {
-    await redisClient.setEx(`blacklist:${accessToken}`, ttl, '1');
-  } catch {}
+
+  if (!jti || !exp) return;
+  await revokeToken(jti, exp);
 }
 
 export async function signup({
@@ -97,7 +140,7 @@ export async function signup({
   }
 
   const existingUser = await UserRepository.findOneWithSelect(
-    { emailHash: hashSha256Lowercase(email) },
+    { $or: [{ emailHash: hashSha256Lowercase(email) }, { username }] },
     SELECT_EXISTS_ONLY,
   );
   if (existingUser) {
@@ -140,9 +183,7 @@ export async function signup({
     const { syncUserCreateOrUpdate } = await import('../../utils/searchSync.js');
     await syncUserCreateOrUpdate(newUser);
   } catch {}
-  sendVerificationEmail(newUser.email, verifyOtp).catch((e) =>
-    logger.warn('[SIGNUP] sendVerificationEmail:', e.message),
-  );
+  sendEmailConfirmationForUser(newUser);
   if (process.env.NODE_ENV !== 'production')
     logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`);
 
@@ -156,21 +197,47 @@ export async function signup({
   };
 }
 
-export async function signin({ email, password, ip, userAgent, otp }) {
+export async function signin({ email, password, ip, userAgent, correlationId, otp }) {
   const emailV = validateEmail(email);
   if (!emailV.valid) throw new AppError(emailV.error, 400, ErrorCodes.VALIDATION_ERROR, 'email');
 
   const passV = validatePassword(password);
   if (!passV.valid) throw new AppError(passV.error, 400, ErrorCodes.VALIDATION_ERROR, 'password');
 
-  const user = await UserRepository.findOneWithSelect(
-    { emailHash: hashSha256Lowercase(email) },
-    SELECT_LOGIN,
-  );
-  if (!user) throw new AppError('Credenziali non valide', 400, ErrorCodes.INVALID_CREDENTIALS);
+  const emailHash = hashSha256Lowercase(email);
+  const auditReq = { ip: ip || '', headers: { 'user-agent': userAgent || '' } };
+  const baseMeta = { emailHash, correlationId: correlationId || null };
+  await saveAuditLog({
+    action: 'LOGIN_ATTEMPT',
+    req: auditReq,
+    userId: 'anonymous',
+    success: true,
+    meta: baseMeta,
+  });
+
+  const user = await UserRepository.findOneWithSelect({ emailHash }, SELECT_LOGIN);
+  if (!user) {
+    await saveAuditLog({
+      action: 'LOGIN_FAILED',
+      req: auditReq,
+      userId: 'anonymous',
+      success: false,
+      resource: 'user_not_found',
+      meta: baseMeta,
+    });
+    throw new AppError('Credenziali non valide', 400, ErrorCodes.INVALID_CREDENTIALS);
+  }
 
   if (user.isBanned) {
     logger.warn(`[AUTH] Login tentato da account bannato: userId=${user._id}`);
+    await saveAuditLog({
+      action: 'LOGIN_BLOCKED',
+      req: auditReq,
+      userId: String(user._id),
+      success: false,
+      resource: 'banned',
+      meta: baseMeta,
+    });
     return {
       statusCode: 403,
       body: {
@@ -181,8 +248,37 @@ export async function signin({ email, password, ip, userAgent, otp }) {
     };
   }
 
+  if (!user.isVerified && process.env.NODE_ENV === 'production') {
+    logger.warn(`[AUTH] Login tentato da account non verificato: userId=${user._id}`);
+    await saveAuditLog({
+      action: 'LOGIN_BLOCKED',
+      req: auditReq,
+      userId: String(user._id),
+      success: false,
+      resource: 'email_not_verified',
+      meta: baseMeta,
+    });
+    return {
+      statusCode: 403,
+      body: {
+        success: false,
+        message:
+          'Devi verificare la tua email prima di accedere. Controlla la tua casella di posta.',
+        code: 'EMAIL_NOT_VERIFIED',
+      },
+    };
+  }
+
   if (user.loginLockedUntil && user.loginLockedUntil.getTime() > Date.now()) {
     const retryAfter = Math.ceil((user.loginLockedUntil.getTime() - Date.now()) / 1000);
+    await saveAuditLog({
+      action: 'LOGIN_BLOCKED',
+      req: auditReq,
+      userId: String(user._id),
+      success: false,
+      resource: 'account_locked',
+      meta: { ...baseMeta, retryAfter },
+    });
     return {
       statusCode: 429,
       retryAfter,
@@ -205,6 +301,18 @@ export async function signin({ email, password, ip, userAgent, otp }) {
       logger.warn(`[AUTH] Account bloccato dopo 3 tentativi: userId=${user._id}`);
     }
     await UserRepository.save(user, { validateBeforeSave: false });
+    await saveAuditLog({
+      action: 'LOGIN_FAILED',
+      req: auditReq,
+      userId: String(user._id),
+      success: false,
+      resource: 'invalid_password',
+      meta: {
+        ...baseMeta,
+        next: user.loginLockedUntil ? 'locked' : 'retry',
+        lockedUntil: user.loginLockedUntil || null,
+      },
+    });
     return {
       statusCode: 400,
       body: {
@@ -216,6 +324,49 @@ export async function signin({ email, password, ip, userAgent, otp }) {
   }
 
   if (user.twoFactorEnabled) {
+    const method = user.twoFactorMethod || 'app';
+    if (method === 'email') {
+      const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+      if (!secret) {
+        return {
+          statusCode: 500,
+          body: {
+            success: false,
+            message: 'Server misconfiguration',
+            code: ErrorCodes.INTERNAL_ERROR,
+          },
+        };
+      }
+      const { otpCode } = await generateEmailOtp2fa({ userId: String(user._id), ip, userAgent });
+      await sendOtp(user.email, user.username || user.email || 'utente', otpCode);
+      const tempToken = jwt.sign({ userId: String(user._id), type: '2fa-email-pending' }, secret, {
+        expiresIn: '10m',
+      });
+      const maskedEmail = String(user.email || '').replace(
+        /^(.).+(@.+)$/,
+        (_m, a, b) => `${a}***${b}`,
+      );
+      await saveAuditLog({
+        action: 'LOGIN_2FA_REQUIRED',
+        req: auditReq,
+        userId: String(user._id),
+        success: false,
+        resource: '2fa_email',
+        meta: baseMeta,
+      });
+      return {
+        statusCode: 200,
+        body: {
+          success: true,
+          requires2fa: true,
+          twoFactorMethod: 'email',
+          maskedEmail,
+          tempToken,
+          message: '2FA email richiesta',
+          code: ErrorCodes.OTP_REQUIRED,
+        },
+      };
+    }
     if (!otp || typeof otp !== 'string') {
       const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
       if (!secret) {
@@ -230,6 +381,14 @@ export async function signin({ email, password, ip, userAgent, otp }) {
       }
       const tempToken = jwt.sign({ userId: String(user._id), type: '2fa-pending' }, secret, {
         expiresIn: '5m',
+      });
+      await saveAuditLog({
+        action: 'LOGIN_2FA_REQUIRED',
+        req: auditReq,
+        userId: String(user._id),
+        success: false,
+        resource: '2fa_app',
+        meta: baseMeta,
       });
       return {
         statusCode: 200,
@@ -269,6 +428,15 @@ export async function signin({ email, password, ip, userAgent, otp }) {
       logger.warn('otpauth non disponibile');
     }
 
+    if (!validOtp)
+      await saveAuditLog({
+        action: 'LOGIN_FAILED',
+        req: auditReq,
+        userId: String(user._id),
+        success: false,
+        resource: 'invalid_otp',
+        meta: baseMeta,
+      });
     if (!validOtp)
       return {
         statusCode: 401,
@@ -323,7 +491,7 @@ export async function signin({ email, password, ip, userAgent, otp }) {
   };
 }
 
-export async function logout({ accessToken, refreshToken }) {
+export async function logout({ accessToken, refreshToken, tokenJti, tokenExp }) {
   if (refreshToken)
     try {
       const hashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
@@ -339,17 +507,17 @@ export async function logout({ accessToken, refreshToken }) {
         );
       }
     } catch {}
-  await blacklistAccessToken(accessToken);
+  await revokeAccessToken({ accessToken, tokenJti, tokenExp });
   return { statusCode: 200, message: 'Logged out successfully' };
 }
 
-export async function logoutAll({ userId, accessToken }) {
+export async function logoutAll({ userId, accessToken, tokenJti, tokenExp }) {
   if (!userId) throw new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED);
   await RefreshTokenRepository.updateMany(
     { userId },
     { $set: { revoked: true, revokedAt: new Date() } },
   );
-  await blacklistAccessToken(accessToken);
+  await revokeAccessToken({ accessToken, tokenJti, tokenExp });
   return { statusCode: 200, message: 'Logged out from all devices' };
 }
 
@@ -465,3 +633,41 @@ export const refreshTokens = async (rawToken) => {
 export const revokeAllUserTokens = async (userId) => {
   await RefreshToken.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: new Date() } });
 };
+
+export async function resendVerification({ email }) {
+  const user = await UserRepository.findOneWithSelect(
+    { emailHash: hashSha256Lowercase(email) },
+    '+verifyOtp +verifyOtpExpires +isVerified +email',
+  );
+  if (!user) throw new AppError('Utente non trovato.', 404, ErrorCodes.NOT_FOUND);
+  if (user.isVerified)
+    throw new AppError('Account già verificato.', 400, ErrorCodes.VALIDATION_ERROR);
+
+  // Verifica che sia passato almeno 1 minuto dall'ultimo invio (rate limiting semplice)
+  if (user.verifyOtpExpires) {
+    const sentAtMs = user.verifyOtpExpires.getTime() - 24 * 60 * 60 * 1000;
+    const msSinceLastSend = Date.now() - sentAtMs;
+    if (msSinceLastSend < 60 * 1000) {
+      const secondsLeft = Math.ceil((60 * 1000 - msSinceLastSend) / 1000);
+      throw new AppError(
+        `Attendi ${secondsLeft} secondi prima di richiedere un nuovo codice.`,
+        429,
+        'RATE_LIMIT',
+      );
+    }
+  }
+
+  const verifyOtp = Math.floor(100000 + Math.random() * 900000).toString();
+  user.verifyOtp = await bcrypt.hash(verifyOtp, 10);
+  user.verifyOtpExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await UserRepository.save(user);
+
+  sendVerificationEmail(email, verifyOtp).catch((e) =>
+    logger.warn('[RESEND] sendVerificationEmail failed:', e.message),
+  );
+
+  if (process.env.NODE_ENV !== 'production')
+    logger.info(`[DEV] Resend verify OTP for ${email}: ${verifyOtp}`);
+
+  return { statusCode: 200, message: 'Codice di verifica reinviato.' };
+}

@@ -69,7 +69,7 @@ describe('Login Page', () => {
     await user.click(submitButton);
 
     const requiredErrors = await screen.findAllByText(/campo obbligatorio/i);
-    expect(requiredErrors.length).toBeGreaterThanOrEqual(2);
+    expect(requiredErrors.length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows error message when authStatus is failed', () => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getUsers, banUser, unbanUser } from '../../api/adminApi';
 import { Search, Ban, CheckCircle } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const AdminUsers = () => {
   const [query, setQuery] = useState('');
@@ -8,6 +9,7 @@ const AdminUsers = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query), 400);
@@ -66,7 +68,7 @@ const AdminUsers = () => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cerca per username o email..."
+            placeholder={t('admin.users.searchPlaceholder')}
             className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--bg-card)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
           />
         </div>

@@ -1,15 +1,29 @@
 import { describe, it, expect } from 'vitest';
-import itLocale from './it';
-import enLocale from './en';
-import esLocale from './es';
-import frLocale from './fr';
+import itLocale from './it.json';
+import enLocale from './en.json';
+import deLocale from './de.json';
+import frLocale from './fr.json';
+import esLocale from './es.json';
+import ptBRLocale from './pt-BR.json';
+import ruLocale from './ru.json';
+import trLocale from './tr.json';
+import jaLocale from './ja.json';
+import arLocale from './ar.json';
+import zhCNLocale from './zh-CN.json';
 import glossary from './glossary';
 
 const locales = {
   it: itLocale,
   en: enLocale,
-  es: esLocale,
+  de: deLocale,
   fr: frLocale,
+  es: esLocale,
+  'pt-BR': ptBRLocale,
+  ru: ruLocale,
+  tr: trLocale,
+  ja: jaLocale,
+  ar: arLocale,
+  'zh-CN': zhCNLocale,
 };
 
 const flattenKeys = (obj, prefix = '') => {
@@ -23,19 +37,15 @@ const flattenKeys = (obj, prefix = '') => {
 };
 
 describe('Locales Integrity', () => {
-  it('Tutti e 4 i locale hanno le stesse chiavi (nessuna mancante)', () => {
+  it('Tutti i locale hanno le stesse chiavi (nessuna mancante)', () => {
     const itKeys = flattenKeys(itLocale).sort();
 
-    ['en', 'es', 'fr'].forEach((lang) => {
-      const langKeys = flattenKeys(locales[lang]).sort();
-      // We expect keys to match exactly IT locale as reference
-      // Or at least, we check if there are differences
-
-      // Note: If some locales are partial, this test might fail.
-      // Based on prompt "Tutti e 4 i locale hanno le stesse chiavi"
-      // we enforce this.
-      expect(langKeys).toEqual(itKeys);
-    });
+    Object.keys(locales)
+      .filter((l) => l !== 'it')
+      .forEach((lang) => {
+        const langKeys = flattenKeys(locales[lang]).sort();
+        expect(langKeys).toEqual(itKeys);
+      });
   });
 
   it('Nessun valore undefined o stringa vuota', () => {

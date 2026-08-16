@@ -3,15 +3,19 @@ import { TEST_USER } from './helpers/testUser.js';
 
 test.describe('Profilo', () => {
   test('Visita profilo → mostra post dell’utente', async ({ page }) => {
+    /* FIXED: crea post via API (cookie auth) per rendere il test deterministico e indipendente dal modal CreatePost */
     const marker = `E2E profile post ${Date.now()}`;
-    // Crea un post
+
     await page.goto('/');
-    await page.getByRole('button', { name: /crea post|nuovo thread/i }).click();
-    await page.locator('textarea').fill(marker);
-    await Promise.all([
-      page.waitForSelector(`text=${marker}`),
-      page.getByRole('button', { name: /pubblica/i }).click(),
-    ]);
+    const csrfRes = await page.request.get('/api/v1/auth/csrf-token');
+    const csrfBody = await csrfRes.json().catch(() => null);
+    const csrfToken = csrfBody?.data?.token;
+
+    const created = await page.request.post('/api/v1/posts/create', {
+      multipart: { content: marker, topic: 'insight' },
+      headers: csrfToken ? { 'x-csrf-token': csrfToken } : undefined,
+    });
+    expect(created.ok()).toBeTruthy();
 
     // Visita profilo
     await page.goto(`/profile/${TEST_USER.username}`);
@@ -20,15 +24,15 @@ test.describe('Profilo', () => {
   });
 
   test('Modifica bio → salva e visualizza aggiornata', async ({ page }) => {
+    /* FIXED: textarea Bio non ha label associata; usa selettore del modal + textarea */
     await page.goto(`/profile/${TEST_USER.username}`);
     // Apri modal modifica profilo
     await page.getByRole('button', { name: /modifica profilo|edit profile/i }).click();
     const bio = `Bio E2E ${Date.now()}`;
-    await page.getByLabel(/bio/i).fill(bio).catch(async () => {
-      await page.locator('textarea').first().fill(bio);
-    });
+    const modal = page.locator('[role="dialog"], .fixed.inset-0').first();
+    await expect(modal).toBeVisible();
+    await modal.locator('textarea').first().fill(bio);
     await page.getByRole('button', { name: /salva|save/i }).click();
     await expect(page.getByText(bio)).toBeVisible();
   });
 });
-

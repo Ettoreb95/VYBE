@@ -11,7 +11,7 @@ import User from '../models/user.model.js';
 
 // Campi sensibili esclusi di default da tutte le query che tornano documenti utente
 const SENSITIVE_FIELDS =
-  '-password -twoFactorSecret -resetPasswordToken -resetOtp -resetOtpExpires -verifyOtp';
+  '-password -twoFactorSecret -resetPasswordToken -resetOtp -resetOtpExpires -verifyOtp -securityQuestions -securityQuestionsUpdatedAt';
 
 class UserRepository {
   async findByEmailHash(emailHash) {

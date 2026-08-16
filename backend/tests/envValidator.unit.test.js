@@ -4,69 +4,80 @@
 import { describe, it, expect } from '@jest/globals';
 import { validateEnv } from '../utils/envValidator.js';
 
+const createProductionBaseline = () => ({
+  NODE_ENV: 'production',
+  MONGO_URI: 'mongodb://localhost:27017/vybe_test',
+  JWT_ACCESS_SECRET: 'this-is-a-valid-access-secret-32chars',
+  JWT_REFRESH_SECRET: 'this-is-a-valid-refresh-secret-32ch',
+  JWT_SECRET: 'this-is-a-valid-legacy-secret-32chars',
+  MASTER_ENCRYPTION_KEY: 'a'.repeat(64),
+  LOG_IP_SALT: 'b'.repeat(32),
+  CORS_ORIGIN: 'https://frontend.local',
+  FRONTEND_URL: 'https://frontend.local',
+  BACKEND_URL: 'https://api.local',
+  EMAIL_PROVIDER: 'resend',
+  EMAIL_FROM: 'noreply@vybe.local',
+  RESEND_API_KEY: 're_test_key',
+  REDIS_DISABLED: 'true',
+});
+
 describe('Env Validator (S19)', () => {
   it('validateEnv non lancia con variabili base in ambiente test', () => {
-    const prev = { ...process.env };
-    try {
-      process.env.NODE_ENV = 'test';
-      process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'test-access';
-      process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-refresh';
-      process.env.MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vybe_test';
-      expect(validateEnv()).toBe(true);
-    } finally {
-      process.env = prev;
-    }
+    const env = {
+      NODE_ENV: 'test',
+      JWT_ACCESS_SECRET: 'this-is-a-valid-access-secret-32chars',
+      JWT_REFRESH_SECRET: 'this-is-a-valid-refresh-secret-32ch',
+      JWT_SECRET: 'this-is-a-valid-legacy-secret-32chars',
+      LOG_IP_SALT: 'b'.repeat(32),
+      MONGO_URI: 'mongodb://localhost:27017/vybe_test',
+    };
+
+    expect(validateEnv(env, { loadFromFiles: false })).toBe(true);
   });
 
   it('lancia errore in produzione se manca una variabile richiesta', () => {
-    const prev = { ...process.env };
-    try {
-      process.env.NODE_ENV = 'production';
-      delete process.env.JWT_ACCESS_SECRET;
-      process.env.JWT_REFRESH_SECRET = 'x';
-      process.env.MONGO_URI = 'mongodb://localhost:27017/vybe_test';
-      expect(() => validateEnv()).toThrow(/Missing required env vars/);
-    } finally {
-      process.env = prev;
-    }
+    const env = createProductionBaseline();
+    delete env.JWT_ACCESS_SECRET;
+    delete env.JWT_SECRET;
+
+    expect(() => validateEnv(env, { loadFromFiles: false })).toThrow(
+      /Environment validation failed/,
+    );
   });
 
   it('lancia errore in produzione se JWT_ACCESS_SECRET e troppo corto', () => {
-    const prev = { ...process.env };
-    try {
-      process.env.NODE_ENV = 'production';
-      process.env.JWT_ACCESS_SECRET = 'short-secret'; // < 32 chars
-      process.env.JWT_REFRESH_SECRET = 'this-is-a-valid-refresh-secret-32c';
-      process.env.MONGO_URI = 'mongodb://localhost:27017/vybe_test';
-      expect(() => validateEnv()).toThrow(/too short/);
-    } finally {
-      process.env = prev;
-    }
+    const env = createProductionBaseline();
+    env.JWT_ACCESS_SECRET = 'short-secret'; // < 32 chars
+
+    expect(() => validateEnv(env, { loadFromFiles: false })).toThrow(/Too short/);
   });
 
   it('lancia errore in produzione se JWT_REFRESH_SECRET e troppo corto', () => {
-    const prev = { ...process.env };
-    try {
-      process.env.NODE_ENV = 'production';
-      process.env.JWT_ACCESS_SECRET = 'this-is-a-valid-access-secret-32c';
-      process.env.JWT_REFRESH_SECRET = 'tooshort'; // < 32 chars
-      process.env.MONGO_URI = 'mongodb://localhost:27017/vybe_test';
-      expect(() => validateEnv()).toThrow(/too short/);
-    } finally {
-      process.env = prev;
-    }
+    const env = createProductionBaseline();
+    env.JWT_REFRESH_SECRET = 'tooshort'; // < 32 chars
+
+    expect(() => validateEnv(env, { loadFromFiles: false })).toThrow(/Too short/);
+  });
+
+  it('lancia errore se Redis e abilitato ma manca REDIS_HOST', () => {
+    const env = createProductionBaseline();
+    env.REDIS_DISABLED = 'false';
+    env.REDIS_PORT = '6379';
+    env.REDIS_PASSWORD = 'redis-password';
+
+    expect(() => validateEnv(env, { loadFromFiles: false })).toThrow(/REDIS_HOST/);
   });
 
   it('non lancia in produzione con variabili valide e abbastanza lunghe', () => {
-    const prev = { ...process.env };
-    try {
-      process.env.NODE_ENV = 'production';
-      process.env.JWT_ACCESS_SECRET = 'this-is-a-valid-access-secret-32chars';
-      process.env.JWT_REFRESH_SECRET = 'this-is-a-valid-refresh-secret-32ch';
-      process.env.MONGO_URI = 'mongodb://localhost:27017/vybe_test';
-      expect(validateEnv()).toBe(true);
-    } finally {
-      process.env = prev;
-    }
+    const env = createProductionBaseline();
+    expect(validateEnv(env, { loadFromFiles: false })).toBe(true);
+  });
+
+  it('accetta JWT_SECRET come fallback legacy se JWT_ACCESS_SECRET manca', () => {
+    const env = createProductionBaseline();
+    delete env.JWT_ACCESS_SECRET;
+    env.JWT_SECRET = 'this-is-a-valid-legacy-secret-32chars';
+
+    expect(validateEnv(env, { loadFromFiles: false })).toBe(true);
   });
 });

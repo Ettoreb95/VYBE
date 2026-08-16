@@ -19,6 +19,6 @@ export const searchQueryValidator = [
   query('limit')
     .optional()
     .toInt()
-    .isInt({ min: 10, max: 50 })
-    .withMessage('Limit deve essere tra 10 e 50'),
+    .isInt({ min: 1, max: 50 })
+    .withMessage('Limit deve essere tra 1 e 50'),
 ];

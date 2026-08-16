@@ -1,0 +1,68 @@
+services:
+  - type: web
+    name: vybe-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci --legacy-peer-deps
+    startCommand: npm start
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: CONFIRMATION_BASE_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_REPLY_TO
+        sync: false
+      - key: BREVO_SMTP_HOST
+        sync: false
+      - key: BREVO_SMTP_PORT
+        sync: false
+      - key: BREVO_SMTP_USER
+        sync: false
+      - key: BREVO_SMTP_KEY
+        sync: false
+      - key: MASTER_ENCRYPTION_KEY
+        sync: false
+      - key: LOG_IP_SALT
+        sync: false
+      - key: UNLEASH_URL
+        sync: false
+      - key: UNLEASH_API_TOKEN
+        sync: false
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        sync: false
+      - key: SWAGGER_USER
+        sync: false
+      - key: SWAGGER_PASS
+        sync: false
+      - key: LIBRETRANSLATE_URL
+        sync: false
+      - key: INTERNAL_PYTHON_TOKEN
+        sync: false
+      - key: REDIS_DISABLED
+        value: 'true'

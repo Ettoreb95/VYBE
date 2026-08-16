@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Impostazioni 2FA — VYBE</title>
+    <style nonce="{{ csp_nonce }}">
+      :root,
+      [data-theme='light'] {
+        --bg-base: #fff8e7;
+        --bg-surface: #fffbf0;
+        --bg-elevated: #ffffff;
+        --bg-hover: #f5f0e1;
+        --accent: #8b5a3c;
+        --accent-soft: rgba(139, 90, 60, 0.12);
+        --accent-hover: #6f4830;
+        --text-primary: #2d2821;
+        --text-secondary: #5c5550;
+        --text-muted: #9a8f89;
+        --border-subtle: rgba(45, 40, 33, 0.08);
+        --border-medium: rgba(45, 40, 33, 0.15);
+        --shadow-card: 0 1px 3px rgba(139, 90, 60, 0.08), 0 0 0 1px var(--border-subtle);
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --success: #10b981;
+        --success-soft: rgba(16, 185, 129, 0.15);
+        --warning: #f59e0b;
+        --warning-soft: rgba(245, 158, 11, 0.15);
+        --error: #ef4444;
+      }
+      [data-theme='dark'] {
+        --bg-base: #0a0a0b;
+        --bg-surface: #111113;
+        --bg-elevated: #1a1a1e;
+        --bg-hover: #222228;
+        --accent: #8b5a3c;
+        --accent-soft: rgba(139, 90, 60, 0.15);
+        --accent-hover: #a67252;
+        --text-primary: #f0f0f2;
+        --text-secondary: #8e8e99;
+        --text-muted: #4a4a55;
+        --border-subtle: rgba(255, 255, 255, 0.06);
+        --border-medium: rgba(255, 255, 255, 0.1);
+        --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-subtle);
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --success: #10b981;
+        --success-soft: rgba(16, 185, 129, 0.15);
+        --warning: #f59e0b;
+        --warning-soft: rgba(245, 158, 11, 0.15);
+        --error: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg-base);
+        color: var(--text-primary);
+        font-family:
+          Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .wrap {
+        width: 100%;
+        max-width: 520px;
+      }
+      .brand {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 28px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        font-size: 32px;
+        color: var(--accent);
+      }
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: 28px;
+        box-shadow: var(--shadow-card);
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 28px;
+        margin-bottom: 8px;
+      }
+      p {
+        font-size: 14px;
+        line-height: 20px;
+        color: var(--text-secondary);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-subtle);
+        gap: 14px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .badge.on {
+        background: var(--success-soft);
+        color: var(--success);
+      }
+      .badge.off {
+        background: var(--warning-soft);
+        color: var(--warning);
+      }
+      .toggle {
+        width: 54px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--border-medium);
+        position: relative;
+        border: 1px solid var(--border-subtle);
+      }
+      .toggle > span {
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        background: var(--bg-elevated);
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        transition: left 150ms ease;
+        box-shadow: var(--shadow-card);
+      }
+      .toggle.on {
+        background: var(--accent);
+      }
+      .toggle.on > span {
+        left: 26px;
+      }
+      .btn {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        font-weight: 800;
+        color: #fff;
+        background: var(--accent);
+        transition: background 150ms ease;
+      }
+      .btn.secondary {
+        background: transparent;
+        color: var(--accent);
+        border: 1px solid var(--border-medium);
+      }
+      .btn.danger {
+        background: var(--error);
+      }
+      .btn:disabled {
+        background: var(--accent-soft);
+        cursor: not-allowed;
+        border-color: transparent;
+        color: #fff;
+      }
+      .status {
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+      .desc {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+      .actions {
+        margin-top: 16px;
+      }
+      .stack-gap {
+        margin-top: 10px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .status.err {
+        color: var(--error);
+      }
+      .modal {
+        display: none;
+        margin-top: 14px;
+        padding: 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-elevated);
+      }
+      .modal.on {
+        display: block;
+      }
+      .modal input {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: transparent;
+        color: var(--text-primary);
+        outline: none;
+        margin-top: 10px;
+      }
+      .modal input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <script nonce="{{ csp_nonce }}">
+      (function () {
+        try {
+          var theme = localStorage.getItem('theme');
+          if (theme === 'dark' || theme === 'light')
+            document.documentElement.setAttribute('data-theme', theme);
+        } catch {}
+      })();
+    </script>
+    <main class="page">
+      <div class="wrap">
+        <div class="brand">VYBE</div>
+        <section class="card">
+          <h1>Autenticazione a due fattori (Email)</h1>
+          <p>Proteggi il tuo account richiedendo un codice OTP via email ad ogni accesso.</p>
+
+          <div class="row">
+            <div>
+              <div id="badge" class="badge off">2FA disattivo</div>
+              <div class="desc" id="desc">Il tuo account non è protetto da 2FA.</div>
+            </div>
+            <button id="toggle" class="toggle" type="button" aria-label="Toggle 2FA">
+              <span></span>
+            </button>
+          </div>
+
+          <div id="actions" class="actions">
+            <button id="enableBtn" class="btn" type="button">Abilita 2FA</button>
+            <button id="disableBtn" class="btn danger stack-gap hidden" type="button">
+              Disabilita
+            </button>
+          </div>
+
+          <div id="disableModal" class="modal">
+            <p>Per disabilitare, inserisci il codice OTP inviato via email.</p>
+            <input id="otp" inputmode="numeric" maxlength="6" placeholder="OTP (6 cifre)" />
+            <button id="sendDisableOtp" class="btn secondary stack-gap" type="button">
+              Invia codice
+            </button>
+            <button id="confirmDisable" class="btn danger stack-gap" type="button" disabled>
+              Conferma disabilitazione
+            </button>
+          </div>
+
+          <div id="status" class="status" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+    <script nonce="{{ csp_nonce }}">
+      (function () {
+        var badge = document.getElementById('badge');
+        var desc = document.getElementById('desc');
+        var toggle = document.getElementById('toggle');
+        var enableBtn = document.getElementById('enableBtn');
+        var disableBtn = document.getElementById('disableBtn');
+        var modal = document.getElementById('disableModal');
+        var otp = document.getElementById('otp');
+        var sendDisableOtp = document.getElementById('sendDisableOtp');
+        var confirmDisable = document.getElementById('confirmDisable');
+        var status = document.getElementById('status');
+
+        function getCookie(name) {
+          var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+          return m ? decodeURIComponent(m[2]) : '';
+        }
+
+        async function ensureCsrf() {
+          var csrf = getCookie('csrf-token');
+          if (csrf) return csrf;
+          var r = await fetch('/api/v1/auth/csrf-token');
+          var j = await r.json().catch(function () {
+            return null;
+          });
+          return (j && j.data && j.data.token) || getCookie('csrf-token');
+        }
+
+        function setStatus(msg, ok) {
+          status.textContent = msg || '';
+          status.className = 'status ' + (ok ? '' : 'err');
+        }
+
+        function setUi(enabled) {
+          badge.className = 'badge ' + (enabled ? 'on' : 'off');
+          badge.textContent = enabled ? '2FA attivo — il tuo account è protetto' : '2FA disattivo';
+          desc.textContent = enabled
+            ? '2FA attivo — il tuo account è protetto.'
+            : 'Il tuo account non è protetto da 2FA.';
+          toggle.className = 'toggle' + (enabled ? ' on' : '');
+          enableBtn.classList.toggle('hidden', enabled);
+          disableBtn.classList.toggle('hidden', !enabled);
+          modal.className = 'modal';
+          otp.value = '';
+          confirmDisable.disabled = true;
+        }
+
+        async function loadStatus() {
+          try {
+            var res = await fetch('/api/v1/auth/me');
+            var json = await res.json().catch(function () {
+              return null;
+            });
+            if (!res.ok || !json || !json.user) {
+              setStatus('Devi essere autenticato per gestire il 2FA.', false);
+              setUi(false);
+              return;
+            }
+            var enabled =
+              !!json.user.twoFactorEnabled && (json.user.twoFactorMethod || 'app') === 'email';
+            setUi(enabled);
+          } catch {
+            setStatus('Errore di rete.', false);
+          }
+        }
+
+        enableBtn.addEventListener('click', async function () {
+          setStatus('', true);
+          enableBtn.disabled = true;
+          try {
+            var csrf = await ensureCsrf();
+            var res = await fetch('/api/v1/auth/2fa/enable', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+              body: JSON.stringify({ method: 'email' }),
+            });
+            var json = await res.json().catch(function () {
+              return null;
+            });
+            if (res.ok && json && json.success) {
+              setStatus('2FA attivato.', true);
+              await loadStatus();
+              return;
+            }
+            setStatus((json && json.message) || 'Impossibile attivare il 2FA.', false);
+          } catch {
+            setStatus('Errore di rete.', false);
+          } finally {
+            enableBtn.disabled = false;
+          }
+        });
+
+        disableBtn.addEventListener('click', function () {
+          modal.className = 'modal on';
+          setStatus('', true);
+        });
+
+        otp.addEventListener('input', function () {
+          var v = (otp.value || '').replace(/\D/g, '').slice(0, 6);
+          otp.value = v;
+          confirmDisable.disabled = v.length !== 6;
+        });
+
+        sendDisableOtp.addEventListener('click', async function () {
+          setStatus('', true);
+          sendDisableOtp.disabled = true;
+          try {
+            var csrf = await ensureCsrf();
+            var res = await fetch('/api/v1/auth/2fa/disable-email', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+              body: JSON.stringify({}),
+            });
+            var json = await res.json().catch(function () {
+              return null;
+            });
+            if (res.ok && json && json.success) {
+              setStatus('Codice inviato. Controlla la tua email.', true);
+              return;
+            }
+            setStatus((json && json.message) || 'Impossibile inviare il codice.', false);
+          } catch {
+            setStatus('Errore di rete.', false);
+          } finally {
+            sendDisableOtp.disabled = false;
+          }
+        });
+
+        confirmDisable.addEventListener('click', async function () {
+          var code = (otp.value || '').trim();
+          if (code.length !== 6) return;
+          setStatus('', true);
+          confirmDisable.disabled = true;
+          try {
+            var csrf = await ensureCsrf();
+            var res = await fetch('/api/v1/auth/2fa/disable-email', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+              body: JSON.stringify({ otp: code }),
+            });
+            var json = await res.json().catch(function () {
+              return null;
+            });
+            if (res.ok && json && json.success) {
+              setStatus('2FA disabilitato.', true);
+              await loadStatus();
+              return;
+            }
+            if (json && json.locked)
+              setStatus('Troppi tentativi. Richiedi un nuovo codice.', false);
+            else if (json && json.expired)
+              setStatus('Codice scaduto. Richiedi un nuovo codice.', false);
+            else if (json && typeof json.attempts_left === 'number')
+              setStatus('Codice errato. ' + json.attempts_left + ' tentativi rimanenti.', false);
+            else setStatus((json && json.message) || 'Impossibile disabilitare.', false);
+          } catch {
+            setStatus('Errore di rete.', false);
+          } finally {
+            confirmDisable.disabled = false;
+          }
+        });
+
+        toggle.addEventListener('click', function () {
+          if (!disableBtn.classList.contains('hidden')) disableBtn.click();
+          else enableBtn.click();
+        });
+
+        loadStatus();
+      })();
+    </script>
+  </body>
+</html>

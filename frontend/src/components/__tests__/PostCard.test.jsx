@@ -1,8 +1,14 @@
 import React from 'react';
 import { vi } from 'vitest';
+import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createTestStore, renderWithProviders } from '../../../tests/testUtils.jsx';
 import PostCard from '../Post/PostCard.jsx';
+
+vi.mock('../../api/favoritesApi', () => ({
+  addFavorite: vi.fn().mockResolvedValue({ success: true }),
+  removeFavorite: vi.fn().mockResolvedValue({ success: true }),
+}));
 
 describe('PostCard Component - like, share, bookmark', () => {
   const post = {
@@ -73,6 +79,8 @@ describe('PostCard Component - like, share, bookmark', () => {
     await user.click(bookmarkBtn);
 
     // Bookmarked class should be applied
-    expect(bookmarkBtn.className).toMatch(/text-\[var\(--accent\)\]/);
+    await waitFor(() => {
+      expect(bookmarkBtn.className).toMatch(/text-\[var\(--accent\)\]/);
+    });
   });
 });

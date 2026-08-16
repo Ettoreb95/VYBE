@@ -1,0 +1,808 @@
+{
+  "settings": {
+    "title": "Settings",
+    "loading": "Loading settings...",
+    "loginRequired": "Login to change settings",
+    "saved": "Saved",
+    "tabs": {
+      "profile": "Profile",
+      "privacy": "Privacy",
+      "notifications": "Notifications",
+      "preferences": "Preferences",
+      "account": "Account",
+      "language": "Language",
+      "security": "Security",
+      "appearance": "Appearance",
+      "danger": "Danger Zone"
+    },
+    "account": {
+      "title": "Account",
+      "subtitle": "Change email, username and password.",
+      "changeEmail": "Change Email",
+      "changeUsername": "Change Username",
+      "usernameUnavailable": "Username not available",
+      "changePassword": "Change Password"
+    },
+    "security": {
+      "title": "Security",
+      "disable2FA": "Disable 2FA",
+      "noActiveSessions": "No active sessions found.",
+      "device": "Device",
+      "revoke": "Revoke",
+      "accessLogs": "Access history",
+      "noRecentAccess": "No recent access."
+    },
+    "danger": {
+      "subtitle": "Permanently delete your account and all data.",
+      "deleteAccount": "Delete Account"
+    }
+  },
+  "language": {
+    "title": "Language",
+    "subtitle": "Choose interface language",
+    "platformLabel": "Platform Language",
+    "saved": "Language saved successfully",
+    "saving": "Saving...",
+    "error": "Error saving language",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    },
+    "names": {
+      "it": "Italian",
+      "en": "English",
+      "de": "German",
+      "fr": "French",
+      "es": "Spanish",
+      "pt-BR": "Portuguese (Brazil)",
+      "ru": "Russian",
+      "tr": "Turkish",
+      "ja": "Japanese",
+      "ar": "Arabic",
+      "zh-CN": "Chinese (Simplified)"
+    }
+  },
+  "navbar": {
+    "home": "Home",
+    "explore": "Explore",
+    "messages": "Messages",
+    "notifications": "Notifications",
+    "profile": "Profile",
+    "settings": "Settings",
+    "logout": "Logout",
+    "create_post": "New Post",
+    "favorites": "Favorites",
+    "topics": "Topics",
+    "status": "Status",
+    "menu": "Menu",
+    "userMenu": "User menu"
+  },
+  "feed": {
+    "relevant": "Relevant",
+    "friends": "Friends",
+    "newThread": "New thread",
+    "media": "Media",
+    "topic": "Topic",
+    "resetFilters": "Reset filters",
+    "noFriendsContent": "No content from friends found.",
+    "noRelevantContent": "No relevant threads found.",
+    "seenAll": "You have seen it all",
+    "createPost": "Create Post",
+    "visibleInThreads": "Visible in {{count}} threads",
+    "publicGeneral": "Public - General",
+    "titleFor": "Title for",
+    "thinking": "What's on your mind, {{username}}?",
+    "createPoll": "Create Poll",
+    "yourQuestion": "Your question",
+    "option": "Option",
+    "addOption": "Add option",
+    "deadline": "Deadline",
+    "answerType": "Answer type",
+    "pollTypes": {
+      "text": "Text",
+      "multiple": "Multiple Choice",
+      "scale": "Scale 1-5"
+    },
+    "errors": {
+      "fileTooLarge": "File too large (max 50MB)",
+      "unsupportedFormat": "Unsupported format",
+      "commentError": "Unable to post comment. Try again.",
+      "voteError": "Unable to submit your vote. Try again.",
+      "exportError": "Unable to export results. Try again."
+    },
+    "pollQuestionError": "Please enter a question",
+    "pollOptionError": "Options cannot be empty",
+    "pollDeadlineError": "Deadline must be in the future",
+    "createPostError": "Error creating post",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "Integration",
+      "visione": "Vision",
+      "domanda": "Question",
+      "fonte": "Source",
+      "thread": "Thread"
+    },
+    "newPost": "New Post",
+    "placeholder": "What's on your mind?",
+    "mediaLinkPlaceholder": "Paste a link (YouTube, Vimeo, SoundCloud...)",
+    "labelPlaceholder": "Label",
+    "like": {
+      "one": "{{count}} like",
+      "other": "{{count}} likes"
+    },
+    "comment": {
+      "one": "{{count}} comment",
+      "other": "{{count}} comments"
+    },
+    "share": "Share",
+    "repost": "Repost",
+    "noPostsYet": "No posts in your feed",
+    "loadMore": "Load more",
+    "type": {
+      "insight": "Insight",
+      "poll": "Poll",
+      "link": "Link",
+      "thread": "Thread"
+    },
+    "actions": {
+      "like": "Like",
+      "unlike": "Unlike",
+      "comment": "Comment",
+      "share": "Share",
+      "save": "Save",
+      "unsave": "Unsave",
+      "report": "Report",
+      "delete": "Delete"
+    },
+    "create": {
+      "title": "Title",
+      "content": "Content",
+      "placeholder": "Write something...",
+      "submit": "Post",
+      "success": "Post published!",
+      "cancel": "Cancel"
+    },
+    "pollResultsFilename": "poll",
+    "topics": {
+      "insight": "Insight"
+    },
+    "interactionScore": "Engagement score",
+    "openDiscussion": "Open discussion",
+    "removeFromFavorites": "Remove from favorites",
+    "addToFavorites": "Add to favorites",
+    "postOptions": "Post options",
+    "commentCategory": "Comment category",
+    "commentPlaceholder": "Write a comment...",
+    "sendComment": "Send",
+    "noCommentsYet": "No comments yet"
+  },
+  "threadModal": {
+    "title": "Select Thread",
+    "errorLoading": "Unable to load threads.",
+    "noSubscriptions": "You are not subscribed to any thread.",
+    "unknownUser": "Unknown user"
+  },
+  "common": {
+    "metaTitle": "VYBE",
+    "metaDescription": "Connect, share, and grow with VYBE.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "confirm": "Confirm",
+    "close": "Close",
+    "show": "Show",
+    "hide": "Hide",
+    "back": "Back",
+    "backHome": "Back to Home",
+    "search": "Search",
+    "noResults": "No results",
+    "seeAll": "See all",
+    "required": "Required",
+    "optional": "Optional",
+    "backToTop": "Back to top",
+    "online": "Online",
+    "offline": "Offline",
+    "user": "User",
+    "thread": "Thread",
+    "terms": "Terms",
+    "cookies": "Cookies",
+    "available": "Available",
+    "views": "Views",
+    "posted_by": "Posted by",
+    "date_format": "{{date}} at {{time}}"
+  },
+  "validation": {
+    "emailRequired": "Email is required"
+  },
+  "auth": {
+    "login": "Login",
+    "signup": "Sign up",
+    "logout": "Logout",
+    "email": "Email",
+    "password": "Password",
+    "username": "Username",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "rememberMe": "Remember me",
+    "guestAccess": "Guest access",
+    "welcomeBack": "Welcome back to VYBE",
+    "createAccount": "Create your account",
+    "invalidEmail": "Invalid email",
+    "passwordTooShort": "Password too short",
+    "usernameTaken": "Username taken",
+    "full_name": "Full Name",
+    "confirm_password": "Confirm Password",
+    "reset_password": "Reset Password",
+    "login_success": "Login successful",
+    "signup_success": "Registration complete",
+    "logout_success": "Logged out",
+    "personalData": "Personal Data",
+    "passwordStrength": {
+      "weak": "Weak",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "validation": {
+      "required": "Required field",
+      "email_invalid": "Invalid email",
+      "password_short": "Password too short (min 8 chars)",
+      "password_mismatch": "Passwords do not match",
+      "password_complexity": "Password must contain an uppercase letter and a number",
+      "username_min": "Username too short (min 3 chars)",
+      "username_max": "Username too long (max 20 chars)",
+      "username_pattern": "Letters, numbers and underscores only"
+    },
+    "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "Recover Password",
+      "instructions": "Enter your email and we will send you a reset link.",
+      "mode": {
+        "email": "Email",
+        "securityQuestions": "Security questions"
+      },
+      "sending": "Sending...",
+      "continue": "Continue",
+      "sendLink": "Send recovery link",
+      "success": "Check your email for the recovery link.",
+      "recoverAccount": "Recover account",
+      "sqUnavailable": "Security questions recovery is not available for this account. Use email recovery.",
+      "sqExpired": "Recovery session expired. Please try again.",
+      "passwordMismatch": "Passwords do not match.",
+      "completeAllAnswers": "Please answer all questions.",
+      "newPasswordLabel": "New password",
+      "confirmPasswordLabel": "Confirm password",
+      "errorGeneric": "An error occurred. Try again later."
+    },
+    "securityQuestions": {
+      "questions": {
+        "birth_city": "In which city were you born?",
+        "first_pet": "What was the name of your first pet?",
+        "first_school": "What was the name of your first school?",
+        "favorite_teacher": "What was the name of your favorite teacher?",
+        "childhood_nickname": "What was your childhood nickname?",
+        "first_job": "What was your first job?"
+      }
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "Manage your password and account access.",
+    "passwordMismatch": "Passwords do not match",
+    "passwordLength": "Password must be at least 8 characters",
+    "confirmPassword": "Confirm Password",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "changePassword": "Change Password",
+    "sessions": "Active sessions",
+    "logoutAll": "Logout from all devices",
+    "deleteAccountDesc": "Permanently delete your account and all your content.",
+    "deleteAccountWarning": "This action is irreversible. All your data, posts and followers will be permanently deleted.",
+    "deleteConfirmation": "Type your username to confirm",
+    "twoFactor": "Two-Factor Authentication",
+    "twoFactorDesc": "Protect your account with a second layer of security",
+    "twoFactorNote": "Use an app like Google Authenticator or Aegis",
+    "comingSoon": "Coming soon",
+    "twoFactorTitle": "Two-Factor Authentication (2FA)",
+    "enable2FA": "Enable 2FA",
+    "scanQR": "Scan with Google Authenticator / Aegis / Raivo:",
+    "enterCode": "Enter the 6-digit code:",
+    "codePlaceholder": "000000",
+    "2faSuccess": "2FA enabled successfully!",
+    "setupError": "Error during 2FA setup",
+    "invalidCode": "Invalid code",
+    "qrAlt": "QR Code for 2FA",
+    "securityQuestions": {
+      "answerPlaceholder": "Answer"
+    }
+  },
+  "profileForm": {
+    "name": "Name",
+    "surname": "Surname",
+    "birthDate": "Date of birth",
+    "age": "Age",
+    "sex": "Sex",
+    "select": "Select...",
+    "male": "Male",
+    "female": "Female",
+    "other": "Other",
+    "country": "Country",
+    "profession": "Profession",
+    "bio": "Bio",
+    "invalidFormat": "Invalid format. Use JPG, PNG, GIF or WEBP.",
+    "fileTooLarge": "File too large. Max 5MB.",
+    "validation": {
+      "nameRequired": "Name is required",
+      "nameMin": "Name too short",
+      "lettersOnly": "Letters only",
+      "surnameRequired": "Surname is required",
+      "surnameMin": "Surname too short",
+      "ageRequired": "Age is required",
+      "ageNumber": "Age must be a number",
+      "ageMin": "Must be at least 16 years old",
+      "ageMax": "Invalid age",
+      "ageInteger": "Age must be an integer",
+      "sexRequired": "Sex is required",
+      "sexInvalid": "Invalid sex",
+      "countryRequired": "Country is required",
+      "countryInvalid": "Invalid country code",
+      "usernameRequired": "Username is required",
+      "usernameMin": "Username too short",
+      "bioMax": "Bio too long (max 160 chars)"
+    }
+  },
+  "profile": {
+    "editProfile": "Edit Profile",
+    "profilePhotoAlt": "Profile photo",
+    "coverAlt": "Cover image",
+    "mediaAlt": "Profile media",
+    "noMedia": "No media to show",
+    "followers": "Followers",
+    "following": "Following",
+    "posts": "Posts",
+    "bio": "Bio",
+    "joinedDate": "Joined {{date}}",
+    "noPostsYet": "No posts yet",
+    "followButton": "Follow",
+    "unfollowButton": "Unfollow",
+    "messageButton": "Message",
+    "followAction": "Follow",
+    "followingAction": "Following",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "Location",
+    "website": "Website",
+    "joined": "Joined",
+    "no_posts": "No posts",
+    "follow": "Follow",
+    "unfollow": "Unfollow",
+    "loadError": "Error loading profile",
+    "followed": "You are now following {{username}}",
+    "unfollowed": "You unfollowed {{username}}",
+    "notFound": "Profile not found",
+    "noBio": "No bio provided",
+    "changeAvatar": "Change avatar",
+    "linkCopied": "Profile link copied",
+    "message": "Message",
+    "blockUser": "Block user",
+    "reportUser": "Report user",
+    "threads": "Threads",
+    "likes": "Likes",
+    "media": "Media",
+    "noLikes": "No likes to show",
+    "noPosts": "No posts to show",
+    "createFirstPost": "Create your first post",
+    "noThreads": "No threads to show",
+    "userBlocked": "This user is blocked"
+  },
+  "explore": {
+    "title": "Explore",
+    "subtitle": "Discover threads, topics, and people.",
+    "trending": "Trending",
+    "suggested": "Suggested for you",
+    "searchPlaceholder": "Search VYBE",
+    "topics": "Topics",
+    "people": "People",
+    "noResults": "No results found",
+    "resultsFor": "Results for",
+    "noResultsDesc": "No results found for \"{{query}}\"",
+    "resetFilters": "Reset filters",
+    "action": {
+      "loadMore": "Load more",
+      "visitProfile": "Visit profile"
+    },
+    "empty": {
+      "noUsers": "No users to discover right now",
+      "noNewThreads": "No new threads right now.",
+      "changeFilters": "Try changing filters to see more."
+    },
+    "filters": {
+      "forYou": "For you",
+      "trending": "Trending"
+    },
+    "affinity": {
+      "commonThreads": "{{count}} threads in common",
+      "interests": "Interests"
+    },
+    "timeRange": {
+      "all": "All time",
+      "month": "This month",
+      "week": "This week"
+    },
+    "tabs": {
+      "similarPeople": "Similar People",
+      "discoverPeople": "Discover People"
+    },
+    "addInterests": "Add interests to find people like you",
+    "editInterests": "Edit Interests"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Stay up to date with your activity.",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "empty": "No notifications",
+    "muteAll": "Mute all notifications",
+    "muteAllDesc": "Temporarily pause all notifications.",
+    "pushTitle": "Push notifications",
+    "browserPush": "Browser push",
+    "browserPushDesc": "Receive push notifications in your browser.",
+    "mobilePush": "Mobile push",
+    "emailTitle": "Email notifications",
+    "weeklyDigest": "Weekly digest",
+    "weeklyDigestDesc": "Get a weekly summary by email.",
+    "securityAlerts": "Security alerts",
+    "activityTitle": "Activity",
+    "activity": {
+      "likes": "Likes",
+      "comments": "Comments"
+    },
+    "followRequests": "Follow requests",
+    "followedPosts": "Posts from people you follow",
+    "types": {
+      "like": "liked your post",
+      "comment": "commented on your post",
+      "follow": "started following you",
+      "mention": "mentioned you",
+      "repost": "reposted your post"
+    }
+  },
+  "messages": {
+    "title": "Messages",
+    "newMessage": "New Message",
+    "searchConversations": "Search conversations...",
+    "typing": "Typing…",
+    "typeMessage": "Type a message...",
+    "send": "Send",
+    "empty": "No messages",
+    "noConversationSelected": "Select a conversation",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Last seen {{time}}",
+    "noConversationsFound": "No conversations found",
+    "noRecentConversations": "No recent conversations"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "subtitle": "Manage your privacy",
+    "publicProfile": "Public Profile",
+    "publicProfileDesc": "Anyone can see your posts and profile",
+    "showEmail": "Show Email",
+    "showEmailDesc": "Show your email address on profile",
+    "allowMessages": "Allow Messages",
+    "allowMessagesDesc": "Anyone can send you direct messages",
+    "allowFollow": "Allow Follow",
+    "allowFollowDesc": "Anyone can follow you",
+    "postVisibility": "Post visibility",
+    "postVisibilityDesc": "Choose who can see your posts.",
+    "commentVisibility": "Comment visibility",
+    "commentVisibilityDesc": "Choose who can comment on your posts.",
+    "tagApproval": "Tag approval",
+    "options": {
+      "public": "Public",
+      "private": "Private",
+      "everyone": "Everyone",
+      "onlyMe": "Only me",
+      "nobody": "Nobody",
+      "requireApproval": "Require approval",
+      "allowAlways": "Always allow"
+    }
+  },
+  "uiPreferences": {
+    "title": "Interface Preferences",
+    "subtitle": "Customize VYBE appearance",
+    "appearance": "Appearance",
+    "appearanceDesc": "Choose your preferred theme.",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "accentColor": "Primary color",
+    "accentColorDesc": "Customize the color of buttons and active elements",
+    "hapticFeedback": "Haptic Feedback",
+    "hapticDesc": "Vibration on touch",
+    "reduceMotion": "Reduce motion",
+    "reduceMotionDesc": "Disable transitions and animations to reduce visual strain",
+    "linkPreviews": "Link Previews",
+    "linkPreviewsDesc": "Show previews for links in posts",
+    "density": "Feed density",
+    "densityDesc": "Adjust spacing between posts in the feed",
+    "densityCompact": "Compact",
+    "densityComfortable": "Normal",
+    "densityCozy": "Cozy",
+    "feedLayout": "Feed layout",
+    "feedLayoutDesc": "Show posts as cards or as a list",
+    "feedLayoutCard": "Card",
+    "feedLayoutList": "List",
+    "language": "Language",
+    "languageDesc": "Choose the interface language",
+    "fontSize": "Text size",
+    "fontSizeDesc": "Adjust text size across the app",
+    "fontSmall": "Small",
+    "fontMedium": "Normal",
+    "fontLarge": "Large"
+  },
+  "time": {
+    "yearsAgo": "{{count}} years ago",
+    "monthsAgo": "{{count}} months ago",
+    "daysAgo": "{{count}} days ago",
+    "hoursAgo": "{{count}} hours ago",
+    "minutesAgo": "{{count}} min ago",
+    "secondsAgo": "{{count}} sec ago"
+  },
+  "topics": {
+    "all": "All Topics",
+    "scrollLeft": "Scroll left",
+    "scrollRight": "Scroll right",
+    "page": {
+      "title": "Topics",
+      "subtitle": "Explore categories and join discussions.",
+      "filters": {
+        "all": "All",
+        "trending": "Trending",
+        "followed": "Followed"
+      },
+      "trendingSection": "Trending",
+      "trendingBadge": "Trending",
+      "followAction": "Follow",
+      "unfollowAction": "Unfollow",
+      "listTitleFollowed": "Topics you follow",
+      "listTitleAll": "All categories",
+      "followers": "followers",
+      "empty": {
+        "searchTitle": "No topics found",
+        "searchSubtitle": "No topics match \"{{query}}\"",
+        "clearSearch": "Clear search",
+        "followedEmpty": "You don't follow any topics yet.",
+        "exploreTopics": "Explore topics",
+        "noTopics": "No topics available."
+      }
+    },
+    "items": {
+      "tech": {
+        "name": "Tech",
+        "description": "Latest news from the world of technology, gadgets, and software."
+      },
+      "ai": {
+        "name": "AI",
+        "description": "Artificial Intelligence, Machine Learning, and the future of automation."
+      },
+      "art": {
+        "name": "Art",
+        "description": "Painting, sculpture, digital art, and everything visual creativity."
+      },
+      "music": {
+        "name": "Music",
+        "description": "Discussions about albums, concerts, instruments, and music theory."
+      },
+      "gaming": {
+        "name": "Gaming",
+        "description": "Video games, eSports, reviews, and gamer communities."
+      },
+      "crypto": {
+        "name": "Crypto",
+        "description": "Bitcoin, Ethereum, DeFi, and the world of cryptocurrencies."
+      },
+      "startups": {
+        "name": "Startups",
+        "description": "Entrepreneurship, venture capital, and success stories."
+      },
+      "design": {
+        "name": "Design",
+        "description": "UI/UX, graphic design, architecture, and visual trends."
+      },
+      "politics": {
+        "name": "Politics",
+        "description": "Political news, debates, and socio-economic analysis."
+      },
+      "science": {
+        "name": "Science",
+        "description": "Scientific discoveries, space, biology, and research."
+      }
+    }
+  },
+  "favorites": {
+    "title": "Favorites",
+    "savedCount": {
+      "zero": "{{count}} saved threads",
+      "one": "{{count}} saved thread",
+      "other": "{{count}} saved threads"
+    },
+    "sort": {
+      "label": "Sort by",
+      "values": {
+        "title": "Title",
+        "topic": "Topic",
+        "data": "Date",
+        "autore": "Author"
+      }
+    },
+    "order": {
+      "asc": "Ascending order",
+      "desc": "Descending order"
+    },
+    "errors": {
+      "loadFailed": "Unable to load favorites. Please try again later."
+    },
+    "retry": "Retry",
+    "empty": {
+      "searchTitle": "No results found",
+      "searchSubtitle": "No threads match your search \"{{query}}\".",
+      "resetFilters": "Reset filters",
+      "noSaved": "No saved threads."
+    },
+    "byAuthor": "By {{username}}",
+    "published": "published {{time}}",
+    "saved": "saved {{time}}",
+    "remove": "Remove from favorites",
+    "toast": {
+      "removed": "Removed from favorites",
+      "removeError": "Error while removing"
+    }
+  },
+  "threads": {
+    "hideConfirm": "Do you want to hide this thread?",
+    "hideThread": "Hide thread",
+    "newMessages": "New messages",
+    "replyPlaceholder": "Post your reply...",
+    "tabs": {
+      "subscribed": "Subscribed",
+      "friends": "Friends"
+    },
+    "empty": "No threads found."
+  },
+  "errors": {
+    "network": "Network error",
+    "unauthorized": "Unauthorized",
+    "forbidden": "Access denied",
+    "notFound": "Resource not found",
+    "serverError": "Server error",
+    "timeout": "Request timeout",
+    "unknown": "Unknown error"
+  },
+  "post": {
+    "create": {
+      "title": "Title",
+      "content": "Content",
+      "placeholder": "Write something...",
+      "submit": "Post",
+      "success": "Post published!",
+      "cancel": "Cancel"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "Poll",
+      "link": "Link",
+      "thread": "Thread"
+    },
+    "actions": {
+      "like": "Like",
+      "unlike": "Unlike",
+      "comment": "Comment",
+      "share": "Share",
+      "save": "Save",
+      "unsave": "Unsave",
+      "report": "Report",
+      "delete": "Delete"
+    }
+  },
+  "verifyEmail": {
+    "otpPlaceholder": "______"
+  },
+  "admin": {
+    "translations": {
+      "searchPlaceholder": "Search keys or text..."
+    },
+    "posts": {
+      "searchPlaceholder": "Search by text or author..."
+    },
+    "users": {
+      "searchPlaceholder": "Search by username or email..."
+    }
+  },
+  "footer": {
+    "copyright": "© {{year}} VYBE Inc.",
+    "links": {
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "contact": "Contact"
+    }
+  },
+  "terms": {
+    "pageTitle": "Terms of Service",
+    "pageMeta": "Last updated: March 2026",
+    "documentLines": [],
+    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
+  },
+  "rightSidebar": {
+    "newsTitle": "VYBE News",
+    "newsSubtitle": "Join VYBE to follow topics, save threads, and connect with people.",
+    "whoToFollowTitle": "Who to follow"
+  },
+  "languageSettings": {
+    "platformLanguage": "Platform language",
+    "platformLanguageDesc": "Choose the language used across the interface.",
+    "saving": "Saving…",
+    "saveSuccess": "Saved",
+    "saveError": "Unable to save. Try again."
+  },
+  "offline": {
+    "title": "You are offline",
+    "description": "No internet connection. Some features may be unavailable.",
+    "backHome": "Back to Home",
+    "retry": "Retry",
+    "banner": "⚡ You are offline — some features are unavailable"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "Sorry, we can’t find the page you’re looking for.",
+    "backHome": "Back to Home"
+  },
+  "cookieBanner": {
+    "textBefore": "We use technical cookies to make the service work. See our",
+    "privacyLink": "Privacy Policy",
+    "textAfter": ".",
+    "decline": "Decline",
+    "accept": "Accept"
+  },
+  "activityIndicator": {
+    "dnd": "Do Not Disturb: composing a new thread",
+    "active": "Activity detected",
+    "idle": "Idle"
+  },
+  "contact": {
+    "pageTitle": "Contact us",
+    "subtitle": "Have questions or suggestions? We’re here to help.",
+    "channelsTitle": "You can reach us through these channels:",
+    "channels": {
+      "emailLabel": "Email:",
+      "twitterLabel": "Twitter/X:",
+      "addressLabel": "Address:",
+      "addressValue": "Via dell'Innovazione 42, 20100 Milan, Italy"
+    },
+    "supportHoursTitle": "Support hours",
+    "supportHoursBody": "Our support team is available Monday–Friday, 9:00–18:00 CET."
+  },
+  "privacyPolicy": {
+    "pageTitle": "Privacy Policy",
+    "pageMeta": "Last updated: March 3, 2026",
+    "document": "H2|**VYBE PRIVACY POLICY**\nP|VYBE (**we**, **us**, or the **Platform**) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect personal data in accordance with the GDPR (EU Regulation 2016/679) and applicable Italian law.\nH2|1. Data Controller\nP|The Data Controller is **VYBE Social Network**.\nP|Registered office: **[FULL ADDRESS]** — VAT/Tax ID: **[VAT]** — Email: **privacy@vybe.social** — PEC: **[PEC ADDRESS]**.\nH2|2. Personal Data We Collect\nSUB|2.1 Data you provide\nP|Registration data: username, email address, password (hashed).\nP|Profile data: profile picture, bio, and any public information you choose to share.\nP|User-generated content: posts, comments, media, reactions.\nP|Social interactions: following/followers lists.\nSUB|2.2 Data collected automatically\nP|Technical data: IP address, browser type, operating system, screen resolution.\nP|Usage data: access timestamps, pages visited, session duration, interactions.\nP|Cookies and similar technologies: session identifiers, preferences, authentication tokens (JWT in httpOnly cookies).\nP|Realtime connection data: online/offline status managed via Socket.IO.\nSUB|2.3 Special categories of data\nP|We do not intentionally collect special categories of data unless you voluntarily publish them.\nH2|3. Purposes and Legal Bases\nP|We process personal data to provide the service, authenticate users, ensure security, enable social features (follow/like/comments), send service communications, and improve the Platform.\nP|Legal bases may include performance of a contract (Art. 6(1)(b) GDPR), legitimate interest (Art. 6(1)(f)), compliance with legal obligations (Art. 6(1)(c)), and consent where required (Art. 6(1)(a)).\nH2|4. Security Measures\nP|We adopt technical and organizational measures appropriate to the risk, including password hashing, JWT authentication, secure cookies in production, CORS allowlist, input validation, monitoring, backups, and access control.\nH2|5. Data Sharing\nP|We may share data with authorized personnel and trusted processors under GDPR-compliant agreements.\nP|Examples: **Cloudinary** (media hosting), **MongoDB Atlas** (database), **[Hosting Provider]** (infrastructure).\nH2|6. International Transfers\nP|Where transfers outside the EEA occur, we rely on appropriate safeguards such as Standard Contractual Clauses or adequacy decisions.\nH2|7. Data Retention\nP|We retain data for as long as necessary for the stated purposes and as required by law; retention periods may vary by data category.\nH2|8. Your Rights\nP|You may exercise rights of access, rectification, erasure, restriction, portability, and objection, and withdraw consent where applicable.\nP|To exercise your rights, contact **privacy@vybe.social**.\nH2|9. Cookies\nP|We use cookies and similar technologies to provide and secure the service. You can manage preferences through your browser settings.\nH2|10. Contact\nP|For privacy requests, contact **privacy@vybe.social**."
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "notifications": "Notifications",
+    "messages": "Messages",
+    "profile": "Profile",
+    "settings": "Settings",
+    "create_post": "New Post",
+    "favorites": "Favorites",
+    "topics": "Topics"
+  }
+}

@@ -27,7 +27,7 @@ export const login = async (credentials) => {
 };
 
 export const signup = async (userData) => {
-  const response = await client.post('/auth/signup', userData);
+  const response = await client.post('/auth/register', userData);
   return response.data;
 };
 
@@ -73,5 +73,34 @@ export const verify2FA = async (token) => {
 
 export const disable2FA = async () => {
   const response = await client.delete('/auth/2fa/disable');
+  return response.data;
+};
+
+export const verifyEmail = async ({ email, otp }) => {
+  const response = await client.post('/auth/verify-email', { email, otp });
+  return response.data;
+};
+
+export const resendVerification = async ({ email }) => {
+  const response = await client.post('/auth/resend-verification', { email });
+  return response.data;
+};
+
+export const resendConfirmation = async ({ email }) => {
+  const response = await client.post('/auth/resend-confirmation', { email });
+  return response.data;
+};
+
+export const recoverySqChallenge = async ({ email }) => {
+  const response = await client.post('/auth/recovery/security-questions/challenge', { email });
+  return response.data;
+};
+
+export const recoverySqResetPassword = async ({ challengeToken, answers, newPassword }) => {
+  const response = await client.post('/auth/recovery/security-questions/reset', {
+    challengeToken,
+    answers,
+    newPassword,
+  });
   return response.data;
 };

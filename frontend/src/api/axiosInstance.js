@@ -10,6 +10,7 @@ let isRefreshing = false;
 let failedQueue = [];
 let csrfTokenCache = '';
 let csrfFetchedAt = 0;
+let logoutInProgress = false;
 
 const processQueue = (error, token = null) => {
   failedQueue.forEach((prom) => {
@@ -21,6 +22,19 @@ const processQueue = (error, token = null) => {
   });
   failedQueue = [];
 };
+
+const markLogoutInProgress = () => {
+  logoutInProgress = true;
+  isRefreshing = false;
+  csrfTokenCache = '';
+  csrfFetchedAt = 0;
+  processQueue(new Error('LOGOUT_IN_PROGRESS'));
+};
+
+if (typeof window !== 'undefined' && window?.addEventListener) {
+  window.addEventListener('auth:logout-intent', markLogoutInProgress);
+  window.addEventListener('auth:logout', markLogoutInProgress);
+}
 
 // Attach CSRF token proactively for mutating requests
 api.interceptors.request.use(
@@ -39,7 +53,11 @@ api.interceptors.request.use(
         const csrfUrl = `${base}/auth/csrf-token`;
         const res = await axios.get(csrfUrl, { withCredentials: true });
         csrfTokenCache =
-          res.data?.csrfToken || res.headers['x-csrf-token'] || res.headers['X-CSRF-Token'] || '';
+          res.data?.data?.token ||
+          res.data?.csrfToken ||
+          res.headers['x-csrf-token'] ||
+          res.headers['X-CSRF-Token'] ||
+          '';
         csrfFetchedAt = Date.now();
       }
       if (csrfTokenCache) {
@@ -54,13 +72,50 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const url = response?.config?.url || '';
+    if (url.includes('/auth/signin') || url.includes('/auth/refresh-token')) {
+      logoutInProgress = false;
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
     if (
+      error.response?.status === 403 &&
+      error.response?.data?.message === 'Invalid CSRF token' &&
+      !originalRequest?._csrfRetry &&
+      !originalRequest?.url?.includes('/auth/csrf-token')
+    ) {
+      originalRequest._csrfRetry = true;
+      try {
+        const base = (config.serverUrl || '').replace(/\/+$/, '');
+        const csrfRes = await axios.get(`${base}/auth/csrf-token`, { withCredentials: true });
+        const csrfToken =
+          csrfRes.data?.data?.token ||
+          csrfRes.data?.csrfToken ||
+          csrfRes.headers['x-csrf-token'] ||
+          csrfRes.headers['X-CSRF-Token'] ||
+          '';
+        if (csrfToken) {
+          csrfTokenCache = csrfToken;
+          csrfFetchedAt = Date.now();
+          if (!originalRequest.headers) originalRequest.headers = {};
+          originalRequest.headers['x-csrf-token'] = csrfToken;
+        }
+        return api(originalRequest);
+      } catch (csrfErr) {
+        return Promise.reject(csrfErr);
+      }
+    }
+
+    if (
+      !logoutInProgress &&
       error.response?.status === 401 &&
       !originalRequest._retry &&
+      !originalRequest.url?.includes('/auth/me') &&
+      !originalRequest.url?.includes('/auth/csrf-token') &&
       !originalRequest.url?.includes('/auth/refresh-token') &&
       !originalRequest.url?.includes('/auth/signin')
     ) {
@@ -78,7 +133,11 @@ api.interceptors.response.use(
       try {
         const base = (config.serverUrl || '').replace(/\/+$/, '');
         const csrfRes = await axios.get(`${base}/auth/csrf-token`, { withCredentials: true });
-        const csrfToken = csrfRes.data?.csrfToken || csrfRes.headers['x-csrf-token'] || '';
+        const csrfToken =
+          csrfRes.data?.data?.token ||
+          csrfRes.data?.csrfToken ||
+          csrfRes.headers['x-csrf-token'] ||
+          '';
 
         await axios.post(
           `${base}/auth/refresh-token`,
@@ -93,7 +152,10 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        window.dispatchEvent(new CustomEvent('auth:logout'));
+        markLogoutInProgress();
+        if (!originalRequest.url?.includes('/auth/me')) {
+          window.dispatchEvent(new CustomEvent('auth:logout'));
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

@@ -10,8 +10,29 @@ export const fetchMainFeedInitial = createAsyncThunk(
       const data = await postApi.getFeed({ limit, username });
       return { posts: data.posts, nextCursor: data.nextCursor, hasMore: data.hasMore };
     } catch (error) {
+      const status = error?.response?.status;
+      const apiCode = error?.response?.data?.code;
+      const apiMessage = error?.response?.data?.message;
+
+      if (status === 401 || status === 403) {
+        return rejectWithValue({
+          code: apiCode || 'AUTH_REQUIRED',
+          message: apiMessage || 'Authentication required',
+        });
+      }
+
+      if (status === 503) {
+        return rejectWithValue({
+          code: apiCode || 'SERVICE_UNAVAILABLE',
+          message: apiMessage || 'Service temporarily unavailable',
+        });
+      }
+
       monitoring.captureException(error, { context: 'fetchMainFeedInitial' });
-      return rejectWithValue(error.response?.data || error.message);
+      return rejectWithValue({
+        code: apiCode || 'FETCH_MAIN_FEED_ERROR',
+        message: apiMessage || error.message || 'Unknown error',
+      });
     }
   },
 );
@@ -23,8 +44,29 @@ export const fetchMainFeedMore = createAsyncThunk(
       const data = await postApi.getFeed({ limit, cursor, username });
       return { posts: data.posts, nextCursor: data.nextCursor, hasMore: data.hasMore };
     } catch (error) {
+      const status = error?.response?.status;
+      const apiCode = error?.response?.data?.code;
+      const apiMessage = error?.response?.data?.message;
+
+      if (status === 401 || status === 403) {
+        return rejectWithValue({
+          code: apiCode || 'AUTH_REQUIRED',
+          message: apiMessage || 'Authentication required',
+        });
+      }
+
+      if (status === 503) {
+        return rejectWithValue({
+          code: apiCode || 'SERVICE_UNAVAILABLE',
+          message: apiMessage || 'Service temporarily unavailable',
+        });
+      }
+
       monitoring.captureException(error, { context: 'fetchMainFeedMore' });
-      return rejectWithValue(error.response?.data || error.message);
+      return rejectWithValue({
+        code: apiCode || 'FETCH_MAIN_FEED_MORE_ERROR',
+        message: apiMessage || error.message || 'Unknown error',
+      });
     }
   },
 );

@@ -24,12 +24,14 @@ const swaggerDocument = YAML.load(fs.readFileSync(swaggerPath, 'utf8'));
 
 import logger from './utils/logger.js';
 import requestLogger from './middlewares/requestLogger.js';
+import { correlationIdMiddleware } from './middlewares/correlationId.js';
 import { metricsMiddleware, metricsAuth, metricsHandler } from './middlewares/metrics.js';
 import {
   globalLimiter,
   signinLimiter,
   authLimiter,
   passwordResetLimiter,
+  emailConfirmLimiter,
   uploadLimiter,
   searchLimiter,
 } from './middlewares/rateLimiter.js';
@@ -45,6 +47,7 @@ import healthRoutes from './routes/health.routes.js';
 import threadRoutes from './routes/thread.routes.js';
 import searchRoutes from './routes/search.routes.js';
 import messageRoutes from './routes/message.routes.js';
+import conversationRoutes from './routes/conversation.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import internalPythonRoutes from './routes/internalPython.routes.js';
 import adminRoutes from './routes/admin.routes.js';
@@ -53,23 +56,39 @@ import analyticsRoutes from './routes/analytics.routes.js';
 import adRoutes from './routes/ad.routes.js';
 import moderationRoutes from './routes/moderation.routes.js';
 import metricsRoutes from './routes/metrics.routes.js';
+import webhookRoutes from './routes/webhook.routes.js';
 import flagsRouter from './routes/flagsRouter.js';
+import pushRoutes from './routes/push.routes.js';
+import oauthRoutes from './routes/oauth.routes.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
+import { checkTokenRevocation } from './middlewares/checkTokenRevocation.js';
 import { verifyCsrf } from './middlewares/csrf.js';
 import { languageDetector } from './middlewares/languageDetector.js';
 import { ipReputationMiddleware } from './services/ipReputation.service.js';
+import { configurePassport } from './config/passport.config.js';
 
 dotenv.config();
+configurePassport();
 
 const app = express();
 app.set('etag', 'strong');
+const cspReportParser = express.json({
+  type: ['application/csp-report', 'application/reports+json', 'application/json'],
+});
 
-const frontendOrigin = (process.env.CORS_ORIGIN || '').trim() || 'http://localhost:5173';
+const corsOriginEnv = (process.env.CORS_ORIGIN || '').trim();
+const corsAllowedOrigins = corsOriginEnv
+  ? corsOriginEnv
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  : ['http://localhost:5173'];
 const backendUrlFromEnv = (process.env.BACKEND_URL || '').trim();
 
 // ─── 0. Prometheus metrics ────────────────────────────────────────────
+app.use(correlationIdMiddleware);
 app.use(metricsMiddleware);
 app.get('/metrics', metricsAuth, metricsHandler);
 app.use(requestLogger);
@@ -85,7 +104,9 @@ app.use(
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
+        scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
+        styleSrcAttr: ["'none'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: [
           "'self'",
@@ -103,6 +124,7 @@ app.use(
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],
         frameSrc: ["'none'"],
+        reportUri: ['/api/csp-report'],
         upgradeInsecureRequests: [],
       },
     },
@@ -120,21 +142,20 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/health', getHealth);
 app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {
-  app.use(
-    mongoSanitize({
-      allowDots: true,
-      replaceWith: '_',
-      onSanitize: ({ key }) => {
-        logger.warn(`[SANITIZE] chiave rimossa: ${key}`);
-      },
-    }),
-  );
+  app.use((req, _res, next) => {
+    try {
+      mongoSanitize.sanitize(req.body, { allowDots: true, replaceWith: '_' });
+      mongoSanitize.sanitize(req.params, { allowDots: true, replaceWith: '_' });
+    } catch (_e) {
+      // noop
+    }
+    next();
+  });
 }
 
 // ─── 1.6 Swagger UI ───────────────────────────────────────────────────
@@ -158,7 +179,23 @@ if (process.env.NODE_ENV === 'production') {
 // ─── 2. CORS ──────────────────────────────────────────────────────────
 app.use(
   cors({
-    origin: frontendOrigin,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (corsAllowedOrigins.includes(origin)) return callback(null, true);
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        (/^https?:\/\/localhost:\d+$/i.test(origin) ||
+          /^https?:\/\/127\.0\.0\.1:\d+$/i.test(origin) ||
+          /^https?:\/\/0\.0\.0\.0:\d+$/i.test(origin) ||
+          /^https?:\/\/10\.\d{1,3}\.\d{1,3}\.\d{1,3}:\d+$/i.test(origin) ||
+          /^https?:\/\/192\.168\.\d{1,3}\.\d{1,3}:\d+$/i.test(origin) ||
+          /^https?:\/\/172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}:\d+$/i.test(origin))
+      ) {
+        return callback(null, true);
+      }
+      if (/^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)) return callback(null, true);
+      return callback(null, false);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
@@ -178,7 +215,22 @@ app.use(express.json({ limit: '1mb' }));
 
 // Protected user info (must pass bot & IP protections)
 // DEDUP: unica registrazione /api/users/me [sprint-2]
-app.get('/api/users/me', isAuth, getMe);
+app.get('/api/users/me', isAuth, checkTokenRevocation, getMe);
+
+app.post('/api/csp-report', cspReportParser, (req, res) => {
+  const report = req.body?.['csp-report'] || req.body?.[0]?.body || req.body;
+
+  logger.warn('CSP violation report received', {
+    blockedUri: report?.['blocked-uri'] || report?.blockedURL || null,
+    documentUri: report?.['document-uri'] || report?.documentURL || null,
+    effectiveDirective: report?.['effective-directive'] || report?.effectiveDirective || null,
+    originalPolicy: report?.['original-policy'] || report?.originalPolicy || null,
+    sourceFile: report?.['source-file'] || report?.sourceFile || null,
+    violatedDirective: report?.['violated-directive'] || report?.violatedDirective || null,
+  });
+
+  return res.status(204).end();
+});
 
 app.use(
   '/public',
@@ -199,12 +251,111 @@ app.get('/.well-known/security.txt', (req, res) => {
     );
 });
 
+const templateRoot = path.join(__dirname, 'templates');
+
+async function sendTemplate(res, relativePath, replacements = {}, statusCode = 200) {
+  const abs = path.join(templateRoot, relativePath);
+  let html = await fs.promises.readFile(abs, 'utf8');
+  const merged = { csp_nonce: res.locals.cspNonce, ...replacements };
+  for (const [k, v] of Object.entries(merged)) {
+    html = html.replaceAll(`{{ ${k} }}`, String(v ?? ''));
+  }
+  return res.status(statusCode).type('html').send(html);
+}
+
+app.get('/forgot-password', async (req, res, next) => {
+  try {
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    return await sendTemplate(res, 'reset_password_request.html', {
+      title: 'Password dimenticata',
+      subtitle: 'Inserisci la tua email e ti invieremo un link di reset.',
+      button_label: 'Invia link di reset',
+      login_url: `${frontendBase}/login`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/reset-password', async (req, res, next) => {
+  try {
+    const token = String(req.query?.token || '').trim();
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    if (!token) {
+      return res.status(404).type('html').send('Not Found');
+    }
+    const { validatePasswordResetToken } = await import('./services/auth/password.service.js');
+    const out = await validatePasswordResetToken(token);
+    if (out.status === 'ok') {
+      return await sendTemplate(res, 'reset_password_form.html', {
+        token,
+        title: 'Reimposta password',
+        login_url: `${frontendBase}/login`,
+      });
+    }
+    if (out.status === 'expired') {
+      return await sendTemplate(res, 'reset_password_request.html', {
+        title: 'Link scaduto',
+        subtitle: 'Questo link non è più valido. Richiedine uno nuovo.',
+        button_label: 'Richiedi nuovo link',
+        login_url: `${frontendBase}/login`,
+      });
+    }
+    if (out.status === 'used') {
+      const message = encodeURIComponent('Password già aggiornata.');
+      return res.redirect(302, `${frontendBase}/login?message=${message}`);
+    }
+    return res
+      .status(404)
+      .type('html')
+      .send(
+        `<html><head><title>404</title></head><body><h1>Link non valido</h1><p>Il link non esiste o non è valido.</p><a href="/forgot-password">Richiedi un nuovo link</a></body></html>`,
+      );
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/reset-password-success', async (req, res, next) => {
+  try {
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    return await sendTemplate(res, 'reset_password_success.html', {
+      title: 'Password aggiornata con successo',
+      login_url: `${frontendBase}/login`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/2fa/verify', async (req, res, next) => {
+  try {
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+    const masked = String(req.query?.email || '').trim() || 'la tua email';
+    return await sendTemplate(res, 'otp_verify.html', {
+      masked_email: masked,
+      login_url: `${frontendBase}/login`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/settings/2fa', async (req, res, next) => {
+  try {
+    return await sendTemplate(res, 'settings_2fa.html', {});
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── 5. Rate Limiting ─────────────────────────────────────────────────
 if (process.env.DISABLE_RATE_LIMIT !== 'true') {
   app.use(globalLimiter);
   app.use('/api/v1/auth/signin', signinLimiter);
   app.use('/api/v1/auth', authLimiter);
-  app.use('/api/v1/auth/forgot-password', passwordResetLimiter);
+  app.use('/api/v1/auth/forgot-password', emailConfirmLimiter);
+  app.use('/api/v1/auth/resend-reset', emailConfirmLimiter);
   app.use('/api/v1/auth/request-reset', passwordResetLimiter);
   app.use('/api/v1/search', searchLimiter);
   app.use('/api/v1/posts', uploadLimiter);
@@ -214,6 +365,7 @@ if (process.env.DISABLE_RATE_LIMIT !== 'true') {
 app.use(ipReputationMiddleware);
 
 // ─── 6. Routes ────────────────────────────────────────────────────────
+app.use('/webhooks', webhookRoutes);
 app.use('/api/v1', verifyCsrf);
 app.use('/api/flags', flagsRouter);
 app.use('/api', (req, res, next) => {
@@ -223,9 +375,12 @@ app.use('/api', (req, res, next) => {
 app.use('/internal/python', internalPythonRoutes);
 app.use('/metrics', metricsRoutes);
 app.use('/api/v1/auth', noCacheMiddleware);
+app.use('/api/v1/auth', oauthRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.get('/api/v1/posts', shortCacheMiddleware, (req, res, next) => next());
 app.use('/api/v1/user', userRoutes);
+app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/push', pushRoutes);
 app.use('/api/v1/posts', postRoutes);
 app.use('/api/v1/comments', commentRoutes);
 app.use('/api/v1/threads', threadRoutes);
@@ -235,6 +390,7 @@ app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/analytics', analyticsRoutes);
 app.use('/api/v1/ads', adRoutes);
 app.use('/api/v1/messages', messageRoutes);
+app.use('/api/v1/conversations', conversationRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/media', mediaRoutes);
 app.use('/api/v1/moderation', moderationRoutes);

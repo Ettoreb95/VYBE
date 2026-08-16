@@ -21,5 +21,10 @@ const connection = {
 };
 
 export const mediaUploadQueue = redisDisabled
-  ? { add: async (_name, _data) => ({ id: `mock-media-upload-${Date.now()}` }) }
+  ? {
+      add: async (_name, _data, opts = {}) => ({
+        id: opts?.jobId || `mock-media-upload-${Date.now()}`,
+      }),
+      getJob: async (_id) => null,
+    }
   : new Queue('media-upload', { connection });

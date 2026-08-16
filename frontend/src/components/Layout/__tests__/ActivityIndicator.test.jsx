@@ -1,11 +1,34 @@
 import React from 'react';
-import { vi } from 'vitest';
+import { vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import ActivityIndicator from '../ActivityIndicator';
+import { LanguageProvider } from '../../../contexts/LanguageContext';
 import '@testing-library/jest-dom';
 
 describe('ActivityIndicator Component', () => {
   beforeEach(() => {
+    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = false;
+    globalThis.__VYBE_TEST_I18N__ = {
+      resources: {
+        it: {
+          activityIndicator: {
+            dnd: 'Non disturbare: scrittura nuovo thread in corso',
+            active: 'Attività rilevata',
+            idle: 'Inattivo',
+          },
+        },
+        en: {
+          activityIndicator: {
+            dnd: 'Do Not Disturb: composing a new thread',
+            active: 'Activity detected',
+            idle: 'Idle',
+          },
+        },
+      },
+    };
+    document.cookie = 'vybe_lang=it; Path=/';
+    document.documentElement.lang = 'it';
+    document.documentElement.dir = 'ltr';
     vi.useFakeTimers();
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => cb());
   });
@@ -14,17 +37,28 @@ describe('ActivityIndicator Component', () => {
     vi.useRealTimers();
     vi.clearAllMocks();
     delete window.setActivityIndicatorState;
+    delete globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__;
+    delete globalThis.__VYBE_TEST_I18N__;
+    document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
   });
 
   test('renders with default idle state (gray)', () => {
-    render(<ActivityIndicator />);
+    render(
+      <LanguageProvider>
+        <ActivityIndicator />
+      </LanguageProvider>,
+    );
     const indicator = screen.getByRole('status');
     expect(indicator).toHaveClass('bg-gray-400');
     expect(indicator).toHaveAttribute('aria-label', 'Inattivo');
   });
 
   test('changes to green on activity (mousemove)', () => {
-    render(<ActivityIndicator />);
+    render(
+      <LanguageProvider>
+        <ActivityIndicator />
+      </LanguageProvider>,
+    );
     const indicator = screen.getByRole('status');
 
     act(() => {
@@ -36,7 +70,11 @@ describe('ActivityIndicator Component', () => {
   });
 
   test('reverts to idle after inactivity', () => {
-    render(<ActivityIndicator />);
+    render(
+      <LanguageProvider>
+        <ActivityIndicator />
+      </LanguageProvider>,
+    );
     const indicator = screen.getByRole('status');
 
     // Trigger activity
@@ -54,7 +92,11 @@ describe('ActivityIndicator Component', () => {
   });
 
   test('throttles activity events', () => {
-    render(<ActivityIndicator />);
+    render(
+      <LanguageProvider>
+        <ActivityIndicator />
+      </LanguageProvider>,
+    );
 
     // Spy on setState or check internal logic via behavior?
     // Since we can't easily spy on internal state, we rely on the behavior.
@@ -97,7 +139,11 @@ describe('ActivityIndicator Component', () => {
   });
 
   test('manual state setting (DND) overrides activity', () => {
-    render(<ActivityIndicator />);
+    render(
+      <LanguageProvider>
+        <ActivityIndicator />
+      </LanguageProvider>,
+    );
     const indicator = screen.getByRole('status');
 
     // Set DND manually
@@ -108,7 +154,7 @@ describe('ActivityIndicator Component', () => {
     expect(indicator).toHaveClass('bg-yellow-400');
     expect(indicator).toHaveAttribute(
       'aria-label',
-      'Modalità Non Disturbare: Scrittura nuovo thread in corso',
+      'Non disturbare: scrittura nuovo thread in corso',
     );
 
     // Activity should NOT change it back to green
@@ -120,7 +166,11 @@ describe('ActivityIndicator Component', () => {
   });
 
   test('manual state setting (active) works', () => {
-    render(<ActivityIndicator />);
+    render(
+      <LanguageProvider>
+        <ActivityIndicator />
+      </LanguageProvider>,
+    );
     const indicator = screen.getByRole('status');
 
     act(() => {

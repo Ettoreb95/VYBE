@@ -3,14 +3,15 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 
 const CSRF_COOKIE_NAME = 'csrf-token';
 const ONE_HOUR_MS = 60 * 60 * 1000;
+const isProd = process.env.NODE_ENV === 'production';
 
 export const generateCsrfToken = () => crypto.randomBytes(32).toString('hex');
 
 export const setCsrfCookie = (res, token) => {
   res.cookie(CSRF_COOKIE_NAME, token, {
     httpOnly: false,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    secure: isProd,
+    sameSite: isProd ? 'None' : 'strict',
     path: '/',
     maxAge: ONE_HOUR_MS,
   });
@@ -57,9 +58,20 @@ export const verifyCsrf = (req, res, next) => {
     '/api/v1/auth/signin',
     '/api/v1/auth/signup',
     '/api/v1/auth/forgot-password',
+    '/api/v1/auth/resend-reset',
+    '/api/v1/auth/reset-password',
+    '/api/v1/auth/verify-otp',
+    '/api/v1/auth/resend-otp',
     '/api/v1/auth/request-reset',
     '/api/v1/auth/confirm-reset',
     '/api/v1/auth/verify-email',
+    '/api/v1/auth/resend-verification',
+    '/api/v1/auth/resend-confirmation',
+    '/api/v1/auth/recovery/security-questions/challenge',
+    '/api/v1/auth/recovery/security-questions/reset',
+    '/api/v1/auth/logout',
+    '/api/v1/auth/logout-all',
+    '/api/v1/auth/logout-all-devices',
   ]);
   // Dynamic exemptions
   const isAdClick = method === 'POST' && /^\/api\/v1\/ads\/[^/]+\/click$/.test(fullPath);

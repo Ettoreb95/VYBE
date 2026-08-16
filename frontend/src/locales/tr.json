@@ -1,0 +1,842 @@
+{
+  "settings": {
+    "title": "Ayarlar",
+    "loading": "Ayarlar yükleniyor...",
+    "loginRequired": "Ayarları değiştirmek için giriş yapın",
+    "saved": "Kaydedildi",
+    "tabs": {
+      "profile": "Profil",
+      "privacy": "Gizlilik",
+      "notifications": "Bildirimler",
+      "preferences": "Tercihler",
+      "account": "Hesap",
+      "language": "Dil",
+      "security": "Güvenlik",
+      "appearance": "Görünüm",
+      "danger": "Tehlike Bölgesi"
+    },
+    "account": {
+      "title": "Hesap",
+      "subtitle": "E-posta, kullanıcı adı ve şifreyi değiştir.",
+      "changeEmail": "E-postayı değiştir",
+      "changeUsername": "Kullanıcı adını değiştir",
+      "usernameUnavailable": "Kullanıcı adı kullanılamıyor",
+      "changePassword": "Şifreyi değiştir"
+    },
+    "security": {
+      "title": "Güvenlik",
+      "disable2FA": "2FA’yı devre dışı bırak",
+      "noActiveSessions": "Aktif oturum bulunamadı.",
+      "device": "Cihaz",
+      "revoke": "İptal et",
+      "accessLogs": "Giriş geçmişi",
+      "noRecentAccess": "Son giriş yok."
+    },
+    "danger": {
+      "subtitle": "Hesabını ve tüm verilerini kalıcı olarak sil.",
+      "deleteAccount": "Hesabı sil"
+    }
+  },
+  "language": {
+    "title": "Dil",
+    "subtitle": "Arayüz dilini seçin",
+    "platformLabel": "Platform Dili",
+    "saved": "Dil başarıyla kaydedildi",
+    "saving": "Kaydediliyor...",
+    "error": "Dil kaydedilirken hata oluştu",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    },
+    "names": {
+      "it": "İtalyanca",
+      "en": "İngilizce",
+      "de": "Almanca",
+      "fr": "Fransızca",
+      "es": "İspanyolca",
+      "pt-BR": "Portekizce (Brezilya)",
+      "ru": "Rusça",
+      "tr": "Türkçe",
+      "ja": "Japonca",
+      "ar": "Arapça",
+      "zh-CN": "Çince (Basitleştirilmiş)"
+    }
+  },
+  "navbar": {
+    "home": "Ana Sayfa",
+    "explore": "Keşfet",
+    "messages": "Mesajlar",
+    "notifications": "Bildirimler",
+    "profile": "Profil",
+    "settings": "Ayarlar",
+    "logout": "Çıkış yap",
+    "create_post": "Yeni gönderi",
+    "favorites": "Favoriler",
+    "topics": "Konular",
+    "status": "Durum",
+    "menu": "Menü",
+    "userMenu": "Kullanıcı menüsü"
+  },
+  "feed": {
+    "relevant": "İlgili",
+    "friends": "Arkadaşlar",
+    "newThread": "Yeni başlık",
+    "media": "Media",
+    "topic": "Konu",
+    "resetFilters": "Filtreleri sıfırla",
+    "noFriendsContent": "Arkadaşlardan içerik bulunamadı.",
+    "noRelevantContent": "İlgili başlık bulunamadı.",
+    "seenAll": "Hepsini gördünüz",
+    "createPost": "Gönderi oluştur",
+    "visibleInThreads": "{{count}} başlıkta görünüyor",
+    "publicGeneral": "Herkese açık - Genel",
+    "titleFor": "Başlık:",
+    "thinking": "Ne düşünüyorsun, {{username}}?",
+    "createPoll": "Anket oluştur",
+    "yourQuestion": "Sorunuz",
+    "option": "Seçenek",
+    "addOption": "Seçenek ekle",
+    "deadline": "Bitiş",
+    "answerType": "Yanıt türü",
+    "pollTypes": {
+      "text": "Metin",
+      "multiple": "Çoktan seçmeli",
+      "scale": "Ölçek 1-5"
+    },
+    "errors": {
+      "fileTooLarge": "Dosya çok büyük (maks. 50MB)",
+      "unsupportedFormat": "Desteklenmeyen format",
+      "commentError": "Yorum gönderilemedi. Tekrar deneyin.",
+      "voteError": "Oyunuz gönderilemedi. Tekrar deneyin.",
+      "exportError": "Sonuçlar dışa aktarılamadı. Tekrar deneyin."
+    },
+    "pollQuestionError": "Lütfen bir soru girin",
+    "pollOptionError": "Seçenekler boş olamaz",
+    "pollDeadlineError": "Bitiş tarihi gelecekte olmalı",
+    "createPostError": "Gönderi oluşturulurken hata oluştu",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "Entegrasyon",
+      "visione": "Vizyon",
+      "domanda": "Soru",
+      "fonte": "Kaynak",
+      "thread": "Başlık"
+    },
+    "newPost": "Yeni gönderi",
+    "placeholder": "Ne düşünüyorsun?",
+    "mediaLinkPlaceholder": "Bağlantıyı buraya yapıştırın (YouTube, Vimeo, SoundCloud...)",
+    "labelPlaceholder": "Etiket",
+    "like": {
+      "one": "{{count}} beğeni",
+      "other": "{{count}} beğeni"
+    },
+    "comment": {
+      "one": "{{count}} yorum",
+      "other": "{{count}} yorum"
+    },
+    "share": "Paylaş",
+    "repost": "Yeniden paylaş",
+    "noPostsYet": "Feed’inde gönderi yok",
+    "loadMore": "Daha fazla yükle",
+    "type": {
+      "insight": "Insight",
+      "poll": "Anket",
+      "link": "Bağlantı",
+      "thread": "Başlık"
+    },
+    "actions": {
+      "like": "Beğen",
+      "unlike": "Beğenmekten vazgeç",
+      "comment": "Yorum yap",
+      "share": "Paylaş",
+      "save": "Kaydet",
+      "unsave": "Kaldır",
+      "report": "Bildir",
+      "delete": "Sil"
+    },
+    "create": {
+      "title": "Başlık",
+      "content": "İçerik",
+      "placeholder": "Bir şey yaz...",
+      "submit": "Paylaş",
+      "success": "Gönderi paylaşıldı!",
+      "cancel": "İptal"
+    },
+    "pollResultsFilename": "anket",
+    "topics": {
+      "insight": "Insight"
+    },
+    "interactionScore": "Etkileşim puanı",
+    "openDiscussion": "Tartışmayı aç",
+    "removeFromFavorites": "Favorilerden kaldır",
+    "addToFavorites": "Favorilere ekle",
+    "postOptions": "Gönderi seçenekleri",
+    "commentCategory": "Yorum kategorisi",
+    "commentPlaceholder": "Bir yorum yaz...",
+    "sendComment": "Gönder",
+    "noCommentsYet": "Henüz yorum yok"
+  },
+  "threadModal": {
+    "title": "Başlık seç",
+    "errorLoading": "Başlıklar yüklenemedi.",
+    "noSubscriptions": "Hiçbir başlığa abone değilsiniz.",
+    "unknownUser": "Bilinmeyen kullanıcı"
+  },
+  "common": {
+    "metaTitle": "VYBE",
+    "metaDescription": "VYBE ile bağlan, paylaş ve büyü.",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "loading": "Yükleniyor...",
+    "error": "Hata",
+    "success": "Başarılı",
+    "confirm": "Onayla",
+    "close": "Kapat",
+    "show": "Göster",
+    "hide": "Gizle",
+    "back": "Geri",
+    "backHome": "Ana sayfaya dön",
+    "search": "Ara",
+    "noResults": "Sonuç yok",
+    "seeAll": "Tümünü gör",
+    "required": "Zorunlu",
+    "optional": "İsteğe bağlı",
+    "backToTop": "Yukarı çık",
+    "online": "Çevrimiçi",
+    "offline": "Çevrimdışı",
+    "user": "Kullanıcı",
+    "thread": "Başlık",
+    "terms": "Koşullar",
+    "cookies": "Çerezler",
+    "available": "Uygun",
+    "views": "Görüntülenme",
+    "posted_by": "Paylaşan",
+    "date_format": "{{date}} {{time}}"
+  },
+  "validation": {
+    "emailRequired": "E-posta gerekli"
+  },
+  "auth": {
+    "login": "Giriş yap",
+    "signup": "Kayıt ol",
+    "logout": "Çıkış yap",
+    "email": "Email",
+    "password": "Şifre",
+    "username": "Kullanıcı adı",
+    "forgotPassword": "Şifreni mi unuttun?",
+    "noAccount": "Hesabın yok mu?",
+    "hasAccount": "Zaten hesabın var mı?",
+    "rememberMe": "Beni hatırla",
+    "guestAccess": "Misafir erişimi",
+    "welcomeBack": "VYBE’a tekrar hoş geldin",
+    "createAccount": "Hesabını oluştur",
+    "invalidEmail": "Geçersiz email",
+    "passwordTooShort": "Şifre çok kısa",
+    "usernameTaken": "Kullanıcı adı alınmış",
+    "full_name": "Ad Soyad",
+    "confirm_password": "Şifreyi doğrula",
+    "reset_password": "Şifreyi sıfırla",
+    "login_success": "Giriş başarılı",
+    "signup_success": "Kayıt tamamlandı",
+    "logout_success": "Çıkış yapıldı",
+    "personalData": "Kişisel bilgiler",
+    "passwordStrength": {
+      "weak": "Zayıf",
+      "medium": "Orta",
+      "strong": "Güçlü"
+    },
+    "validation": {
+      "required": "Zorunlu alan",
+      "email_invalid": "Geçersiz email",
+      "password_short": "Şifre çok kısa (en az 8 karakter)",
+      "password_mismatch": "Şifreler eşleşmiyor",
+      "password_complexity": "Şifre bir büyük harf ve bir sayı içermeli",
+      "username_min": "Kullanıcı adı çok kısa (en az 3 karakter)",
+      "username_max": "Kullanıcı adı çok uzun (en fazla 20 karakter)",
+      "username_pattern": "Sadece harf, sayı ve alt çizgi"
+    },
+    "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "Şifre Kurtarma",
+      "instructions": "Email adresini gir, sıfırlama bağlantısını gönderelim.",
+      "mode": {
+        "email": "E-posta",
+        "securityQuestions": "Güvenlik soruları"
+      },
+      "sending": "Gönderiliyor...",
+      "continue": "Devam et",
+      "sendLink": "Kurtarma bağlantısı gönder",
+      "success": "Kurtarma bağlantısı için emailini kontrol et.",
+      "recoverAccount": "Hesabı kurtar",
+      "sqUnavailable": "Bu hesap için güvenlik soruları ile kurtarma kullanılabilir değil. E-posta kurtarmayı kullan.",
+      "sqExpired": "Kurtarma oturumu süresi doldu. Lütfen tekrar dene.",
+      "passwordMismatch": "Şifreler eşleşmiyor.",
+      "completeAllAnswers": "Tüm yanıtları doldurun.",
+      "newPasswordLabel": "Yeni şifre",
+      "confirmPasswordLabel": "Şifreyi doğrula",
+      "errorGeneric": "Bir hata oluştu. Daha sonra tekrar dene."
+    },
+    "securityQuestions": {
+      "questions": {
+        "birth_city": "Hangi şehirde doğdun?",
+        "first_pet": "İlk evcil hayvanının adı neydi?",
+        "first_school": "İlk okulunun adı neydi?",
+        "favorite_teacher": "En sevdiğin öğretmenin adı neydi?",
+        "childhood_nickname": "Çocukken takma adın neydi?",
+        "first_job": "İlk işin neydi?"
+      }
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "Şifreni ve hesap erişimini yönet.",
+    "passwordMismatch": "Şifreler eşleşmiyor",
+    "passwordLength": "Şifre en az 8 karakter olmalı",
+    "confirmPassword": "Şifreyi doğrula",
+    "currentPassword": "Mevcut şifre",
+    "newPassword": "Yeni şifre",
+    "changePassword": "Şifreyi değiştir",
+    "sessions": "Aktif oturumlar",
+    "logoutAll": "Tüm cihazlardan çıkış yap",
+    "deleteAccountDesc": "Hesabını ve tüm içeriklerini kalıcı olarak sil.",
+    "deleteAccountWarning": "Bu işlem geri alınamaz. Tüm verilerin, gönderilerin ve takipçilerin kalıcı olarak silinir.",
+    "deleteConfirmation": "Onaylamak için kullanıcı adını yaz",
+    "twoFactor": "İki Faktörlü Kimlik Doğrulama",
+    "twoFactorDesc": "Hesabını ikinci bir güvenlik katmanıyla koru",
+    "twoFactorNote": "Google Authenticator veya Aegis gibi bir uygulama kullan",
+    "comingSoon": "Yakında",
+    "twoFactorTitle": "İki Faktörlü Kimlik Doğrulama (2FA)",
+    "enable2FA": "2FA’yı etkinleştir",
+    "scanQR": "Google Authenticator / Aegis / Raivo ile tara:",
+    "enterCode": "6 haneli kodu gir:",
+    "codePlaceholder": "000000",
+    "2faSuccess": "2FA başarıyla etkinleştirildi!",
+    "setupError": "2FA kurulumu sırasında hata",
+    "invalidCode": "Geçersiz kod",
+    "qrAlt": "2FA için QR kodu",
+    "securityQuestions": {
+      "answerPlaceholder": "Yanıt"
+    }
+  },
+  "profileForm": {
+    "name": "Ad",
+    "surname": "Soyad",
+    "birthDate": "Doğum tarihi",
+    "age": "Yaş",
+    "sex": "Cinsiyet",
+    "select": "Seç...",
+    "male": "Erkek",
+    "female": "Kadın",
+    "other": "Diğer",
+    "country": "Ülke",
+    "profession": "Meslek",
+    "bio": "Bio",
+    "invalidFormat": "Geçersiz format. JPG, PNG, GIF veya WEBP kullanın.",
+    "fileTooLarge": "Dosya çok büyük. Maks. 5MB.",
+    "validation": {
+      "nameRequired": "Ad zorunlu",
+      "nameMin": "Ad çok kısa",
+      "lettersOnly": "Sadece harf",
+      "surnameRequired": "Soyad zorunlu",
+      "surnameMin": "Soyad çok kısa",
+      "ageRequired": "Yaş zorunlu",
+      "ageNumber": "Yaş sayı olmalı",
+      "ageMin": "En az 16 yaşında olmalısın",
+      "ageMax": "Geçersiz yaş",
+      "ageInteger": "Yaş tam sayı olmalı",
+      "sexRequired": "Cinsiyet zorunlu",
+      "sexInvalid": "Geçersiz cinsiyet",
+      "countryRequired": "Ülke zorunlu",
+      "countryInvalid": "Geçersiz ülke kodu",
+      "usernameRequired": "Kullanıcı adı zorunlu",
+      "usernameMin": "Kullanıcı adı çok kısa",
+      "bioMax": "Bio çok uzun (en fazla 160 karakter)"
+    }
+  },
+  "profile": {
+    "editProfile": "Profili düzenle",
+    "profilePhotoAlt": "Profil fotoğrafı",
+    "coverAlt": "Kapak görseli",
+    "mediaAlt": "Profil medyası",
+    "noMedia": "Gösterilecek medya yok",
+    "followers": "Takipçiler",
+    "following": "Takip edilen",
+    "posts": "Gönderiler",
+    "bio": "Bio",
+    "joinedDate": "{{date}} tarihinde katıldı",
+    "noPostsYet": "Henüz gönderi yok",
+    "followButton": "Takip et",
+    "unfollowButton": "Takibi bırak",
+    "messageButton": "Mesaj",
+    "followAction": "Takip et",
+    "followingAction": "Takip ediliyor",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "Konum",
+    "website": "Web sitesi",
+    "joined": "Katıldı",
+    "no_posts": "Gönderi yok",
+    "follow": "Takip et",
+    "unfollow": "Takibi bırak",
+    "loadError": "Profil yüklenirken hata",
+    "followed": "{{username}} kullanıcısını takip etmeye başladın",
+    "unfollowed": "{{username}} kullanıcısını takip etmeyi bıraktın",
+    "notFound": "Profil bulunamadı",
+    "noBio": "Bio yok",
+    "changeAvatar": "Avatarı değiştir",
+    "linkCopied": "Profil bağlantısı kopyalandı",
+    "message": "Mesaj",
+    "blockUser": "Kullanıcıyı engelle",
+    "reportUser": "Kullanıcıyı bildir",
+    "threads": "Başlıklar",
+    "likes": "Beğeniler",
+    "media": "Medya",
+    "noLikes": "Gösterilecek beğeni yok",
+    "noPosts": "Gösterilecek gönderi yok",
+    "createFirstPost": "İlk gönderini oluştur",
+    "noThreads": "Gösterilecek başlık yok",
+    "userBlocked": "Bu kullanıcı engellendi"
+  },
+  "explore": {
+    "title": "Keşfet",
+    "subtitle": "Başlıkları, konuları ve kişileri keşfet.",
+    "trending": "Gündem",
+    "suggested": "Senin için önerilenler",
+    "searchPlaceholder": "VYBE’da ara",
+    "topics": "Konular",
+    "people": "Kişiler",
+    "noResults": "Sonuç bulunamadı",
+    "resultsFor": "Sonuçlar:",
+    "noResultsDesc": "\"{{query}}\" için sonuç bulunamadı",
+    "resetFilters": "Filtreleri sıfırla",
+    "action": {
+      "loadMore": "Daha fazla yükle",
+      "visitProfile": "Profili görüntüle"
+    },
+    "empty": {
+      "noUsers": "Şu anda keşfedilecek kullanıcı yok",
+      "noNewThreads": "Şu anda yeni başlık yok.",
+      "changeFilters": "Daha fazlasını görmek için filtreleri değiştirmeyi dene."
+    },
+    "filters": {
+      "forYou": "Senin için",
+      "trending": "Gündem"
+    },
+    "affinity": {
+      "commonThreads": "{{count}} ortak başlık",
+      "interests": "İlgi alanları"
+    },
+    "timeRange": {
+      "all": "Tüm zamanlar",
+      "month": "Bu ay",
+      "week": "Bu hafta"
+    },
+    "tabs": {
+      "similarPeople": "Benzer kişiler",
+      "discoverPeople": "Kişileri keşfet"
+    },
+    "addInterests": "Sana benzeyen kişileri bulmak için ilgi alanları ekle",
+    "editInterests": "İlgi alanlarını düzenle"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "subtitle": "Aktivitelerinden haberdar ol.",
+    "markAllRead": "Tümünü okundu işaretle",
+    "unread": "Okunmamış",
+    "empty": "Bildirim yok",
+    "muteAll": "Tüm bildirimleri sessize al",
+    "muteAllDesc": "Tüm bildirimleri geçici olarak duraklat.",
+    "pushTitle": "Push bildirimleri",
+    "browserPush": "Tarayıcı push",
+    "browserPushDesc": "Tarayıcıda push bildirimleri al.",
+    "mobilePush": "Mobil push",
+    "emailTitle": "E-posta bildirimleri",
+    "weeklyDigest": "Haftalık özet",
+    "weeklyDigestDesc": "E-posta ile haftalık özet al.",
+    "securityAlerts": "Güvenlik uyarıları",
+    "activityTitle": "Aktivite",
+    "activity": {
+      "likes": "Beğeniler",
+      "comments": "Yorumlar"
+    },
+    "followRequests": "Takip istekleri",
+    "followedPosts": "Takip ettiğin kişilerin gönderileri",
+    "types": {
+      "like": "gönderini beğendi",
+      "comment": "gönderine yorum yaptı",
+      "follow": "seni takip etmeye başladı",
+      "mention": "senden bahsetti",
+      "repost": "gönderini yeniden paylaştı"
+    }
+  },
+  "messages": {
+    "title": "Mesajlar",
+    "newMessage": "Yeni mesaj",
+    "searchConversations": "Konuşmalarda ara...",
+    "typing": "Yazıyor…",
+    "typeMessage": "Mesaj yaz...",
+    "send": "Gönder",
+    "empty": "Mesaj yok",
+    "noConversationSelected": "Bir konuşma seç",
+    "online": "Çevrimiçi",
+    "offline": "Çevrimdışı",
+    "lastSeen": "Son görülme {{time}}",
+    "noConversationsFound": "Konuşma bulunamadı",
+    "noRecentConversations": "Yakın zamanda konuşma yok"
+  },
+  "privacy": {
+    "title": "Gizlilik",
+    "subtitle": "Gizliliğini yönet",
+    "publicProfile": "Herkese açık profil",
+    "publicProfileDesc": "Herkes gönderilerini ve profilini görebilir",
+    "showEmail": "Email’i göster",
+    "showEmailDesc": "Profilde email adresini göster",
+    "allowMessages": "Mesajlara izin ver",
+    "allowMessagesDesc": "Herkes sana direkt mesaj gönderebilir",
+    "allowFollow": "Takibe izin ver",
+    "allowFollowDesc": "Herkes seni takip edebilir",
+    "postVisibility": "Gönderi görünürlüğü",
+    "postVisibilityDesc": "Gönderilerini kimlerin görebileceğini seç.",
+    "commentVisibility": "Yorum görünürlüğü",
+    "commentVisibilityDesc": "Gönderilerine kimlerin yorum yapabileceğini seç.",
+    "tagApproval": "Etiket onayı",
+    "options": {
+      "public": "Herkese açık",
+      "private": "Gizli",
+      "everyone": "Herkes",
+      "onlyMe": "Sadece ben",
+      "nobody": "Hiç kimse",
+      "requireApproval": "Onay gerektir",
+      "allowAlways": "Her zaman izin ver"
+    }
+  },
+  "uiPreferences": {
+    "title": "Arayüz Tercihleri",
+    "subtitle": "VYBE görünümünü özelleştir",
+    "appearance": "Görünüm",
+    "appearanceDesc": "Tercih ettiğin temayı seç.",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Sistem",
+    "accentColor": "Ana renk",
+    "accentColorDesc": "Butonların ve aktif öğelerin rengini özelleştir",
+    "hapticFeedback": "Titreşim geri bildirimi",
+    "hapticDesc": "Dokunuşta titreşim",
+    "reduceMotion": "Animasyonları azalt",
+    "reduceMotionDesc": "Görsel yorgunluğu azaltmak için geçişleri ve animasyonları kapat",
+    "linkPreviews": "Bağlantı önizlemeleri",
+    "linkPreviewsDesc": "Gönderilerde bağlantı önizlemelerini göster",
+    "density": "Feed yoğunluğu",
+    "densityDesc": "Feed’deki gönderiler arasındaki boşluğu ayarla",
+    "densityCompact": "Kompakt",
+    "densityComfortable": "Normal",
+    "densityCozy": "Rahat",
+    "feedLayout": "Feed düzeni",
+    "feedLayoutDesc": "Gönderileri kart ya da liste olarak göster",
+    "feedLayoutCard": "Kart",
+    "feedLayoutList": "Liste",
+    "language": "Dil",
+    "languageDesc": "Arayüz dilini seç",
+    "fontSize": "Metin boyutu",
+    "fontSizeDesc": "Uygulama genelinde metin boyutunu ayarla",
+    "fontSmall": "Küçük",
+    "fontMedium": "Normal",
+    "fontLarge": "Büyük"
+  },
+  "time": {
+    "yearsAgo": "{{count}} yıl önce",
+    "monthsAgo": "{{count}} ay önce",
+    "daysAgo": "{{count}} gün önce",
+    "hoursAgo": "{{count}} saat önce",
+    "minutesAgo": "{{count}} dk önce",
+    "secondsAgo": "{{count}} sn önce"
+  },
+  "topics": {
+    "all": "Tüm konular",
+    "scrollLeft": "Sola kaydır",
+    "scrollRight": "Sağa kaydır",
+    "page": {
+      "title": "Konular",
+      "subtitle": "Kategorileri keşfet ve tartışmalara katıl.",
+      "filters": {
+        "all": "Tümü",
+        "trending": "Trend",
+        "followed": "Takip edilen"
+      },
+      "trendingSection": "Trend",
+      "trendingBadge": "Trend",
+      "followAction": "Takip et",
+      "unfollowAction": "Takibi bırak",
+      "listTitleFollowed": "Takip ettiğin konular",
+      "listTitleAll": "Tüm kategoriler",
+      "followers": "takipçi",
+      "empty": {
+        "searchTitle": "Konu bulunamadı",
+        "searchSubtitle": "\"{{query}}\" ile eşleşen konu yok",
+        "clearSearch": "Aramayı temizle",
+        "followedEmpty": "Henüz hiçbir konu takip etmiyorsun.",
+        "exploreTopics": "Konuları keşfet",
+        "noTopics": "Konu yok."
+      }
+    },
+    "items": {
+      "tech": {
+        "name": "Teknoloji",
+        "description": "Teknoloji, gadget ve yazılım dünyasından son gelişmeler."
+      },
+      "ai": {
+        "name": "Yapay Zekâ",
+        "description": "Yapay zekâ, Machine Learning ve otomasyonun geleceği."
+      },
+      "art": {
+        "name": "Sanat",
+        "description": "Resim, heykel, dijital sanat ve görsel yaratıcılık."
+      },
+      "music": {
+        "name": "Müzik",
+        "description": "Albüm, konser, enstrüman ve müzik teorisi üzerine tartışmalar."
+      },
+      "gaming": {
+        "name": "Oyun",
+        "description": "Video oyunları, e-spor, incelemeler ve oyuncu toplulukları."
+      },
+      "crypto": {
+        "name": "Kripto",
+        "description": "Bitcoin, Ethereum, DeFi ve kripto para evreni."
+      },
+      "startups": {
+        "name": "Girişimler",
+        "description": "Girişimcilik, yatırım sermayesi ve başarı hikâyeleri."
+      },
+      "design": {
+        "name": "Tasarım",
+        "description": "UI/UX, grafik tasarım, mimari ve görsel trendler."
+      },
+      "politics": {
+        "name": "Politika",
+        "description": "Siyasi gündem, tartışmalar ve sosyoekonomik analizler."
+      },
+      "science": {
+        "name": "Bilim",
+        "description": "Bilimsel keşifler, uzay, biyoloji ve araştırma."
+      }
+    }
+  },
+  "favorites": {
+    "title": "Favoriler",
+    "savedCount": {
+      "zero": "{{count}} kayıtlı tartışma",
+      "one": "{{count}} kayıtlı tartışma",
+      "other": "{{count}} kayıtlı tartışma"
+    },
+    "sort": {
+      "label": "Sırala",
+      "values": {
+        "title": "Başlık",
+        "topic": "Konu",
+        "data": "Tarih",
+        "autore": "Yazar"
+      }
+    },
+    "order": {
+      "asc": "Artan sıralama",
+      "desc": "Azalan sıralama"
+    },
+    "errors": {
+      "loadFailed": "Favoriler yüklenemedi. Daha sonra tekrar dene."
+    },
+    "retry": "Tekrar dene",
+    "empty": {
+      "searchTitle": "Sonuç bulunamadı",
+      "searchSubtitle": "\"{{query}}\" aramana uyan tartışma yok.",
+      "resetFilters": "Filtreleri sıfırla",
+      "noSaved": "Kayıtlı tartışma yok."
+    },
+    "byAuthor": "{{username}} tarafından",
+    "published": "{{time}} yayınlandı",
+    "saved": "{{time}} kaydedildi",
+    "remove": "Favorilerden kaldır",
+    "toast": {
+      "removed": "Favorilerden kaldırıldı",
+      "removeError": "Kaldırma sırasında hata"
+    }
+  },
+  "threads": {
+    "hideConfirm": "Bu başlığı gizlemek istiyor musun?",
+    "hideThread": "Başlığı gizle",
+    "newMessages": "Yeni mesajlar",
+    "replyPlaceholder": "Yanıtını paylaş...",
+    "tabs": {
+      "subscribed": "Abonelikler",
+      "friends": "Arkadaşlar"
+    },
+    "empty": "Hiç tartışma bulunamadı."
+  },
+  "errors": {
+    "network": "Ağ hatası",
+    "unauthorized": "Yetkisiz",
+    "forbidden": "Erişim reddedildi",
+    "notFound": "Kaynak bulunamadı",
+    "serverError": "Sunucu hatası",
+    "timeout": "İstek zaman aşımı",
+    "unknown": "Bilinmeyen hata"
+  },
+  "post": {
+    "create": {
+      "title": "Başlık",
+      "content": "İçerik",
+      "placeholder": "Bir şey yaz...",
+      "submit": "Paylaş",
+      "success": "Gönderi paylaşıldı!",
+      "cancel": "İptal"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "Anket",
+      "link": "Bağlantı",
+      "thread": "Başlık"
+    },
+    "actions": {
+      "like": "Beğen",
+      "unlike": "Beğenmekten vazgeç",
+      "comment": "Yorum yap",
+      "share": "Paylaş",
+      "save": "Kaydet",
+      "unsave": "Kaldır",
+      "report": "Bildir",
+      "delete": "Sil"
+    }
+  },
+  "verifyEmail": {
+    "otpPlaceholder": "______"
+  },
+  "admin": {
+    "translations": {
+      "searchPlaceholder": "Anahtarları veya metni ara..."
+    },
+    "posts": {
+      "searchPlaceholder": "Metne veya yazara göre ara..."
+    },
+    "users": {
+      "searchPlaceholder": "Kullanıcı adına veya e-postaya göre ara..."
+    }
+  },
+  "footer": {
+    "links": {
+      "privacy": "Gizlilik Politikası",
+      "terms": "Hizmet Şartları",
+      "contact": "İletişim"
+    },
+    "copyright": "© {{year}} VYBE Inc."
+  },
+  "rightSidebar": {
+    "newsTitle": "VYBE Haberleri",
+    "newsSubtitle": "Konuları takip etmek, thread'leri kaydetmek ve insanlarla bağlantı kurmak için VYBE'ye katılın.",
+    "whoToFollowTitle": "Kimi takip etmeli"
+  },
+  "languageSettings": {
+    "platformLanguage": "Platform dili",
+    "platformLanguageDesc": "Arayüz genelinde kullanılacak dili seç.",
+    "saving": "Kaydediliyor…",
+    "saveSuccess": "Kaydedildi",
+    "saveError": "Kaydedilemedi. Tekrar deneyin."
+  },
+  "offline": {
+    "title": "Çevrimdışısın",
+    "description": "İnternet bağlantısı yok. Bazı özellikler kullanılamayabilir.",
+    "backHome": "Ana sayfaya dön",
+    "retry": "Tekrar dene",
+    "banner": "⚡ Çevrimdışısın — bazı özellikler kullanılamıyor"
+  },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "description": "Üzgünüz, aradığınız sayfayı bulamadık.",
+    "backHome": "Ana sayfaya dön"
+  },
+  "cookieBanner": {
+    "textBefore": "Hizmetin çalışması için teknik çerezler kullanıyoruz. Bkz.",
+    "privacyLink": "Gizlilik Politikası",
+    "textAfter": ".",
+    "decline": "Reddet",
+    "accept": "Kabul et"
+  },
+  "activityIndicator": {
+    "dnd": "Rahatsız Etmeyin: yeni bir başlık yazılıyor",
+    "active": "Etkinlik algılandı",
+    "idle": "Boşta"
+  },
+  "contact": {
+    "pageTitle": "İletişim",
+    "subtitle": "Soruların veya önerilerin mi var? Yardım etmek için buradayız.",
+    "channelsTitle": "Bu kanallardan bize ulaşabilirsiniz:",
+    "channels": {
+      "emailLabel": "E-posta:",
+      "twitterLabel": "Twitter/X:",
+      "addressLabel": "Adres:",
+      "addressValue": "Via dell'Innovazione 42, 20100 Milan, Italy"
+    },
+    "supportHoursTitle": "Destek saatleri",
+    "supportHoursBody": "Destek ekibimiz Pazartesi–Cuma, 9:00–18:00 CET arasında hizmet verir."
+  },
+  "privacyPolicy": {
+    "pageTitle": "Gizlilik Politikası",
+    "pageMeta": "Son güncelleme: 3 Mart 2026",
+    "document": "H2|**VYBE GİZLİLİK POLİTİKASI**\nP|VYBE (**biz**, **bize** veya **Platform**) gizliliğinizi korumayı taahhüt eder. Bu Gizlilik Politikası, GDPR (AB 2016/679) ve uygulanabilir İtalyan hukuku uyarınca kişisel verileri nasıl topladığımızı, kullandığımızı, sakladığımızı ve koruduğumuzu açıklar.\nH2|1. Veri sorumlusu\nP|Veri sorumlusu **VYBE Social Network**’tür.\nP|Merkez: **[FULL ADDRESS]** — Vergi/VAT: **[VAT]** — E-posta: **privacy@vybe.social** — PEC: **[PEC ADDRESS]**.\nH2|2. Topladığımız kişisel veriler\nSUB|2.1 Sizin sağladığınız veriler\nP|Kayıt verileri: kullanıcı adı, e-posta adresi, şifre (hash).\nP|Profil verileri: profil fotoğrafı, bio ve paylaşmayı seçtiğiniz diğer herkese açık bilgiler.\nP|Kullanıcı içeriği: gönderiler, yorumlar, medya, tepkiler.\nP|Sosyal etkileşimler: takip eden/takipçi listeleri.\nSUB|2.2 Otomatik toplanan veriler\nP|Teknik veriler: IP adresi, tarayıcı türü, işletim sistemi, ekran çözünürlüğü.\nP|Kullanım verileri: erişim zamanları, ziyaret edilen sayfalar, oturum süresi, etkileşimler.\nP|Çerezler ve benzeri teknolojiler: oturum kimlikleri, tercihler, kimlik doğrulama token’ları (httpOnly çerezlerde JWT).\nP|Gerçek zamanlı bağlantı verileri: Socket.IO ile yönetilen çevrimiçi/çevrimdışı durumu.\nSUB|2.3 Özel nitelikli veriler\nP|Özel nitelikli verileri kasıtlı olarak toplamıyoruz; yalnızca siz gönüllü olarak paylaşırsanız işlenebilir.\nH2|3. Amaçlar ve hukuki dayanaklar\nP|Kişisel verileri hizmeti sağlamak, kullanıcı doğrulamak, güvenliği sağlamak, sosyal özellikleri (takip/beğeni/yorum) etkinleştirmek, hizmet bildirimleri göndermek ve Platformu iyileştirmek için işleriz.\nP|Hukuki dayanaklar; sözleşmenin ifası (GDPR 6(1)(b)), meşru menfaat (6(1)(f)), yasal yükümlülük (6(1)(c)) ve gerekli hallerde rıza (6(1)(a)) olabilir.\nH2|4. Güvenlik önlemleri\nP|Risklere uygun teknik ve idari önlemler uygularız: şifre hashleme, JWT kimlik doğrulama, üretimde güvenli çerezler, CORS allowlist, giriş doğrulama, izleme, yedekleme ve erişim kontrolü.\nH2|5. Veri paylaşımı\nP|Verileri, GDPR uyumlu sözleşmeler kapsamında yetkili personel ve güvenilir işleyicilerle paylaşabiliriz.\nP|Örnekler: **Cloudinary** (medya barındırma), **MongoDB Atlas** (veritabanı), **[Hosting Provider]** (altyapı).\nH2|6. Uluslararası aktarım\nP|AEA dışına aktarım gerektiğinde Standart Sözleşme Maddeleri veya yeterlilik kararları gibi uygun güvencelere dayanırız.\nH2|7. Saklama süreleri\nP|Verileri amaçlar için gerekli olduğu sürece ve yasal gerekliliklere uygun olarak saklarız; süreler veri kategorisine göre değişebilir.\nH2|8. Haklarınız\nP|Erişim, düzeltme, silme, kısıtlama, taşınabilirlik ve itiraz haklarınızı kullanabilir; uygun durumlarda rızanızı geri çekebilirsiniz.\nP|Haklarınızı kullanmak için **privacy@vybe.social** adresine yazın.\nH2|9. Çerezler\nP|Hizmeti sunmak ve güvence altına almak için çerezler ve benzeri teknolojiler kullanırız. Tercihlerinizi tarayıcı ayarlarından yönetebilirsiniz.\nH2|10. İletişim\nP|Gizlilik talepleri için **privacy@vybe.social** ile iletişime geçin."
+  },
+  "terms": {
+    "pageTitle": "Hizmet Şartları",
+    "pageMeta": "Son güncelleme: Mart 2026",
+    "documentLines": [
+      "H2|**KULLANIM ŞARTLARI**",
+      "SUB|VYBE PLATFORMU",
+      "P|**Sürüm:** 1.0 **Yürürlük tarihi:** 03/03/2026 **Son güncelleme:** 04/03/2026",
+      "SUB|1. GİRİŞ VE KABUL",
+      "P|Bu Şartlar, VYBE'ye (**Platform**, **Hizmet**) erişimi ve kullanımını ve ilgili dağıtımları düzenler[1].",
+      "P|Platform, **[SAHİP ADI]** tarafından işletilmektedir; adres: **[ADRES]**, vergi/KDV no: **[KOD]** (**Sahip**, **biz**).",
+      "P|⚠️ **VYBE'ye kayıt olarak ve kullanarak bu Şartları, Gizlilik Politikasını ve Çerez Politikasını tamamen kabul edersiniz.** Herhangi bir maddeyi kabul etmiyorsanız Hizmeti derhal kullanmayı bırakmalısınız.",
+      "SUB|2. TANIMLAR (ÖZET)",
+      "P|Kullanıcı: kayıtlı kişi. İçerik: gönderiler, yorumlar ve medya. Hesap: giriş bilgileri. Akış: içerik akışı. JWT: httpOnly çerezde kimlik doğrulama belirteci.",
+      "SUB|3. HESAP VE GÜVENLİK",
+      "P|Kayıt için en az **16 yaşında** olmanız (GDPR Md. 8)[2] ve **doğru/güncel** bilgi vermeniz gerekir.",
+      "P|Kimlik bilgilerini paylaşmak, sahte hesap açmak, izinsiz bot/scraping kullanmak veya hesabı devretmek yasaktır.",
+      "P|⚠️ Şüpheli erişim durumunda **[GÜVENLİK E-POSTA]** adresinden bize bildirin.",
+      "SUB|4. PLATFORMUN KULLANIMI",
+      "P|Metin ve görsel/video paylaşabilir, yorum yapabilir, beğenebilir, profilleri takip edebilir ve gerçek zamanlı bildirimler alabilirsiniz (Socket.IO).",
+      "P|Yasadışı içerik (şiddet, terör, CSAM), ayrımcı/iftira, zararlı yazılım, spam/phishing veya üçüncü kişilerin kişisel verilerini izinsiz yayınlamak kesinlikle yasaktır[3].",
+      "SUB|5. FİKRİ MÜLKİYET",
+      "P|İçerik yayınlayarak, Sahibe içeriği barındırmak ve platformda göstermek için dünya çapında, münhasır olmayan ve ücretsiz bir lisans verirsiniz. İçerik silinince lisans biter; teknik yedekler **30 gün** tutulabilir.",
+      "P|Kaynak kodu, tasarım, logo ve veritabanları Sahibe aittir; yazılı izin olmadan çoğaltma/tersine mühendislik yasaktır[4].",
+      "SUB|6. SORUMLULUK SINIRLAMASI",
+      "P|VYBE \"olduğu gibi\" ve \"mevcut olduğu şekilde\" sunulur. Kesintisiz çalışma veya hatasızlık garantisi verilmez.",
+      "P|Yasanın izin verdiği ölçüde, üçüncü taraf içeriklerinden ve dolaylı zararlardan sorumlu değiliz; toplam sorumluluk limiti **€100**'dür.",
+      "SUB|7. DEĞİŞİKLİKLER VE HİZMETİN DURDURULMASI",
+      "P|Şartları güncelleyebiliriz; önemli değişiklikler uygulama içi ve/veya e‑posta ile bildirilir. Bildirimden **30 gün** sonra kullanım devam ederse kabul edilmiş sayılır[6].",
+      "P|Hizmeti askıya alabilir veya sonlandırabiliriz. 📦 Kapanış halinde verilerinizi 60 gün içinde (JSON/CSV) dışa aktarabilirsiniz.",
+      "SUB|8. TAZMİNAT",
+      "P|Şart ihlali veya paylaştığınız içerik nedeniyle doğan taleplerde Sahibi tazmin etmeyi kabul edersiniz.",
+      "SUB|9. UYGULANACAK HUKUK",
+      "P|Bu Şartlar İtalyan hukukuna tabidir. Tüketiciler için yetkili mahkeme tüketicinin yerleşim yeridir (Art. 66-bis)[7].",
+      "SUB|10. İLETİŞİM",
+      "P|Destek: [DESTEK E-POSTA] • Gizlilik: [EMAIL PRIVACY] • DMCA: [EMAIL DMCA] • Güvenlik: [GÜVENLİK E-POSTA] • Adres: [SOKAK, PK, ŞEHİR]",
+      "SUB|TEKNİK EK (ÖZET)",
+      "P|Arayüz: React 18 + Vite • Sunucu: Node.js + Express • Veritabanı: MongoDB • Kimlik doğrulama: JWT • Gerçek zamanlı: Socket.IO • Medya: Cloudinary • Yükleme: Multer"
+    ],
+    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Keşfet",
+    "notifications": "Bildirimler",
+    "messages": "Mesajlar",
+    "profile": "Profil",
+    "settings": "Ayarlar",
+    "create_post": "Yeni gönderi",
+    "favorites": "Favoriler",
+    "topics": "Konular"
+  }
+}

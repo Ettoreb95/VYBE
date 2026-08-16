@@ -1,11 +1,13 @@
 import express from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
-import { upload } from '../middlewares/multer.js';
+import { checkTokenRevocation } from '../middlewares/checkTokenRevocation.js';
+import { uploadAvatar } from '../middlewares/uploadMiddleware.js';
 import privacyRouter from './privacy.routes.js';
 import {
   getSettings,
   updateSettings,
   updateProfile,
+  changePassword,
   checkUsername,
   getUserProfile,
   followUser,
@@ -21,10 +23,17 @@ import {
 } from '../controllers/user.controllers.js';
 import { deleteAccount } from '../controllers/user.delete.controllers.js';
 import { blockUser, unblockUser, muteUser, unmuteUser } from '../controllers/block.controllers.js';
+import {
+  getSecurityQuestionsStatus,
+  setSecurityQuestions,
+  disableSecurityQuestions,
+} from '../controllers/securityQuestions.controllers.js';
 import { authLimiter } from '../middlewares/rateLimiter.js';
 import cacheRoute from '../middlewares/cacheMiddleware.js';
 
 const router = express.Router();
+
+router.get('/check-username', checkUsername);
 
 router.use(isAuth); // Protect all routes
 router.use('/privacy', privacyRouter);
@@ -32,8 +41,11 @@ router.use('/privacy', privacyRouter);
 router.get('/settings', getSettings);
 router.post('/settings', updateSettings);
 router.put('/profile', updateProfile);
-router.post('/profile-image', upload.single('profileImage'), uploadProfileImage);
-router.get('/check-username', checkUsername);
+router.put('/change-password', checkTokenRevocation, changePassword);
+router.post('/profile-image', uploadAvatar.single('profileImage'), uploadProfileImage);
+router.get('/security-questions/status', getSecurityQuestionsStatus);
+router.post('/security-questions', setSecurityQuestions);
+router.delete('/security-questions', disableSecurityQuestions);
 router.post('/follow/:id', authLimiter, followUser);
 router.post('/unfollow/:id', authLimiter, unfollowUser);
 router.get('/followers/:id', getFollowers);

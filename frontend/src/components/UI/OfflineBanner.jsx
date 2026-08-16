@@ -1,7 +1,9 @@
 import { usePWA } from '../../hooks/usePWA';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 export function OfflineBanner() {
   const { isOnline } = usePWA();
+  const { t } = useLanguage();
   if (isOnline) return null;
   return (
     <div
@@ -18,7 +20,7 @@ export function OfflineBanner() {
         fontSize: '14px',
       }}
     >
-      ⚡ Sei offline — alcune funzionalità non sono disponibili
+      {t('offline.banner')}
     </div>
   );
 }

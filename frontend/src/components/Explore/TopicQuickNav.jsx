@@ -1,7 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { MOCK_TOPICS } from '../../data/mockTopics';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
 import PropTypes from 'prop-types';
 import { useLanguage } from '../../contexts/LanguageContext';
 
@@ -19,16 +18,6 @@ const TopicQuickNav = ({ currentTopicId }) => {
     return `/topics/${topicId}?${params.toString()}`;
   };
 
-  const scroll = (direction) => {
-    if (scrollContainerRef.current) {
-      const scrollAmount = 300;
-      scrollContainerRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth',
-      });
-    }
-  };
-
   // Auto-scroll to active item on mount
   useEffect(() => {
     if (scrollContainerRef.current && currentTopicId) {
@@ -43,25 +32,7 @@ const TopicQuickNav = ({ currentTopicId }) => {
   }, [currentTopicId]);
 
   return (
-    <div className="relative group">
-      {/* Scroll Buttons (Desktop) */}
-      <button
-        onClick={() => scroll('left')}
-        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-1 bg-[var(--bg-surface)]/80 backdrop-blur-sm border border-[var(--border-subtle)] rounded-full shadow-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center justify-center"
-        aria-label={t('topics.scrollLeft')}
-      >
-        <ChevronLeft size={16} />
-      </button>
-
-      <button
-        onClick={() => scroll('right')}
-        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-1 bg-[var(--bg-surface)]/80 backdrop-blur-sm border border-[var(--border-subtle)] rounded-full shadow-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center justify-center"
-        aria-label={t('topics.scrollRight')}
-      >
-        <ChevronRight size={16} />
-      </button>
-
-      {/* Scrollable List */}
+    <div className="relative">
       <div
         ref={scrollContainerRef}
         className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-2 px-1 mask-linear-fade"
@@ -96,8 +67,14 @@ const TopicQuickNav = ({ currentTopicId }) => {
                             }
                         `}
           >
-            <span>{topic.emoji}</span>
-            <span>{topic.name}</span>
+            <topic.icon
+              size={16}
+              role="img"
+              aria-hidden={false}
+              aria-label={t(`topics.items.${topic.id}.name`, undefined, topic.name)}
+              className="shrink-0"
+            />
+            <span>{t(`topics.items.${topic.id}.name`, undefined, topic.name)}</span>
           </NavLink>
         ))}
       </div>

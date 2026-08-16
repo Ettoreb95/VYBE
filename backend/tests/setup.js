@@ -88,9 +88,10 @@ jest.mock('../config/redis.js', () => {
 });
 
 beforeAll(async () => {
-  // Only use external MONGO_URI if explicitly in CI environment or forced
-  // This prevents local .env file from breaking tests when local Mongo is not running
-  const useRealMongo = process.env.CI === 'true' || process.env.FORCE_REAL_MONGO === 'true';
+  // Use an external Mongo only when explicitly requested.
+  // `CI=true` is not enough because the default test environment relies on
+  // mongodb-memory-server and `.env.test` may contain placeholder URIs.
+  const useRealMongo = process.env.FORCE_REAL_MONGO === 'true';
 
   if (useRealMongo && process.env.MONGO_URI) {
     if (mongoose.connection.readyState === 0) {
@@ -103,7 +104,9 @@ beforeAll(async () => {
     // We need to unset MONGO_URI if it was loaded from .env to avoid confusion
     // But we can just ignore it and use the memory server URI
     if (!state.server) {
-      state.server = await MongoMemoryServer.create({ instance: { port: 0 } });
+      state.server = await MongoMemoryServer.create({
+        instance: { port: 0, launchTimeout: 30000 },
+      });
     }
     const uri = state.server.getUri();
     // Override the process.env.MONGO_URI with the memory server URI for the application to use
@@ -173,6 +176,12 @@ if (!process.env.JWT_SECRET) process.env.JWT_SECRET = 'test-secret';
 if (!process.env.NODE_ENV) process.env.NODE_ENV = 'test';
 if (!process.env.JWT_ACCESS_SECRET) process.env.JWT_ACCESS_SECRET = 'test-access-secret';
 if (!process.env.JWT_REFRESH_SECRET) process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
+if (!process.env.EMAIL_PROVIDER) process.env.EMAIL_PROVIDER = 'smtp';
+if (!process.env.EMAIL_FROM) process.env.EMAIL_FROM = 'VYBE <noreply@vybe.test>';
+if (!process.env.SMTP_HOST) process.env.SMTP_HOST = 'localhost';
+if (!process.env.SMTP_PORT) process.env.SMTP_PORT = '587';
+if (!process.env.SMTP_USER) process.env.SMTP_USER = 'test';
+if (!process.env.SMTP_PASS) process.env.SMTP_PASS = 'test';
 
 export {};
 
@@ -231,7 +240,7 @@ jest.mock(
       return Buffer.from(ciphertext, 'base64').toString();
     }),
     generateConversationKey: jest.fn(() => 'test-key-256bit-placeholder'),
-        hashSha256Lowercase: jest.requireActual('../utils/crypto.js').hashSha256Lowercase,
+    hashSha256Lowercase: jest.requireActual('../utils/crypto.js').hashSha256Lowercase,
   }),
   { virtual: true },
 );

@@ -9,6 +9,7 @@ import { BrowserRouter, useLocation } from 'react-router-dom';
 import * as favoritesApi from '../../api/favoritesApi';
 import * as userSlice from '../../redux/userSlice';
 import { ToastProvider } from '../../components/ToastProvider';
+import { LanguageProvider } from '../../contexts/LanguageContext';
 
 // Mock dependencies
 vi.mock('../../api/favoritesApi');
@@ -83,7 +84,9 @@ describe('Favorites Page', () => {
     return render(
       <Provider store={createMockStore()}>
         <ToastProvider>
-          <BrowserRouter>{ui}</BrowserRouter>
+          <BrowserRouter>
+            <LanguageProvider>{ui}</LanguageProvider>
+          </BrowserRouter>
         </ToastProvider>
       </Provider>,
     );

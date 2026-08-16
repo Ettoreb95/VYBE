@@ -42,7 +42,7 @@ describe('validatePersonalData', () => {
 
     // Invalid characters
     result = validatePersonalData({
-      name: 'Mario123',
+      name: 'Mario!',
       surname: 'Rossi',
       age: 25,
       country: 'IT',
@@ -88,11 +88,11 @@ describe('validatePersonalData', () => {
   });
 
   it('should validate age correctly', () => {
-    // Under 16
+    // Under 18
     let result = validatePersonalData({
       name: 'Mario',
       surname: 'Rossi',
-      age: 15,
+      age: 17,
       country: 'IT',
       sex: 'M',
     });

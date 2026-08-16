@@ -4,13 +4,22 @@ let unleashClient = null;
 let started = false;
 let ready = false;
 
+const unleashUrl = String(process.env.UNLEASH_URL || '').trim();
+const localDefaultTrueFlags = new Set(
+  String(process.env.FEATURE_FLAGS_DEFAULT_TRUE || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
 async function lazyInit() {
   if (unleashClient) return unleashClient;
+  if (!unleashUrl) return null;
   // Dynamically import to play nice with ESM/CJS interop
   const mod = await import('unleash-client');
   const UnleashCtor = mod.Unleash || mod.default || mod;
 
-  const url = process.env.UNLEASH_URL || 'http://localhost:4242/api';
+  const url = unleashUrl;
   const appName = process.env.UNLEASH_APP_NAME || 'vybe-backend';
   const instanceId =
     process.env.UNLEASH_INSTANCE_ID || `vybe-${crypto.randomBytes(4).toString('hex')}`;
@@ -41,6 +50,7 @@ async function lazyInit() {
 
 async function ensureStarted() {
   if (!unleashClient) await lazyInit();
+  if (!unleashClient) return;
   if (!started) {
     try {
       unleashClient.start();
@@ -53,6 +63,7 @@ async function ensureStarted() {
 
 export async function isEnabled(flagName, context = {}) {
   try {
+    if (!unleashUrl) return localDefaultTrueFlags.has(flagName);
     await ensureStarted();
     if (!unleashClient || !ready) return false;
     // unleash-client v5 supports default value as 3rd param; guard anyway

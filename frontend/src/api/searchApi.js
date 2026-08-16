@@ -1,9 +1,9 @@
 import client from './client';
 
 /**
- * Esegue una ricerca globale nel sistema
+ * Esegue una ricerca full-text nel sistema
  * @param {string} query - Termine di ricerca (min 2 caratteri)
- * @param {string} type - Tipo di ricerca: 'all' | 'users' | 'threads' | 'topics'
+ * @param {string} type - Tipo di ricerca: 'all' | 'users' | 'posts'
  * @param {number} page - Pagina corrente (default 1)
  * @param {number} limit - Risultati per pagina (default 10)
  * @returns {Promise<Object>} - Risultati della ricerca
@@ -47,33 +47,19 @@ export const searchUsers = async (query, page = 1, limit = 10) => {
 };
 
 /**
- * Cerca solo thread/post
+ * Cerca solo post
  * @param {string} query - Termine di ricerca
  * @param {number} page - Pagina corrente
  * @param {number} limit - Risultati per pagina
- * @returns {Promise<Object>} - Risultati thread
+ * @returns {Promise<Object>} - Risultati post
  */
-export const searchThreads = async (query, page = 1, limit = 10) => {
+export const searchPosts = async (query, page = 1, limit = 10) => {
   try {
-    return await searchAll(query, 'threads', page, limit);
+    return await searchAll(query, 'posts', page, limit);
   } catch (error) {
-    console.error('Search Threads API Error:', error);
+    console.error('Search Posts API Error:', error);
     throw error;
   }
 };
 
-/**
- * Cerca solo topic
- * @param {string} query - Termine di ricerca
- * @param {number} page - Pagina corrente
- * @param {number} limit - Risultati per pagina
- * @returns {Promise<Object>} - Risultati topic
- */
-export const searchTopics = async (query, page = 1, limit = 10) => {
-  try {
-    return await searchAll(query, 'topics', page, limit);
-  } catch (error) {
-    console.error('Search Topics API Error:', error);
-    throw error;
-  }
-};
+export const searchThreads = searchPosts;

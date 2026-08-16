@@ -6,6 +6,7 @@ const interactionHistorySchema = new mongoose.Schema(
     targetUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     count: { type: Number, default: 0 },
     weeklyCount: { type: Number, default: 0 },
+    events: { type: [Date], default: [] },
     lastAt: { type: Date, default: null },
   },
   { timestamps: true },

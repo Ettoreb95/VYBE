@@ -118,4 +118,29 @@ export const feedCacheHitRate = new client.Gauge({
   registers: [register],
 });
 
+export const feedMlRequestsTotal = new client.Counter({
+  name: 'feed_ml_requests_total',
+  help: 'Total feed requests evaluated for ML ranking',
+  registers: [register],
+});
+
+export const feedMlServedTotal = new client.Counter({
+  name: 'feed_ml_served_total',
+  help: 'Total feed requests served using ML ranking',
+  registers: [register],
+});
+
+export const feedMlRatio = new client.Gauge({
+  name: 'feed_ml_ratio',
+  help: 'Percentage of feed requests served using ML ranking',
+  registers: [register],
+});
+
+export const searchLatencyMs = new client.Histogram({
+  name: 'search_latency_ms',
+  help: 'Search endpoint latency in ms',
+  buckets: [10, 25, 50, 100, 200, 500, 1000, 2000],
+  registers: [register],
+});
+
 export { register };

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import redis from '../config/redis.js';
+import { get as redisGet, setex as redisSetex } from '../config/redis.js';
 import logger from '../utils/logger.js';
 
 const CACHE_TTL = 3600; // 1 hour
@@ -13,7 +13,7 @@ const IPQUALITYSCORE_KEY = process.env.IPQUALITYSCORE_API_KEY;
 export async function checkIpReputation(ip) {
   const cacheKey = `ip:rep:${ip}`;
   try {
-    const cached = await redis.get(cacheKey);
+    const cached = await redisGet(cacheKey);
     if (cached) return JSON.parse(cached);
   } catch (_e) {
     logger.warn('Redis miss for IP reputation', { ip });
@@ -47,7 +47,7 @@ export async function checkIpReputation(ip) {
   };
 
   try {
-    await redis.set(cacheKey, JSON.stringify(result), 'EX', CACHE_TTL);
+    await redisSetex(cacheKey, CACHE_TTL, JSON.stringify(result));
   } catch (_e) {
     logger.warn('Redis set failed for IP reputation', { ip });
   }

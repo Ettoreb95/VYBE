@@ -1,5 +1,5 @@
 import Notification from '../models/notification.model.js';
-import { getSocketIds } from '../socketHandlers/presenceHandler.js';
+import { emitToUserRoom, getUserSocketIds } from '../socketHandlers/presenceHandler.js';
 import { cache } from '../config/redis.js';
 import { withSpan } from '../monitoring/tracing-config.js';
 
@@ -37,7 +37,8 @@ export async function persistAndEmitNotification({
     try {
       await cache.del(`notif_count:${receiverId}`);
     } catch {}
-    const targets = getSocketIds(receiverId?.toString?.() || receiverId);
+    const normalizedReceiverId = receiverId?.toString?.() || receiverId;
+    const targets = await getUserSocketIds(normalizedReceiverId);
     if (targets.length > 0) {
       const { io } = await import('../socketServer.js');
       const eventPayload = {
@@ -51,8 +52,20 @@ export async function persistAndEmitNotification({
         refModel: notification.refModel || null,
         createdAt: notification.createdAt,
       };
-      for (const sid of targets) {
-        io.to(sid).emit('newNotification', eventPayload);
+      emitToUserRoom(io, normalizedReceiverId, 'newNotification', eventPayload);
+    }
+    if (targets.length === 0 && ['follow', 'like', 'message'].includes(String(type || ''))) {
+      try {
+        const { sendNotification } = await import('../services/push.service.js');
+        const url = type === 'message' ? '/messages' : '/notifications';
+        await sendNotification(receiverId, {
+          title: 'VYBE',
+          body: notification.message || 'Nuova notifica',
+          icon: '/pwa-192x192.png',
+          url,
+        });
+      } catch (_err) {
+        void _err;
       }
     }
   } catch (_) {}

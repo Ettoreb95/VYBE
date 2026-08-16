@@ -1,100 +1,278 @@
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
-import { loginUser, resetAuthStatus } from '../redux/userSlice';
-import { countries } from '../data/countries';
+import { checkUsernameAvailability } from '../api/userApi';
+import { resetAuthStatus } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
+import { countries } from '../data/countries';
+import { config } from '../config';
 
 const Signup = () => {
   const { t } = useLanguage();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    watch,
-    setError,
-  } = useForm();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { currentUser, authStatus } = useSelector((state) => state.user);
-  const [signupError, setSignupError] = useState(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const oauthBase = useMemo(() => String(config.serverUrl || '/api/v1').replace(/\/+$/, ''), []);
 
-  // Function to get password strength using translations
-  const getPasswordStrength = (pwd) => {
-    if (!pwd || pwd.length < 6) return { level: 0, label: '', color: '' };
-    let score = 0;
-    if (pwd.length >= 8) score++;
-    if (/[A-Z]/.test(pwd)) score++;
-    if (/[0-9]/.test(pwd)) score++;
-    if (/[^a-zA-Z0-9]/.test(pwd)) score++;
-    if (score <= 1)
-      return { level: 1, label: t('auth.passwordStrength.weak'), color: 'var(--error)' };
-    if (score <= 2)
-      return { level: 2, label: t('auth.passwordStrength.medium'), color: 'var(--warning)' };
-    return { level: 3, label: t('auth.passwordStrength.strong'), color: 'var(--success)' };
+  const [name, setName] = useState('');
+  const [surname, setSurname] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [country, setCountry] = useState('IT');
+  const [sex, setSex] = useState('O');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [usernameSuggestions, setUsernameSuggestions] = useState([]);
+  const [isSuggestingUsernames, setIsSuggestingUsernames] = useState(false);
+  const [usernameSuggestError, setUsernameSuggestError] = useState('');
+  const [usernameTouched, setUsernameTouched] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const handleEnterToNextField = (e) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    const form = e.currentTarget?.form || e.currentTarget?.closest?.('form');
+    if (!form) return;
+    const fields = Array.from(form.querySelectorAll('input, textarea, select')).filter((el) => {
+      if (!el || el.disabled) return false;
+      if (el.tagName === 'INPUT') {
+        const t = String(el.getAttribute('type') || '').toLowerCase();
+        if (t === 'hidden' || t === 'checkbox' || t === 'radio') return false;
+      }
+      return true;
+    });
+    const index = fields.indexOf(e.currentTarget);
+    if (index < 0) return;
+    const next = fields[index + 1];
+    if (next) {
+      next.focus();
+      return;
+    }
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    }
   };
 
-  // Redirect if already logged in
+  const inputClassName = useMemo(
+    () =>
+      'appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 resize-none leading-tight',
+    [],
+  );
+
+  const maxBirthDate = useMemo(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 18);
+    return d.toISOString().slice(0, 10);
+  }, []);
+
+  const minBirthDate = useMemo(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 120);
+    return d.toISOString().slice(0, 10);
+  }, []);
+
+  const calculateAgeFromBirthDate = (isoDate) => {
+    if (!isoDate || typeof isoDate !== 'string') return null;
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return null;
+    const [y, m, d] = parts.map((p) => Number(p));
+    if (!y || !m || !d) return null;
+    const born = new Date(y, m - 1, d);
+    if (Number.isNaN(born.getTime())) return null;
+
+    const now = new Date();
+    let age = now.getFullYear() - born.getFullYear();
+    const monthDiff = now.getMonth() - born.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < born.getDate())) {
+      age -= 1;
+    }
+    return age;
+  };
+
+  const normalizeUsernamePart = (value) => {
+    if (!value || typeof value !== 'string') return '';
+    return value
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9_]+/g, '');
+  };
+
+  const generateUsernameCandidates = (firstName, lastName) => {
+    const first = normalizeUsernamePart(firstName);
+    const last = normalizeUsernamePart(lastName);
+    if (!first || !last) return [];
+    const firstInitial = first.slice(0, 1);
+    const lastInitial = last.slice(0, 1);
+    const base = [
+      `${first}${last}`,
+      `${first}_${last}`,
+      `${first}${lastInitial}`,
+      `${firstInitial}${last}`,
+      `${firstInitial}_${last}`,
+      `${first}_${lastInitial}`,
+    ]
+      .map((s) => s.slice(0, 30))
+      .filter((s) => /^[a-z0-9_]{3,30}$/.test(s));
+
+    return Array.from(new Set(base));
+  };
+
   useEffect(() => {
     if (currentUser) {
       navigate('/', { replace: true });
     }
   }, [currentUser, navigate]);
 
-  // Cleanup auth status on unmount
   useEffect(() => {
     return () => {
       dispatch(resetAuthStatus());
-      setSignupError(null);
     };
   }, [dispatch]);
 
-  const onSubmit = async (data) => {
-    setSignupError(null);
-    try {
-      // First signup
-      await authApi.signup({
-        username: data.username,
-        email: data.email,
-        password: data.password,
-        name: data.name,
-        surname: data.surname,
-        age: Number(data.age),
-        sex: data.sex,
-        country: data.country,
-        bio: data.bio,
-        profession: data.profession,
-      });
-
-      // Then login automatically
-      dispatch(
-        loginUser({
-          email: data.email,
-          password: data.password,
-        }),
-      );
-    } catch (error) {
-      console.error('Signup failed', error);
-      const apiError = error.response?.data;
-      if (apiError?.field) {
-        // Posiziona errore direttamente sul campo specifico
-        setError(apiError.field, {
-          type: 'server',
-          message: apiError.message,
-        });
-      } else {
-        // Errore generico → banner globale
-        setSignupError(apiError?.message || t('auth.signup_success')); // Fallback logic might be weird here, usually signupFailed
-      }
+  useEffect(() => {
+    if (usernameTouched) return;
+    const n = name.trim();
+    const s = surname.trim();
+    if (n.length < 2 || s.length < 2) {
+      setUsernameSuggestions([]);
+      setUsernameSuggestError('');
+      setIsSuggestingUsernames(false);
+      return;
     }
+
+    const handle = setTimeout(async () => {
+      try {
+        setIsSuggestingUsernames(true);
+        setUsernameSuggestError('');
+        const bases = generateUsernameCandidates(n, s);
+        if (!bases.length) {
+          setUsernameSuggestions([]);
+          return;
+        }
+
+        const suggestions = [];
+        for (const base of bases) {
+          for (let i = 0; i < 100; i += 1) {
+            if (suggestions.length >= 5) break;
+            const candidate = i === 0 ? base : `${base}${i}`.slice(0, 30);
+            if (!/^[a-z0-9_]{3,30}$/.test(candidate)) continue;
+            const res = await checkUsernameAvailability(candidate);
+            if (res?.available) {
+              suggestions.push(candidate);
+              break;
+            }
+          }
+          if (suggestions.length >= 5) break;
+        }
+
+        setUsernameSuggestions(suggestions);
+        if (!username && suggestions[0]) {
+          setUsername(suggestions[0]);
+        }
+      } catch (_err) {
+        setUsernameSuggestions([]);
+        setUsernameSuggestError('Non riesco a verificare la disponibilità degli username.');
+      } finally {
+        setIsSuggestingUsernames(false);
+      }
+    }, 350);
+
+    return () => clearTimeout(handle);
+  }, [name, surname, usernameTouched]);
+
+  const validate = () => {
+    const next = {};
+    const n = name.trim();
+    const s = surname.trim();
+    const u = username.trim();
+    const e = email.trim();
+    if (!n) next.name = t('auth.validation.required');
+    if (!s) next.surname = t('auth.validation.required');
+    const ageFromDob = calculateAgeFromBirthDate(birthDate);
+    if (!birthDate) next.birthDate = t('auth.validation.required');
+    else if (ageFromDob === null) next.birthDate = 'Data di nascita non valida';
+    else if (ageFromDob < 18) next.birthDate = 'Devi avere almeno 18 anni per iscriverti';
+    else if (ageFromDob > 120) next.birthDate = 'Data di nascita non valida';
+    if (!country) next.country = t('auth.validation.required');
+    if (!sex) next.sex = t('auth.validation.required');
+    if (!u) next.username = t('auth.validation.required');
+    else if (!/^[A-Za-z0-9_]{3,30}$/.test(u)) {
+      next.username =
+        'Username deve essere tra 3 e 30 caratteri e contenere solo lettere, numeri e underscore';
+    }
+    if (!e) next.email = t('auth.validation.required');
+    else {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(e)) next.email = t('auth.validation.email_invalid');
+    }
+    if (!password) next.password = t('auth.validation.required');
+    else {
+      if (password.length < 8) next.password = 'La password deve avere almeno 8 caratteri';
+      else if (!/[A-Z]/.test(password))
+        next.password = 'La password deve contenere almeno una maiuscola';
+      else if (!/\d/.test(password)) next.password = 'La password deve contenere almeno un numero';
+      else if (!/[!@#$%^&*()_+[\]{};:'",.<>/?\\|`~-]/.test(password))
+        next.password = 'La password deve contenere almeno un carattere speciale';
+    }
+    if (!confirmPassword) next.confirmPassword = t('auth.validation.required');
+    if (password && confirmPassword && password !== confirmPassword) {
+      next.confirmPassword = t('auth.validation.password_mismatch');
+    }
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const password = watch('password');
-  const strength = getPasswordStrength(password);
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    if (!validate()) return;
+    const ageFromDob = calculateAgeFromBirthDate(birthDate);
+    if (ageFromDob === null) return;
+
+    try {
+      await authApi.signup({
+        name: name.trim(),
+        surname: surname.trim(),
+        age: ageFromDob,
+        country,
+        sex,
+        username: username.trim(),
+        email: email.trim(),
+        password,
+      });
+
+      navigate('/confirm-pending', { state: { email: email.trim() } });
+    } catch (err) {
+      const apiError = err?.response?.data;
+      const field = apiError?.field;
+      if (field) {
+        setFieldErrors((prev) => ({ ...prev, [field]: apiError?.message || t('common.error') }));
+        return;
+      }
+      const list = apiError?.data?.errors || apiError?.errors;
+      if (Array.isArray(list) && list.length > 0) {
+        const next = {};
+        for (const item of list) {
+          const f = item?.field;
+          const m = item?.message;
+          if (!f || !m) continue;
+          next[f] = m;
+        }
+        if (Object.keys(next).length > 0) {
+          setFieldErrors((prev) => ({ ...prev, ...next }));
+          return;
+        }
+      }
+      setErrorMessage(apiError?.message || t('common.error'));
+    }
+  };
 
   return (
     <>
@@ -117,7 +295,7 @@ const Signup = () => {
         </p>
       </div>
 
-      {signupError && (
+      {(errorMessage || authStatus === 'failed') && (
         <div className="bg-[var(--error-soft)] border-l-4 border-[var(--error)] p-4 mb-4 mt-4 rounded-r-[var(--radius-md)]">
           <div className="flex">
             <div className="flex-shrink-0">
@@ -130,471 +308,292 @@ const Signup = () => {
               </svg>
             </div>
             <div className="ml-3">
-              <p className="text-sm text-[var(--error)]">{signupError}</p>
+              <p className="text-sm text-[var(--error)]">{errorMessage || t('common.error')}</p>
             </div>
           </div>
         </div>
       )}
 
-      {authStatus === 'failed' && !signupError && (
-        <div className="bg-[var(--error-soft)] border-l-4 border-[var(--error)] p-4 mb-4 mt-4 rounded-r-[var(--radius-md)]">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-[var(--error)]" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm text-[var(--error)]">{t('common.error')}</p>
-            </div>
-          </div>
-        </div>
-      )}
+      <div className="mt-6 space-y-3">
+        <button
+          type="button"
+          disabled={authStatus === 'loading'}
+          onClick={() => {
+            window.location.href = `${oauthBase}/auth/google`;
+          }}
+          className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path
+              fill="#EA4335"
+              d="M24 9.5c3.54 0 6.7 1.22 9.2 3.6l6.9-6.9C35.9 2.2 30.4 0 24 0 14.6 0 6.4 5.4 2.5 13.2l8.1 6.3C12.5 13.1 17.8 9.5 24 9.5z"
+            />
+            <path
+              fill="#4285F4"
+              d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v7.8h12.6c-.3 2-1.9 5.1-5.4 7.1l8.3 6.4c4.9-4.5 7.6-11.1 7.6-19.2z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M10.6 28.1c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8.1-6.3C.9 15.6 0 19.7 0 23.5s.9 7.9 2.5 11.2l8.1-6.6z"
+            />
+            <path
+              fill="#34A853"
+              d="M24 48c6.4 0 11.8-2.1 15.7-5.7l-8.3-6.4c-2.2 1.5-5.1 2.6-7.4 2.6-6.2 0-11.5-3.6-13.4-8.7l-8.1 6.3C6.4 42.6 14.6 48 24 48z"
+            />
+          </svg>
+          Continua con Google
+        </button>
+        <button
+          type="button"
+          disabled={authStatus === 'loading'}
+          onClick={() => {
+            window.location.href = `${oauthBase}/auth/github`;
+          }}
+          className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 .5a11.5 11.5 0 00-3.64 22.42c.58.11.8-.25.8-.56v-2.02c-3.25.7-3.93-1.39-3.93-1.39-.53-1.35-1.3-1.71-1.3-1.71-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.6-.3-5.34-1.3-5.34-5.78 0-1.28.46-2.33 1.2-3.15-.12-.3-.52-1.5.12-3.13 0 0 .98-.31 3.2 1.2a11.1 11.1 0 015.82 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.63.24 2.83.12 3.13.75.82 1.2 1.87 1.2 3.15 0 4.49-2.75 5.48-5.37 5.77.41.36.78 1.07.78 2.16v3.2c0 .31.21.68.81.56A11.5 11.5 0 0012 .5z"
+            />
+          </svg>
+          Continua con GitHub
+        </button>
+      </div>
 
-      <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form className="mt-8 space-y-6" onSubmit={onSubmit} noValidate>
         <div className="space-y-4">
-          {/* Dati Account */}
           <div>
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-            >
-              {t('auth.username')}
-            </label>
-            <input
-              id="username"
-              type="text"
-              required
-              className={`appearance-none block w-full px-3 py-3 border ${errors.username ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-              placeholder={t('auth.username')}
-              {...register('username', {
-                required: t('auth.validation.required'), // Changed to generic required or keep specific? I added usernameRequired? No, I added 'required' in validation.
-                // Wait, it.js has 'validation.required' = 'Campo obbligatorio'.
-                // Signup previously used 'auth.usernameRequired'. I did NOT add 'usernameRequired' to it.js, I added 'username_min' etc.
-                // I should use generic required or add specific? Generic is fine.
-                minLength: { value: 3, message: t('auth.validation.username_min') },
-                maxLength: { value: 20, message: t('auth.validation.username_max') },
-                pattern: {
-                  value: /^[a-zA-Z0-9_]+$/,
-                  message: t('auth.validation.username_pattern'),
-                },
-              })}
-            />
-            {errors.username && (
-              <p className="mt-1 text-sm text-[var(--error)]">{errors.username.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-            >
-              {t('auth.email')}
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              className={`appearance-none block w-full px-3 py-3 border ${errors.email ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-              placeholder={t('auth.email')}
-              {...register('email', {
-                required: t('auth.validation.required'),
-                pattern: {
-                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                  message: t('auth.validation.email_invalid'),
-                },
-              })}
-            />
-            {errors.email && (
-              <p className="mt-1 text-sm text-[var(--error)]">{errors.email.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-            >
-              {t('auth.password')}
-            </label>
-            <div className="relative">
-              <input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                required
-                className={`appearance-none block w-full px-3 py-3 border ${errors.password ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 pr-10`}
-                placeholder={t('auth.password')}
-                {...register('password', {
-                  required: t('auth.validation.required'),
-                  minLength: { value: 8, message: t('auth.validation.password_short') },
-                  pattern: {
-                    value: /^(?=.*[A-Z])(?=.*\d)/,
-                    message: t('auth.validation.password_complexity'),
-                  },
-                })}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
-                tabIndex={-1}
-              >
-                {showPassword ? (
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 4.411m0 0L21 21"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                    />
-                  </svg>
-                )}
-              </button>
-            </div>
-
-            {/* Password Strength Indicator */}
-            {password && (
-              <div className="mt-2">
-                <div className="flex items-center space-x-1 mb-1">
-                  <div
-                    className={`h-1 flex-1 rounded-full ${strength.level >= 1 ? `bg-[${strength.color}]` : 'bg-[var(--bg-hover)]'}`}
-                    style={{
-                      backgroundColor: strength.level >= 1 ? strength.color : 'var(--bg-hover)',
-                    }}
-                  ></div>
-                  <div
-                    className={`h-1 flex-1 rounded-full ${strength.level >= 2 ? `bg-[${strength.color}]` : 'bg-[var(--bg-hover)]'}`}
-                    style={{
-                      backgroundColor: strength.level >= 2 ? strength.color : 'var(--bg-hover)',
-                    }}
-                  ></div>
-                  <div
-                    className={`h-1 flex-1 rounded-full ${strength.level >= 3 ? `bg-[${strength.color}]` : 'bg-[var(--bg-hover)]'}`}
-                    style={{
-                      backgroundColor: strength.level >= 3 ? strength.color : 'var(--bg-hover)',
-                    }}
-                  ></div>
-                </div>
-                <p className="text-xs text-right" style={{ color: strength.color }}>
-                  {strength.label}
-                </p>
-              </div>
-            )}
-            {errors.password && (
-              <p className="mt-1 text-sm text-[var(--error)]">{errors.password.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="confirmPassword"
-              className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-            >
-              {t('accountSecurity.confirmPassword')}
-            </label>
-            <div className="relative">
-              <input
-                id="confirmPassword"
-                type={showConfirmPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                required
-                className={`appearance-none block w-full px-3 py-3 border ${errors.confirmPassword ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 pr-10`}
-                placeholder={t('accountSecurity.confirmPassword')}
-                {...register('confirmPassword', {
-                  required: t('auth.validation.required'),
-                  validate: (value) => value === password || t('auth.validation.password_mismatch'),
-                })}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
-                tabIndex={-1}
-              >
-                {showConfirmPassword ? (
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 4.411m0 0L21 21"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                    />
-                  </svg>
-                )}
-              </button>
-            </div>
-            {errors.confirmPassword && (
-              <p className="mt-1 text-sm text-[var(--error)]">{errors.confirmPassword.message}</p>
-            )}
-          </div>
-
-          {/* Dati Personali - Sezione Divisa */}
-          <div className="pt-4 border-t border-[var(--border-subtle)]">
-            <h3 className="text-lg font-medium text-[var(--text-primary)] mb-4">
-              {t('auth.personalData')}
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-                >
-                  {t('profileForm.name')}
-                </label>
-                <input
-                  id="name"
-                  type="text"
-                  className={`appearance-none block w-full px-3 py-3 border ${errors.name ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                  placeholder={t('profileForm.name')}
-                  {...register('name', {
-                    required: t('profileForm.validation.nameRequired'),
-                    pattern: {
-                      value: /^[a-zA-Z\s]{2,}$/,
-                      message: t('profileForm.validation.lettersOnly'),
-                    },
-                  })}
-                />
-                {errors.name && (
-                  <p className="mt-1 text-sm text-[var(--error)]">{errors.name.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="surname"
-                  className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-                >
-                  {t('profileForm.surname')}
-                </label>
-                <input
-                  id="surname"
-                  type="text"
-                  className={`appearance-none block w-full px-3 py-3 border ${errors.surname ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                  placeholder={t('profileForm.surname')}
-                  {...register('surname', {
-                    required: t('profileForm.validation.surnameRequired'),
-                    pattern: {
-                      value: /^[a-zA-Z\s]{2,}$/,
-                      message: t('profileForm.validation.lettersOnly'),
-                    },
-                  })}
-                />
-                {errors.surname && (
-                  <p className="mt-1 text-sm text-[var(--error)]">{errors.surname.message}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-              <div>
-                <label
-                  htmlFor="age"
-                  className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-                >
-                  {t('profileForm.age')}
-                </label>
-                <input
-                  id="age"
-                  type="number"
-                  className={`appearance-none block w-full px-3 py-3 border ${errors.age ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                  placeholder={t('profileForm.age')}
-                  {...register('age', {
-                    required: t('profileForm.validation.ageRequired'),
-                    min: { value: 16, message: t('profileForm.validation.ageMin') },
-                    max: { value: 120, message: t('profileForm.validation.ageMax') },
-                  })}
-                />
-                {errors.age && (
-                  <p className="mt-1 text-sm text-[var(--error)]">{errors.age.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="sex"
-                  className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-                >
-                  {t('profileForm.sex')}
-                </label>
-                <select
-                  id="sex"
-                  className={`appearance-none block w-full px-3 py-3 border ${errors.sex ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                  {...register('sex', { required: t('profileForm.validation.sexRequired') })}
-                >
-                  <option value="">{t('profileForm.select')}</option>
-                  <option value="M">{t('profileForm.male')}</option>
-                  <option value="F">{t('profileForm.female')}</option>
-                  <option value="O">{t('profileForm.other')}</option>
-                </select>
-                {errors.sex && (
-                  <p className="mt-1 text-sm text-[var(--error)]">{errors.sex.message}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <label
-                htmlFor="country"
-                className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-              >
-                {t('profileForm.country')}
-              </label>
-              <select
-                id="country"
-                className={`appearance-none block w-full px-3 py-3 border ${errors.country ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                {...register('country', { required: t('profileForm.validation.countryRequired') })}
-              >
-                <option value="">{t('profileForm.select')}</option>
-                {countries.map((country) => (
-                  <option key={country.code} value={country.code}>
-                    {country.name}
-                  </option>
-                ))}
-              </select>
-              {errors.country && (
-                <p className="mt-1 text-sm text-[var(--error)]">{errors.country.message}</p>
-              )}
-            </div>
-
-            <div className="mt-4">
-              <label
-                htmlFor="profession"
-                className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-              >
-                {t('profileForm.profession')}{' '}
-                <span className="text-[var(--text-muted)] font-normal">
-                  ({t('common.optional')})
-                </span>
-              </label>
-              <input
-                id="profession"
-                type="text"
-                className={`appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                placeholder={t('profileForm.profession')}
-                {...register('profession')}
-              />
-            </div>
-
-            <div className="mt-4">
-              <label
-                htmlFor="bio"
-                className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-              >
-                {t('profileForm.bio')}{' '}
-                <span className="text-[var(--text-muted)] font-normal">
-                  ({t('common.optional')})
-                </span>
-              </label>
-              <textarea
-                id="bio"
-                rows={3}
-                className={`appearance-none block w-full px-3 py-3 border ${errors.bio ? 'border-[var(--error)]' : 'border-[var(--border-subtle)]'} bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200`}
-                placeholder={t('profileForm.bio')}
-                {...register('bio', {
-                  maxLength: { value: 160, message: t('profileForm.validation.bioMax') },
-                })}
-              />
-              {errors.bio && (
-                <p className="mt-1 text-sm text-[var(--error)]">{errors.bio.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <button
-              type="submit"
+            <textarea
+              rows={1}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={handleEnterToNextField}
+              className={`${inputClassName} ${fieldErrors.name ? 'border-[var(--error)]' : ''}`}
+              placeholder={t('profileForm.name')}
+              aria-label={t('profileForm.name')}
+              autoCapitalize="words"
+              autoCorrect="off"
+              spellCheck={false}
               disabled={authStatus === 'loading'}
-              className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
-            >
-              {authStatus === 'loading' ? (
-                <span className="absolute left-0 inset-y-0 flex items-center pl-3">
-                  <svg
-                    className="animate-spin h-5 w-5 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                </span>
-              ) : null}
-              {authStatus === 'loading' ? t('common.loading') : t('auth.signup')}
-            </button>
+            />
+            {fieldErrors.name && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.name}</p>
+            )}
           </div>
+
+          <div>
+            <textarea
+              rows={1}
+              value={surname}
+              onChange={(e) => setSurname(e.target.value)}
+              onKeyDown={handleEnterToNextField}
+              className={`${inputClassName} ${fieldErrors.surname ? 'border-[var(--error)]' : ''}`}
+              placeholder={t('profileForm.surname')}
+              aria-label={t('profileForm.surname')}
+              autoCapitalize="words"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={authStatus === 'loading'}
+            />
+            {fieldErrors.surname && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.surname}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <input
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                className={`${inputClassName} ${fieldErrors.birthDate ? 'border-[var(--error)]' : ''}`}
+                placeholder={t('profileForm.birthDate')}
+                aria-label={t('profileForm.birthDate')}
+                min={minBirthDate}
+                max={maxBirthDate}
+                disabled={authStatus === 'loading'}
+              />
+              {fieldErrors.birthDate && (
+                <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.birthDate}</p>
+              )}
+            </div>
+
+            <div>
+              <select
+                value={sex}
+                onChange={(e) => setSex(e.target.value)}
+                className={`${inputClassName} ${fieldErrors.sex ? 'border-[var(--error)]' : ''}`}
+                disabled={authStatus === 'loading'}
+                aria-label="Sesso"
+              >
+                <option value="M">Maschio</option>
+                <option value="F">Femmina</option>
+                <option value="O">Altro</option>
+              </select>
+              {fieldErrors.sex && (
+                <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.sex}</p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className={`${inputClassName} ${fieldErrors.country ? 'border-[var(--error)]' : ''}`}
+              disabled={authStatus === 'loading'}
+              aria-label="Nazione"
+            >
+              {countries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
+            {fieldErrors.country && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.country}</p>
+            )}
+          </div>
+
+          <div>
+            <textarea
+              rows={1}
+              value={username}
+              onChange={(e) => {
+                const v = e.target.value;
+                setUsername(v);
+                if (!v) {
+                  setUsernameTouched(false);
+                } else {
+                  setUsernameTouched(true);
+                }
+                setUsernameSuggestions([]);
+                setUsernameSuggestError('');
+              }}
+              onKeyDown={handleEnterToNextField}
+              className={`${inputClassName} ${fieldErrors.username ? 'border-[var(--error)]' : ''}`}
+              placeholder={t('auth.username')}
+              aria-label={t('auth.username')}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={authStatus === 'loading'}
+            />
+            {fieldErrors.username && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.username}</p>
+            )}
+            {!fieldErrors.username && (isSuggestingUsernames || usernameSuggestError) && (
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {isSuggestingUsernames ? 'Sto cercando username liberi...' : usernameSuggestError}
+              </p>
+            )}
+            {!fieldErrors.username && !isSuggestingUsernames && usernameSuggestions.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {usernameSuggestions.map((sugg) => (
+                  <button
+                    key={sugg}
+                    type="button"
+                    onClick={() => {
+                      setUsername(sugg);
+                      setUsernameTouched(true);
+                      setUsernameSuggestError('');
+                      setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                    }}
+                    className="px-2 py-1 text-xs rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                    disabled={authStatus === 'loading'}
+                  >
+                    {sugg}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <textarea
+              rows={1}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={handleEnterToNextField}
+              className={`${inputClassName} ${fieldErrors.email ? 'border-[var(--error)]' : ''}`}
+              placeholder={t('auth.email')}
+              aria-label={t('auth.email')}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={authStatus === 'loading'}
+            />
+            {fieldErrors.email && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.email}</p>
+            )}
+          </div>
+
+          <div className="relative">
+            <textarea
+              rows={1}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={handleEnterToNextField}
+              className={`${inputClassName} pr-10 ${fieldErrors.password ? 'border-[var(--error)]' : ''}`}
+              placeholder={t('auth.password')}
+              aria-label={t('auth.password')}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={authStatus === 'loading'}
+              style={passwordVisible ? undefined : { WebkitTextSecurity: 'disc' }}
+            />
+            <button
+              type="button"
+              onClick={() => setPasswordVisible((v) => !v)}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
+              aria-label={passwordVisible ? t('common.hide') : t('common.show')}
+            >
+              {passwordVisible ? t('common.hide') : t('common.show')}
+            </button>
+            {fieldErrors.password && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.password}</p>
+            )}
+          </div>
+
+          <div className="relative">
+            <textarea
+              rows={1}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              onKeyDown={handleEnterToNextField}
+              className={`${inputClassName} pr-10 ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
+              placeholder={t('auth.confirm_password')}
+              aria-label={t('auth.confirm_password')}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={authStatus === 'loading'}
+              style={confirmVisible ? undefined : { WebkitTextSecurity: 'disc' }}
+            />
+            <button
+              type="button"
+              onClick={() => setConfirmVisible((v) => !v)}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
+              aria-label={confirmVisible ? t('common.hide') : t('common.show')}
+            >
+              {confirmVisible ? t('common.hide') : t('common.show')}
+            </button>
+            {fieldErrors.confirmPassword && (
+              <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.confirmPassword}</p>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <button
+            type="submit"
+            disabled={authStatus === 'loading'}
+            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)] cursor-not-allowed' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
+          >
+            {authStatus === 'loading' ? t('common.loading') : t('auth.signup')}
+          </button>
         </div>
       </form>
     </>

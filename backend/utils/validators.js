@@ -30,7 +30,7 @@ export const validatePersonalData = (data) => {
 
   // Nome: solo lettere, spazi e accenti, min 2 caratteri
   // Supporta caratteri accentati (à, è, é, ì, ò, ù, etc.) e apostrofi
-  const nameRegex = /^[a-zA-Z\u00C0-\u00FF\s']{2,}$/;
+  const nameRegex = /^[a-zA-Z0-9\u00C0-\u00FF\s']{2,}$/;
   if (!data.name || typeof data.name !== 'string' || !nameRegex.test(data.name.trim())) {
     valid = false;
     errors.name = 'Il nome deve contenere solo lettere e spazi ed essere di almeno 2 caratteri.';
@@ -43,11 +43,11 @@ export const validatePersonalData = (data) => {
       'Il cognome deve contenere solo lettere e spazi ed essere di almeno 2 caratteri.';
   }
 
-  // Età: intero tra 16 e 120
+  // Età: intero tra 18 e 120
   const age = Number(data.age);
-  if (!data.age || !Number.isInteger(age) || age < 16 || age > 120) {
+  if (!data.age || !Number.isInteger(age) || age < 18 || age > 120) {
     valid = false;
-    errors.age = "L'età deve essere un numero intero compreso tra 16 e 120.";
+    errors.age = "L'età deve essere un numero intero compreso tra 18 e 120.";
   }
 
   // Nazione: ISO 3166-1 alpha-2 (2 lettere maiuscole)

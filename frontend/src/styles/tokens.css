@@ -7,8 +7,8 @@
   --bg-hover: #f5f0e1;
 
   --accent: #8b5a3c;
-  --accent-soft: rgba(139, 90, 60, 0.12);
-  --accent-hover: #6f4830;
+  --accent-soft: rgba(139, 90, 60, 0.15);
+  --accent-hover: #a67252;
 
   --text-primary: #2d2821;
   --text-secondary: #5c5550;
@@ -18,6 +18,7 @@
   --border-subtle: rgba(45, 40, 33, 0.08);
   --border-medium: rgba(45, 40, 33, 0.15);
   --border-strong: rgba(45, 40, 33, 0.25);
+  --border: var(--border-subtle);
 
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-card: 0 1px 3px rgba(139, 90, 60, 0.08), 0 0 0 1px var(--border-subtle);
@@ -49,13 +50,17 @@
   --space-16: 64px;
 
   /* TIPOGRAFIA */
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --text-xs: 11px;
-  --text-sm: 13px;
-  --text-base: 15px;
-  --text-lg: 17px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
+  --font-ui: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ar: 'Noto Sans Arabic', 'Tahoma', system-ui, sans-serif;
+  --font-ja: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
+  --font-zh: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  --font-body: var(--font-ui);
+  --text-xs: calc(11px * var(--font-scale, 1));
+  --text-sm: calc(13px * var(--font-scale, 1));
+  --text-base: calc(15px * var(--font-scale, 1));
+  --text-lg: calc(17px * var(--font-scale, 1));
+  --text-xl: calc(20px * var(--font-scale, 1));
+  --text-2xl: calc(24px * var(--font-scale, 1));
 
   /* RAGGI */
   --radius-sm: 8px;
@@ -70,6 +75,18 @@
   --duration-slow: 400ms;
 }
 
+html:lang(ar) {
+  --font-body: var(--font-ar);
+}
+
+html:lang(ja) {
+  --font-body: var(--font-ja);
+}
+
+html:lang(zh-CN) {
+  --font-body: var(--font-zh);
+}
+
 [data-theme='dark'] {
   /* BACKGROUNDS — strati profondi */
   --bg-base: #0a0a0b; /* sfondo primario, quasi nero */
@@ -78,9 +95,9 @@
   --bg-hover: #222228; /* stato hover */
 
   /* ACCENT — un colore solo, coerente */
-  --accent: #8b5a3c; /* COLORE ORIGINALE VYBE */
-  --accent-soft: rgba(139, 90, 60, 0.15); /* ACCENT opacity 15% */
-  --accent-hover: #a67252; /* ACCENT più luminoso */
+  --accent: #8b5a3c;
+  --accent-soft: rgba(139, 90, 60, 0.15);
+  --accent-hover: #a67252;
 
   /* TESTO */
   --text-primary: #f0f0f2; /* titoli e contenuto principale */
@@ -92,6 +109,7 @@
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border-medium: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.15);
+  --border: var(--border-subtle);
 
   /* ELEVAZIONE tramite shadow */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);

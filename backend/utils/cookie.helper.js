@@ -31,3 +31,14 @@ export const clearAuthCookies = (res) => {
   res.clearCookie('access-token', opts);
   res.clearCookie('refresh-token', opts);
 };
+
+export const setPending2faCookie = (res, token) => {
+  res.cookie('pending-2fa', token, {
+    ...baseOptions(),
+    maxAge: 10 * 60 * 1000,
+  });
+};
+
+export const clearPending2faCookie = (res) => {
+  res.clearCookie('pending-2fa', baseOptions());
+};

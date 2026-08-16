@@ -12,6 +12,23 @@ const userSchema = new mongoose.Schema(
     isBanned: { type: Boolean, default: false },
     bannedReason: { type: String, default: null },
     bannedAt: { type: Date, default: null },
+    googleId: { type: String, default: null },
+    githubId: { type: String, default: null },
+    pushSubscriptions: {
+      type: [
+        {
+          endpoint: { type: String, required: true },
+          expirationTime: { type: Number, default: null },
+          keys: {
+            p256dh: { type: String, required: true },
+            auth: { type: String, required: true },
+          },
+          userAgent: { type: String, default: '' },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
 
     // Profile Data
     name: { type: String, default: '' },
@@ -23,6 +40,7 @@ const userSchema = new mongoose.Schema(
     profession: { type: String, default: '' },
     gender: { type: String, enum: ['M', 'F', 'Other', 'Prefer not to say', ''], default: '' },
     profileImage: { type: String, default: '' },
+    profileImagePublicId: { type: String, default: null },
     phoneNumber: { type: String, default: '' },
 
     // 2FA Fields — tutti select:false (mai esposti per default)
@@ -48,6 +66,25 @@ const userSchema = new mongoose.Schema(
       darkMode: { type: String, enum: ['System', 'On', 'Off'], default: 'System' },
       vibration: { type: Boolean, default: false },
       linkPreview: { type: Boolean, default: true },
+      fontSize: { type: String, enum: ['small', 'medium', 'large'], default: 'medium' },
+      accentColor: {
+        type: String,
+        default: '#6366f1',
+        lowercase: true,
+        match: /^#[0-9a-f]{6}$/,
+      },
+      reduceMotion: { type: Boolean, default: false },
+      density: {
+        type: String,
+        enum: ['compact', 'comfortable', 'cozy'],
+        default: 'comfortable',
+      },
+      feedLayout: { type: String, enum: ['card', 'list'], default: 'card' },
+      language: {
+        type: String,
+        enum: ['it', 'en', 'de', 'fr', 'es', 'pt-BR', 'ru', 'tr', 'ja', 'ar', 'zh-CN'],
+        default: 'it',
+      },
     },
     preferredLanguage: { type: String, default: 'auto' },
 
@@ -56,6 +93,19 @@ const userSchema = new mongoose.Schema(
     isVerified: { type: Boolean, default: false },
     verifyOtp: { type: String, default: null, select: false },
     verifyOtpExpires: { type: Date, default: null, select: false },
+
+    securityQuestionsEnabled: { type: Boolean, default: false },
+    securityQuestions: {
+      type: [
+        {
+          questionId: { type: String, required: true },
+          answerHash: { type: String, required: true },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+    securityQuestionsUpdatedAt: { type: Date, default: null, select: false },
 
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
@@ -72,8 +122,14 @@ const userSchema = new mongoose.Schema(
         savedAt: { type: Date, default: Date.now },
       },
     ],
-    blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-    mutedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    blockedUsers: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
+    },
+    mutedUsers: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
+    },
     bookmarks: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Post' }],
     engagementScore: { type: Number, default: 0, index: true },
     accountTier: {
@@ -192,6 +248,47 @@ userSchema.virtual('followingCount', {
   count: true,
 });
 
+userSchema.virtual('blocked').get(function () {
+  return Array.isArray(this.blockedUsers) ? this.blockedUsers : [];
+});
+
+userSchema.virtual('muted').get(function () {
+  return Array.isArray(this.mutedUsers) ? this.mutedUsers : [];
+});
+
+function dedupeTopicMemberships(topicMemberships) {
+  const list = Array.isArray(topicMemberships) ? topicMemberships : [];
+  const map = new Map();
+  for (const m of list) {
+    const topic = String(m?.topic || '').trim();
+    if (!topic) continue;
+    const prev = map.get(topic);
+    if (!prev) {
+      map.set(topic, { ...m, topic });
+      continue;
+    }
+    const merged = { ...prev };
+    merged.level = Math.max(Number(prev.level || 0), Number(m.level || 0));
+    merged.vybeReceived = Math.max(Number(prev.vybeReceived || 0), Number(m.vybeReceived || 0));
+    merged.ispiraReceived = Math.max(
+      Number(prev.ispiraReceived || 0),
+      Number(m.ispiraReceived || 0),
+    );
+    merged.contributionsCount = Math.max(
+      Number(prev.contributionsCount || 0),
+      Number(m.contributionsCount || 0),
+    );
+    merged.canPublish = Boolean(prev.canPublish) || Boolean(m.canPublish);
+    merged.canComment = Boolean(prev.canComment) || Boolean(m.canComment);
+    merged.joinedAt =
+      prev.joinedAt && m.joinedAt
+        ? new Date(Math.min(new Date(prev.joinedAt).getTime(), new Date(m.joinedAt).getTime()))
+        : prev.joinedAt || m.joinedAt || new Date();
+    map.set(topic, merged);
+  }
+  return Array.from(map.values());
+}
+
 function decryptDocSensitive(doc) {
   if (!doc) return;
   try {
@@ -224,6 +321,9 @@ userSchema.pre('save', function (next) {
     if (typeof this.email === 'string' && !this.email.includes(':')) {
       this.email = encryptField(this.email);
     }
+  }
+  if (this.isModified('topicMemberships')) {
+    this.topicMemberships = dedupeTopicMemberships(this.topicMemberships);
   }
   if (this.isModified('phoneNumber') && this.phoneNumber) {
     if (typeof this.phoneNumber === 'string' && !this.phoneNumber.includes(':')) {
@@ -269,6 +369,19 @@ userSchema.post('init', function (doc) {
 
 userSchema.post('save', function (doc) {
   decryptDocSensitive(doc);
+});
+
+userSchema.post('findOneAndUpdate', async function () {
+  try {
+    const id = this.getQuery()?._id;
+    if (!id) return;
+    const fresh = await this.model.findById(id);
+    if (!fresh?.topicMemberships) return;
+    const nextMemberships = dedupeTopicMemberships(fresh.topicMemberships);
+    if (nextMemberships.length === fresh.topicMemberships.length) return;
+    fresh.topicMemberships = nextMemberships;
+    await fresh.save({ validateBeforeSave: false });
+  } catch {}
 });
 
 userSchema.post('find', function (docs) {
@@ -345,6 +458,8 @@ userSchema.index({ isBanned: 1, createdAt: -1 });
 userSchema.index({ 'privacy.indexableBySearch': 1, username: 1 });
 userSchema.index({ 'privacy.accountVisibility': 1 });
 userSchema.index({ 'topicMemberships.topic': 1 });
+userSchema.index({ googleId: 1 }, { sparse: true });
+userSchema.index({ githubId: 1 }, { sparse: true });
 
 const User = mongoose.model('User', userSchema);
 export default User;

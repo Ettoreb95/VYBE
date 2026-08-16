@@ -175,7 +175,7 @@ describe('isAuth middleware', () => {
     expect(next).toHaveBeenCalled();
   });
 
-  it('gestisce errore inatteso restituendo 500', async () => {
+  it('se cache blacklist non è disponibile prosegue e chiama next()', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
     const { cache } = await import('../../config/redis.js');
@@ -187,7 +187,8 @@ describe('isAuth middleware', () => {
     jest.spyOn(cache, 'get').mockRejectedValue(new Error('redis down'));
     await isAuth(req, res, next);
 
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(next).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(req.userId).toBe('user-123');
+    expect(next).toHaveBeenCalled();
   });
 });

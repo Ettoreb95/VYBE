@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "prepare": "husky",
-    "prestart": "node backend/utils/envValidator.js",
+    "prestart": "node scripts/validate-env.js",
     "pre-commit": "trufflehog git file://. --since-commit HEAD --only-verified",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",

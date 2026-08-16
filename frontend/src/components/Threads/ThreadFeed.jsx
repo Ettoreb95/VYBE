@@ -8,11 +8,13 @@ import {
 } from '../../redux/threadSlice';
 import ThreadItem from './ThreadItem';
 import { useSocket } from '../../hooks/useSocket';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const ThreadFeed = () => {
   const dispatch = useDispatch();
   const { subscribed, friends, activeTab } = useSelector((state) => state.threads);
   const { socket } = useSocket();
+  const { t } = useLanguage();
 
   // Determine current list
   const currentData = activeTab === 'subscribed' ? subscribed : friends;
@@ -72,7 +74,7 @@ const ThreadFeed = () => {
                         ${activeTab === 'subscribed' ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}
                     `}
         >
-          Iscritti
+          {t('threads.tabs.subscribed')}
           {activeTab === 'subscribed' && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent)]" />
           )}
@@ -83,7 +85,7 @@ const ThreadFeed = () => {
                         ${activeTab === 'friends' ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}
                     `}
         >
-          Amici
+          {t('threads.tabs.friends')}
           {activeTab === 'friends' && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent)]" />
           )}
@@ -107,13 +109,11 @@ const ThreadFeed = () => {
 
       {/* Loading / Empty States */}
       {loading && (
-        <div className="p-4 text-center text-[var(--text-secondary)]">Caricamento...</div>
+        <div className="p-4 text-center text-[var(--text-secondary)]">{t('common.loading')}</div>
       )}
 
       {!loading && threads.length === 0 && (
-        <div className="p-8 text-center text-[var(--text-tertiary)]">
-          Nessuna discussione trovata.
-        </div>
+        <div className="p-8 text-center text-[var(--text-tertiary)]">{t('threads.empty')}</div>
       )}
     </div>
   );

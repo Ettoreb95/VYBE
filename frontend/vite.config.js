@@ -3,25 +3,34 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'url'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { createPwaOptions } from './pwa.config'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const traePreviewBridgeNoop = {
+    name: 'trae-preview-bridge-noop',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url || ''
+        const isTraeBridge =
+          url.startsWith('/api/webviewClick') ||
+          url.startsWith('/api/setIsSelect') ||
+          url.startsWith('/api/visualEditorElementSelected') ||
+          url.startsWith('/api/selectedElement')
+
+        if (!isTraeBridge) return next()
+
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ ok: true }))
+      })
+    }
+  }
+
   const plugins = [
     react(),
-    VitePWA({
-      srcDir: 'src',
-      filename: 'serviceWorker.js',
-      strategies: 'injectManifest',
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
-      manifest: false,
-      devOptions: {
-        enabled: true
-      },
-      injectManifest: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}']
-      }
-    })
+    traePreviewBridgeNoop,
+    VitePWA(createPwaOptions())
   ]
 
   if (process.env.ANALYZE === 'true') {
@@ -40,7 +49,10 @@ export default defineConfig(({ mode }) => {
     plugins,
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        'libsodium-wrappers': fileURLToPath(
+          new URL('./node_modules/libsodium-wrappers/dist/modules/libsodium-wrappers.js', import.meta.url)
+        )
       }
     },
     build: {
@@ -55,7 +67,37 @@ export default defineConfig(({ mode }) => {
       }
     },
     server: {
-      port: 3000,
+      port: 5173,
+      strictPort: false,
+      proxy: {
+        '/api/v1': {
+          target: 'http://localhost:5001',
+          changeOrigin: true
+          ,
+          configure(proxy) {
+            proxy.on('error', (err, req, res) => {
+              if (!res || res.headersSent) return
+              const url = req?.url || ''
+              const isAuthMe = url.includes('/api/v1/auth/me')
+
+              res.setHeader('Content-Type', 'application/json')
+              res.statusCode = isAuthMe ? 401 : 503
+              res.end(
+                JSON.stringify({
+                  success: false,
+                  message: isAuthMe ? 'Unauthorized' : 'Backend unavailable',
+                  data: null
+                })
+              )
+            })
+          }
+        },
+        '/socket.io': {
+          target: 'http://localhost:5001',
+          ws: true,
+          changeOrigin: true
+        },
+      }
     }
   }
 })

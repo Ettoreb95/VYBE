@@ -2,10 +2,12 @@ import { sanitizeUser } from '../utils/sanitizeUser.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import logger from '../utils/logger.js';
+import { clearAuthCookies } from '../utils/cookie.helper.js';
+import { revokeToken } from '../services/tokenBlacklist.js';
 
 import { invalidateProfileCache } from '../utils/cacheHelpers.js';
-import { uploadToCloudinary } from '../services/media.service.js';
-import fs from 'fs/promises';
+import { deleteFromCloudinary } from '../services/media.service.js';
+import UserRepository from '../repositories/user.repository.js';
 import userService from '../services/user.service.js';
 import { computeShadowScore } from '../services/shadowScore.service.js';
 
@@ -15,14 +17,15 @@ export const uploadProfileImage = async (req, res, next) => {
       return next(new AppError('No file uploaded', 400, ErrorCodes.VALIDATION_ERROR));
     }
 
-    let uploadResult = null;
-    try {
-      const buffer = await fs.readFile(req.file.path);
-      uploadResult = await uploadToCloudinary(buffer, 'profiles');
-    } finally {
-      await fs.unlink(req.file.path).catch(() => {});
+    const current = await UserRepository.findById(req.userId);
+    if (!current) {
+      return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
     }
-    if (!uploadResult?.url) {
+    const oldPublicId = current.profileImagePublicId || null;
+
+    const uploadedUrl = req.file.path || null;
+    const uploadedPublicId = req.file.filename || null;
+    if (!uploadedUrl) {
       return next(
         new AppError(
           'Failed to upload profile image. Please try again.',
@@ -34,17 +37,26 @@ export const uploadProfileImage = async (req, res, next) => {
 
     const result = await userService.updateProfile({
       userId: req.userId,
-      profileImage: uploadResult.url,
+      profileImage: uploadedUrl,
     });
     const updated = result.user;
     if (updated?.username) {
       await invalidateProfileCache(updated.username).catch(() => {});
     }
 
+    if (uploadedPublicId) {
+      await UserRepository.findByIdAndUpdate(req.userId, {
+        profileImagePublicId: uploadedPublicId,
+      });
+    }
+    if (oldPublicId && oldPublicId !== uploadedPublicId) {
+      await deleteFromCloudinary(oldPublicId).catch(() => {});
+    }
+
     res.status(200).json({
       success: true,
       message: 'Profile image updated successfully',
-      data: { profileImage: uploadResult.url, publicId: uploadResult.publicId || null },
+      data: { profileImage: uploadedUrl, publicId: uploadedPublicId },
     });
   } catch (error) {
     next(error);
@@ -264,6 +276,25 @@ export const discoverUsers = async (req, res, next) => {
       nextCursor: result.nextCursor || null,
       hasMore: result.hasMore,
       total: result.total,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    const result = await userService.changePassword({
+      userId: req.userId,
+      currentPassword,
+      newPassword,
+    });
+    await revokeToken(req.auth?.jti, req.auth?.exp);
+    clearAuthCookies(res);
+    return res.status(result.statusCode).json({
+      success: true,
+      message: 'Password updated. Please sign in again.',
     });
   } catch (error) {
     next(error);

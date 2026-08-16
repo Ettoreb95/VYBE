@@ -2,65 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { LanguageProvider, useLanguage } from './LanguageContext';
-import { i18nCache } from '../utils/i18nCache';
-
-// Mock locales - Inline to avoid hoisting issues
-vi.mock('../locales/it.js', () => ({
-  default: {
-    hello: 'Ciao',
-    welcome: 'Benvenuto {{name}}',
-    items: {
-      zero: 'Nessun oggetto',
-      one: 'Un oggetto',
-      other: '{{count}} oggetti',
-    },
-    user: {
-      role: {
-        m: 'Amministratore',
-        f: 'Amministratrice',
-      },
-    },
-  },
-}));
-
-vi.mock('../locales/en.js', () => ({
-  default: {
-    hello: 'Hello',
-    welcome: 'Welcome {{name}}',
-    items: {
-      zero: 'No items',
-      one: 'One item',
-      other: '{{count}} items',
-    },
-    only_en: 'Only in English',
-  },
-}));
-
-vi.mock('../locales/es.js', () => ({ default: {} }));
-vi.mock('../locales/fr.js', () => ({
-  default: {
-    hello: 'Bonjour',
-    welcome: 'Bienvenue {{name}}',
-    items: {
-      zero: 'Aucun élément',
-      one: 'Un élément',
-      other: '{{count}} éléments',
-    },
-    user: {
-      role: {
-        m: 'Administrateur',
-        f: 'Administratrice',
-      },
-    },
-  },
-}));
 
 // Helper component to test hook
 const TestComponent = () => {
-  const { t, setLanguage, language } = useLanguage();
+  const { t, setLanguage, language, isRTL, loading } = useLanguage();
   return (
     <div>
       <span data-testid="lang">{language}</span>
+      <span data-testid="rtl">{isRTL ? 'rtl' : 'ltr'}</span>
+      <span data-testid="loading">{loading ? 'loading' : 'ready'}</span>
       <span data-testid="simple">{t('hello')}</span>
       <span data-testid="missing">{t('missing.key')}</span>
       <span data-testid="fallback">{t('only_en')}</span>
@@ -71,21 +21,55 @@ const TestComponent = () => {
       <span data-testid="gender-m">{t('user.role', { gender: 'm' })}</span>
       <span data-testid="gender-f">{t('user.role', { gender: 'f' })}</span>
       <button onClick={() => setLanguage('en')}>Set EN</button>
-      <button onClick={() => setLanguage('xx')}>Set XX</button>
+      <button onClick={() => setLanguage('ar')}>Set AR</button>
     </div>
   );
 };
 
 describe('LanguageContext', () => {
   beforeEach(() => {
-    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = true;
-    localStorage.clear();
+    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = false;
+    globalThis.__VYBE_TEST_I18N__ = {
+      resources: {
+        it: {
+          hello: 'Ciao',
+          welcome: 'Benvenuto {{name}}',
+          items: {
+            zero: 'Nessun oggetto',
+            one: 'Un oggetto',
+            other: '{{count}} oggetti',
+          },
+          user: {
+            role: {
+              m: 'Amministratore',
+              f: 'Amministratrice',
+            },
+          },
+        },
+        en: {
+          hello: 'Hello',
+          welcome: 'Welcome {{name}}',
+          items: {
+            zero: 'No items',
+            one: 'One item',
+            other: '{{count}} items',
+          },
+          only_en: 'Only in English',
+        },
+        ar: {
+          hello: 'مرحبا',
+        },
+      },
+    };
+    document.documentElement.lang = 'it';
+    document.documentElement.dir = 'ltr';
+    document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
     vi.clearAllMocks();
-    i18nCache.clear();
   });
 
   afterEach(() => {
     delete globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__;
+    delete globalThis.__VYBE_TEST_I18N__;
   });
 
   it('chiave.esistente → ritorna stringa corretta', async () => {
@@ -176,7 +160,7 @@ describe('LanguageContext', () => {
     });
   });
 
-  it("setLanguage('en') → aggiorna localStorage e stato", async () => {
+  it("setLanguage('en') → aggiorna stato e document.documentElement.lang", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
@@ -193,35 +177,54 @@ describe('LanguageContext', () => {
       expect(screen.getByTestId('simple').textContent).toBe('Hello');
     });
 
-    expect(localStorage.getItem('vybe_language')).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(document.cookie).toContain('vybe_lang=en');
   });
 
-  it("setLanguage('xx') → non cambia lingua (lingua non supportata)", async () => {
+  it("setLanguage('ar') → imposta dir=rtl e isRTL=true", async () => {
     render(
       <LanguageProvider>
         <TestComponent />
       </LanguageProvider>,
     );
 
-    const button = screen.getByText('Set XX');
+    const button = screen.getByText('Set AR');
     act(() => {
       button.click();
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('lang').textContent).toBe('it');
+      expect(screen.getByTestId('lang').textContent).toBe('ar');
+      expect(screen.getByTestId('rtl').textContent).toBe('rtl');
     });
+
+    expect(document.documentElement.dir).toBe('rtl');
   });
 
-  it("mount con localStorage['vybe_language']='fr' → lingua iniziale FR", async () => {
-    localStorage.setItem('vybe_language', 'fr');
+  it("mount con document.documentElement.lang='de-DE' → lingua iniziale de", async () => {
+    document.documentElement.lang = 'de-DE';
     render(
       <LanguageProvider>
         <TestComponent />
       </LanguageProvider>,
     );
     await waitFor(() => {
-      expect(screen.getByTestId('lang').textContent).toBe('fr');
+      expect(screen.getByTestId('lang').textContent).toBe('de');
+    });
+  });
+
+  it("mount con cookie vybe_lang='ar' → lingua iniziale ar", async () => {
+    document.documentElement.lang = 'it';
+    document.cookie = 'vybe_lang=ar; Path=/';
+    render(
+      <LanguageProvider>
+        <TestComponent />
+      </LanguageProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('lang').textContent).toBe('ar');
+      expect(screen.getByTestId('rtl').textContent).toBe('rtl');
     });
   });
 });

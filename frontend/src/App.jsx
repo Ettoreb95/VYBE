@@ -1,11 +1,14 @@
 import React, { useEffect, Suspense, lazy } from 'react';
-import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Helmet } from 'react-helmet-async';
-import { fetchCurrentUser, logoutUser } from './redux/userSlice';
+import { fetchCurrentUser, setCurrentUser } from './redux/userSlice';
 import { SocketProvider } from './hooks/useSocket';
 import { ThemeProvider } from './hooks/useTheme';
 import { useLanguage } from './contexts/LanguageContext';
+import { applyDensity } from './utils/density';
+import { applyFeedLayout, getStoredFeedLayout } from './utils/feedLayout';
+import { normalizeLanguage } from './utils/normalizeLanguage';
 import PropTypes from 'prop-types';
 
 // Styles
@@ -31,6 +34,11 @@ const AdminPosts = lazy(() => import('./pages/Admin/AdminPosts'));
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const Signup = lazy(() => import('./pages/Signup'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const ConfirmPending = lazy(() => import('./pages/ConfirmPending'));
+const ConfirmExpired = lazy(() => import('./pages/ConfirmExpired'));
+const ConfirmInvalid = lazy(() => import('./pages/ConfirmInvalid'));
+const Welcome = lazy(() => import('./pages/Welcome'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Explore = lazy(() => import('./pages/Explore'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -43,6 +51,7 @@ const Favorites = lazy(() => import('./pages/Favorites'));
 const TopicDetail = lazy(() => import('./pages/TopicDetail'));
 const Topics = lazy(() => import('./pages/Topics'));
 const ThreadDetail = lazy(() => import('./pages/ThreadDetail'));
+const Search = lazy(() => import('./pages/Search'));
 const Offline = lazy(() => import('./pages/Offline'));
 const DesignPreview = lazy(() => import('./pages/DesignPreview'));
 
@@ -130,7 +139,11 @@ const FollowingFeedPage = () => {
 
 const App = () => {
   const dispatch = useDispatch();
-  const { t } = useLanguage();
+  const { t, setLanguage } = useLanguage();
+  const navigate = useNavigate();
+  const density = useSelector((state) => state.user?.currentUser?.uiPrefs?.density);
+  const feedLayout = useSelector((state) => state.user?.currentUser?.uiPrefs?.feedLayout);
+  const preferredLanguage = useSelector((state) => state.user?.currentUser?.uiPrefs?.language);
 
   // 4. useEffect al mount: dispatcha fetchMe()
   useEffect(() => {
@@ -140,13 +153,36 @@ const App = () => {
   }, [dispatch]);
 
   useEffect(() => {
+    applyDensity(density || 'comfortable');
+  }, [density]);
+
+  useEffect(() => {
+    applyFeedLayout(feedLayout || getStoredFeedLayout() || 'card');
+  }, [feedLayout]);
+
+  useEffect(() => {
+    if (typeof preferredLanguage !== 'string' || !preferredLanguage.trim()) return;
+    const next = normalizeLanguage(preferredLanguage) || 'it';
+    try {
+      setLanguage(next);
+    } catch (_err) {
+      void _err;
+    }
+  }, [preferredLanguage, setLanguage]);
+
+  useEffect(() => {
     const handleLogout = () => {
-      dispatch(logoutUser());
-      window.location.href = '/login';
+      try {
+        localStorage.removeItem('isDemo');
+      } catch (_err) {
+        void _err;
+      }
+      dispatch(setCurrentUser(null));
+      navigate('/login', { replace: true });
     };
     window.addEventListener('auth:logout', handleLogout);
     return () => window.removeEventListener('auth:logout', handleLogout);
-  }, [dispatch]);
+  }, [dispatch, navigate]);
 
   return (
     <ThemeProvider>
@@ -193,6 +229,86 @@ const App = () => {
                     <Signup />
                   </Suspense>
                 </PublicLayout>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/verify-email"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <VerifyEmail />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/confirm-pending"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <ConfirmPending />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/confirm-expired"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <ConfirmExpired />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/confirm-invalid"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <ConfirmInvalid />
+                </Suspense>
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/welcome"
+            element={
+              <PublicRoute>
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <Welcome />
+                </Suspense>
               </PublicRoute>
             }
           />
@@ -481,6 +597,20 @@ const App = () => {
               }
             />
             <Route
+              path="/feed"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <Home />
+                </Suspense>
+              }
+            />
+            <Route
               path="/explore"
               element={
                 <Suspense
@@ -491,6 +621,20 @@ const App = () => {
                   }
                 >
                   <Explore />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/search"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                    </div>
+                  }
+                >
+                  <Search />
                 </Suspense>
               }
             />

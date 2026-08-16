@@ -1,7 +1,17 @@
 export const config = {
-  // Dynamically determine the API URL based on the current hostname
-  // This allows it to work on both localhost and 127.0.0.1 without hardcoding
-  serverUrl:
-    import.meta.env.VITE_API_URL ||
-    `${window.location.protocol}//${window.location.hostname}:5001/api/v1`,
+  serverUrl: import.meta.env.VITE_API_URL || '/api/v1',
+  authEnabled:
+    import.meta.env.VITE_AUTH_ENABLED == null
+      ? true
+      : String(import.meta.env.VITE_AUTH_ENABLED).toLowerCase() === 'true',
+  enablePageAnalyzer:
+    String(import.meta.env.VITE_ENABLE_PAGE_ANALYZER || '')
+      .toLowerCase()
+      .trim() === 'true',
+  i18nPrefetch:
+    import.meta.env.VITE_I18N_PREFETCH == null
+      ? 'recent'
+      : String(import.meta.env.VITE_I18N_PREFETCH)
+          .toLowerCase()
+          .trim(),
 };

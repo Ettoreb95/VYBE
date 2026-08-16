@@ -1,6 +1,30 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
+{
+  const w = global.window || globalThis;
+  if (!w.requestAnimationFrame) {
+    w.requestAnimationFrame = (cb) => setTimeout(cb, 0);
+  }
+  if (!w.cancelAnimationFrame) {
+    w.cancelAnimationFrame = (id) => clearTimeout(id);
+  }
+  if (!w.matchMedia) {
+    w.matchMedia = (query) => ({
+      matches: false,
+      media: String(query || ''),
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    });
+  }
+  if (!global.requestAnimationFrame) global.requestAnimationFrame = w.requestAnimationFrame;
+  if (!global.cancelAnimationFrame) global.cancelAnimationFrame = w.cancelAnimationFrame;
+}
+
 vi.mock('@/hooks/useSocket', () => ({
   SocketProvider: ({ children }) => children,
   useSocket: () => ({ socket: null, onlineUsers: [] }),
@@ -104,8 +128,8 @@ const translate = (resources, language, fallbackLanguage) => (key, vars) => {
   return key;
 };
 
-const { default: it } = await import('../src/locales/it.js');
-const { default: en } = await import('../src/locales/en.js');
+const { default: it } = await import('../src/locales/it.json');
+const { default: en } = await import('../src/locales/en.json');
 
 globalThis.__VYBE_TEST_I18N__ = {
   language: 'it',

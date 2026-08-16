@@ -8,16 +8,18 @@ import { isValidContrib } from '../../utils/moderation.js';
 import { fetchUrlMetadata } from '../../utils/urlMetadata.js';
 import { invalidatePattern as invalidateCachePattern } from '../../utils/cache.js';
 import { moderateContent, getContextFromPost } from '../../services/contentModerator.js';
-import { detectAIContent } from '../../services/aiDetector.js';
+import { detectAIContent, heuristicAIScore } from '../../services/aiDetector.js';
 import { detectLanguage } from '../../services/translator.js';
 import { track } from '../../utils/analytics.js';
 import { buildAntiCartelFeedCursor } from '../../services/engagementScore.js';
-import { uploadToCloudinary } from '../../services/media.service.js';
 import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
-import { getCachedFeed, setCachedFeed } from '../../services/feedCache.service.js';
+import { getCachedFeed, setCachedFeed, invalidateFeed } from '../../services/feedCache.service.js';
 import { invalidateUserFeed } from '../../services/feedCache.service.js';
+import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import Follow from '../../models/follow.model.js';
 import Like from '../../models/like.model.js';
+import { uploadToCloudinary } from '../../services/media.service.js';
+import { updateShadowScore } from '../../services/shadowScore.service.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -34,7 +36,13 @@ export const createPost = async (req, res, next) => {
     } = req.body;
     const userId = req.userId;
 
-    if (!content && !req.file && !bodyMediaUrl && !poll) {
+    const filesA = Array.isArray(req.files?.files) ? req.files.files : [];
+    const filesB = Array.isArray(req.files?.file) ? req.files.file : [];
+    const singleFile = req.file ? [req.file] : [];
+    const allFiles = [...singleFile, ...filesA, ...filesB];
+    const mediaGallery = [];
+
+    if (!content && allFiles.length === 0 && !bodyMediaUrl && !poll) {
       return next(
         new AppError('Content, media, or poll is required', 400, ErrorCodes.VALIDATION_ERROR),
       );
@@ -46,6 +54,7 @@ export const createPost = async (req, res, next) => {
     }
 
     let mediaUrl = null;
+    let mediaPublicId = null;
     let mediaType = null;
     let linkData = null;
     let parsedTargetThreads = [];
@@ -109,44 +118,111 @@ export const createPost = async (req, res, next) => {
       }
     }
 
-    const filesA = Array.isArray(req.files?.files) ? req.files.files : [];
-    const filesB = Array.isArray(req.files?.file) ? req.files.file : [];
-    const allFiles = [...filesA, ...filesB];
-    const mediaGallery = [];
+    if (
+      String(process.env.ASYNC_UPLOAD).toLowerCase() === 'true' &&
+      allFiles.length > 0 &&
+      !String(allFiles[0]?.path || '').startsWith('http')
+    ) {
+      const fs = await import('fs/promises');
+      const first = allFiles[0];
+      const mimeType = first?.mimetype || 'application/octet-stream';
+      let fileBuffer = null;
+      try {
+        const buffer = await fs.readFile(first.path);
+        fileBuffer = buffer.toString('base64');
+      } finally {
+        await fs.unlink(first.path).catch(() => {});
+      }
+
+      if (!fileBuffer) {
+        return next(
+          new AppError('Failed to read media. Please try again.', 500, ErrorCodes.INTERNAL_ERROR),
+        );
+      }
+
+      const newPost = await Post.create({
+        author: userId,
+        content,
+        topic: topic || 'general',
+        title: title || undefined,
+        poll: poll || undefined,
+        mediaUrl: null,
+        mediaType: null,
+        link: null,
+        aiDeclaration: parsedAiDeclaration || undefined,
+      });
+
+      const job = await mediaUploadQueue.add(
+        'uploadPostMedia',
+        {
+          postId: String(newPost._id),
+          fileBuffer,
+          mimeType,
+        },
+        {
+          jobId: String(newPost._id),
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+        },
+      );
+
+      return res.status(202).json({
+        success: true,
+        status: 'processing',
+        jobId: job?.id,
+        postId: newPost._id,
+      });
+    }
 
     if (allFiles.length > 0) {
-      const fs = await import('fs/promises');
       for (const f of allFiles) {
         const detectedMime = f.mimetype;
         const isImage =
           detectedMime === 'image/jpeg' ||
           detectedMime === 'image/png' ||
           detectedMime === 'image/webp';
-        const isVideo = detectedMime === 'video/mp4' || detectedMime === 'video/quicktime';
-        let uploadResult = null;
-        try {
-          const buffer = await fs.readFile(f.path);
-          uploadResult = await uploadToCloudinary(buffer, 'posts');
-        } catch (_e) {
-        } finally {
-          await fs.unlink(f.path).catch(() => {});
+        const isVideo =
+          detectedMime === 'video/mp4' ||
+          detectedMime === 'video/quicktime' ||
+          detectedMime === 'video/webm';
+        let url = f?.path || null;
+        let publicId = f?.filename || null;
+        if (!url) {
+          return next(new AppError('Failed to upload media. Please try again.', 500));
         }
-        if (!uploadResult?.url) {
-          return next(
-            new AppError(
-              'Failed to upload media. Please try again.',
-              500,
-              ErrorCodes.INTERNAL_ERROR,
-            ),
-          );
+        if (!String(url).startsWith('http')) {
+          const fs = await import('fs/promises');
+          let buffer = null;
+          try {
+            buffer = await fs.readFile(url);
+          } finally {
+            await fs.unlink(url).catch(() => {});
+          }
+          if (!buffer) {
+            return next(
+              new AppError(
+                'Failed to read media. Please try again.',
+                500,
+                ErrorCodes.INTERNAL_ERROR,
+              ),
+            );
+          }
+          const uploaded = await uploadToCloudinary(buffer, 'posts');
+          url = uploaded?.url || null;
+          publicId = uploaded?.publicId || null;
+          if (!url) {
+            return next(new AppError('Failed to upload media. Please try again.', 500));
+          }
         }
         mediaGallery.push({
-          url: uploadResult.url,
+          url,
+          publicId,
           type: isImage ? 'image' : isVideo ? 'video' : 'file',
         });
       }
       if (mediaGallery.length > 0) {
         mediaUrl = mediaGallery[0].url;
+        mediaPublicId = mediaGallery[0].publicId || null;
         const allTypes = new Set(mediaGallery.map((m) => m.type));
         mediaType =
           allTypes.size === 1
@@ -190,6 +266,7 @@ export const createPost = async (req, res, next) => {
       content,
       topic: topic || 'insight',
       mediaUrl,
+      mediaPublicId,
       mediaType,
       link: linkData,
       title,
@@ -232,6 +309,22 @@ export const createPost = async (req, res, next) => {
       await syncPostCreateOrUpdate(newPost);
     } catch {}
 
+    setImmediate(() => {
+      Promise.resolve()
+        .then(async () => {
+          const contentText = String(newPost?.content || '');
+          const { score } = heuristicAIScore(contentText);
+          if (!(score > 65)) return;
+
+          await Post.updateOne({ _id: newPost._id }, { $set: { aiFlag: true, aiScore: score } });
+
+          await updateShadowScore(userId, 'aiGeneratedContent');
+
+          await Promise.allSettled([invalidateUserFeed(userId), invalidateFeed(userId)]);
+        })
+        .catch(() => {});
+    });
+
     await track('post_created', userId, { topic: topic || 'insight' }, req);
 
     await UserThreadStatus.create({
@@ -260,6 +353,26 @@ export const createPost = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+export const getPostAIAnalysis = async (req, res, next) => {
+  try {
+    const postId = req.params.id;
+    const post = await Post.findById(postId).select('content aiFlag aiScore').lean();
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const { label } = heuristicAIScore(String(post.content || ''));
+
+    return res.status(200).json({
+      aiFlag: Boolean(post.aiFlag),
+      aiScore: post.aiScore ?? null,
+      label,
+    });
+  } catch (error) {
+    return next(error);
   }
 };
 

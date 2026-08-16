@@ -4,12 +4,15 @@ import { cache } from '../config/redis.js';
 
 const BASE_URL = process.env.LIBRETRANSLATE_URL || 'http://libretranslate:5000';
 const CACHE_TTL_SECONDS = 60 * 60 * 24; // 24h
+const DISABLE_EXTERNAL_TRANSLATOR =
+  process.env.NODE_ENV === 'test' || process.env.LIBRETRANSLATE_DISABLED === '1';
 
 function sha256Hex(input) {
   return crypto.createHash('sha256').update(String(input), 'utf8').digest('hex');
 }
 
 export async function detectLanguage(text) {
+  if (DISABLE_EXTERNAL_TRANSLATOR) return 'unknown';
   try {
     const r = await fetch(`${BASE_URL}/detect`, {
       method: 'POST',
@@ -31,6 +34,7 @@ export async function detectLanguage(text) {
 
 export async function translateText(text, targetLang, sourceLang = 'auto') {
   if (!text || !targetLang) return text;
+  if (DISABLE_EXTERNAL_TRANSLATOR) return text;
   const key = `trans:${sha256Hex(text)}:${targetLang}`;
 
   // Try Redis cache (optional)

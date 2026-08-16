@@ -2,23 +2,11 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import AppError from '../utils/AppError.js';
+import { ErrorCodes } from '../utils/errorCodes.js';
 
-const ALLOWED_MIME_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'video/mp4',
-  'video/quicktime',
-  'audio/mpeg',
-  'audio/ogg',
-  'audio/wav',
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-];
-
-const MAX_SIZE_MB = parseInt(process.env.MESSAGE_UPLOAD_MAX_MB || '25', 10);
+const FIVE_GB = 5 * 1024 * 1024 * 1024;
+const MAX_SIZE_BYTES = Number.parseInt(process.env.MESSAGE_UPLOAD_MAX_BYTES || String(FIVE_GB), 10);
 
 const UPLOAD_TMP_DIR = process.env.UPLOAD_TMP_DIR || '/tmp/vybe-uploads';
 if (!fs.existsSync(UPLOAD_TMP_DIR)) {
@@ -35,16 +23,34 @@ const storage = multer.diskStorage({
   },
 });
 
-const fileFilter = (_req, file, cb) => {
-  if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error(`File type not allowed: ${file.mimetype}`), false);
-  }
+const baseUpload = multer({
+  storage,
+  limits: { fileSize: MAX_SIZE_BYTES, files: 10 },
+});
+
+export const uploadMessageFiles = (req, _res, next) => {
+  if (!req.is('multipart/form-data')) return next();
+  const handler = baseUpload.fields([
+    { name: 'files', maxCount: 10 },
+    { name: 'file', maxCount: 1 },
+  ]);
+  handler(req, _res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      return next(new AppError('File troppo grande (max 5GB)', 400, ErrorCodes.VALIDATION_ERROR));
+    }
+    return next(new AppError(err.message || 'Upload fallito', 400, ErrorCodes.VALIDATION_ERROR));
+  });
 };
 
-export const uploadMessageFile = multer({
-  storage,
-  fileFilter,
-  limits: { fileSize: MAX_SIZE_MB * 1024 * 1024 },
-}).single('file');
+export const uploadEncryptedMessageFile = (req, _res, next) => {
+  if (!req.is('multipart/form-data')) return next();
+  const handler = baseUpload.single('encryptedFile');
+  handler(req, _res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      return next(new AppError('File troppo grande (max 5GB)', 400, ErrorCodes.VALIDATION_ERROR));
+    }
+    return next(new AppError(err.message || 'Upload fallito', 400, ErrorCodes.VALIDATION_ERROR));
+  });
+};

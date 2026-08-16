@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { setNotificationCount } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSocket } from '../hooks/useSocket';
 import { useFormatters } from '../hooks/useFormatters';
+import { deleteNotification as deleteNotificationApi } from '../api/notificationsApi';
 import {
-  getNotifications,
-  deleteNotification as deleteNotificationApi,
+  fetchNotifications,
   markAsRead,
-} from '../api/notificationsApi';
+  markAllRead,
+  addNotification,
+  selectNotifications,
+  selectUnreadCount,
+} from '../redux/notificationsSlice';
 
 const Notifications = () => {
   const { t } = useLanguage();
@@ -19,53 +23,92 @@ const Notifications = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { socket } = useSocket() || {};
-  const [notifications, setNotifications] = useState([]);
+  const storeNotifications = useSelector(selectNotifications);
+  const storeUnreadCount = useSelector(selectUnreadCount);
+  const [localNotifications, setLocalNotifications] = useState([]);
   const [isDeleting, setIsDeleting] = useState(null);
+  const searchParams = new URLSearchParams(location.search);
+  const isDemoNotifications =
+    import.meta.env.VITE_DEMO === '1' ||
+    (import.meta.env.DEV &&
+      import.meta.env.MODE !== 'test' &&
+      searchParams.get('demoNotifications') === '1');
+
+  const notifications = isDemoNotifications ? localNotifications : storeNotifications;
+  const unreadCount = isDemoNotifications
+    ? localNotifications.filter((n) => !n.read).length
+    : storeUnreadCount;
 
   // Fetch notifications and reset badge on mount
   React.useEffect(() => {
     let mounted = true;
-    (async () => {
-      try {
-        const data = await getNotifications();
-        const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
-        if (mounted) {
-          setNotifications(list);
-        }
-      } catch {
-        // silently keep empty list
+    if (isDemoNotifications) {
+      const now = Date.now();
+      const list = [
+        {
+          _id: 'demo-notif-1',
+          typeKey: 'mention',
+          read: false,
+          user: 'Mario Rossi',
+          createdAt: new Date(now - 1000 * 60 * 3).toISOString(),
+          targetType: 'post',
+          targetId: 'demo-thread-1',
+        },
+        {
+          _id: 'demo-notif-2',
+          typeKey: 'like',
+          read: true,
+          user: 'Giulia Bianchi',
+          createdAt: new Date(now - 1000 * 60 * 42).toISOString(),
+          targetType: 'post',
+          targetId: 'demo-thread-2',
+        },
+      ];
+      if (mounted) setLocalNotifications(list);
+    } else {
+      dispatch(fetchNotifications());
+      dispatch(setNotificationCount(0));
+      if (socket) {
+        socket.emit('notificationRead', { all: true });
       }
-    })();
-    dispatch(setNotificationCount(0));
-    if (socket) {
-      socket.emit('notificationRead', { all: true });
     }
     return () => {
       mounted = false;
     };
-  }, [dispatch, socket]);
+  }, [dispatch, socket, isDemoNotifications]);
+
+  React.useEffect(() => {
+    if (isDemoNotifications) return;
+    setLocalNotifications(storeNotifications);
+  }, [storeNotifications, isDemoNotifications]);
 
   // Live updates via Socket.IO
   React.useEffect(() => {
     if (!socket) return;
     const handler = (notif) => {
-      setNotifications((prev) => [notif, ...prev]);
+      if (isDemoNotifications) return;
+      dispatch(addNotification(notif));
     };
     socket.on('newNotification', handler);
     return () => {
       socket.off('newNotification', handler);
     };
-  }, [socket]);
+  }, [socket, dispatch, isDemoNotifications]);
 
   const deleteNotification = async (e, id) => {
     e.stopPropagation();
     try {
       setIsDeleting(id);
-      await deleteNotificationApi(id);
+      if (!isDemoNotifications) {
+        await deleteNotificationApi(id);
+      }
       setTimeout(() => {
-        setNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id));
+        setLocalNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id));
         setIsDeleting(null);
       }, 300);
+      if (!isDemoNotifications) {
+        dispatch(fetchNotifications());
+      }
     } catch (error) {
       console.error('Failed to delete notification:', error);
       setIsDeleting(null);
@@ -73,15 +116,18 @@ const Notifications = () => {
   };
 
   const handleNavigate = async (notification) => {
+    if (isDemoNotifications) {
+      setLocalNotifications((prev) =>
+        prev.map((n) =>
+          (n._id || n.id) === (notification._id || notification.id) ? { ...n, read: true } : n,
+        ),
+      );
+      return;
+    }
     // Mark as read if unread
     try {
       if (notification && !notification.read && (notification._id || notification.id)) {
-        await markAsRead(notification._id || notification.id);
-        setNotifications((prev) =>
-          prev.map((n) =>
-            (n._id || n.id) === (notification._id || notification.id) ? { ...n, read: true } : n,
-          ),
-        );
+        dispatch(markAsRead(notification._id || notification.id));
       }
     } catch (_err) {
       void _err;
@@ -105,6 +151,14 @@ const Notifications = () => {
       <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-6 px-4 md:px-0">
         {t('notifications.title')}
       </h1>
+      {unreadCount > 0 && (
+        <button
+          onClick={() => dispatch(markAllRead())}
+          className="text-sm text-[var(--accent-primary)] hover:underline mt-1 px-4 md:px-0"
+        >
+          {t('notifications.markAllRead', 'Segna tutto come letto')}
+        </button>
+      )}
 
       <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0">
         {notifications.length === 0 ? (
@@ -142,7 +196,7 @@ const Notifications = () => {
                 <div
                   key={id}
                   onClick={() => handleNavigate(notification)}
-                  className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer ${isDeleting === id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
+                  className={`relative flex gap-4 p-4 hover:bg-[var(--bg-hover)] transition-all duration-300 cursor-pointer ${!notification.read ? 'bg-[var(--bg-base)]' : ''} ${isDeleting === id ? 'opacity-0 -translate-x-full' : 'opacity-100 translate-x-0'}`}
                 >
                   <div
                     className={`h-10 w-10 rounded-full ${isInfo ? 'bg-[var(--info-soft)] text-[var(--info)]' : 'bg-[var(--success-soft)] text-[var(--success)]'} flex items-center justify-center flex-shrink-0 border border-[var(--border-subtle)]`}
@@ -186,6 +240,9 @@ const Notifications = () => {
                     </p>
                     <p className="text-xs text-[var(--text-muted)] mt-1">{time}</p>
                   </div>
+                  {!notification.read && (
+                    <span className="absolute top-6 right-10 w-2 h-2 rounded-full bg-[var(--accent)]" />
+                  )}
 
                   <button
                     onClick={(e) => deleteNotification(e, id)}

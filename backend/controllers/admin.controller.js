@@ -8,6 +8,7 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 import { syncPostDelete } from '../utils/searchSync.js';
 import logger from '../utils/logger.js';
 import { invalidateUserFeed } from '../services/feedCache.service.js';
+import { revokeAllUserTokens } from '../services/auth/session.service.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
@@ -117,6 +118,7 @@ export const banUser = async (req, res, next) => {
     user.bannedReason = reason || 'Violazione delle norme della community';
     user.bannedAt = new Date();
     await user.save();
+    await revokeAllUserTokens(String(user._id));
 
     return res.status(200).json({
       success: true,

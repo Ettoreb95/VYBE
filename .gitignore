@@ -1,7 +1,16 @@
 frontend/dist/
 node_modules/
 .env
+.env.render
 .env.production
+.env.production.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+.env.staging
+.env.staging.local
+.env.*.local
 *.log
 coverage/
 .env.local
@@ -35,3 +44,5 @@ frontend/dev-dist/
 playwright-report/
 test-results/
 e2e/storageState.json
+.dbg/
+backend/public/uploads/

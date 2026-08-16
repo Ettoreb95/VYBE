@@ -28,6 +28,7 @@ describe('Security Headers & CSP', () => {
             objectSrc: ["'none'"],
             mediaSrc: ["'self'"],
             frameSrc: ["'none'"],
+            reportUri: ['/api/csp-report'],
             upgradeInsecureRequests: [],
           },
         },
@@ -64,6 +65,7 @@ describe('Security Headers & CSP', () => {
     expect(String(csp).toLowerCase()).toMatch(/default-src/);
     expect(String(csp)).not.toMatch(/'unsafe-inline'/i);
     expect(String(csp)).toMatch(/nonce-/i);
+    expect(String(csp)).toMatch(/report-uri\s+\/api\/csp-report/i);
 
     expect(res.headers['x-powered-by']).toBeUndefined();
   });

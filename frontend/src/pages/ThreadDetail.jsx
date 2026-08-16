@@ -1,21 +1,36 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useThreadMeta } from '../hooks/useThreadMeta';
-import { ArrowLeft, Heart, MessageCircle, Share2, Send, MoreHorizontal } from 'lucide-react';
+import {
+  ArrowLeft,
+  Heart,
+  MessageCircle,
+  Share2,
+  Send,
+  MoreHorizontal,
+  Bookmark,
+} from 'lucide-react';
 import useCurrentUser from '../hooks/useCurrentUser';
+import { useLanguage } from '../contexts/LanguageContext';
 import { fetchPostById, fetchComments, createComment, toggleLikePost } from '../api/threads';
 import { votePoll, exportPollToCSV } from '../api/postApi';
 import { getThreadById, getThreadComments } from '../utils/mockExploreAlgorithms';
 import PollDisplay from '../components/Feed/PollDisplay';
 import MediaDisplay from '../components/Feed/MediaDisplay';
+import { useDispatch } from 'react-redux';
+import { addPostToFavorites, removePostFromFavorites } from '../redux/userSlice';
 
 const ThreadDetail = () => {
   const { postId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch();
   const { currentUser } = useCurrentUser();
+  const { t } = useLanguage();
 
   const [post, setPost] = useState(null);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [isFavoriting, setIsFavoriting] = useState(false);
 
   useThreadMeta(post);
   const [comments, setComments] = useState([]);
@@ -24,6 +39,9 @@ const ThreadDetail = () => {
   const [replyContent, setReplyContent] = useState('');
   const [replyLoading, setReplyLoading] = useState(false);
   const [pollData, setPollData] = useState(null);
+  const isPreview =
+    location.pathname.startsWith('/preview-') || (postId && String(postId).startsWith('thread-'));
+  const favoriteStorageKey = `vybe_post_favs_preview:${currentUser?._id || 'anon'}`;
 
   const fetchThreadData = useCallback(async () => {
     setLoading(true);
@@ -83,6 +101,33 @@ const ThreadDetail = () => {
     fetchThreadData();
   }, [fetchThreadData]);
 
+  useEffect(() => {
+    if (!post) return;
+    if (!currentUser) {
+      setIsFavorited(false);
+      return;
+    }
+
+    if (isPreview) {
+      try {
+        const raw = localStorage.getItem(favoriteStorageKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        setIsFavorited(Array.isArray(parsed) ? parsed.includes(post._id) : false);
+      } catch (_err) {
+        void _err;
+        setIsFavorited(false);
+      }
+      return;
+    }
+
+    const list = Array.isArray(currentUser?.favorites) ? currentUser.favorites : [];
+    const found = list.some((fav) => {
+      const id = typeof fav?.post === 'object' ? fav?.post?._id : fav?.post;
+      return id === post._id;
+    });
+    setIsFavorited(found);
+  }, [post, currentUser, isPreview, favoriteStorageKey]);
+
   const handleLike = async () => {
     if (!post) return;
 
@@ -112,6 +157,59 @@ const ThreadDetail = () => {
         isLikedByMe: wasLiked,
         likesCount: wasLiked ? prev.likesCount + 1 : prev.likesCount - 1,
       }));
+    }
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!post || !currentUser || isFavoriting) return;
+    setIsFavoriting(true);
+    const next = !isFavorited;
+    setIsFavorited(next);
+    const localPostFavsKey = `vybe_post_favs:${currentUser?._id || 'anon'}`;
+
+    if (isPreview) {
+      try {
+        const raw = localStorage.getItem(favoriteStorageKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        const set = new Set(
+          Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : [],
+        );
+        if (next) set.add(post._id);
+        else set.delete(post._id);
+        localStorage.setItem(favoriteStorageKey, JSON.stringify(Array.from(set)));
+        window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+      } catch (_err) {
+        void _err;
+      } finally {
+        setIsFavoriting(false);
+      }
+      return;
+    }
+
+    try {
+      if (next) {
+        await dispatch(addPostToFavorites(post._id)).unwrap();
+      } else {
+        await dispatch(removePostFromFavorites(post._id)).unwrap();
+      }
+      try {
+        const raw = localStorage.getItem(localPostFavsKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        const set = new Set(
+          Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : [],
+        );
+        if (next) set.add(post._id);
+        else set.delete(post._id);
+        localStorage.setItem(localPostFavsKey, JSON.stringify(Array.from(set)));
+      } catch (_err) {
+        void _err;
+      }
+      window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+    } catch (_err) {
+      void _err;
+      setIsFavorited(!next);
+    } finally {
+      setIsFavoriting(false);
     }
   };
 
@@ -399,6 +497,28 @@ const ThreadDetail = () => {
               <button className="flex items-center gap-2 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
                 <Share2 size={20} />
               </button>
+
+              <button
+                onClick={handleToggleFavorite}
+                disabled={!currentUser || isFavoriting}
+                className={`flex items-center gap-2 text-sm font-medium transition-colors ${
+                  isFavorited
+                    ? 'text-[var(--accent)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                } ${!currentUser ? 'opacity-50 cursor-not-allowed' : ''}`}
+                aria-label={
+                  isFavorited
+                    ? t('favorites.remove', undefined, 'Rimuovi dai preferiti')
+                    : t('favorites.add', undefined, 'Aggiungi ai preferiti')
+                }
+                title={
+                  isFavorited
+                    ? t('favorites.remove', undefined, 'Rimuovi dai preferiti')
+                    : t('favorites.add', undefined, 'Aggiungi ai preferiti')
+                }
+              >
+                <Bookmark size={20} fill={isFavorited ? 'currentColor' : 'none'} />
+              </button>
             </div>
           </div>
 
@@ -482,7 +602,7 @@ const ThreadDetail = () => {
                 <textarea
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
-                  placeholder="Scrivi una risposta..."
+                  placeholder={t('threads.replyPlaceholder')}
                   className="flex-1 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl px-4 py-2 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none h-10 min-h-[40px] max-h-32"
                   rows={1}
                 />

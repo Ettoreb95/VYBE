@@ -4,11 +4,22 @@ import postReducer, {
   fetchSubscribedByEngagement,
   fetchFriendsContent,
   changeFeedType,
+  fetchMainFeedInitial,
 } from './postSlice';
 import * as threadApi from '../api/threadApi';
+import * as postApi from '../api/postApi';
+import monitoring from '../monitoring';
 
 // Mock threadApi
 vi.mock('../api/threadApi');
+vi.mock('../api/postApi');
+vi.mock('../monitoring', () => ({
+  default: {
+    init: () => {},
+    captureException: vi.fn(),
+    captureMessage: vi.fn(),
+  },
+}));
 
 describe('postSlice', () => {
   let store;
@@ -21,6 +32,65 @@ describe('postSlice', () => {
       },
     });
     vi.clearAllMocks();
+  });
+
+  describe('fetchMainFeedInitial', () => {
+    it('does not captureException on 401 and returns structured error', async () => {
+      postApi.getFeed.mockRejectedValue({
+        response: {
+          status: 401,
+          data: { code: 'AUTH_MISSING', message: 'Authentication token missing' },
+        },
+        message: 'Request failed with status code 401',
+      });
+
+      await store.dispatch(fetchMainFeedInitial({ limit: 1 }));
+
+      const state = store.getState().posts;
+      expect(monitoring.captureException).not.toHaveBeenCalled();
+      expect(state.error).toEqual({
+        code: 'AUTH_MISSING',
+        message: 'Authentication token missing',
+      });
+    });
+
+    it('does not captureException on 503 and returns structured error', async () => {
+      postApi.getFeed.mockRejectedValue({
+        response: {
+          status: 503,
+          data: { code: 'SERVICE_UNAVAILABLE', message: 'Backend not available' },
+        },
+        message: 'Request failed with status code 503',
+      });
+
+      await store.dispatch(fetchMainFeedInitial({ limit: 1 }));
+
+      const state = store.getState().posts;
+      expect(monitoring.captureException).not.toHaveBeenCalled();
+      expect(state.error).toEqual({
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Backend not available',
+      });
+    });
+
+    it('capturesException on unexpected errors', async () => {
+      postApi.getFeed.mockRejectedValue({
+        response: {
+          status: 500,
+          data: { code: 'SERVER_ERROR', message: 'Boom' },
+        },
+        message: 'Request failed with status code 500',
+      });
+
+      await store.dispatch(fetchMainFeedInitial({ limit: 1 }));
+
+      expect(monitoring.captureException).toHaveBeenCalledTimes(1);
+      const state = store.getState().posts;
+      expect(state.error).toEqual({
+        code: 'SERVER_ERROR',
+        message: 'Boom',
+      });
+    });
   });
 
   describe('fetchSubscribedByEngagement', () => {

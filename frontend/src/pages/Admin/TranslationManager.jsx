@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react';
-import it from '../../locales/it'; // Import base locale
+import it from '../../locales/it.json';
 import { Save, Download, Upload, Search, Check, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const TranslationManager = () => {
   const [filter, setFilter] = useState('');
   const [modifiedKeys, setModifiedKeys] = useState(new Set());
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
+  const { t } = useLanguage();
 
   // Flatten object to key-value pairs for easy editing
   const flattenObject = (obj, prefix = '') => {
@@ -151,7 +153,7 @@ const TranslationManager = () => {
             />
             <input
               type="text"
-              placeholder="Cerca chiave o traduzione..."
+              placeholder={t('admin.translations.searchPlaceholder')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="w-full pl-10 pr-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-medium)] bg-[var(--bg-input)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"

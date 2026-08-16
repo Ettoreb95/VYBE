@@ -7,6 +7,7 @@ import Post from '../models/post.model.js';
 import User from '../models/user.model.js';
 import RefreshToken from '../models/RefreshToken.js';
 import InteractionHistory from '../models/interactionHistory.model.js';
+import EmailToken from '../models/emailToken.model.js';
 
 const DRY_RUN = process.argv.includes('--dry-run');
 
@@ -97,6 +98,30 @@ async function run() {
     await mongoose.connect(process.env.MONGO_URI);
     logger.info('Connessione MongoDB aperta');
 
+    if (!DRY_RUN) {
+      const backfill = await EmailToken.updateMany(
+        { tokenType: { $exists: false } },
+        { $set: { tokenType: 'confirmation' } },
+      );
+      logger.info('Backfill tokenType completato', {
+        matched: backfill?.matchedCount ?? backfill?.n ?? 0,
+        modified: backfill?.modifiedCount ?? backfill?.nModified ?? 0,
+      });
+
+      const backfillOtpFields = await EmailToken.updateMany(
+        {
+          $or: [{ attempts: { $exists: false } }, { otpCode: { $exists: false } }],
+        },
+        { $set: { attempts: 0, otpCode: null } },
+      );
+      logger.info('Backfill otpCode/attempts completato', {
+        matched: backfillOtpFields?.matchedCount ?? backfillOtpFields?.n ?? 0,
+        modified: backfillOtpFields?.modifiedCount ?? backfillOtpFields?.nModified ?? 0,
+      });
+    } else {
+      logger.info('Dry-run: backfill tokenType skip');
+    }
+
     // Post indexes
     await ensureIndex(
       Post.collection,
@@ -146,6 +171,18 @@ async function run() {
       RefreshToken.collection,
       { expiresAt: 1 },
       { expireAfterSeconds: 0, name: 'rt_expiresAt_ttl' },
+    );
+
+    // EmailToken indexes (password reset / email confirmation)
+    await ensureIndex(
+      EmailToken.collection,
+      { userId: 1, tokenType: 1, used: 1 },
+      { name: 'emailToken_user_type_used' },
+    );
+    await ensureIndex(
+      EmailToken.collection,
+      { userId: 1, tokenType: 1, used: 1, expiresAt: 1 },
+      { name: 'emailToken_user_type_used_expiresAt' },
     );
 
     const elapsedMs = Date.now() - start;

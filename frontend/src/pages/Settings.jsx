@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useCurrentUser from '../hooks/useCurrentUser';
+import { useLanguage } from '../contexts/LanguageContext';
 import PrivacySettings from '../components/Settings/PrivacySettings';
 import NotificationSettings from '../components/Settings/NotificationSettings';
 import UiPreferences from '../components/Settings/UiPreferences';
@@ -18,7 +19,8 @@ import client from '../api/client';
 const Settings = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { currentUser } = useSelector((s) => s.user);
+  const { t } = useLanguage();
+  const { currentUser, updateStatus } = useSelector((s) => s.user);
   const { loading } = useCurrentUser();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'account');
@@ -27,6 +29,8 @@ const Settings = () => {
   const [username, setUsername] = useState(currentUser?.username || '');
   const [usernameAvailable, setUsernameAvailable] = useState(true);
   const [checkingUsername, setCheckingUsername] = useState(false);
+  const profileAutosaveTimerRef = useRef(null);
+  const lastAutosaveKeyRef = useRef('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -49,6 +53,57 @@ const Settings = () => {
     setEmail(currentUser?.email || '');
     setUsername(currentUser?.username || '');
   }, [currentUser]);
+
+  const emailDirty = (email || '') !== (currentUser?.email || '');
+  const usernameDirty = (username || '') !== (currentUser?.username || '');
+  const canSaveProfile =
+    (emailDirty || usernameDirty) &&
+    Boolean(email) &&
+    Boolean(username) &&
+    usernameAvailable &&
+    !checkingUsername &&
+    updateStatus !== 'loading';
+
+  useEffect(() => {
+    if (activeTab !== 'account') return;
+    if (!currentUser?._id) return;
+    if (!canSaveProfile) return;
+
+    const payload = {};
+    if (emailDirty) payload.email = email;
+    if (usernameDirty) payload.username = username;
+    const key = JSON.stringify(payload);
+    if (!key || key === '{}' || key === lastAutosaveKeyRef.current) return;
+
+    if (profileAutosaveTimerRef.current) {
+      clearTimeout(profileAutosaveTimerRef.current);
+    }
+
+    profileAutosaveTimerRef.current = setTimeout(async () => {
+      lastAutosaveKeyRef.current = key;
+      try {
+        await dispatch(updateUserProfile(payload)).unwrap();
+      } catch (_err) {
+        void _err;
+      }
+    }, 500);
+
+    return () => {
+      if (profileAutosaveTimerRef.current) {
+        clearTimeout(profileAutosaveTimerRef.current);
+        profileAutosaveTimerRef.current = null;
+      }
+    };
+  }, [
+    activeTab,
+    canSaveProfile,
+    currentUser?._id,
+    dispatch,
+    email,
+    emailDirty,
+    username,
+    usernameDirty,
+  ]);
 
   useEffect(() => {
     if (activeTab === 'security') {
@@ -81,16 +136,6 @@ const Settings = () => {
     }
   }, [activeTab]);
 
-  useEffect(() => {
-    if (currentUser?.uiPrefs?.darkMode) {
-      try {
-        localStorage.setItem('theme', currentUser.uiPrefs.darkMode);
-      } catch (_err) {
-        void _err;
-      }
-    }
-  }, [currentUser?.uiPrefs?.darkMode]);
-
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
     setSearchParams({ tab: tabId });
@@ -100,7 +145,7 @@ const Settings = () => {
     () => [
       {
         id: 'account',
-        label: 'Account',
+        label: t('settings.tabs.account'),
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -120,7 +165,7 @@ const Settings = () => {
       },
       {
         id: 'privacy',
-        label: 'Privacy',
+        label: t('settings.tabs.privacy'),
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -140,7 +185,7 @@ const Settings = () => {
       },
       {
         id: 'security',
-        label: 'Sicurezza',
+        label: t('settings.tabs.security'),
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -160,7 +205,7 @@ const Settings = () => {
       },
       {
         id: 'notifications',
-        label: 'Notifiche',
+        label: t('settings.tabs.notifications'),
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -180,7 +225,7 @@ const Settings = () => {
       },
       {
         id: 'appearance',
-        label: 'Aspetto',
+        label: t('settings.tabs.appearance'),
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -207,7 +252,7 @@ const Settings = () => {
       },
       {
         id: 'danger',
-        label: 'Danger Zone',
+        label: t('settings.tabs.danger'),
         icon: (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -227,7 +272,7 @@ const Settings = () => {
         ),
       },
     ],
-    [],
+    [t],
   );
 
   if (loading)
@@ -241,28 +286,7 @@ const Settings = () => {
       </div>
     );
 
-  if (!currentUser)
-    return <div className="p-8 text-center">Accedi per visualizzare le impostazioni.</div>;
-
-  const handleChangeEmail = async (e) => {
-    e.preventDefault();
-    if (!email) return;
-    try {
-      await dispatch(updateUserProfile({ email })).unwrap();
-    } catch (_err) {
-      void _err;
-    }
-  };
-
-  const handleChangeUsername = async (e) => {
-    e.preventDefault();
-    if (!username || !usernameAvailable) return;
-    try {
-      await dispatch(updateUserProfile({ username })).unwrap();
-    } catch (_err) {
-      void _err;
-    }
-  };
+  if (!currentUser) return <div className="p-8 text-center">{t('settings.loginRequired')}</div>;
 
   const onUsernameInput = async (val) => {
     setUsername(val);
@@ -329,34 +353,42 @@ const Settings = () => {
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">Account</h2>
-              <p className="text-[var(--text-secondary)] mb-6">
-                Cambia email, username e password.
-              </p>
+              <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">
+                {t('settings.account.title')}
+              </h2>
+              <p className="text-[var(--text-secondary)] mb-6">{t('settings.account.subtitle')}</p>
             </div>
 
             <div className="border-b border-[var(--border-subtle)] pb-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-4">Cambia Email</h3>
-              <form onSubmit={handleChangeEmail} className="space-y-4 max-w-md">
+              <h3 className="font-medium text-[var(--text-primary)] mb-4">
+                {t('settings.account.changeEmail')}
+              </h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                }}
+                className="space-y-4 max-w-md"
+              >
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nuova@email.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
-                <button
-                  type="submit"
-                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
-                >
-                  Salva
-                </button>
               </form>
             </div>
 
             <div className="border-b border-[var(--border-subtle)] pb-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-4">Cambia Username</h3>
-              <form onSubmit={handleChangeUsername} className="space-y-2 max-w-md">
+              <h3 className="font-medium text-[var(--text-primary)] mb-4">
+                {t('settings.account.changeUsername')}
+              </h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                }}
+                className="space-y-2 max-w-md"
+              >
                 <div className="relative">
                   <input
                     type="text"
@@ -371,38 +403,35 @@ const Settings = () => {
                   )}
                 </div>
                 {!usernameAvailable && (
-                  <p className="text-[var(--error)] text-xs">Username non disponibile</p>
+                  <p className="text-[var(--error)] text-xs">
+                    {t('settings.account.usernameUnavailable')}
+                  </p>
                 )}
-                <button
-                  type="submit"
-                  disabled={!usernameAvailable || !username}
-                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)] disabled:opacity-50"
-                >
-                  Salva
-                </button>
               </form>
             </div>
 
             <div>
-              <h3 className="font-medium text-[var(--text-primary)] mb-4">Cambia Password</h3>
+              <h3 className="font-medium text-[var(--text-primary)] mb-4">
+                {t('settings.account.changePassword')}
+              </h3>
               <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
                 <input
                   type="password"
-                  placeholder="Password attuale"
+                  placeholder={t('accountSecurity.currentPassword')}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
                 <input
                   type="password"
-                  placeholder="Nuova password"
+                  placeholder={t('accountSecurity.newPassword')}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
                 <input
                   type="password"
-                  placeholder="Conferma nuova password"
+                  placeholder={t('accountSecurity.confirmPassword')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
@@ -412,7 +441,7 @@ const Settings = () => {
                   disabled={!currentPassword || !newPassword || newPassword !== confirmPassword}
                   className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)] disabled:opacity-50"
                 >
-                  Salva
+                  {t('common.save')}
                 </button>
               </form>
             </div>
@@ -424,7 +453,9 @@ const Settings = () => {
         return (
           <div className="space-y-8">
             <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[var(--text-primary)]">Sicurezza</h2>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">
+                {t('settings.security.title')}
+              </h2>
               <TwoFactorSetup />
               <div className="mt-4">
                 <button
@@ -437,23 +468,29 @@ const Settings = () => {
                   }}
                   className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
                 >
-                  Disabilita 2FA
+                  {t('settings.security.disable2FA')}
                 </button>
               </div>
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-2">Sessioni attive</h3>
+              <h3 className="font-medium text-[var(--text-primary)] mb-2">
+                {t('accountSecurity.sessions')}
+              </h3>
               {sessionsLoading ? (
-                <div className="text-[var(--text-secondary)]">Caricamento…</div>
+                <div className="text-[var(--text-secondary)]">{t('common.loading')}</div>
               ) : sessions.length === 0 ? (
-                <div className="text-[var(--text-secondary)]">Nessuna sessione attiva trovata.</div>
+                <div className="text-[var(--text-secondary)]">
+                  {t('settings.security.noActiveSessions')}
+                </div>
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)]">
                   {sessions.map((s) => (
                     <li key={s.id} className="py-3 flex items-center justify-between">
                       <div className="text-[var(--text-primary)]">
-                        <div className="font-medium">{s.device || 'Dispositivo'}</div>
+                        <div className="font-medium">
+                          {s.device || t('settings.security.device')}
+                        </div>
                         <div className="text-sm text-[var(--text-secondary)]">
                           {s.ip} • {s.lastActive}
                         </div>
@@ -462,7 +499,7 @@ const Settings = () => {
                         onClick={() => handleRevokeSession(s.id)}
                         className="px-3 py-1.5 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
                       >
-                        Revoca
+                        {t('settings.security.revoke')}
                       </button>
                     </li>
                   ))}
@@ -473,17 +510,21 @@ const Settings = () => {
                   onClick={handleLogoutAll}
                   className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
                 >
-                  Disconnetti tutti i dispositivi
+                  {t('accountSecurity.logoutAll')}
                 </button>
               </div>
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-2">Storico accessi</h3>
+              <h3 className="font-medium text-[var(--text-primary)] mb-2">
+                {t('settings.security.accessLogs')}
+              </h3>
               {logsLoading ? (
-                <div className="text-[var(--text-secondary)]">Caricamento…</div>
+                <div className="text-[var(--text-secondary)]">{t('common.loading')}</div>
               ) : accessLogs.length === 0 ? (
-                <div className="text-[var(--text-secondary)]">Nessun accesso recente.</div>
+                <div className="text-[var(--text-secondary)]">
+                  {t('settings.security.noRecentAccess')}
+                </div>
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)]">
                   {accessLogs.map((l) => (
@@ -506,10 +547,8 @@ const Settings = () => {
       case 'danger':
         return (
           <div className="space-y-4">
-            <h2 className="text-xl font-bold text-[var(--error)]">Danger Zone</h2>
-            <p className="text-[var(--text-secondary)]">
-              Elimina definitivamente il tuo account e tutti i dati.
-            </p>
+            <h2 className="text-xl font-bold text-[var(--error)]">{t('settings.tabs.danger')}</h2>
+            <p className="text-[var(--text-secondary)]">{t('settings.danger.subtitle')}</p>
             <div className="max-w-md space-y-3">
               <input
                 type="text"
@@ -523,7 +562,7 @@ const Settings = () => {
                 disabled={deleteConfirm !== currentUser?.username}
                 className="px-4 py-2 bg-[var(--error)] text-white rounded-[var(--radius-md)] font-bold hover:bg-red-700 disabled:opacity-50"
               >
-                Elimina Account
+                {t('settings.danger.deleteAccount')}
               </button>
             </div>
           </div>
@@ -535,7 +574,9 @@ const Settings = () => {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-4 md:mb-8">Impostazioni</h1>
+      <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-4 md:mb-8">
+        {t('settings.title')}
+      </h1>
 
       {/* Mobile Tabs */}
       <div className="flex overflow-x-auto gap-2 pb-2 md:hidden scrollbar-hide">

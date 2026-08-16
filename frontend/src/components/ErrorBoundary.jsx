@@ -37,7 +37,7 @@ class ErrorBoundary extends React.Component {
               </p>
             </div>
 
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <div className="bg-[var(--error-soft)] p-4 rounded-[var(--radius-md)] text-left overflow-auto max-h-60 text-[var(--error)] border border-[var(--error-soft)]">
                 <p className="font-bold">{this.state.error.toString()}</p>
                 <pre className="mt-2">{this.state.errorInfo.componentStack}</pre>

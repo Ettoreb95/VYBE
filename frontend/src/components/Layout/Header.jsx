@@ -2,50 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
-import { incrementNotificationCount, logoutUser } from '../../redux/userSlice';
-import {
-  SearchIcon,
-  NotificationsIcon,
-  LogoutIcon,
-  ProfileIcon,
-  SettingsIcon,
-} from '../icons/VybeIcons';
+import { incrementNotificationCount, logoutUser, setCurrentUser } from '../../redux/userSlice';
+import { NotificationsIcon, LogoutIcon, ProfileIcon, SettingsIcon } from '../icons/VybeIcons';
 import ThemeToggle from './ThemeToggle';
-import { MOCK_TOPICS } from '../../data/mockTopics';
 import { useLanguage } from '../../contexts/LanguageContext';
-
-const NAVIGATION_COMMANDS = [
-  {
-    keywords: ['profilo', 'profile', 'utente', 'user', 'account'],
-    path: '/settings?tab=profile',
-    labelKey: 'navbar.profile',
-  },
-  {
-    keywords: ['privacy', 'sicurezza', 'security', 'dati'],
-    path: '/settings?tab=privacy',
-    labelKey: 'privacy.title',
-  },
-  {
-    keywords: ['notifiche', 'notifications', 'avvisi', 'alert'],
-    path: '/settings?tab=notifications',
-    labelKey: 'notifications.title',
-  },
-  {
-    keywords: ['preferenze', 'impostazioni', 'settings', 'config', 'tema'],
-    path: '/settings?tab=preferences',
-    labelKey: 'uiPreferences.title',
-  },
-  {
-    keywords: ['lingua', 'language', 'traduzione', 'italiano', 'english'],
-    path: '/settings?tab=language',
-    labelKey: 'settings.language',
-  },
-  {
-    keywords: ['password', 'protezione', 'accesso'],
-    path: '/settings?tab=account',
-    labelKey: 'settings.accountSecurity',
-  },
-];
+import SearchBar from '../SearchBar';
 
 const Header = () => {
   const { currentUser } = useCurrentUser();
@@ -53,218 +14,16 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const notificationCount = useSelector((state) => state.user?.notificationCount ?? 0);
-  const posts = useSelector((state) => state.posts?.posts ?? []);
-  const [searchTerm, setSearchTerm] = useState('');
-
-  // Autocomplete State
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const [pageWords, setPageWords] = useState([]);
-  const searchContainerRef = useRef(null);
-
-  // Extract unique words from page content
-  const extractPageWords = () => {
-    try {
-      // Use innerText to get only visible text
-      const text = document.body.innerText;
-      // Match words with 4+ characters, allowing Italian letters
-      const words = text.match(/[a-zA-ZÀ-ÿ]{4,}/g) || [];
-      // Create unique set, lowercase
-      const uniqueWords = [...new Set(words.map((w) => w.toLowerCase()))];
-      setPageWords(uniqueWords);
-    } catch (err) {
-      console.error('Error analyzing page content:', err);
-    }
-  };
-
-  // Filter suggestions with debounce
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchTerm.trim().length >= 2) {
-        const lowerTerm = searchTerm.toLowerCase();
-        const searchWords = lowerTerm.split(/\s+/).filter(Boolean);
-
-        // Helper for multi-word matching
-        const matchesAllWords = (text) => {
-          if (!text) return false;
-          const lowerText = text.toLowerCase();
-          return searchWords.every((word) => lowerText.includes(word));
-        };
-
-        // 0. Navigation Commands
-        const navSuggestions = NAVIGATION_COMMANDS.filter((cmd) =>
-          cmd.keywords.some((k) => k.includes(lowerTerm)),
-        ).map((cmd) => ({
-          type: 'navigation',
-          label: t(cmd.labelKey),
-          value: t(cmd.labelKey),
-          path: cmd.path,
-          icon: SettingsIcon,
-        }));
-
-        // 1. Topics from Mock Data
-        const topicSuggestions = MOCK_TOPICS.map((t) => t.name)
-          .filter((name) => matchesAllWords(name))
-          .map((name) => ({ type: 'search', label: name, value: name, icon: SearchIcon }));
-
-        // 2. Authors and Titles from Redux Posts
-        const postSuggestions = posts
-          .flatMap((post) => {
-            const candidates = [];
-            // Add Author
-            if (post.author?.username) candidates.push(post.author.username);
-            // Add Title (if exists)
-            if (post.title) candidates.push(post.title);
-            // Add Content excerpt
-            if (post.content && post.content.length < 80) candidates.push(post.content);
-
-            return candidates;
-          })
-          .filter((item) => matchesAllWords(item))
-          .map((item) => ({ type: 'search', label: item, value: item, icon: SearchIcon }));
-
-        // 3. Words from current page
-        const pageSuggestions = pageWords
-          .filter((word) => word.includes(lowerTerm))
-          .map((word) => ({ type: 'search', label: word, value: word, icon: SearchIcon }));
-
-        // Combine and Deduplicate
-        const allRaw = [
-          ...navSuggestions,
-          ...topicSuggestions,
-          ...postSuggestions,
-          ...pageSuggestions,
-        ];
-        const uniqueSuggestions = Array.from(
-          new Map(allRaw.map((item) => [item.label, item])).values(),
-        ).slice(0, 8); // Limit to 8 suggestions
-
-        setSuggestions(uniqueSuggestions);
-        setShowSuggestions(uniqueSuggestions.length > 0);
-      } else {
-        setSuggestions([]);
-        setShowSuggestions(false);
-      }
-    }, 300); // 300ms debounce
-
-    return () => clearTimeout(timer);
-  }, [searchTerm, pageWords, posts, t]);
-
-  // Handle outside click for search suggestions
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
-        setShowSuggestions(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Sync search term with URL
-  useEffect(() => {
-    if (
-      location.pathname === '/' ||
-      location.pathname === '/search' ||
-      location.pathname.startsWith('/topics') ||
-      location.pathname === '/favorites' ||
-      location.pathname === '/messages' ||
-      location.pathname === '/explore'
-    ) {
-      const params = new URLSearchParams(location.search);
-      const q = params.get('q');
-      if (q) {
-        setSearchTerm(q);
-      }
-    } else {
-      // Don't clear search term if we are navigating to settings from search
-      // But usually we want to clear it if we leave search pages
-      if (!location.pathname.startsWith('/settings')) {
-        setSearchTerm('');
-      }
-    }
-  }, [location.pathname, location.search]);
-
-  // Update URL when search term changes
-  useEffect(() => {
-    if (
-      location.pathname === '/' ||
-      location.pathname.startsWith('/topics') ||
-      location.pathname === '/favorites' ||
-      location.pathname === '/messages' ||
-      location.pathname === '/explore'
-    ) {
-      const timer = setTimeout(() => {
-        const params = new URLSearchParams(location.search);
-        const currentQ = params.get('q') || '';
-        if (searchTerm !== currentQ) {
-          if (searchTerm) {
-            navigate(`${location.pathname}?q=${encodeURIComponent(searchTerm)}`, { replace: true });
-          } else {
-            navigate(location.pathname, { replace: true });
-          }
-        }
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-  }, [searchTerm, location.pathname, location.search, navigate]);
-
-  const handleSearch = (e) => {
-    if (e) e.preventDefault();
-    if (searchTerm.trim()) {
-      // Check for direct navigation match
-      const lowerTerm = searchTerm.toLowerCase();
-      const navCommand = NAVIGATION_COMMANDS.find((cmd) =>
-        cmd.keywords.some((k) => k === lowerTerm),
-      );
-
-      if (navCommand) {
-        navigate(navCommand.path);
-      } else {
-        navigate(`/search?q=${encodeURIComponent(searchTerm)}`);
-      }
-      setShowSuggestions(false);
-      document.getElementById('header-search')?.blur();
-    }
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActiveSuggestion((prev) => (prev < suggestions.length - 1 ? prev + 1 : prev));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActiveSuggestion((prev) => (prev > 0 ? prev - 1 : -1));
-    } else if (e.key === 'Enter') {
-      if (activeSuggestion >= 0 && suggestions[activeSuggestion]) {
-        e.preventDefault();
-        const suggestion = suggestions[activeSuggestion];
-        setSearchTerm(suggestion.value);
-        setShowSuggestions(false);
-
-        if (suggestion.type === 'navigation') {
-          navigate(suggestion.path);
-        } else {
-          navigate(`/search?q=${encodeURIComponent(suggestion.value)}`);
-        }
-      }
-    } else if (e.key === 'Escape') {
-      setShowSuggestions(false);
-    }
-  };
-
-  const handleSuggestionClick = (suggestion) => {
-    setSearchTerm(suggestion.value);
-    setShowSuggestions(false);
-
-    if (suggestion.type === 'navigation') {
-      navigate(suggestion.path);
-    } else {
-      navigate(`/search?q=${encodeURIComponent(suggestion.value)}`);
-    }
-  };
+  const notificationCountFromStore = useSelector((state) => state.user?.notificationCount ?? 0);
+  const demoNotifRaw = import.meta.env.DEV
+    ? new URLSearchParams(location.search).get('demoNotifCount')
+    : null;
+  const demoNotif = demoNotifRaw != null ? Number(demoNotifRaw) : null;
+  const notificationCount = Number.isFinite(demoNotif)
+    ? Math.max(0, Math.min(99, Math.trunc(demoNotif)))
+    : import.meta.env.VITE_DEMO === '1'
+      ? 2
+      : notificationCountFromStore;
 
   // Stati per il dropdown menu
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -284,8 +43,15 @@ const Header = () => {
   }, []);
 
   const handleLogout = async () => {
-    await dispatch(logoutUser());
-    navigate('/login');
+    setIsDropdownOpen(false);
+    try {
+      await dispatch(logoutUser()).unwrap();
+    } catch (_err) {
+      void _err;
+    } finally {
+      dispatch(setCurrentUser(null));
+      navigate('/login', { replace: true });
+    }
   };
 
   // Stati per la simulazione real-time
@@ -342,64 +108,7 @@ const Header = () => {
 
         {/* Search Section - Integrated & Subtle */}
         <div className="flex-1 max-w-md mx-4 hidden md:block">
-          <form onSubmit={handleSearch} className="relative group" ref={searchContainerRef}>
-            <label htmlFor="header-search" className="sr-only">
-              {t('common.search')}
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <SearchIcon
-                  size={18}
-                  className="text-[var(--text-muted)] group-focus-within:text-[var(--accent)] transition-colors duration-200"
-                />
-              </div>
-              <input
-                id="header-search"
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onFocus={extractPageWords}
-                onKeyDown={handleKeyDown}
-                autoComplete="off"
-                className="block w-full pl-10 pr-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-full text-[var(--text-primary)] placeholder-[var(--text-muted)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent-soft)] transition-all duration-200"
-                placeholder={t('common.search') + '...'}
-              />
-            </div>
-
-            {/* Autocomplete Dropdown */}
-            {showSuggestions && suggestions.length > 0 && (
-              <ul className="absolute top-full left-0 right-0 mt-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-[var(--shadow-dropdown)] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
-                {suggestions.map((suggestion, index) => (
-                  <li key={index}>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault(); // Prevent focus loss on input
-                        handleSuggestionClick(suggestion);
-                      }}
-                      className={`w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-2 ${
-                        index === activeSuggestion
-                          ? 'bg-[var(--bg-hover)] text-[var(--accent)]'
-                          : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
-                      }`}
-                    >
-                      {suggestion.icon ? (
-                        <suggestion.icon
-                          size={14}
-                          className={
-                            suggestion.type === 'navigation' ? 'text-[var(--accent)]' : 'opacity-50'
-                          }
-                        />
-                      ) : (
-                        <SearchIcon size={14} className="opacity-50" />
-                      )}
-                      {suggestion.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </form>
+          <SearchBar className="relative" inputId="header-search" />
         </div>
 
         {/* Right Actions Section */}

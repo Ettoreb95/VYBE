@@ -1,0 +1,842 @@
+{
+  "settings": {
+    "title": "Настройки",
+    "loading": "Загрузка настроек...",
+    "loginRequired": "Войдите, чтобы изменить настройки",
+    "saved": "Сохранено",
+    "tabs": {
+      "profile": "Профиль",
+      "privacy": "Конфиденциальность",
+      "notifications": "Уведомления",
+      "preferences": "Предпочтения",
+      "account": "Аккаунт",
+      "language": "Язык",
+      "security": "Безопасность",
+      "appearance": "Внешний вид",
+      "danger": "Опасная зона"
+    },
+    "account": {
+      "title": "Аккаунт",
+      "subtitle": "Измените email, имя пользователя и пароль.",
+      "changeEmail": "Изменить email",
+      "changeUsername": "Изменить имя пользователя",
+      "usernameUnavailable": "Имя пользователя недоступно",
+      "changePassword": "Изменить пароль"
+    },
+    "security": {
+      "title": "Безопасность",
+      "disable2FA": "Отключить 2FA",
+      "noActiveSessions": "Активных сессий не найдено.",
+      "device": "Устройство",
+      "revoke": "Отозвать",
+      "accessLogs": "История входов",
+      "noRecentAccess": "Недавних входов нет."
+    },
+    "danger": {
+      "subtitle": "Удалите аккаунт и все данные навсегда.",
+      "deleteAccount": "Удалить аккаунт"
+    }
+  },
+  "language": {
+    "title": "Язык",
+    "subtitle": "Выберите язык интерфейса",
+    "platformLabel": "Язык платформы",
+    "saved": "Язык успешно сохранён",
+    "saving": "Сохранение...",
+    "error": "Ошибка при сохранении языка",
+    "options": {
+      "it": "Italiano",
+      "en": "English",
+      "es": "Español",
+      "fr": "Français"
+    },
+    "names": {
+      "it": "Итальянский",
+      "en": "Английский",
+      "de": "Немецкий",
+      "fr": "Французский",
+      "es": "Испанский",
+      "pt-BR": "Португальский (Бразилия)",
+      "ru": "Русский",
+      "tr": "Турецкий",
+      "ja": "Японский",
+      "ar": "Арабский",
+      "zh-CN": "Китайский (упрощённый)"
+    }
+  },
+  "navbar": {
+    "home": "Главная",
+    "explore": "Обзор",
+    "messages": "Сообщения",
+    "notifications": "Уведомления",
+    "profile": "Профиль",
+    "settings": "Настройки",
+    "logout": "Выйти",
+    "create_post": "Новая публикация",
+    "favorites": "Избранное",
+    "topics": "Темы",
+    "status": "Статус",
+    "menu": "Меню",
+    "userMenu": "Меню пользователя"
+  },
+  "feed": {
+    "relevant": "Релевантное",
+    "friends": "Друзья",
+    "newThread": "Новый тред",
+    "media": "Media",
+    "topic": "Тема",
+    "resetFilters": "Сбросить фильтры",
+    "noFriendsContent": "Контент от друзей не найден.",
+    "noRelevantContent": "Релевантные треды не найдены.",
+    "seenAll": "Вы всё посмотрели",
+    "createPost": "Создать пост",
+    "visibleInThreads": "Видно в тредах: {{count}}",
+    "publicGeneral": "Публично — Общее",
+    "titleFor": "Заголовок для",
+    "thinking": "О чём вы думаете, {{username}}?",
+    "createPoll": "Создать опрос",
+    "yourQuestion": "Ваш вопрос",
+    "option": "Вариант",
+    "addOption": "Добавить вариант",
+    "deadline": "Срок",
+    "answerType": "Тип ответа",
+    "pollTypes": {
+      "text": "Текст",
+      "multiple": "Несколько вариантов",
+      "scale": "Шкала 1–5"
+    },
+    "errors": {
+      "fileTooLarge": "Файл слишком большой (макс. 50 МБ)",
+      "unsupportedFormat": "Неподдерживаемый формат",
+      "commentError": "Не удалось отправить комментарий. Попробуйте ещё раз.",
+      "voteError": "Не удалось отправить ваш голос. Попробуйте ещё раз.",
+      "exportError": "Не удалось экспортировать результаты. Попробуйте ещё раз."
+    },
+    "pollQuestionError": "Введите вопрос",
+    "pollOptionError": "Варианты не могут быть пустыми",
+    "pollDeadlineError": "Срок должен быть в будущем",
+    "createPostError": "Ошибка при создании поста",
+    "categories": {
+      "insight": "Insight",
+      "integrazione": "Интеграция",
+      "visione": "Видение",
+      "domanda": "Вопрос",
+      "fonte": "Источник",
+      "thread": "Тред"
+    },
+    "newPost": "Новая публикация",
+    "placeholder": "О чём вы думаете?",
+    "mediaLinkPlaceholder": "Вставьте ссылку (YouTube, Vimeo, SoundCloud...)",
+    "labelPlaceholder": "Метка",
+    "like": {
+      "one": "{{count}} лайк",
+      "other": "{{count}} лайков"
+    },
+    "comment": {
+      "one": "{{count}} комментарий",
+      "other": "{{count}} комментариев"
+    },
+    "share": "Поделиться",
+    "repost": "Репост",
+    "noPostsYet": "В вашем фиде нет постов",
+    "loadMore": "Загрузить ещё",
+    "type": {
+      "insight": "Insight",
+      "poll": "Опрос",
+      "link": "Ссылка",
+      "thread": "Тред"
+    },
+    "actions": {
+      "like": "Лайк",
+      "unlike": "Убрать лайк",
+      "comment": "Комментировать",
+      "share": "Поделиться",
+      "save": "Сохранить",
+      "unsave": "Убрать",
+      "report": "Пожаловаться",
+      "delete": "Удалить"
+    },
+    "create": {
+      "title": "Заголовок",
+      "content": "Текст",
+      "placeholder": "Напишите что-нибудь...",
+      "submit": "Опубликовать",
+      "success": "Пост опубликован!",
+      "cancel": "Отмена"
+    },
+    "pollResultsFilename": "опрос",
+    "topics": {
+      "insight": "Insight"
+    },
+    "interactionScore": "Оценка вовлечённости",
+    "openDiscussion": "Открыть обсуждение",
+    "removeFromFavorites": "Убрать из избранного",
+    "addToFavorites": "Добавить в избранное",
+    "postOptions": "Опции поста",
+    "commentCategory": "Категория комментария",
+    "commentPlaceholder": "Напишите комментарий...",
+    "sendComment": "Отправить",
+    "noCommentsYet": "Комментариев пока нет"
+  },
+  "threadModal": {
+    "title": "Выбрать тред",
+    "errorLoading": "Не удалось загрузить треды.",
+    "noSubscriptions": "Вы не подписаны ни на один тред.",
+    "unknownUser": "Неизвестный пользователь"
+  },
+  "common": {
+    "metaTitle": "VYBE",
+    "metaDescription": "Общайтесь, делитесь и развивайтесь с VYBE.",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "loading": "Загрузка...",
+    "error": "Ошибка",
+    "success": "Готово",
+    "confirm": "Подтвердить",
+    "close": "Закрыть",
+    "show": "Показать",
+    "hide": "Скрыть",
+    "back": "Назад",
+    "backHome": "На главную",
+    "search": "Поиск",
+    "noResults": "Нет результатов",
+    "seeAll": "Показать всё",
+    "required": "Обязательно",
+    "optional": "Необязательно",
+    "backToTop": "Наверх",
+    "online": "В сети",
+    "offline": "Не в сети",
+    "user": "Пользователь",
+    "thread": "Тред",
+    "terms": "Условия",
+    "cookies": "Cookies",
+    "available": "Доступно",
+    "views": "Просмотры",
+    "posted_by": "Опубликовано",
+    "date_format": "{{date}} в {{time}}"
+  },
+  "validation": {
+    "emailRequired": "Email обязателен"
+  },
+  "auth": {
+    "login": "Войти",
+    "signup": "Регистрация",
+    "logout": "Выйти",
+    "email": "Email",
+    "password": "Пароль",
+    "username": "Имя пользователя",
+    "forgotPassword": "Забыли пароль?",
+    "noAccount": "Нет аккаунта?",
+    "hasAccount": "Уже есть аккаунт?",
+    "rememberMe": "Запомнить меня",
+    "guestAccess": "Гостевой доступ",
+    "welcomeBack": "С возвращением в VYBE",
+    "createAccount": "Создайте аккаунт",
+    "invalidEmail": "Некорректный email",
+    "passwordTooShort": "Пароль слишком короткий",
+    "usernameTaken": "Имя пользователя занято",
+    "full_name": "Полное имя",
+    "confirm_password": "Подтвердите пароль",
+    "reset_password": "Сбросить пароль",
+    "login_success": "Вход выполнен",
+    "signup_success": "Регистрация завершена",
+    "logout_success": "Вы вышли",
+    "personalData": "Личные данные",
+    "passwordStrength": {
+      "weak": "Слабый",
+      "medium": "Средний",
+      "strong": "Сильный"
+    },
+    "validation": {
+      "required": "Обязательное поле",
+      "email_invalid": "Некорректный email",
+      "password_short": "Пароль слишком короткий (мин. 8 символов)",
+      "password_mismatch": "Пароли не совпадают",
+      "password_complexity": "Пароль должен содержать заглавную букву и цифру",
+      "username_min": "Имя пользователя слишком короткое (мин. 3 символа)",
+      "username_max": "Имя пользователя слишком длинное (макс. 20 символов)",
+      "username_pattern": "Только буквы, цифры и подчёркивания"
+    },
+    "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "Восстановить пароль",
+      "instructions": "Введите email — мы отправим ссылку для сброса.",
+      "mode": {
+        "email": "Email",
+        "securityQuestions": "Контрольные вопросы"
+      },
+      "sending": "Отправка...",
+      "continue": "Продолжить",
+      "sendLink": "Отправить ссылку",
+      "success": "Проверьте почту — ссылка отправлена.",
+      "recoverAccount": "Восстановить аккаунт",
+      "sqUnavailable": "Восстановление через контрольные вопросы недоступно для этого аккаунта. Используйте восстановление по email.",
+      "sqExpired": "Сессия восстановления истекла. Попробуйте ещё раз.",
+      "passwordMismatch": "Пароли не совпадают.",
+      "completeAllAnswers": "Ответьте на все вопросы.",
+      "newPasswordLabel": "Новый пароль",
+      "confirmPasswordLabel": "Подтвердите пароль",
+      "errorGeneric": "Произошла ошибка. Попробуйте позже."
+    },
+    "securityQuestions": {
+      "questions": {
+        "birth_city": "В каком городе вы родились?",
+        "first_pet": "Как звали вашего первого питомца?",
+        "first_school": "Как называлась ваша первая школа?",
+        "favorite_teacher": "Как звали вашего любимого учителя?",
+        "childhood_nickname": "Какое у вас было прозвище в детстве?",
+        "first_job": "Какой была ваша первая работа?"
+      }
+    }
+  },
+  "accountSecurity": {
+    "subtitle": "Управляйте паролем и доступом к аккаунту.",
+    "passwordMismatch": "Пароли не совпадают",
+    "passwordLength": "Пароль должен быть не короче 8 символов",
+    "confirmPassword": "Подтвердите пароль",
+    "currentPassword": "Текущий пароль",
+    "newPassword": "Новый пароль",
+    "changePassword": "Сменить пароль",
+    "sessions": "Активные сессии",
+    "logoutAll": "Выйти со всех устройств",
+    "deleteAccountDesc": "Удалить аккаунт и весь контент навсегда.",
+    "deleteAccountWarning": "Действие необратимо. Все данные, посты и подписчики будут удалены навсегда.",
+    "deleteConfirmation": "Введите имя пользователя для подтверждения",
+    "twoFactor": "Двухфакторная аутентификация",
+    "twoFactorDesc": "Защитите аккаунт вторым уровнем безопасности",
+    "twoFactorNote": "Используйте приложение вроде Google Authenticator или Aegis",
+    "comingSoon": "Скоро",
+    "twoFactorTitle": "Двухфакторная аутентификация (2FA)",
+    "enable2FA": "Включить 2FA",
+    "scanQR": "Сканируйте в Google Authenticator / Aegis / Raivo:",
+    "enterCode": "Введите 6-значный код:",
+    "codePlaceholder": "000000",
+    "2faSuccess": "2FA успешно включена!",
+    "setupError": "Ошибка при настройке 2FA",
+    "invalidCode": "Неверный код",
+    "qrAlt": "QR-код для 2FA",
+    "securityQuestions": {
+      "answerPlaceholder": "Ответ"
+    }
+  },
+  "profileForm": {
+    "name": "Имя",
+    "surname": "Фамилия",
+    "birthDate": "Дата рождения",
+    "age": "Возраст",
+    "sex": "Пол",
+    "select": "Выберите...",
+    "male": "Мужской",
+    "female": "Женский",
+    "other": "Другое",
+    "country": "Страна",
+    "profession": "Профессия",
+    "bio": "Bio",
+    "invalidFormat": "Неверный формат. Используйте JPG, PNG, GIF или WEBP.",
+    "fileTooLarge": "Файл слишком большой. Макс. 5 МБ.",
+    "validation": {
+      "nameRequired": "Имя обязательно",
+      "nameMin": "Имя слишком короткое",
+      "lettersOnly": "Только буквы",
+      "surnameRequired": "Фамилия обязательна",
+      "surnameMin": "Фамилия слишком короткая",
+      "ageRequired": "Возраст обязателен",
+      "ageNumber": "Возраст должен быть числом",
+      "ageMin": "Вам должно быть не менее 16 лет",
+      "ageMax": "Некорректный возраст",
+      "ageInteger": "Возраст должен быть целым числом",
+      "sexRequired": "Пол обязателен",
+      "sexInvalid": "Некорректный пол",
+      "countryRequired": "Страна обязательна",
+      "countryInvalid": "Некорректный код страны",
+      "usernameRequired": "Имя пользователя обязательно",
+      "usernameMin": "Имя пользователя слишком короткое",
+      "bioMax": "Bio слишком длинная (макс. 160 символов)"
+    }
+  },
+  "profile": {
+    "editProfile": "Редактировать профиль",
+    "profilePhotoAlt": "Фото профиля",
+    "coverAlt": "Обложка",
+    "mediaAlt": "Медиа профиля",
+    "noMedia": "Нет медиа",
+    "followers": "Подписчики",
+    "following": "Подписки",
+    "posts": "Посты",
+    "bio": "Bio",
+    "joinedDate": "Присоединился {{date}}",
+    "noPostsYet": "Постов пока нет",
+    "followButton": "Подписаться",
+    "unfollowButton": "Отписаться",
+    "messageButton": "Сообщение",
+    "followAction": "Подписаться",
+    "followingAction": "Подписки",
+    "role": {
+      "m": "Admin",
+      "f": "Admin"
+    },
+    "location": "Местоположение",
+    "website": "Сайт",
+    "joined": "Присоединился",
+    "no_posts": "Нет постов",
+    "follow": "Подписаться",
+    "unfollow": "Отписаться",
+    "loadError": "Ошибка загрузки профиля",
+    "followed": "Вы подписались на {{username}}",
+    "unfollowed": "Вы отписались от {{username}}",
+    "notFound": "Профиль не найден",
+    "noBio": "Биография не указана",
+    "changeAvatar": "Сменить аватар",
+    "linkCopied": "Ссылка на профиль скопирована",
+    "message": "Сообщение",
+    "blockUser": "Заблокировать пользователя",
+    "reportUser": "Пожаловаться",
+    "threads": "Треды",
+    "likes": "Лайки",
+    "media": "Медиа",
+    "noLikes": "Нет лайков",
+    "noPosts": "Нет постов",
+    "createFirstPost": "Создайте свой первый пост",
+    "noThreads": "Нет тредов",
+    "userBlocked": "Этот пользователь заблокирован"
+  },
+  "explore": {
+    "title": "Обзор",
+    "subtitle": "Открывайте треды, темы и людей.",
+    "trending": "В тренде",
+    "suggested": "Рекомендации",
+    "searchPlaceholder": "Поиск в VYBE",
+    "topics": "Темы",
+    "people": "Люди",
+    "noResults": "Ничего не найдено",
+    "resultsFor": "Результаты для",
+    "noResultsDesc": "Ничего не найдено по запросу \"{{query}}\"",
+    "resetFilters": "Сбросить фильтры",
+    "action": {
+      "loadMore": "Загрузить ещё",
+      "visitProfile": "Открыть профиль"
+    },
+    "empty": {
+      "noUsers": "Сейчас нет пользователей для поиска",
+      "noNewThreads": "Сейчас нет новых тредов.",
+      "changeFilters": "Попробуйте изменить фильтры, чтобы увидеть больше."
+    },
+    "filters": {
+      "forYou": "Для вас",
+      "trending": "В тренде"
+    },
+    "affinity": {
+      "commonThreads": "{{count}} общих тредов",
+      "interests": "Интересы"
+    },
+    "timeRange": {
+      "all": "За всё время",
+      "month": "За месяц",
+      "week": "За неделю"
+    },
+    "tabs": {
+      "similarPeople": "Похожие люди",
+      "discoverPeople": "Найти людей"
+    },
+    "addInterests": "Добавьте интересы, чтобы находить похожих людей",
+    "editInterests": "Редактировать интересы"
+  },
+  "notifications": {
+    "title": "Уведомления",
+    "subtitle": "Будьте в курсе своей активности.",
+    "markAllRead": "Отметить все как прочитанные",
+    "unread": "Непрочитанные",
+    "empty": "Нет уведомлений",
+    "muteAll": "Отключить все уведомления",
+    "muteAllDesc": "Временно приостановить все уведомления.",
+    "pushTitle": "Push-уведомления",
+    "browserPush": "Push в браузере",
+    "browserPushDesc": "Получайте push-уведомления в браузере.",
+    "mobilePush": "Push на мобильном",
+    "emailTitle": "Email-уведомления",
+    "weeklyDigest": "Еженедельная сводка",
+    "weeklyDigestDesc": "Получайте еженедельную сводку по email.",
+    "securityAlerts": "Оповещения безопасности",
+    "activityTitle": "Активность",
+    "activity": {
+      "likes": "Лайки",
+      "comments": "Комментарии"
+    },
+    "followRequests": "Запросы на подписку",
+    "followedPosts": "Посты людей, на которых вы подписаны",
+    "types": {
+      "like": "поставил(а) лайк вашему посту",
+      "comment": "прокомментировал(а) ваш пост",
+      "follow": "подписался(лась) на вас",
+      "mention": "упомянул(а) вас",
+      "repost": "сделал(а) репост вашего поста"
+    }
+  },
+  "messages": {
+    "title": "Сообщения",
+    "newMessage": "Новое сообщение",
+    "searchConversations": "Поиск диалогов...",
+    "typing": "Печатает…",
+    "typeMessage": "Напишите сообщение...",
+    "send": "Отправить",
+    "empty": "Нет сообщений",
+    "noConversationSelected": "Выберите диалог",
+    "online": "В сети",
+    "offline": "Не в сети",
+    "lastSeen": "Был(а) в сети {{time}}",
+    "noConversationsFound": "Диалоги не найдены",
+    "noRecentConversations": "Нет недавних диалогов"
+  },
+  "privacy": {
+    "title": "Конфиденциальность",
+    "subtitle": "Управляйте приватностью",
+    "publicProfile": "Публичный профиль",
+    "publicProfileDesc": "Любой может видеть ваши посты и профиль",
+    "showEmail": "Показывать email",
+    "showEmailDesc": "Показывать email в профиле",
+    "allowMessages": "Разрешить сообщения",
+    "allowMessagesDesc": "Любой может отправлять вам личные сообщения",
+    "allowFollow": "Разрешить подписки",
+    "allowFollowDesc": "Любой может подписаться на вас",
+    "postVisibility": "Видимость постов",
+    "postVisibilityDesc": "Выберите, кто может видеть ваши посты.",
+    "commentVisibility": "Видимость комментариев",
+    "commentVisibilityDesc": "Выберите, кто может комментировать ваши посты.",
+    "tagApproval": "Подтверждение тегов",
+    "options": {
+      "public": "Публично",
+      "private": "Приватно",
+      "everyone": "Все",
+      "onlyMe": "Только я",
+      "nobody": "Никто",
+      "requireApproval": "Требовать подтверждение",
+      "allowAlways": "Всегда разрешать"
+    }
+  },
+  "uiPreferences": {
+    "title": "Настройки интерфейса",
+    "subtitle": "Настройте внешний вид VYBE",
+    "appearance": "Оформление",
+    "appearanceDesc": "Выберите предпочитаемую тему.",
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "system": "Системная",
+    "accentColor": "Основной цвет",
+    "accentColorDesc": "Настройте цвет кнопок и активных элементов",
+    "hapticFeedback": "Тактильная отдача",
+    "hapticDesc": "Вибрация при касании",
+    "reduceMotion": "Уменьшить анимации",
+    "reduceMotionDesc": "Отключить переходы и анимации, чтобы снизить нагрузку",
+    "linkPreviews": "Превью ссылок",
+    "linkPreviewsDesc": "Показывать превью ссылок в постах",
+    "density": "Плотность фида",
+    "densityDesc": "Настройте расстояние между постами",
+    "densityCompact": "Компактно",
+    "densityComfortable": "Обычно",
+    "densityCozy": "Удобно",
+    "feedLayout": "Макет фида",
+    "feedLayoutDesc": "Показывать посты карточками или списком",
+    "feedLayoutCard": "Карточки",
+    "feedLayoutList": "Список",
+    "language": "Язык",
+    "languageDesc": "Выберите язык интерфейса",
+    "fontSize": "Размер текста",
+    "fontSizeDesc": "Настройте размер текста в приложении",
+    "fontSmall": "Маленький",
+    "fontMedium": "Обычный",
+    "fontLarge": "Большой"
+  },
+  "time": {
+    "yearsAgo": "{{count}} лет назад",
+    "monthsAgo": "{{count}} мес. назад",
+    "daysAgo": "{{count}} дн. назад",
+    "hoursAgo": "{{count}} ч назад",
+    "minutesAgo": "{{count}} мин назад",
+    "secondsAgo": "{{count}} сек назад"
+  },
+  "topics": {
+    "all": "Все темы",
+    "scrollLeft": "Прокрутить влево",
+    "scrollRight": "Прокрутить вправо",
+    "page": {
+      "title": "Темы",
+      "subtitle": "Изучайте категории и присоединяйтесь к обсуждениям.",
+      "filters": {
+        "all": "Все",
+        "trending": "В тренде",
+        "followed": "Подписки"
+      },
+      "trendingSection": "В тренде",
+      "trendingBadge": "Тренд",
+      "followAction": "Подписаться",
+      "unfollowAction": "Отписаться",
+      "listTitleFollowed": "Темы, на которые вы подписаны",
+      "listTitleAll": "Все категории",
+      "followers": "подписчиков",
+      "empty": {
+        "searchTitle": "Темы не найдены",
+        "searchSubtitle": "Нет тем, соответствующих \"{{query}}\"",
+        "clearSearch": "Очистить поиск",
+        "followedEmpty": "Вы пока не подписаны ни на одну тему.",
+        "exploreTopics": "Изучить темы",
+        "noTopics": "Тем нет."
+      }
+    },
+    "items": {
+      "tech": {
+        "name": "Технологии",
+        "description": "Последние новости из мира технологий, гаджетов и софта."
+      },
+      "ai": {
+        "name": "ИИ",
+        "description": "Искусственный интеллект, Machine Learning и будущее автоматизации."
+      },
+      "art": {
+        "name": "Искусство",
+        "description": "Живопись, скульптура, цифровое искусство и всё о визуальной креативности."
+      },
+      "music": {
+        "name": "Музыка",
+        "description": "Обсуждения альбомов, концертов, инструментов и теории музыки."
+      },
+      "gaming": {
+        "name": "Игры",
+        "description": "Видеоигры, киберспорт, обзоры и сообщества игроков."
+      },
+      "crypto": {
+        "name": "Крипто",
+        "description": "Bitcoin, Ethereum, DeFi и мир криптовалют."
+      },
+      "startups": {
+        "name": "Стартапы",
+        "description": "Предпринимательство, венчурный капитал и истории успеха."
+      },
+      "design": {
+        "name": "Дизайн",
+        "description": "UI/UX, графический дизайн, архитектура и визуальные тренды."
+      },
+      "politics": {
+        "name": "Политика",
+        "description": "Политические новости, дебаты и социально-экономические анализы."
+      },
+      "science": {
+        "name": "Наука",
+        "description": "Научные открытия, космос, биология и исследования."
+      }
+    }
+  },
+  "favorites": {
+    "title": "Избранное",
+    "savedCount": {
+      "zero": "{{count}} сохранённых тредов",
+      "one": "{{count}} сохранённый тред",
+      "other": "{{count}} сохранённых тредов"
+    },
+    "sort": {
+      "label": "Сортировать по",
+      "values": {
+        "title": "Заголовок",
+        "topic": "Тема",
+        "data": "Дата",
+        "autore": "Автор"
+      }
+    },
+    "order": {
+      "asc": "По возрастанию",
+      "desc": "По убыванию"
+    },
+    "errors": {
+      "loadFailed": "Не удалось загрузить избранное. Попробуйте позже."
+    },
+    "retry": "Повторить",
+    "empty": {
+      "searchTitle": "Ничего не найдено",
+      "searchSubtitle": "Нет тредов, соответствующих запросу \"{{query}}\".",
+      "resetFilters": "Сбросить фильтры",
+      "noSaved": "Нет сохранённых тредов."
+    },
+    "byAuthor": "От {{username}}",
+    "published": "опубликовано {{time}}",
+    "saved": "сохранено {{time}}",
+    "remove": "Удалить из избранного",
+    "toast": {
+      "removed": "Удалено из избранного",
+      "removeError": "Ошибка при удалении"
+    }
+  },
+  "threads": {
+    "hideConfirm": "Скрыть этот тред?",
+    "hideThread": "Скрыть тред",
+    "newMessages": "Новые сообщения",
+    "replyPlaceholder": "Напишите ответ...",
+    "tabs": {
+      "subscribed": "Подписки",
+      "friends": "Друзья"
+    },
+    "empty": "Обсуждения не найдены."
+  },
+  "errors": {
+    "network": "Ошибка сети",
+    "unauthorized": "Не авторизовано",
+    "forbidden": "Доступ запрещён",
+    "notFound": "Ресурс не найден",
+    "serverError": "Ошибка сервера",
+    "timeout": "Превышено время ожидания",
+    "unknown": "Неизвестная ошибка"
+  },
+  "post": {
+    "create": {
+      "title": "Заголовок",
+      "content": "Текст",
+      "placeholder": "Напишите что-нибудь...",
+      "submit": "Опубликовать",
+      "success": "Пост опубликован!",
+      "cancel": "Отмена"
+    },
+    "type": {
+      "insight": "Insight",
+      "poll": "Опрос",
+      "link": "Ссылка",
+      "thread": "Тред"
+    },
+    "actions": {
+      "like": "Лайк",
+      "unlike": "Убрать лайк",
+      "comment": "Комментировать",
+      "share": "Поделиться",
+      "save": "Сохранить",
+      "unsave": "Убрать",
+      "report": "Пожаловаться",
+      "delete": "Удалить"
+    }
+  },
+  "verifyEmail": {
+    "otpPlaceholder": "______"
+  },
+  "admin": {
+    "translations": {
+      "searchPlaceholder": "Поиск по ключам или тексту..."
+    },
+    "posts": {
+      "searchPlaceholder": "Поиск по тексту или автору..."
+    },
+    "users": {
+      "searchPlaceholder": "Поиск по имени пользователя или email..."
+    }
+  },
+  "footer": {
+    "links": {
+      "privacy": "Политика конфиденциальности",
+      "terms": "Условия использования",
+      "contact": "Контакты"
+    },
+    "copyright": "© {{year}} VYBE Inc."
+  },
+  "rightSidebar": {
+    "newsTitle": "Новости VYBE",
+    "newsSubtitle": "Присоединяйтесь к VYBE, чтобы следить за темами, сохранять треды и общаться с людьми.",
+    "whoToFollowTitle": "Кого читать"
+  },
+  "languageSettings": {
+    "platformLanguage": "Язык платформы",
+    "platformLanguageDesc": "Выберите язык, который используется во всём интерфейсе.",
+    "saving": "Сохранение…",
+    "saveSuccess": "Сохранено",
+    "saveError": "Не удалось сохранить. Попробуйте ещё раз."
+  },
+  "offline": {
+    "title": "Вы офлайн",
+    "description": "Нет подключения к интернету. Некоторые функции могут быть недоступны.",
+    "backHome": "На главную",
+    "retry": "Повторить",
+    "banner": "⚡ Вы офлайн — некоторые функции недоступны"
+  },
+  "notFound": {
+    "title": "Страница не найдена",
+    "description": "Извините, мы не можем найти страницу, которую вы ищете.",
+    "backHome": "На главную"
+  },
+  "cookieBanner": {
+    "textBefore": "Мы используем технические cookies для работы сервиса. См. нашу",
+    "privacyLink": "Политику конфиденциальности",
+    "textAfter": ".",
+    "decline": "Отклонить",
+    "accept": "Принять"
+  },
+  "activityIndicator": {
+    "dnd": "Не беспокоить: создаёте новый тред",
+    "active": "Обнаружена активность",
+    "idle": "Бездействие"
+  },
+  "contact": {
+    "pageTitle": "Контакты",
+    "subtitle": "Есть вопросы или предложения? Мы готовы помочь.",
+    "channelsTitle": "Вы можете связаться с нами через эти каналы:",
+    "channels": {
+      "emailLabel": "Email:",
+      "twitterLabel": "Twitter/X:",
+      "addressLabel": "Адрес:",
+      "addressValue": "Via dell'Innovazione 42, 20100 Милан, Италия"
+    },
+    "supportHoursTitle": "Время поддержки",
+    "supportHoursBody": "Наша служба поддержки доступна с понедельника по пятницу, 9:00–18:00 CET."
+  },
+  "privacyPolicy": {
+    "pageTitle": "Политика конфиденциальности",
+    "pageMeta": "Последнее обновление: 3 марта 2026",
+    "document": "H2|**ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ VYBE**\nP|VYBE (**мы**, **нас** или **Платформа**) стремится защищать вашу конфиденциальность. В этой Политике объясняется, как мы собираем, используем, храним и защищаем персональные данные в соответствии с GDPR (Регламент ЕС 2016/679) и применимым итальянским законодательством.\nH2|1. Ответственный за обработку\nP|Ответственным за обработку является **VYBE Social Network**.\nP|Юридический адрес: **[FULL ADDRESS]** — НДС/налоговый код: **[VAT]** — Email: **privacy@vybe.social** — PEC: **[PEC ADDRESS]**.\nH2|2. Какие данные мы собираем\nSUB|2.1 Данные, которые вы предоставляете\nP|Данные регистрации: имя пользователя, адрес email, пароль (хэшированный).\nP|Данные профиля: аватар, био и любая публичная информация, которой вы делитесь.\nP|Пользовательский контент: посты, комментарии, медиа, реакции.\nP|Социальные взаимодействия: списки подписок/подписчиков.\nSUB|2.2 Данные, собираемые автоматически\nP|Технические данные: IP-адрес, тип браузера, ОС, разрешение экрана.\nP|Данные использования: время доступа, посещённые страницы, длительность сессии, взаимодействия.\nP|Cookies и похожие технологии: идентификаторы сессии, предпочтения, токены аутентификации (JWT в httpOnly cookies).\nP|Данные realtime-соединения: статус онлайн/офлайн через Socket.IO.\nSUB|2.3 Особые категории данных\nP|Мы не собираем особые категории данных намеренно, если только вы не публикуете их добровольно.\nH2|3. Цели и правовые основания\nP|Мы обрабатываем данные для предоставления сервиса, аутентификации пользователей, обеспечения безопасности, социальных функций (подписки/лайки/комментарии), сервисных уведомлений и улучшения Платформы.\nP|Правовые основания могут включать исполнение договора (ст. 6(1)(b) GDPR), законный интерес (ст. 6(1)(f)), выполнение юридических обязанностей (ст. 6(1)(c)) и согласие при необходимости (ст. 6(1)(a)).\nH2|4. Меры безопасности\nP|Мы применяем технические и организационные меры, соответствующие рискам: хэширование паролей, JWT-аутентификация, защищённые cookies в продакшене, CORS allowlist, валидация ввода, мониторинг, бэкапы и контроль доступа.\nH2|5. Передача данных\nP|Мы можем передавать данные уполномоченным сотрудникам и доверенным обработчикам по соглашениям, соответствующим GDPR.\nP|Примеры: **Cloudinary** (хостинг медиа), **MongoDB Atlas** (база данных), **[Hosting Provider]** (инфраструктура).\nH2|6. Международная передача\nP|При передаче данных за пределы ЕЭЗ мы используем надлежащие гарантии, такие как стандартные договорные положения или решения об адекватности.\nH2|7. Срок хранения\nP|Мы храним данные столько, сколько необходимо для целей, и столько, сколько требует закон; сроки зависят от категории данных.\nH2|8. Ваши права\nP|Вы можете реализовать права на доступ, исправление, удаление, ограничение, переносимость и возражение, а также отозвать согласие, где применимо.\nP|Для реализации прав напишите на **privacy@vybe.social**.\nH2|9. Cookies\nP|Мы используем cookies и похожие технологии для работы и защиты сервиса. Управляйте настройками в параметрах браузера.\nH2|10. Контакты\nP|По вопросам конфиденциальности пишите на **privacy@vybe.social**."
+  },
+  "terms": {
+    "pageTitle": "Условия использования",
+    "pageMeta": "Последнее обновление: март 2026",
+    "documentLines": [
+      "H2|**УСЛОВИЯ И ПРАВИЛА ИСПОЛЬЗОВАНИЯ**",
+      "SUB|ПЛАТФОРМА VYBE",
+      "P|**Версия:** 1.0 **Дата вступления в силу:** 03/03/2026 **Последнее обновление:** 04/03/2026",
+      "SUB|1. ВВЕДЕНИЕ И ПРИНЯТИЕ",
+      "P|Эти Условия регулируют доступ и использование VYBE (**Платформа**, **Сервис**) и связанных развёртываний[1].",
+      "P|Платформой управляет **[ИМЯ ВЛАДЕЛЬЦА]**, адрес: **[АДРЕС]**, налоговый/НДС‑ID **[КОД]** (**Владелец**, **мы**).",
+      "P|⚠️ **Регистрируясь и используя VYBE, вы полностью принимаете эти Условия, Политику конфиденциальности и Политику cookies.** Если вы не согласны хотя бы с одним пунктом, прекратите использование Сервиса.",
+      "SUB|2. ОПРЕДЕЛЕНИЯ (КРАТКО)",
+      "P|Пользователь: зарегистрированное лицо. Контент: посты, комментарии и медиа. Аккаунт: учётные данные. Лента: поток контента. JWT: токен аутентификации в httpOnly cookie.",
+      "SUB|3. АККАУНТ И БЕЗОПАСНОСТЬ",
+      "P|Для регистрации необходимо быть не младше **16 лет** (GDPR ст. 8)[2] и предоставлять **достоверные данные**.",
+      "P|Запрещено передавать доступ третьим лицам, создавать фейковые аккаунты, использовать ботов/скрейпинг без разрешения, продавать/передавать аккаунт.",
+      "P|⚠️ При подозрительном доступе сообщите нам на **[EMAIL БЕЗОПАСНОСТИ]**.",
+      "SUB|4. ИСПОЛЬЗОВАНИЕ ПЛАТФОРМЫ",
+      "P|Вы можете публиковать текст и изображения/видео, комментировать, ставить лайки, подписываться на профили и получать уведомления в реальном времени (Socket.IO).",
+      "P|Строго запрещён незаконный контент (насилие, терроризм, CSAM), дискриминация/клевета, вредоносный код, спам/фишинг, а также публикация персональных данных третьих лиц без согласия[3].",
+      "SUB|5. ИНТЕЛЛЕКТУАЛЬНАЯ СОБСТВЕННОСТЬ",
+      "P|Публикуя контент, вы предоставляете Владельцу мировую, неисключительную и бесплатную лицензию на размещение и показ контента. Лицензия прекращается после удаления контента, кроме технических резервных копий (до **30 дней**).",
+      "P|Код, дизайн, логотип и базы данных принадлежат Владельцу; копирование и reverse engineering без письменного разрешения запрещены[4].",
+      "SUB|6. ОГРАНИЧЕНИЕ ОТВЕТСТВЕННОСТИ",
+      "P|VYBE предоставляется «как есть» и «по доступности». Мы не гарантируем бесперебойную работу и отсутствие ошибок.",
+      "P|В пределах закона Владелец не несёт ответственности за контент третьих лиц и косвенный ущерб; общий лимит ответственности — **€100**.",
+      "SUB|7. ИЗМЕНЕНИЯ И ПРЕКРАЩЕНИЕ СЕРВИСА",
+      "P|Мы можем обновлять Условия; существенные изменения сообщаются в приложении и/или по e‑mail. Использование после **30 дней** означает согласие[6].",
+      "P|Мы можем приостановить или прекратить работу сервиса с уведомлением. 📦 При закрытии вы сможете экспортировать данные (JSON/CSV) в течение 60 дней.",
+      "SUB|8. ВОЗМЕЩЕНИЕ УБЫТКОВ",
+      "P|Вы обязуетесь возмещать Владельцу убытки по требованиям, связанным с нарушением Условий или вашим контентом.",
+      "SUB|9. ПРИМЕНИМОЕ ПРАВО",
+      "P|Условия регулируются законодательством Италии. Для потребителей компетентен суд по месту жительства потребителя (ст. 66‑bis)[7].",
+      "SUB|10. КОНТАКТЫ",
+      "P|Поддержка: [EMAIL ПОДДЕРЖКИ] • Приватность: [EMAIL PRIVACY] • DMCA: [EMAIL DMCA] • Безопасность: [EMAIL БЕЗОПАСНОСТИ] • Адрес: [УЛИЦА, ИНДЕКС, ГОРОД]",
+      "SUB|ТЕХНИЧЕСКОЕ ПРИЛОЖЕНИЕ (КРАТКО)",
+      "P|Интерфейс: React 18 + Vite • Сервер: Node.js + Express • БД: MongoDB • Аутентификация: JWT • Реалтайм: Socket.IO • Медиа: Cloudinary • Загрузка: Multer"
+    ],
+    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Обзор",
+    "notifications": "Уведомления",
+    "messages": "Сообщения",
+    "profile": "Профиль",
+    "settings": "Настройки",
+    "create_post": "Новая публикация",
+    "favorites": "Избранное",
+    "topics": "Темы"
+  }
+}

@@ -3,43 +3,43 @@ import { heuristicAIScore, detectAIContent } from '../services/aiDetector.js';
 
 describe('aiDetector - heuristicAIScore', () => {
   it('returns 0 for empty string', () => {
-    expect(heuristicAIScore('')).toBe(0);
+    expect(heuristicAIScore('').score).toBe(0);
   });
 
   it('returns 0 for non-string input', () => {
-    expect(heuristicAIScore(null)).toBe(0);
-    expect(heuristicAIScore(undefined)).toBe(0);
-    expect(heuristicAIScore(42)).toBe(0);
+    expect(heuristicAIScore(null).score).toBe(0);
+    expect(heuristicAIScore(undefined).score).toBe(0);
+    expect(heuristicAIScore(42).score).toBe(0);
   });
 
   it('returns 0 for normal human-like short text', () => {
-    const score = heuristicAIScore('Ciao, come stai oggi?');
+    const score = heuristicAIScore('Ciao, come stai oggi?').score;
     expect(score).toBe(0);
   });
 
   it('detects English AI patterns (furthermore, leverage, delve)', () => {
     const text =
       'Furthermore, it is worth noting that leverage and synergy delve into this context.';
-    const score = heuristicAIScore(text);
+    const score = heuristicAIScore(text).score;
     expect(score).toBeGreaterThan(0);
   });
 
   it('detects Italian AI patterns (pertanto, in conclusione, si evince)', () => {
     const text =
       'Pertanto, in conclusione, si evince che il progetto ha raggiunto i suoi obiettivi principali.';
-    const score = heuristicAIScore(text);
+    const score = heuristicAIScore(text).score;
     expect(score).toBeGreaterThan(0);
   });
 
   it('returns high score for explicit AI self-disclosure in English', () => {
     const text = 'As an AI language model, I cannot provide personal opinions.';
-    const score = heuristicAIScore(text);
+    const score = heuristicAIScore(text).score;
     expect(score).toBeGreaterThan(30);
   });
 
   it('returns high score for explicit AI self-disclosure in Italian', () => {
     const text = 'Come intelligenza artificiale, non posso esprimere opinioni personali.';
-    const score = heuristicAIScore(text);
+    const score = heuristicAIScore(text).score;
     expect(score).toBeGreaterThan(30);
   });
 
@@ -50,7 +50,7 @@ describe('aiDetector - heuristicAIScore', () => {
       'Furthermore moreover leverage synergy delve it is worth noting it is important to note in conclusion in summary to summarize as previously mentioned in this context it should be noted needless to say in light of this as an AI language model furthermore moreover leverage',
     ];
     texts.forEach((text) => {
-      const score = heuristicAIScore(text);
+      const score = heuristicAIScore(text).score;
       expect(score).toBeGreaterThanOrEqual(0);
       expect(score).toBeLessThanOrEqual(100);
     });
@@ -63,7 +63,7 @@ describe('aiDetector - heuristicAIScore', () => {
       'In conclusion, it is important to note that all aspects have been thoroughly examined here.',
       'Additionally, as previously mentioned, the results indicate a positive trend in the data.',
     ].join(' ');
-    const score = heuristicAIScore(uniformText);
+    const score = heuristicAIScore(uniformText).score;
     expect(score).toBeGreaterThan(0);
   });
 });
@@ -82,7 +82,7 @@ describe('aiDetector - detectAIContent', () => {
     const result = await detectAIContent('Dai andiamo al mare oggi, che ne dici?');
     expect(result.isAI).toBe(false);
     expect(result.confidence).toBe('low');
-    expect(result.label).toBeNull();
+    expect(result.label).toBe('Umano');
   });
 
   it('classifies strong AI text with high confidence', async () => {

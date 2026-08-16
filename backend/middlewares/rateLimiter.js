@@ -9,8 +9,12 @@ import logger from '../utils/logger.js';
  */
 function createStore(prefix) {
   try {
+    if (!redisClient?.isReady) return undefined;
     return new RedisStore({
-      sendCommand: (...args) => redisClient.sendCommand(args),
+      sendCommand: (...args) => {
+        if (!redisClient?.isReady) return Promise.resolve(['0', []]);
+        return redisClient.sendCommand(args);
+      },
       prefix: `rl:${prefix}:`,
     });
   } catch {
@@ -24,6 +28,8 @@ export const LIMITS = {
   auth: { windowMs: 15 * 60 * 1000, max: 20 }, // 20 tentativi auth/15min
   signin: { windowMs: 15 * 60 * 1000, max: 10 }, // 10 signin/15min (brute force)
   passwordReset: { windowMs: 60 * 60 * 1000, max: 5 }, // 5 reset/ora
+  emailVerify: { windowMs: 15 * 60 * 1000, max: 5 }, // 5 req/15min per IP
+  emailConfirm: { windowMs: 15 * 60 * 1000, max: 3 }, // 3 req/15min per IP
   upload: { windowMs: 60 * 60 * 1000, max: 30 }, // 30 upload/ora
   search: { windowMs: 60 * 1000, max: 30 }, // 30 search/min
 };
@@ -66,6 +72,10 @@ export const signinLimiter = buildLimiter('signin');
 // Limiter per reset password
 export const passwordResetLimiter = buildLimiter('passwordReset');
 
+export const emailVerifyLimiter = buildLimiter('emailVerify');
+
+export const emailConfirmLimiter = buildLimiter('emailConfirm');
+
 // Limiter per upload
 export const uploadLimiter = buildLimiter('upload');
 
@@ -77,6 +87,8 @@ export default {
   authLimiter,
   signinLimiter,
   passwordResetLimiter,
+  emailVerifyLimiter,
+  emailConfirmLimiter,
   uploadLimiter,
   searchLimiter,
 };

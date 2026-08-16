@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6366f1" />
+    <title>VYBE — Offline</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        background: #0b1020;
+        color: #e5e7eb;
+      }
+      header {
+        padding: 20px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(11, 16, 32, 0.9);
+        position: sticky;
+        top: 0;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        letter-spacing: 0.2px;
+      }
+      p {
+        margin: 8px 0 0 0;
+        color: rgba(229, 231, 235, 0.75);
+        font-size: 14px;
+      }
+      main {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      .card {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 14px;
+        background: rgba(255, 255, 255, 0.03);
+        margin-bottom: 12px;
+      }
+      .meta {
+        font-size: 12px;
+        color: rgba(229, 231, 235, 0.6);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .title {
+        font-size: 15px;
+        margin: 0 0 6px 0;
+        color: #f9fafb;
+        font-weight: 700;
+      }
+      .content {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.4;
+        color: rgba(229, 231, 235, 0.86);
+        white-space: pre-wrap;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 6;
+        -webkit-box-orient: vertical;
+      }
+      .actions {
+        margin-top: 14px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(99, 102, 241, 0.18);
+        color: #e5e7eb;
+        padding: 10px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn.secondary {
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .muted {
+        color: rgba(229, 231, 235, 0.65);
+        font-size: 12px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>VYBE — Offline</h1>
+      <p>Stai navigando offline. Qui trovi gli ultimi post salvati in cache.</p>
+    </header>
+    <main>
+      <div class="actions">
+        <a class="btn" href="/feed">Apri feed</a>
+        <button class="btn secondary" id="retryBtn" type="button">Riprova connessione</button>
+      </div>
+      <div class="muted" id="status"></div>
+      <div id="list" style="margin-top: 14px"></div>
+    </main>
+
+    <script>
+      const OFFLINE_FEED_URL = '/api/v1/posts/feed?offline=1';
+      const DEBUG_SERVER_URL = 'http://127.0.0.1:7777/event';
+      const DEBUG_SESSION_ID = 'trusted-types-offline';
+      const DEBUG_RUN_ID = 'post-fix';
+      const OFFLINE_PAGE_VERSION = 'offline-tt-debug-1';
+
+      // #region debug-point A:reporter
+      const reportDebug = (hypothesisId, msg, data = {}) =>
+        fetch(DEBUG_SERVER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: DEBUG_SESSION_ID,
+            runId: DEBUG_RUN_ID,
+            hypothesisId,
+            location: 'frontend/public/offline.html',
+            msg: `[DEBUG] ${msg}`,
+            data,
+            ts: Date.now(),
+          }),
+        }).catch(() => {});
+      // #endregion
+
+      const byId = (id) => document.getElementById(id);
+      const listEl = byId('list');
+      const statusEl = byId('status');
+      const retryBtn = byId('retryBtn');
+
+      function setStatusMessage(message) {
+        if (statusEl) {
+          statusEl.textContent = String(message ?? '');
+        }
+      }
+
+      function extractErrorMessage(input) {
+        if (!input) return '';
+        if (typeof input === 'string') return input;
+        if (typeof input.message === 'string') return input.message;
+        return String(input);
+      }
+
+      function isTrustedTypesAssignmentError(input) {
+        const message = extractErrorMessage(input);
+        return /TrustedHTML|Trusted Types|requires 'TrustedHTML' assignment/i.test(message);
+      }
+
+      function handleTrustedTypesError(source, details = {}) {
+        setStatusMessage(
+          'Alcuni strumenti di anteprima del browser sono stati bloccati dal controllo Trusted Types. La pagina offline continua a funzionare normalmente.',
+        );
+        reportDebug('E', 'trustedTypes.blocked', { source, ...details });
+      }
+
+      // #region debug-point E:global-error
+      window.addEventListener('error', (event) => {
+        if (isTrustedTypesAssignmentError(event.error || event.message)) {
+          event.preventDefault();
+          handleTrustedTypesError('window.error', {
+            message: extractErrorMessage(event.error || event.message),
+            filename: event.filename,
+            lineno: event.lineno,
+            colno: event.colno,
+          });
+          return;
+        }
+        reportDebug('E', 'window.error', {
+          message: event.message,
+          filename: event.filename,
+          lineno: event.lineno,
+          colno: event.colno,
+          isTrusted: event.isTrusted,
+        });
+      });
+
+      window.addEventListener('unhandledrejection', (event) => {
+        if (isTrustedTypesAssignmentError(event.reason)) {
+          event.preventDefault();
+          handleTrustedTypesError('window.unhandledrejection', {
+            message: extractErrorMessage(event.reason),
+          });
+          return;
+        }
+        reportDebug('E', 'window.unhandledrejection', {
+          reason:
+            typeof event.reason === 'object'
+              ? {
+                  message: event.reason?.message,
+                  name: event.reason?.name,
+                  stack: event.reason?.stack,
+                }
+              : String(event.reason),
+        });
+      });
+      // #endregion
+
+      function clearElement(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function appendTextElement(parent, tagName, className, text) {
+        const el = document.createElement(tagName);
+        if (className) el.className = className;
+        el.textContent = String(text ?? '');
+        parent.appendChild(el);
+        return el;
+      }
+
+      async function readCachedFeed() {
+        // #region debug-point C:caches-available
+        reportDebug('C', 'readCachedFeed.start', {
+          pageVersion: OFFLINE_PAGE_VERSION,
+          cachesAvailable: 'caches' in window,
+        });
+        // #endregion
+        if (!('caches' in window)) return null;
+
+        const direct = await caches.match(OFFLINE_FEED_URL);
+        // #region debug-point C:direct-cache-hit
+        reportDebug('C', 'readCachedFeed.direct', { hit: Boolean(direct) });
+        // #endregion
+        if (direct) return direct;
+
+        const cacheNames = await caches.keys();
+        // #region debug-point C:cache-names
+        reportDebug('C', 'readCachedFeed.cacheNames', { cacheNames });
+        // #endregion
+        for (const name of cacheNames) {
+          if (!String(name).startsWith('vybe-api')) continue;
+          const cache = await caches.open(name);
+          const keys = await cache.keys();
+          const candidate = keys.find((req) => {
+            const u = new URL(req.url);
+            return u.pathname.includes('/api/v1/posts/feed');
+          });
+          if (candidate) {
+            const resp = await cache.match(candidate);
+            // #region debug-point C:fallback-cache-hit
+            reportDebug('C', 'readCachedFeed.fallback', {
+              cacheName: name,
+              candidateUrl: candidate.url,
+              hit: Boolean(resp),
+            });
+            // #endregion
+            if (resp) return resp;
+          }
+        }
+        return null;
+      }
+
+      function renderPosts(posts, meta = {}) {
+        const items = Array.isArray(posts) ? posts : [];
+        // #region debug-point A:render
+        reportDebug('A', 'renderPosts', {
+          pageVersion: OFFLINE_PAGE_VERSION,
+          itemCount: items.length,
+          cachedAt: meta.offlineCachedAt || null,
+          htmlSinkStrategy: 'textContent-only',
+        });
+        // #endregion
+        clearElement(listEl);
+        if (!items.length) {
+          const emptyCard = document.createElement('div');
+          emptyCard.className = 'card';
+          appendTextElement(emptyCard, 'p', 'content', 'Nessun post disponibile in cache.');
+          listEl.appendChild(emptyCard);
+          return;
+        }
+
+        const cachedAt = meta.offlineCachedAt ? new Date(meta.offlineCachedAt) : null;
+        statusEl.textContent = cachedAt
+          ? `Ultimo aggiornamento cache: ${cachedAt.toLocaleString()}`
+          : 'Cache disponibile';
+
+        items.slice(0, 20).forEach((p) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'meta';
+
+          const topicEl = document.createElement('div');
+          topicEl.textContent = p.topic ? `#${p.topic}` : '';
+          metaEl.appendChild(topicEl);
+
+          const authorEl = document.createElement('div');
+          const createdAt = p.createdAt ? new Date(p.createdAt) : null;
+          const when = createdAt && !isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : '';
+          authorEl.textContent = `${p.author?.username ? `@${p.author.username}` : ''}${when ? ` · ${when}` : ''}`;
+          metaEl.appendChild(authorEl);
+
+          card.appendChild(metaEl);
+
+          if (p.title) {
+            appendTextElement(card, 'h2', 'title', p.title);
+          }
+
+          appendTextElement(card, 'p', 'content', p.content || '');
+          listEl.appendChild(card);
+        });
+      }
+
+      async function boot() {
+        try {
+          // #region debug-point D:boot
+          reportDebug('D', 'boot.start', {
+            href: window.location.href,
+            userAgent: navigator.userAgent,
+            pageVersion: OFFLINE_PAGE_VERSION,
+          });
+          // #endregion
+          const resp = await readCachedFeed();
+          if (!resp) {
+            // #region debug-point C:no-cache
+            reportDebug('C', 'boot.noCachedResponse');
+            // #endregion
+            renderPosts([]);
+            return;
+          }
+          const data = await resp.json();
+          // #region debug-point A:resp-json
+          reportDebug('A', 'boot.responseJson', {
+            hasPostsArray: Array.isArray(data?.posts),
+            postCount: Array.isArray(data?.posts) ? data.posts.length : null,
+            cachedAt: data?.offlineCachedAt || null,
+          });
+          // #endregion
+          renderPosts(data?.posts || [], data || {});
+        } catch (_e) {
+          // #region debug-point E:boot-error
+          reportDebug('E', 'boot.error', {
+            message: _e?.message,
+            name: _e?.name,
+            stack: _e?.stack,
+          });
+          // #endregion
+          renderPosts([]);
+        }
+      }
+
+      retryBtn.addEventListener('click', () => {
+        window.location.href = '/feed';
+      });
+
+      boot();
+    </script>
+  </body>
+</html>

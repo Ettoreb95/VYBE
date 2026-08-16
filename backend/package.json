@@ -9,7 +9,9 @@
   },
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js",
+    "prestart": "node ../scripts/validate-env.js",
+    "prestart:prod": "node ../scripts/validate-env.js",
+    "start": "node server.js",
     "seed:demo": "node scripts/seed-demo.js",
     "seed": "node scripts/seedUser.js",
     "create-user": "node scripts/create-user.js",
@@ -35,7 +37,7 @@
     "audit:report": "npm audit --json > audit-report.json",
     "security:check": "npx better-npm-audit audit --level moderate",
     "start:prod": "pm2-runtime start ecosystem.config.cjs --env production",
-    "health": "curl -sf http://localhost:5000/api/v1/health || exit 1",
+    "health": "curl -sf http://localhost:5001/api/v1/health || exit 1",
     "predeploy": "bash scripts/predeploy-check.sh",
     "migrate:follows": "node --experimental-vm-modules scripts/migrateFollowsToCollection.js",
     "migrate:likes": "node --experimental-vm-modules scripts/migrateLikesToCollection.js"
@@ -64,7 +66,10 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.0.3",
     "multer": "^2.0.2",
+    "multer-storage-cloudinary": "^4.0.0",
     "nodemailer": "^8.0.2",
+    "opossum": "^8.5.0",
+    "otpauth": "^9.3.6",
     "otplib": "^12.0.1",
     "pdf-parse": "^2.4.5",
     "pm2": "^5.4.3",
@@ -72,11 +77,16 @@
     "qrcode": "^1.5.4",
     "rate-limit-redis": "^4.3.1",
     "redis": "^5.11.0",
+    "resend": "^6.12.2",
     "sanitize-filename": "^1.6.3",
     "sharp": "^0.34.5",
     "socket.io": "^4.7.2",
     "swagger-ui-express": "^5.0.1",
-    "unleash-client": "^6.10.1"
+    "unleash-client": "^6.10.1",
+    "web-push": "^3.6.7",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
+    "passport-github2": "^0.1.12"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -85,7 +95,6 @@
     "eslint-config-prettier": "^10.1.8",
     "jest": "^29.7.0",
     "mongodb-memory-server": "^9.1.6",
-    "otpauth": "^9.3.6",
     "prettier": "^3.8.1",
     "supertest": "^6.3.4"
   }

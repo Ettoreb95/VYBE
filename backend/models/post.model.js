@@ -21,6 +21,10 @@ const postSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    mediaPublicId: {
+      type: String,
+      default: null,
+    },
     mediaType: {
       type: String,
       default: null,
@@ -28,6 +32,7 @@ const postSchema = new mongoose.Schema(
     mediaGallery: [
       {
         url: { type: String },
+        publicId: { type: String, default: null },
         type: { type: String }, // image|video|audio|file
       },
     ],
@@ -92,7 +97,8 @@ const postSchema = new mongoose.Schema(
     },
     moderationFlag: { type: Boolean, default: false },
     aiLabel: { type: String, default: null },
-    aiScore: { type: Number, default: 0 },
+    aiFlag: { type: Boolean, default: false },
+    aiScore: { type: Number, default: null },
     diversityBoost: { type: Number, default: 0 },
     // Nota: aiLabel/aiScore = moderazione automatica piattaforma; aiDeclaration = dichiarazione volontaria autore
     aiDeclaration: {

@@ -7,7 +7,7 @@ export const fetchConversations = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const data = await messagesApi.getConversations();
-      return data.conversations || data;
+      return data?.data || data?.conversations || [];
     } catch (error) {
       monitoring.captureException(error, { context: 'fetchConversations' });
       return rejectWithValue({
@@ -22,8 +22,18 @@ export const openConversationWithUser = createAsyncThunk(
   'messages/openConversationWithUser',
   async ({ userId }, { rejectWithValue }) => {
     try {
-      const data = await messagesApi.openConversationWithUser(userId);
-      return data;
+      const convRes = await messagesApi.openConversationWithUser(userId);
+      const conversation = convRes?.data || convRes?.conversation || convRes;
+      const conversationId = conversation?._id || conversation?.id;
+      const listRes = conversationId
+        ? await messagesApi.getConversationMessages(conversationId)
+        : null;
+      const listData = listRes?.data?.data || listRes?.data || {};
+      return {
+        conversation,
+        messages: listData?.messages || [],
+        nextCursor: listData?.nextCursor || null,
+      };
     } catch (error) {
       monitoring.captureException(error, { context: 'openConversationWithUser' });
       return rejectWithValue({
@@ -36,14 +46,14 @@ export const openConversationWithUser = createAsyncThunk(
 
 export const fetchOlderMessages = createAsyncThunk(
   'messages/fetchOlderMessages',
-  async ({ conversationId, page }, { rejectWithValue }) => {
+  async ({ conversationId, cursor }, { rejectWithValue }) => {
     try {
-      const data = await messagesApi.getConversationMessages(conversationId, page);
+      const data = await messagesApi.getConversationMessages(conversationId, cursor);
+      const payload = data?.data || {};
       return {
         conversationId,
-        messages: data.messages || data,
-        page,
-        hasMore: data.hasMore ?? (data.messages || data)?.length >= 20,
+        messages: payload.messages || [],
+        nextCursor: payload.nextCursor || null,
       };
     } catch (error) {
       monitoring.captureException(error, { context: 'fetchOlderMessages' });
@@ -57,11 +67,27 @@ export const fetchOlderMessages = createAsyncThunk(
 
 export const sendMessage = createAsyncThunk(
   'messages/sendMessage',
-  async ({ conversationId, text, files }, { rejectWithValue }) => {
+  async ({ conversationId, text, files }, { rejectWithValue, dispatch }) => {
     try {
-      const data = await messagesApi.sendMessage({ conversationId, text, files });
-      return { conversationId, message: data.message || data };
+      dispatch({ type: 'messages/setUploadProgress', payload: { conversationId, progress: 0 } });
+      const data = await messagesApi.sendMessage({
+        conversationId,
+        text,
+        files,
+        onUploadProgress: (evt) => {
+          const total = Number(evt?.total || 0);
+          const loaded = Number(evt?.loaded || 0);
+          if (!total || total <= 0) return;
+          const pct = Math.max(0, Math.min(100, Math.round((loaded / total) * 100)));
+          dispatch({
+            type: 'messages/setUploadProgress',
+            payload: { conversationId, progress: pct },
+          });
+        },
+      });
+      return { conversationId, message: data?.data || data?.message || data };
     } catch (error) {
+      dispatch({ type: 'messages/clearUploadProgress', payload: { conversationId } });
       return rejectWithValue({
         code: error.response?.data?.code || 'SEND_MESSAGE_ERROR',
         message: error.response?.data?.message || error.message,
@@ -90,6 +116,7 @@ const initialState = {
   activeConversationId: null,
   messagesById: {},
   unreadTotal: 0,
+  uploadProgressByConversationId: {},
   isLoading: false,
   error: null,
 };
@@ -101,10 +128,25 @@ const messagesSlice = createSlice({
     setActiveConversation: (state, action) => {
       state.activeConversationId = action.payload;
     },
+    setUploadProgress: (state, action) => {
+      const { conversationId, progress } = action.payload || {};
+      if (!conversationId) return;
+      state.uploadProgressByConversationId[conversationId] = progress;
+    },
+    clearUploadProgress: (state, action) => {
+      const { conversationId } = action.payload || {};
+      if (!conversationId) return;
+      delete state.uploadProgressByConversationId[conversationId];
+    },
     receiveSocketMessage: (state, action) => {
       const { conversationId, message } = action.payload;
       if (!state.messagesById[conversationId]) {
-        state.messagesById[conversationId] = { items: [], page: 1, hasMore: true, loading: false };
+        state.messagesById[conversationId] = {
+          items: [],
+          nextCursor: null,
+          hasMore: true,
+          loading: false,
+        };
       }
       const exists = state.messagesById[conversationId].items.some(
         (m) => (m._id || m.id) === (message._id || message.id),
@@ -183,11 +225,12 @@ const messagesSlice = createSlice({
         }
         state.activeConversationId = conversationId;
         const initialMessages = action.payload.messages || [];
+        const nextCursor = action.payload.nextCursor || null;
         if (!state.messagesById[conversationId]) {
           state.messagesById[conversationId] = {
             items: [],
-            page: 1,
-            hasMore: true,
+            nextCursor: null,
+            hasMore: false,
             loading: false,
           };
         }
@@ -202,9 +245,11 @@ const messagesSlice = createSlice({
             ...unique,
             ...state.messagesById[conversationId].items,
           ];
-          state.messagesById[conversationId].page = 1;
-          state.messagesById[conversationId].hasMore =
-            action.payload.hasMore ?? initialMessages.length >= 20;
+          state.messagesById[conversationId].nextCursor = nextCursor;
+          state.messagesById[conversationId].hasMore = Boolean(nextCursor);
+        } else {
+          state.messagesById[conversationId].nextCursor = nextCursor;
+          state.messagesById[conversationId].hasMore = Boolean(nextCursor);
         }
         const conv = state.conversations.find((c) => (c._id || c.id) === conversationId);
         if (conv) {
@@ -221,26 +266,26 @@ const messagesSlice = createSlice({
         if (!state.messagesById[conversationId]) {
           state.messagesById[conversationId] = {
             items: [],
-            page: 1,
-            hasMore: true,
+            nextCursor: null,
+            hasMore: false,
             loading: false,
           };
         }
         state.messagesById[conversationId].loading = true;
       })
       .addCase(fetchOlderMessages.fulfilled, (state, action) => {
-        const { conversationId, messages, page, hasMore } = action.payload;
+        const { conversationId, messages, nextCursor } = action.payload;
         const bucket = state.messagesById[conversationId] || {
           items: [],
-          page: 1,
-          hasMore: true,
+          nextCursor: null,
+          hasMore: false,
           loading: false,
         };
         const existingIds = new Set(bucket.items.map((m) => m._id || m.id));
         const deduped = messages.filter((m) => !existingIds.has(m._id || m.id));
         bucket.items = [...deduped, ...bucket.items];
-        bucket.page = page;
-        bucket.hasMore = hasMore;
+        bucket.nextCursor = nextCursor;
+        bucket.hasMore = Boolean(nextCursor);
         bucket.loading = false;
         state.messagesById[conversationId] = bucket;
       })
@@ -253,11 +298,12 @@ const messagesSlice = createSlice({
       })
       .addCase(sendMessage.fulfilled, (state, action) => {
         const { conversationId, message } = action.payload;
+        delete state.uploadProgressByConversationId[conversationId];
         if (!state.messagesById[conversationId]) {
           state.messagesById[conversationId] = {
             items: [],
-            page: 1,
-            hasMore: true,
+            nextCursor: null,
+            hasMore: false,
             loading: false,
           };
         }
@@ -268,6 +314,8 @@ const messagesSlice = createSlice({
         }
       })
       .addCase(sendMessage.rejected, (state, action) => {
+        const conversationId = action.meta?.arg?.conversationId;
+        if (conversationId) delete state.uploadProgressByConversationId[conversationId];
         state.error = action.payload;
       })
       .addCase(markConversationRead.fulfilled, (state, action) => {
@@ -286,6 +334,8 @@ const messagesSlice = createSlice({
 
 export const {
   setActiveConversation,
+  setUploadProgress,
+  clearUploadProgress,
   receiveSocketMessage,
   setTypingState,
   updateReadReceipts,

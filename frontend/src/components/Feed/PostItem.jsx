@@ -38,6 +38,16 @@ const PostItem = ({ post }) => {
   const location = useLocation();
   const formatters = useFormatters();
 
+  const triggerHaptic = () => {
+    try {
+      if (currentUser?.uiPrefs?.vibration && typeof navigator?.vibrate === 'function') {
+        navigator.vibrate(15);
+      }
+    } catch (_err) {
+      void _err;
+    }
+  };
+
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState(post.comments || []);
   const [commentContent, setCommentContent] = useState('');
@@ -58,6 +68,7 @@ const PostItem = ({ post }) => {
   const handleToggleFavorite = async (e) => {
     e.stopPropagation();
     if (!currentUser) return;
+    triggerHaptic();
 
     try {
       if (isFavorited) {
@@ -111,13 +122,15 @@ const PostItem = ({ post }) => {
   const handleLike = (e) => {
     e.stopPropagation();
     if (currentUser) {
+      triggerHaptic();
       dispatch(toggleLike(_id));
     }
   };
 
   const handleCommentClick = (e) => {
     e.stopPropagation();
-    handleNavigateToThread();
+    triggerHaptic();
+    setShowComments((prev) => !prev);
   };
 
   const handleProfileClick = (e) => {
@@ -300,7 +313,13 @@ const PostItem = ({ post }) => {
         {/* Media Section */}
         {(mediaUrl || link) && (
           <div className="mt-3" onClick={(e) => e.stopPropagation()}>
-            <MediaDisplay mediaUrl={mediaUrl} mediaType={mediaType} link={link} title={title} />
+            <MediaDisplay
+              mediaUrl={mediaUrl}
+              mediaType={mediaType}
+              link={link}
+              title={title}
+              showLinkPreview={currentUser?.uiPrefs?.linkPreview !== false}
+            />
           </div>
         )}
       </div>
@@ -310,7 +329,7 @@ const PostItem = ({ post }) => {
         <div className="flex gap-2">
           <button
             onClick={handleLike}
-            aria-label={isLiked ? t('feed.unlike') : t('feed.like')}
+            aria-label={isLiked ? t('feed.actions.unlike') : t('feed.actions.like')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${
               isLiked
                 ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
