@@ -1,9 +1,9 @@
 import jwt from 'jsonwebtoken';
-import { cache } from '../config/redis.js';
 import logger from '../utils/logger.js';
 import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import authService from '../services/auth.service.js';
+import { cache } from '../config/redis.js';
 
 /** Estrae il JWT dai cookie httpOnly: priorità 'token', fallback 'access-token' */
 function extractToken(req) {
@@ -12,6 +12,17 @@ function extractToken(req) {
   const fallback = req.cookies?.['access-token'];
   if (fallback && typeof fallback === 'string' && fallback.length > 10) return fallback;
   return null;
+}
+
+function buildAuthContext(token, decoded, refreshToken = null) {
+  return {
+    token,
+    decoded,
+    jti: decoded?.jti ? String(decoded.jti) : null,
+    exp: Number(decoded?.exp || 0),
+    iat: Number(decoded?.iat || 0),
+    refreshToken: refreshToken || null,
+  };
 }
 
 export const isAuth = async (req, res, next) => {
@@ -30,6 +41,18 @@ export const isAuth = async (req, res, next) => {
     if (!secret) {
       logger.error('FATAL: JWT_ACCESS_SECRET not set');
       return res.status(500).json({ success: false, message: 'Server misconfiguration' });
+    }
+
+    try {
+      const isBlacklisted = await cache.get(`blacklist:${token}`);
+      if (isBlacklisted) {
+        return res.status(401).json({
+          success: false,
+          message: 'Token revoked',
+        });
+      }
+    } catch {
+      logger.warn('isAuth: Redis blacklist check failed, failing open');
     }
 
     let decoded;
@@ -75,6 +98,7 @@ export const isAuth = async (req, res, next) => {
         try {
           const decodedNew = jwt.verify(result.accessToken, secret);
           req.userId = decodedNew?.userId ? String(decodedNew.userId) : undefined;
+          req.auth = buildAuthContext(result.accessToken, decodedNew, result.refreshToken);
         } catch {
           // Se per qualche motivo il nuovo access non e' verificabile, fall back 401
           return res.status(401).json({
@@ -101,22 +125,8 @@ export const isAuth = async (req, res, next) => {
       });
     }
 
-    try {
-      const isBlacklisted = await cache.get(`blacklist:${token}`);
-      if (isBlacklisted) {
-        return res.status(401).json({
-          success: false,
-          code: ErrorCodes.TOKEN_REVOKED,
-          message: 'Token revoked',
-        });
-      }
-    } catch (e) {
-      logger.warn('Auth blacklist check skipped (cache unavailable)', {
-        error: e?.message || String(e),
-      });
-    }
-
     req.userId = String(decoded.userId);
+    req.auth = buildAuthContext(token, decoded, req.cookies?.['refresh-token']);
     return next();
   } catch (error) {
     logger.error('Auth Middleware Error:', error.message);
