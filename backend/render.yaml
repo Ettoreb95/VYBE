@@ -50,5 +50,19 @@ services:
         sync: false
       - key: LOG_IP_SALT
         sync: false
+      - key: UNLEASH_URL
+        sync: false
+      - key: UNLEASH_API_TOKEN
+        sync: false
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        sync: false
+      - key: SWAGGER_USER
+        sync: false
+      - key: SWAGGER_PASS
+        sync: false
+      - key: LIBRETRANSLATE_URL
+        sync: false
+      - key: INTERNAL_PYTHON_TOKEN
+        sync: false
       - key: REDIS_DISABLED
         value: 'true'

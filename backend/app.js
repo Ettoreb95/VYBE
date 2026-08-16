@@ -63,6 +63,7 @@ import oauthRoutes from './routes/oauth.routes.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
+import { checkTokenRevocation } from './middlewares/checkTokenRevocation.js';
 import { verifyCsrf } from './middlewares/csrf.js';
 import { languageDetector } from './middlewares/languageDetector.js';
 import { ipReputationMiddleware } from './services/ipReputation.service.js';
@@ -73,6 +74,9 @@ configurePassport();
 
 const app = express();
 app.set('etag', 'strong');
+const cspReportParser = express.json({
+  type: ['application/csp-report', 'application/reports+json', 'application/json'],
+});
 
 const corsOriginEnv = (process.env.CORS_ORIGIN || '').trim();
 const corsAllowedOrigins = corsOriginEnv
@@ -100,7 +104,9 @@ app.use(
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
+        scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
+        styleSrcAttr: ["'none'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: [
           "'self'",
@@ -118,6 +124,7 @@ app.use(
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],
         frameSrc: ["'none'"],
+        reportUri: ['/api/csp-report'],
         upgradeInsecureRequests: [],
       },
     },
@@ -208,7 +215,22 @@ app.use(express.json({ limit: '1mb' }));
 
 // Protected user info (must pass bot & IP protections)
 // DEDUP: unica registrazione /api/users/me [sprint-2]
-app.get('/api/users/me', isAuth, getMe);
+app.get('/api/users/me', isAuth, checkTokenRevocation, getMe);
+
+app.post('/api/csp-report', cspReportParser, (req, res) => {
+  const report = req.body?.['csp-report'] || req.body?.[0]?.body || req.body;
+
+  logger.warn('CSP violation report received', {
+    blockedUri: report?.['blocked-uri'] || report?.blockedURL || null,
+    documentUri: report?.['document-uri'] || report?.documentURL || null,
+    effectiveDirective: report?.['effective-directive'] || report?.effectiveDirective || null,
+    originalPolicy: report?.['original-policy'] || report?.originalPolicy || null,
+    sourceFile: report?.['source-file'] || report?.sourceFile || null,
+    violatedDirective: report?.['violated-directive'] || report?.violatedDirective || null,
+  });
+
+  return res.status(204).end();
+});
 
 app.use(
   '/public',

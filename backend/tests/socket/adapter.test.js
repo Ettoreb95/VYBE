@@ -45,10 +45,7 @@ describe('Socket adapter integration', () => {
     const adapterImpl = { name: 'redis-adapter' };
     const pubClient = createMockRedisClient(async () => undefined);
     const subClient = createMockRedisClient(async () => undefined);
-    const createClient = jest
-      .fn()
-      .mockReturnValueOnce(pubClient)
-      .mockReturnValueOnce(subClient);
+    const createClient = jest.fn().mockReturnValueOnce(pubClient).mockReturnValueOnce(subClient);
 
     jest.unstable_mockModule('socket.io', () => ({
       Server: jest.fn().mockImplementation(() => mockIo),
@@ -189,10 +186,7 @@ describe('Socket adapter integration', () => {
     const adapterImpl = { name: 'redis-adapter' };
     const pubClient = createMockRedisClient(async () => undefined);
     const subClient = createMockRedisClient(async () => undefined);
-    const createClient = jest
-      .fn()
-      .mockReturnValueOnce(pubClient)
-      .mockReturnValueOnce(subClient);
+    const createClient = jest.fn().mockReturnValueOnce(pubClient).mockReturnValueOnce(subClient);
 
     jest.unstable_mockModule('socket.io', () => ({
       Server: jest.fn().mockImplementation(() => mockIo),

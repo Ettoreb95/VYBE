@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 
 /**
@@ -16,6 +17,7 @@ export const genToken = (userId) => {
     const expirySec = Number(process.env.ACCESS_TOKEN_EXPIRY || 900);
     const token = jwt.sign({ userId }, secret, {
       expiresIn: expirySec,
+      jwtid: crypto.randomUUID(),
     });
 
     return token;

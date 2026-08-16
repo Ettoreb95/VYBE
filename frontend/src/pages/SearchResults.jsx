@@ -4,8 +4,20 @@ import PropTypes from 'prop-types';
 import { searchAll } from '../api/searchApi';
 import { useFormatters } from '../hooks/useFormatters';
 
-function sanitizeHighlightHtml(input) {
-  return String(input || '').replace(/<(?!\/?mark\b)[^>]*>/gi, '');
+function renderHighlightedText(input) {
+  const safe = String(input || '')
+    .replace(/<mark\b[^>]*>/gi, '<mark>')
+    .replace(/<\/mark>/gi, '</mark>')
+    .replace(/<(?!\/?mark>)[^>]*>/gi, '');
+
+  const parts = safe.split(/(<mark>.*?<\/mark>)/g).filter(Boolean);
+  return parts.map((part, index) => {
+    const match = part.match(/^<mark>(.*?)<\/mark>$/);
+    if (match) {
+      return <mark key={`mark-${index}`}>{match[1]}</mark>;
+    }
+    return <React.Fragment key={`text-${index}`}>{part}</React.Fragment>;
+  });
 }
 
 const SearchIcon = ({ className }) => (
@@ -80,27 +92,17 @@ const UserCard = ({ user }) => (
     </div>
     <div className="flex-1 min-w-0">
       <h4 className="font-bold text-[var(--text-primary)] truncate group-hover:text-[var(--accent)] transition-colors">
-        <span
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHighlightHtml(user?._highlight?.username || user.username || ''),
-          }}
-        />
+        <span>{renderHighlightedText(user?._highlight?.username || user.username || '')}</span>
       </h4>
       {(user?._highlight?.name || user.name) && (
-        <p
-          className="text-sm text-[var(--text-secondary)] truncate"
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHighlightHtml(user?._highlight?.name || user.name || ''),
-          }}
-        />
+        <p className="text-sm text-[var(--text-secondary)] truncate">
+          {renderHighlightedText(user?._highlight?.name || user.name || '')}
+        </p>
       )}
       {(user?._highlight?.profession || user.profession) && (
-        <p
-          className="text-xs text-[var(--text-muted)] truncate mt-0.5"
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHighlightHtml(user?._highlight?.profession || user.profession || ''),
-          }}
-        />
+        <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+          {renderHighlightedText(user?._highlight?.profession || user.profession || '')}
+        </p>
       )}
     </div>
   </Link>
@@ -121,10 +123,9 @@ const PostCard = ({ post }) => {
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex items-center gap-2 text-xs">
             {topic && (
-              <span
-                className="px-2 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] font-medium"
-                dangerouslySetInnerHTML={{ __html: sanitizeHighlightHtml(topic) }}
-              />
+              <span className="px-2 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] font-medium">
+                {renderHighlightedText(topic)}
+              </span>
             )}
             {post?.createdAt && (
               <span className="text-[var(--text-muted)]">
@@ -135,13 +136,13 @@ const PostCard = ({ post }) => {
 
           {title && (
             <h3 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-[var(--accent)] transition-colors">
-              <span dangerouslySetInnerHTML={{ __html: sanitizeHighlightHtml(title) }} />
+              <span>{renderHighlightedText(title)}</span>
             </h3>
           )}
 
           {content && (
             <p className="text-sm text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
-              <span dangerouslySetInnerHTML={{ __html: sanitizeHighlightHtml(content) }} />
+              <span>{renderHighlightedText(content)}</span>
             </p>
           )}
 

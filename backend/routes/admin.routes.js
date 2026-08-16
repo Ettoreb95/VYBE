@@ -1,14 +1,16 @@
 import { Router } from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
+import { checkTokenRevocation } from '../middlewares/checkTokenRevocation.js';
 import { isAdmin } from '../middlewares/isAdmin.js';
 import { blockIp } from '../middlewares/ipReputation.js';
 import redis from '../config/redis.js';
 import logger from '../utils/logger.js';
 import { getPendingTerms, updateTerm } from '../controllers/moderation.controllers.js';
+import { banUser, unbanUser } from '../controllers/admin.controller.js';
 
 const router = Router();
 
-router.use(isAuth, isAdmin);
+router.use(isAuth, checkTokenRevocation, isAdmin);
 
 router.post('/ip/block', async (req, res) => {
   try {
@@ -50,5 +52,7 @@ router.delete('/ip/unblock', async (req, res) => {
 
 router.get('/moderation/pending', getPendingTerms);
 router.patch('/moderation/terms/:id', updateTerm);
+router.post('/users/:id/ban', banUser);
+router.post('/users/:id/unban', unbanUser);
 
 export default router;

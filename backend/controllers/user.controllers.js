@@ -2,6 +2,8 @@ import { sanitizeUser } from '../utils/sanitizeUser.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import logger from '../utils/logger.js';
+import { clearAuthCookies } from '../utils/cookie.helper.js';
+import { revokeToken } from '../services/tokenBlacklist.js';
 
 import { invalidateProfileCache } from '../utils/cacheHelpers.js';
 import { deleteFromCloudinary } from '../services/media.service.js';
@@ -288,9 +290,11 @@ export const changePassword = async (req, res, next) => {
       currentPassword,
       newPassword,
     });
+    await revokeToken(req.auth?.jti, req.auth?.exp);
+    clearAuthCookies(res);
     return res.status(result.statusCode).json({
       success: true,
-      message: result.message,
+      message: 'Password updated. Please sign in again.',
     });
   } catch (error) {
     next(error);

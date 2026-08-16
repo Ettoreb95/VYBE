@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "node --watch index.js",
+    "prestart": "node ../scripts/validate-env.js",
+    "prestart:prod": "node ../scripts/validate-env.js",
     "start": "node server.js",
     "seed:demo": "node scripts/seed-demo.js",
     "seed": "node scripts/seedUser.js",

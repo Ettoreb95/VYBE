@@ -1,5 +1,6 @@
 import express from 'express';
 import { isAuth } from '../middlewares/isAuth.js';
+import { checkTokenRevocation } from '../middlewares/checkTokenRevocation.js';
 import { uploadAvatar } from '../middlewares/uploadMiddleware.js';
 import privacyRouter from './privacy.routes.js';
 import {
@@ -40,7 +41,7 @@ router.use('/privacy', privacyRouter);
 router.get('/settings', getSettings);
 router.post('/settings', updateSettings);
 router.put('/profile', updateProfile);
-router.put('/change-password', changePassword);
+router.put('/change-password', checkTokenRevocation, changePassword);
 router.post('/profile-image', uploadAvatar.single('profileImage'), uploadProfileImage);
 router.get('/security-questions/status', getSecurityQuestionsStatus);
 router.post('/security-questions', setSecurityQuestions);

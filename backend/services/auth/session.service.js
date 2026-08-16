@@ -2,7 +2,6 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { genToken } from '../../config/token.js';
-import redisClient from '../../config/redis.js';
 import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
 import logger from '../../utils/logger.js';
@@ -18,6 +17,7 @@ import UserRepository from '../../repositories/user.repository.js';
 import RefreshTokenRepository from '../../repositories/refreshToken.repository.js';
 import RefreshToken from '../../models/RefreshToken.js';
 import { saveAuditLog } from '../../models/auditLog.model.js';
+import { revokeToken } from '../tokenBlacklist.js';
 import { sendVerificationEmail } from './email.service.js';
 import { sendEmailConfirmationForUser } from './emailConfirmation.service.js';
 import { sendOtp } from './email.service.js';
@@ -84,19 +84,20 @@ export async function finalizeTwoFactorLogin({ userId, userAgent, ip }) {
   return { statusCode: 200, accessToken, refreshToken, user: safeUser };
 }
 
-async function blacklistAccessToken(accessToken) {
-  if (!accessToken) return;
-  let ttl = 900;
+async function revokeAccessToken({ accessToken, tokenJti, tokenExp }) {
+  let jti = tokenJti ? String(tokenJti) : '';
+  let exp = Number(tokenExp || 0);
+
   try {
-    const d = jwt.decode(accessToken);
-    if (d?.exp) {
-      const rem = d.exp - Math.floor(Date.now() / 1000);
-      if (rem > 0) ttl = rem;
+    if ((!jti || !exp) && accessToken) {
+      const decoded = jwt.decode(accessToken);
+      if (decoded?.jti) jti = String(decoded.jti);
+      if (decoded?.exp) exp = Number(decoded.exp);
     }
   } catch {}
-  try {
-    await redisClient.setEx(`blacklist:${accessToken}`, ttl, '1');
-  } catch {}
+
+  if (!jti || !exp) return;
+  await revokeToken(jti, exp);
 }
 
 export async function signup({
@@ -490,7 +491,7 @@ export async function signin({ email, password, ip, userAgent, correlationId, ot
   };
 }
 
-export async function logout({ accessToken, refreshToken }) {
+export async function logout({ accessToken, refreshToken, tokenJti, tokenExp }) {
   if (refreshToken)
     try {
       const hashed = crypto.createHash('sha256').update(refreshToken).digest('hex');
@@ -506,17 +507,17 @@ export async function logout({ accessToken, refreshToken }) {
         );
       }
     } catch {}
-  await blacklistAccessToken(accessToken);
+  await revokeAccessToken({ accessToken, tokenJti, tokenExp });
   return { statusCode: 200, message: 'Logged out successfully' };
 }
 
-export async function logoutAll({ userId, accessToken }) {
+export async function logoutAll({ userId, accessToken, tokenJti, tokenExp }) {
   if (!userId) throw new AppError('Unauthorized', 401, ErrorCodes.UNAUTHORIZED);
   await RefreshTokenRepository.updateMany(
     { userId },
     { $set: { revoked: true, revokedAt: new Date() } },
   );
-  await blacklistAccessToken(accessToken);
+  await revokeAccessToken({ accessToken, tokenJti, tokenExp });
   return { statusCode: 200, message: 'Logged out from all devices' };
 }
 

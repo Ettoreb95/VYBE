@@ -88,9 +88,10 @@ jest.mock('../config/redis.js', () => {
 });
 
 beforeAll(async () => {
-  // Only use external MONGO_URI if explicitly in CI environment or forced
-  // This prevents local .env file from breaking tests when local Mongo is not running
-  const useRealMongo = process.env.CI === 'true' || process.env.FORCE_REAL_MONGO === 'true';
+  // Use an external Mongo only when explicitly requested.
+  // `CI=true` is not enough because the default test environment relies on
+  // mongodb-memory-server and `.env.test` may contain placeholder URIs.
+  const useRealMongo = process.env.FORCE_REAL_MONGO === 'true';
 
   if (useRealMongo && process.env.MONGO_URI) {
     if (mongoose.connection.readyState === 0) {
@@ -103,7 +104,9 @@ beforeAll(async () => {
     // We need to unset MONGO_URI if it was loaded from .env to avoid confusion
     // But we can just ignore it and use the memory server URI
     if (!state.server) {
-      state.server = await MongoMemoryServer.create({ instance: { port: 0 } });
+      state.server = await MongoMemoryServer.create({
+        instance: { port: 0, launchTimeout: 30000 },
+      });
     }
     const uri = state.server.getUri();
     // Override the process.env.MONGO_URI with the memory server URI for the application to use

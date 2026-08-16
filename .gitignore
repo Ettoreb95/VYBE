@@ -44,3 +44,5 @@ frontend/dev-dist/
 playwright-report/
 test-results/
 e2e/storageState.json
+.dbg/
+backend/public/uploads/

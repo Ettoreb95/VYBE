@@ -28,6 +28,7 @@ import {
 } from '../controllers/securityQuestions.controllers.js';
 import { setup2FA, verify2FA, disable2FA, confirmOtp } from '../controllers/twoFactorController.js';
 import { isAuth } from '../middlewares/isAuth.js';
+import { checkTokenRevocation } from '../middlewares/checkTokenRevocation.js';
 import {
   registerValidator,
   loginValidator,
@@ -38,6 +39,7 @@ import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import { getCsrfToken, verifyCsrf as csrfMiddleware } from '../middlewares/csrf.js';
 import { refreshTokens, revokeAllUserTokens } from '../services/auth/session.service.js';
 import { setAuthCookies } from '../utils/cookie.helper.js';
+import { revokeToken } from '../services/tokenBlacklist.js';
 import {
   authLimiter,
   signinLimiter,
@@ -69,10 +71,10 @@ router.post(
 );
 router.post('/verify-otp', verifyOtp);
 router.post('/resend-otp', resendOtp);
-router.post('/logout', logout);
-router.delete('/logout', logout);
+router.post('/logout', isAuth, checkTokenRevocation, logout);
+router.delete('/logout', isAuth, checkTokenRevocation, logout);
 router.post('/refresh', refresh);
-router.post('/logout-all', isAuth, logoutAll);
+router.post('/logout-all', isAuth, checkTokenRevocation, logoutAll);
 router.post('/refresh-token', csrfMiddleware, async (req, res, next) => {
   try {
     const rawToken = req.cookies?.['refresh-token'];
@@ -84,21 +86,28 @@ router.post('/refresh-token', csrfMiddleware, async (req, res, next) => {
     next(err);
   }
 });
-router.post('/logout-all-devices', isAuth, csrfMiddleware, async (req, res, next) => {
-  try {
-    const userId = req.userId;
-    await revokeAllUserTokens(userId);
-    res.clearCookie('refresh-token', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/',
-    });
-    res.json({ success: true, message: 'Logout da tutti i device effettuato' });
-  } catch (err) {
-    next(err);
-  }
-});
+router.post(
+  '/logout-all-devices',
+  isAuth,
+  checkTokenRevocation,
+  csrfMiddleware,
+  async (req, res, next) => {
+    try {
+      const userId = req.userId;
+      await revokeAllUserTokens(userId);
+      await revokeToken(req.auth?.jti, req.auth?.exp);
+      res.clearCookie('refresh-token', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/',
+      });
+      res.json({ success: true, message: 'Logout da tutti i device effettuato' });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 router.post('/forgot-password', emailConfirmLimiter, forgotPassword);
 router.post('/resend-reset', emailConfirmLimiter, resendReset);
 router.post('/reset-password', resetPassword);
@@ -129,15 +138,15 @@ router.post(
 );
 router.post('/recovery/security-questions/challenge', recoverySqChallenge);
 router.post('/recovery/security-questions/reset', recoverySqResetPassword);
-router.get('/me', isAuth, getMe);
+router.get('/me', isAuth, checkTokenRevocation, getMe);
 
-router.post('/2fa/enable', isAuth, enable2faEmail);
-router.post('/2fa/disable-email', isAuth, disable2faEmail);
+router.post('/2fa/enable', isAuth, checkTokenRevocation, enable2faEmail);
+router.post('/2fa/disable-email', isAuth, checkTokenRevocation, disable2faEmail);
 
 // 2FA Routes
-router.post('/2fa/setup', isAuth, setup2FA);
-router.post('/2fa/verify', isAuth, verify2FA);
-router.delete('/2fa/disable', isAuth, disable2FA);
+router.post('/2fa/setup', isAuth, checkTokenRevocation, setup2FA);
+router.post('/2fa/verify', isAuth, checkTokenRevocation, verify2FA);
+router.delete('/2fa/disable', isAuth, checkTokenRevocation, disable2FA);
 router.post('/2fa/confirm', confirmOtp); // Step 2 login con 2FA (usa tempToken, non richiede isAuth)
 
 export default router;

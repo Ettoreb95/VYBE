@@ -182,6 +182,20 @@
         font-size: 13px;
         color: var(--text-secondary);
       }
+      .desc {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+      .actions {
+        margin-top: 16px;
+      }
+      .stack-gap {
+        margin-top: 10px;
+      }
+      .hidden {
+        display: none !important;
+      }
       .status.err {
         color: var(--error);
       }
@@ -232,23 +246,16 @@
           <div class="row">
             <div>
               <div id="badge" class="badge off">2FA disattivo</div>
-              <div style="margin-top: 6px; font-size: 13px; color: var(--text-secondary)" id="desc">
-                Il tuo account non è protetto da 2FA.
-              </div>
+              <div class="desc" id="desc">Il tuo account non è protetto da 2FA.</div>
             </div>
             <button id="toggle" class="toggle" type="button" aria-label="Toggle 2FA">
               <span></span>
             </button>
           </div>
 
-          <div id="actions" style="margin-top: 16px">
+          <div id="actions" class="actions">
             <button id="enableBtn" class="btn" type="button">Abilita 2FA</button>
-            <button
-              id="disableBtn"
-              class="btn danger"
-              type="button"
-              style="margin-top: 10px; display: none"
-            >
+            <button id="disableBtn" class="btn danger stack-gap hidden" type="button">
               Disabilita
             </button>
           </div>
@@ -256,21 +263,10 @@
           <div id="disableModal" class="modal">
             <p>Per disabilitare, inserisci il codice OTP inviato via email.</p>
             <input id="otp" inputmode="numeric" maxlength="6" placeholder="OTP (6 cifre)" />
-            <button
-              id="sendDisableOtp"
-              class="btn secondary"
-              type="button"
-              style="margin-top: 10px"
-            >
+            <button id="sendDisableOtp" class="btn secondary stack-gap" type="button">
               Invia codice
             </button>
-            <button
-              id="confirmDisable"
-              class="btn danger"
-              type="button"
-              style="margin-top: 10px"
-              disabled
-            >
+            <button id="confirmDisable" class="btn danger stack-gap" type="button" disabled>
               Conferma disabilitazione
             </button>
           </div>
@@ -319,8 +315,8 @@
             ? '2FA attivo — il tuo account è protetto.'
             : 'Il tuo account non è protetto da 2FA.';
           toggle.className = 'toggle' + (enabled ? ' on' : '');
-          enableBtn.style.display = enabled ? 'none' : 'block';
-          disableBtn.style.display = enabled ? 'block' : 'none';
+          enableBtn.classList.toggle('hidden', enabled);
+          disableBtn.classList.toggle('hidden', !enabled);
           modal.className = 'modal';
           otp.value = '';
           confirmDisable.disabled = true;
@@ -442,7 +438,7 @@
         });
 
         toggle.addEventListener('click', function () {
-          if (disableBtn.style.display === 'block') disableBtn.click();
+          if (!disableBtn.classList.contains('hidden')) disableBtn.click();
           else enableBtn.click();
         });
 

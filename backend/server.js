@@ -9,15 +9,13 @@ import mongoose from 'mongoose';
 import logger from './utils/logger.js';
 import app from './app.js';
 import { registerHealthcheck } from './healthcheck.js';
-import { initSocketServer } from './socketServer.js';
-import { registerConnectionHandlers } from './socketHandlers/connectionHandler.js';
+import { initSocketServer } from './socket/index.js';
 
 registerHealthcheck(app);
 
 const server = http.createServer(app);
 const io = await initSocketServer(server);
 app.set('io', io);
-registerConnectionHandlers(io);
 
 import './queues/mediaQueue.js';
 import { initMeilisearch } from './config/meilisearch.js';

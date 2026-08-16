@@ -3,12 +3,40 @@ import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
 
-const API_CACHE = 'vybe-api-v3';
-const ASSETS_CACHE = 'vybe-assets-v3';
+const API_CACHE = 'vybe-api-v4';
+const ASSETS_CACHE = 'vybe-assets-v4';
 const OFFLINE_URL = '/offline.html';
 const OFFLINE_FEED_URL = '/api/v1/posts/feed?offline=1';
+const DEBUG_SERVER_URL = 'http://127.0.0.1:7777/event';
+const DEBUG_SESSION_ID = 'trusted-types-offline';
+const DEBUG_RUN_ID = 'post-fix';
+const SW_DEBUG_VERSION = 'sw-tt-debug-1';
+
+// #region debug-point C:reporter
+const reportDebug = (hypothesisId, msg, data = {}) =>
+  fetch(DEBUG_SERVER_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: DEBUG_SESSION_ID,
+      runId: DEBUG_RUN_ID,
+      hypothesisId,
+      location: 'frontend/src/serviceWorker.js',
+      msg: `[DEBUG] ${msg}`,
+      data,
+      ts: Date.now(),
+    }),
+  }).catch(() => {});
+// #endregion
 
 self.addEventListener('install', (event) => {
+  // #region debug-point C:install
+  reportDebug('C', 'sw.install', {
+    swDebugVersion: SW_DEBUG_VERSION,
+    offlineUrl: OFFLINE_URL,
+    assetsCache: ASSETS_CACHE,
+  });
+  // #endregion
   event.waitUntil(
     (async () => {
       const cache = await caches.open(ASSETS_CACHE);
@@ -22,6 +50,12 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const cacheNames = await caches.keys();
+      // #region debug-point C:activate
+      reportDebug('C', 'sw.activate', {
+        swDebugVersion: SW_DEBUG_VERSION,
+        cacheNames,
+      });
+      // #endregion
       const keep = new Set([API_CACHE, ASSETS_CACHE]);
       await Promise.all(
         cacheNames.filter((name) => !keep.has(name)).map((name) => caches.delete(name)),
@@ -62,7 +96,21 @@ async function tryCacheOfflineFeed(request, response) {
         headers: { 'Content-Type': 'application/json' },
       }),
     );
+    // #region debug-point C:cache-feed
+    reportDebug('C', 'sw.cacheOfflineFeed', {
+      swDebugVersion: SW_DEBUG_VERSION,
+      sourceUrl: request.url,
+      postCount: posts.length,
+      cachedAt: next.offlineCachedAt,
+    });
+    // #endregion
   } catch (_err) {
+    // #region debug-point E:cache-feed-error
+    reportDebug('E', 'sw.cacheOfflineFeed.error', {
+      message: _err?.message,
+      name: _err?.name,
+    });
+    // #endregion
     void _err;
   }
 }
@@ -108,6 +156,12 @@ self.addEventListener('fetch', (event) => {
           const networkResp = await fetch(request);
           return networkResp;
         } catch (_err) {
+          // #region debug-point C:navigation-offline
+          reportDebug('C', 'sw.navigationOfflineFallback', {
+            swDebugVersion: SW_DEBUG_VERSION,
+            requestUrl: request.url,
+          });
+          // #endregion
           void _err;
           const cachedPage = await caches.match(OFFLINE_URL);
           return (

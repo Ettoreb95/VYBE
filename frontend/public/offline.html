@@ -123,27 +123,133 @@
 
     <script>
       const OFFLINE_FEED_URL = '/api/v1/posts/feed?offline=1';
+      const DEBUG_SERVER_URL = 'http://127.0.0.1:7777/event';
+      const DEBUG_SESSION_ID = 'trusted-types-offline';
+      const DEBUG_RUN_ID = 'post-fix';
+      const OFFLINE_PAGE_VERSION = 'offline-tt-debug-1';
+
+      // #region debug-point A:reporter
+      const reportDebug = (hypothesisId, msg, data = {}) =>
+        fetch(DEBUG_SERVER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: DEBUG_SESSION_ID,
+            runId: DEBUG_RUN_ID,
+            hypothesisId,
+            location: 'frontend/public/offline.html',
+            msg: `[DEBUG] ${msg}`,
+            data,
+            ts: Date.now(),
+          }),
+        }).catch(() => {});
+      // #endregion
 
       const byId = (id) => document.getElementById(id);
       const listEl = byId('list');
       const statusEl = byId('status');
       const retryBtn = byId('retryBtn');
 
-      const escapeHtml = (s) =>
-        String(s ?? '')
-          .replaceAll('&', '&amp;')
-          .replaceAll('<', '&lt;')
-          .replaceAll('>', '&gt;')
-          .replaceAll('"', '&quot;')
-          .replaceAll("'", '&#039;');
+      function setStatusMessage(message) {
+        if (statusEl) {
+          statusEl.textContent = String(message ?? '');
+        }
+      }
+
+      function extractErrorMessage(input) {
+        if (!input) return '';
+        if (typeof input === 'string') return input;
+        if (typeof input.message === 'string') return input.message;
+        return String(input);
+      }
+
+      function isTrustedTypesAssignmentError(input) {
+        const message = extractErrorMessage(input);
+        return /TrustedHTML|Trusted Types|requires 'TrustedHTML' assignment/i.test(message);
+      }
+
+      function handleTrustedTypesError(source, details = {}) {
+        setStatusMessage(
+          'Alcuni strumenti di anteprima del browser sono stati bloccati dal controllo Trusted Types. La pagina offline continua a funzionare normalmente.',
+        );
+        reportDebug('E', 'trustedTypes.blocked', { source, ...details });
+      }
+
+      // #region debug-point E:global-error
+      window.addEventListener('error', (event) => {
+        if (isTrustedTypesAssignmentError(event.error || event.message)) {
+          event.preventDefault();
+          handleTrustedTypesError('window.error', {
+            message: extractErrorMessage(event.error || event.message),
+            filename: event.filename,
+            lineno: event.lineno,
+            colno: event.colno,
+          });
+          return;
+        }
+        reportDebug('E', 'window.error', {
+          message: event.message,
+          filename: event.filename,
+          lineno: event.lineno,
+          colno: event.colno,
+          isTrusted: event.isTrusted,
+        });
+      });
+
+      window.addEventListener('unhandledrejection', (event) => {
+        if (isTrustedTypesAssignmentError(event.reason)) {
+          event.preventDefault();
+          handleTrustedTypesError('window.unhandledrejection', {
+            message: extractErrorMessage(event.reason),
+          });
+          return;
+        }
+        reportDebug('E', 'window.unhandledrejection', {
+          reason:
+            typeof event.reason === 'object'
+              ? {
+                  message: event.reason?.message,
+                  name: event.reason?.name,
+                  stack: event.reason?.stack,
+                }
+              : String(event.reason),
+        });
+      });
+      // #endregion
+
+      function clearElement(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function appendTextElement(parent, tagName, className, text) {
+        const el = document.createElement(tagName);
+        if (className) el.className = className;
+        el.textContent = String(text ?? '');
+        parent.appendChild(el);
+        return el;
+      }
 
       async function readCachedFeed() {
+        // #region debug-point C:caches-available
+        reportDebug('C', 'readCachedFeed.start', {
+          pageVersion: OFFLINE_PAGE_VERSION,
+          cachesAvailable: 'caches' in window,
+        });
+        // #endregion
         if (!('caches' in window)) return null;
 
         const direct = await caches.match(OFFLINE_FEED_URL);
+        // #region debug-point C:direct-cache-hit
+        reportDebug('C', 'readCachedFeed.direct', { hit: Boolean(direct) });
+        // #endregion
         if (direct) return direct;
 
         const cacheNames = await caches.keys();
+        // #region debug-point C:cache-names
+        reportDebug('C', 'readCachedFeed.cacheNames', { cacheNames });
+        // #endregion
         for (const name of cacheNames) {
           if (!String(name).startsWith('vybe-api')) continue;
           const cache = await caches.open(name);
@@ -154,6 +260,13 @@
           });
           if (candidate) {
             const resp = await cache.match(candidate);
+            // #region debug-point C:fallback-cache-hit
+            reportDebug('C', 'readCachedFeed.fallback', {
+              cacheName: name,
+              candidateUrl: candidate.url,
+              hit: Boolean(resp),
+            });
+            // #endregion
             if (resp) return resp;
           }
         }
@@ -162,9 +275,20 @@
 
       function renderPosts(posts, meta = {}) {
         const items = Array.isArray(posts) ? posts : [];
+        // #region debug-point A:render
+        reportDebug('A', 'renderPosts', {
+          pageVersion: OFFLINE_PAGE_VERSION,
+          itemCount: items.length,
+          cachedAt: meta.offlineCachedAt || null,
+          htmlSinkStrategy: 'textContent-only',
+        });
+        // #endregion
+        clearElement(listEl);
         if (!items.length) {
-          listEl.innerHTML =
-            '<div class="card"><p class="content">Nessun post disponibile in cache.</p></div>';
+          const emptyCard = document.createElement('div');
+          emptyCard.className = 'card';
+          appendTextElement(emptyCard, 'p', 'content', 'Nessun post disponibile in cache.');
+          listEl.appendChild(emptyCard);
           return;
         }
 
@@ -173,39 +297,68 @@
           ? `Ultimo aggiornamento cache: ${cachedAt.toLocaleString()}`
           : 'Cache disponibile';
 
-        listEl.innerHTML = items
-          .slice(0, 20)
-          .map((p) => {
-            const title = escapeHtml(p.title || '');
-            const content = escapeHtml(p.content || '');
-            const topic = escapeHtml(p.topic || '');
-            const author = escapeHtml(p.author?.username || '');
-            const createdAt = p.createdAt ? new Date(p.createdAt) : null;
-            const when = createdAt && !isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : '';
-            return `
-              <div class="card">
-                <div class="meta">
-                  <div>${topic ? `#${topic}` : ''}</div>
-                  <div>${author ? `@${author}` : ''}${when ? ` · ${when}` : ''}</div>
-                </div>
-                ${title ? `<h2 class="title">${title}</h2>` : ''}
-                <p class="content">${content}</p>
-              </div>
-            `;
-          })
-          .join('');
+        items.slice(0, 20).forEach((p) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'meta';
+
+          const topicEl = document.createElement('div');
+          topicEl.textContent = p.topic ? `#${p.topic}` : '';
+          metaEl.appendChild(topicEl);
+
+          const authorEl = document.createElement('div');
+          const createdAt = p.createdAt ? new Date(p.createdAt) : null;
+          const when = createdAt && !isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : '';
+          authorEl.textContent = `${p.author?.username ? `@${p.author.username}` : ''}${when ? ` · ${when}` : ''}`;
+          metaEl.appendChild(authorEl);
+
+          card.appendChild(metaEl);
+
+          if (p.title) {
+            appendTextElement(card, 'h2', 'title', p.title);
+          }
+
+          appendTextElement(card, 'p', 'content', p.content || '');
+          listEl.appendChild(card);
+        });
       }
 
       async function boot() {
         try {
+          // #region debug-point D:boot
+          reportDebug('D', 'boot.start', {
+            href: window.location.href,
+            userAgent: navigator.userAgent,
+            pageVersion: OFFLINE_PAGE_VERSION,
+          });
+          // #endregion
           const resp = await readCachedFeed();
           if (!resp) {
+            // #region debug-point C:no-cache
+            reportDebug('C', 'boot.noCachedResponse');
+            // #endregion
             renderPosts([]);
             return;
           }
           const data = await resp.json();
+          // #region debug-point A:resp-json
+          reportDebug('A', 'boot.responseJson', {
+            hasPostsArray: Array.isArray(data?.posts),
+            postCount: Array.isArray(data?.posts) ? data.posts.length : null,
+            cachedAt: data?.offlineCachedAt || null,
+          });
+          // #endregion
           renderPosts(data?.posts || [], data || {});
         } catch (_e) {
+          // #region debug-point E:boot-error
+          reportDebug('E', 'boot.error', {
+            message: _e?.message,
+            name: _e?.name,
+            stack: _e?.stack,
+          });
+          // #endregion
           renderPosts([]);
         }
       }
@@ -218,4 +371,3 @@
     </script>
   </body>
 </html>
-

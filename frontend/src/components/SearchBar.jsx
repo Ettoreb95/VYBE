@@ -37,9 +37,20 @@ const NAVIGATION_COMMANDS = [
     labelKey: 'settings.accountSecurity',
   },
 ];
+function renderHighlightedText(input) {
+  const safe = String(input || '')
+    .replace(/<mark\b[^>]*>/gi, '<mark>')
+    .replace(/<\/mark>/gi, '</mark>')
+    .replace(/<(?!\/?mark>)[^>]*>/gi, '');
 
-function sanitizeHighlightHtml(input) {
-  return String(input || '').replace(/<(?!\/?mark\b)[^>]*>/gi, '');
+  const parts = safe.split(/(<mark>.*?<\/mark>)/g).filter(Boolean);
+  return parts.map((part, index) => {
+    const match = part.match(/^<mark>(.*?)<\/mark>$/);
+    if (match) {
+      return <mark key={`mark-${index}`}>{match[1]}</mark>;
+    }
+    return <React.Fragment key={`text-${index}`}>{part}</React.Fragment>;
+  });
 }
 
 const buildPostLabel = (post) => {
@@ -296,10 +307,7 @@ const SearchBar = ({ className, inputId }) => {
                 ) : (
                   <SearchIcon size={14} className="opacity-50" />
                 )}
-                <span
-                  className="min-w-0 truncate"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHighlightHtml(suggestion.label) }}
-                />
+                <span className="min-w-0 truncate">{renderHighlightedText(suggestion.label)}</span>
               </button>
             </li>
           ))}

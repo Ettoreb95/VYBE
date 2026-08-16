@@ -78,8 +78,13 @@ export const signUp = async (req, res, next) => {
 export const logoutAll = async (req, res, next) => {
   try {
     const userId = req.userId;
-    const accessToken = req.cookies?.['access-token'];
-    const result = await authService.logoutAll({ userId, accessToken });
+    const accessToken = req.auth?.token || req.cookies?.['access-token'] || req.cookies?.token;
+    const result = await authService.logoutAll({
+      userId,
+      accessToken,
+      tokenJti: req.auth?.jti,
+      tokenExp: req.auth?.exp,
+    });
     clearAuthCookies(res);
     return res.status(result.statusCode).json({ success: true, message: result.message });
   } catch (error) {
@@ -331,9 +336,15 @@ export const disable2faEmail = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    const accessToken = req.cookies?.['access-token'];
-    const refreshToken = req.cookies?.['refresh-token'];
-    await authService.logout({ userId: req.userId, accessToken, refreshToken });
+    const accessToken = req.auth?.token || req.cookies?.['access-token'] || req.cookies?.token;
+    const refreshToken = req.auth?.refreshToken || req.cookies?.['refresh-token'];
+    await authService.logout({
+      userId: req.userId,
+      accessToken,
+      refreshToken,
+      tokenJti: req.auth?.jti,
+      tokenExp: req.auth?.exp,
+    });
     await saveAuditLog({ action: 'LOGOUT', req, userId: req.userId || 'anonymous', success: true });
     clearAuthCookies(res);
     return res.status(200).json({ success: true, message: 'Logged out successfully' });

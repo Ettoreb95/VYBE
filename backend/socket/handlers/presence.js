@@ -14,7 +14,8 @@ export const getSocketIds = (userId) => {
   return sockets ? Array.from(sockets) : [];
 };
 
-const isRedisAdapterEnabled = () => String(process.env.REDIS_SOCKET_ADAPTER || '').toLowerCase() === 'true';
+const isRedisAdapterEnabled = () =>
+  String(process.env.REDIS_SOCKET_ADAPTER || '').toLowerCase() === 'true';
 
 export const getUserSocketIds = async (userId) => {
   const uid = String(userId);

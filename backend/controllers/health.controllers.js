@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import logger from '../utils/logger.js';
 import redisClient from '../config/redis.js';
+import { getSocketHealth } from '../socket/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -104,5 +105,15 @@ export const getDeepHealth = async (req, res) => {
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     checks,
+  });
+};
+
+export const getSocketHealthStatus = (req, res) => {
+  const socketHealth = getSocketHealth();
+
+  res.status(200).json({
+    success: true,
+    message: 'Socket health retrieved successfully',
+    data: socketHealth,
   });
 };
