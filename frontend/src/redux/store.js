@@ -9,7 +9,7 @@ import {
   PURGE,
   REGISTER,
 } from 'redux-persist';
-import storage from 'redux-persist/lib/storage';
+import createWebStorage from 'redux-persist/lib/storage/createWebStorage';
 
 import userReducer from './userSlice';
 import postReducer from './postSlice';
@@ -20,6 +20,14 @@ import notificationsReducer from './notificationsSlice';
 import bookmarksReducer from './bookmarksSlice';
 import searchReducer from './searchSlice';
 import adminReducer from './adminSlice';
+
+const createNoopStorage = () => ({
+  getItem: async () => null,
+  setItem: async (_key, value) => value,
+  removeItem: async () => {},
+});
+
+const storage = typeof window !== 'undefined' ? createWebStorage('local') : createNoopStorage();
 
 // Persisti SOLO currentUser e isInitialized — mai token raw
 const userPersistConfig = {
