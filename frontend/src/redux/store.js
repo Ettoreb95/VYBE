@@ -9,7 +9,6 @@ import {
   PURGE,
   REGISTER,
 } from 'redux-persist';
-import createWebStorage from 'redux-persist/lib/storage/createWebStorage';
 
 import userReducer from './userSlice';
 import postReducer from './postSlice';
@@ -27,7 +26,18 @@ const createNoopStorage = () => ({
   removeItem: async () => {},
 });
 
-const storage = typeof window !== 'undefined' ? createWebStorage('local') : createNoopStorage();
+const createBrowserStorage = () => ({
+  getItem: async (key) => window.localStorage.getItem(key),
+  setItem: async (key, value) => {
+    window.localStorage.setItem(key, value);
+    return value;
+  },
+  removeItem: async (key) => {
+    window.localStorage.removeItem(key);
+  },
+});
+
+const storage = typeof window !== 'undefined' ? createBrowserStorage() : createNoopStorage();
 
 // Persisti SOLO currentUser e isInitialized — mai token raw
 const userPersistConfig = {
