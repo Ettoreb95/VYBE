@@ -88,6 +88,10 @@ class UserRepository {
     return User.updateMany(filter, update);
   }
 
+  async deleteOne(filter) {
+    return User.deleteOne(filter);
+  }
+
   async countDocuments(filter = {}) {
     return User.countDocuments(filter);
   }

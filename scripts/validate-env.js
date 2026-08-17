@@ -205,10 +205,17 @@ function validateEnv(inputEnv = process.env, options = {}) {
   }
 
   if (!isTest && emailProvider === 'smtp') {
-    requireAll(
-      ['EMAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS'],
-      'Required when EMAIL_PROVIDER=smtp.',
-    );
+    requireVar('EMAIL_FROM', 'Required when EMAIL_PROVIDER=smtp.');
+    const smtpSet = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS'];
+    const brevoSet = ['BREVO_SMTP_HOST', 'BREVO_SMTP_PORT', 'BREVO_SMTP_USER', 'BREVO_SMTP_KEY'];
+    const hasFullSmtpSet = smtpSet.every((key) => isNonEmpty(env[key]));
+    const hasFullBrevoSet = brevoSet.every((key) => isNonEmpty(env[key]));
+    if (!hasFullSmtpSet && !hasFullBrevoSet) {
+      addProblem(
+        'SMTP_HOST | BREVO_SMTP_HOST',
+        'Required when EMAIL_PROVIDER=smtp. Provide either the SMTP_* set or the BREVO_SMTP_* set.',
+      );
+    }
   }
 
   if (!isTest && emailProvider === 'resend') {

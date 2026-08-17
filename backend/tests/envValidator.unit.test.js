@@ -80,4 +80,17 @@ describe('Env Validator (S19)', () => {
 
     expect(validateEnv(env, { loadFromFiles: false })).toBe(true);
   });
+
+  it('accetta configurazione smtp via variabili BREVO_SMTP_*', () => {
+    const env = createProductionBaseline();
+    env.EMAIL_PROVIDER = 'smtp';
+    delete env.RESEND_API_KEY;
+    env.EMAIL_FROM = 'Edithia Bot <edithia.bot@gmail.com>';
+    env.BREVO_SMTP_HOST = 'smtp-relay.brevo.com';
+    env.BREVO_SMTP_PORT = '587';
+    env.BREVO_SMTP_USER = 'apikey';
+    env.BREVO_SMTP_KEY = 'brevo-secret';
+
+    expect(validateEnv(env, { loadFromFiles: false })).toBe(true);
+  });
 });

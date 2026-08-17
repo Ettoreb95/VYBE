@@ -31,6 +31,23 @@ function buildResetUrl(token) {
   return `${base.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}`;
 }
 
+async function invalidateConfirmationToken(token, userId) {
+  if (!token || !userId) return;
+  await EmailToken.updateOne(
+    { token, userId, tokenType: 'confirmation', used: false },
+    { $set: { used: true, usedAt: new Date() } },
+  );
+}
+
+function buildEmailDeliveryError(err) {
+  logger.error('[EMAIL_CONFIRMATION] delivery failed:', err?.message || String(err));
+  return new AppError(
+    'Invio email di conferma non riuscito. Riprova tra poco.',
+    503,
+    'EMAIL_DELIVERY_FAILED',
+  );
+}
+
 export async function createEmailToken(userId, tokenType, ttlMs) {
   const token = crypto.randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + ttlMs);
@@ -47,16 +64,17 @@ export async function createEmailConfirmationToken(userId) {
 }
 
 export async function sendEmailConfirmationForUser(user) {
+  const { token } = await createEmailConfirmationToken(user._id);
+  const confirmationUrl = buildConfirmationUrl(token);
   try {
-    const { token } = await createEmailConfirmationToken(user._id);
-    const confirmationUrl = buildConfirmationUrl(token);
     await sendConfirmationEmail(
       user.email,
       user.name || user.username || 'utente',
       confirmationUrl,
     );
   } catch (err) {
-    logger.warn('[EMAIL_CONFIRMATION] sendEmailConfirmationForUser failed:', err.message);
+    await invalidateConfirmationToken(token, user._id);
+    throw buildEmailDeliveryError(err);
   }
 }
 
@@ -104,18 +122,28 @@ export async function resendEmailConfirmation({ email }) {
     return { statusCode: 200, message: 'Account già attivo.' };
   }
 
+  const { token } = await createEmailConfirmationToken(user._id);
+  const confirmationUrl = buildConfirmationUrl(token);
+  try {
+    await sendConfirmationEmail(
+      user.email,
+      user.name || user.username || 'utente',
+      confirmationUrl,
+    );
+  } catch (err) {
+    await invalidateConfirmationToken(token, user._id);
+    throw buildEmailDeliveryError(err);
+  }
+
   await EmailToken.updateMany(
     {
       userId: user._id,
       used: false,
+      token: { $ne: token },
       $or: [{ tokenType: 'confirmation' }, { tokenType: { $exists: false } }],
     },
     { $set: { used: true, usedAt: new Date() } },
   );
-
-  const { token } = await createEmailConfirmationToken(user._id);
-  const confirmationUrl = buildConfirmationUrl(token);
-  await sendConfirmationEmail(user.email, user.name || user.username || 'utente', confirmationUrl);
 
   return { statusCode: 200, message: 'Email di conferma reinviata.' };
 }

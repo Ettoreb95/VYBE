@@ -297,11 +297,7 @@ export async function sendConfirmationEmail(toEmail, userName, confirmationUrl) 
     html,
     replyTo: process.env.EMAIL_REPLY_TO || undefined,
   };
-  try {
-    await enqueueOrSend('sendConfirmation', mailData);
-  } catch (err) {
-    logger.warn('[EMAIL] sendConfirmationEmail fallita (silente):', err.message);
-  }
+  await enqueueOrSend('sendConfirmation', mailData);
 }
 
 export async function sendVerificationEmail(toEmail, otp) {

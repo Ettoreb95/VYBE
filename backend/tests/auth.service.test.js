@@ -49,6 +49,46 @@ describe('AuthService', () => {
     expect(res.refreshToken).toBeDefined();
   });
 
+  it("signup fallisce se l'email di conferma non parte e rimuove l'utente creato", async () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    process.env.EMAIL_PROVIDER = 'smtp';
+    process.env.EMAIL_FROM = 'Edithia Bot <edithia.bot@gmail.com>';
+    process.env.BREVO_SMTP_HOST = 'smtp-relay.brevo.com';
+    process.env.BREVO_SMTP_PORT = '587';
+    process.env.BREVO_SMTP_USER = 'apikey';
+    process.env.BREVO_SMTP_KEY = 'brevo-secret';
+    process.env.NODE_ENV = 'production';
+    nodemailer.createTransport.mockImplementation(() => ({
+      sendMail: jest.fn().mockRejectedValue(new Error('smtp down')),
+    }));
+
+    try {
+      await expect(
+        authService.signup({
+          username,
+          email,
+          password,
+          name: 'Test',
+          surname: 'User',
+          age: 30,
+          country: 'IT',
+          sex: 'M',
+          bio: 'bio',
+          profession: 'dev',
+          userAgent: 'jest',
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 503,
+        code: 'EMAIL_DELIVERY_FAILED',
+      });
+
+      const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
+      expect(user).toBeNull();
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
+
   it('signup valida username/email/password e dati personali', async () => {
     try {
       await authService.signup({

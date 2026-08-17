@@ -46,6 +46,15 @@ async function issueTokens(userId, userAgent) {
   return { accessToken, refreshToken };
 }
 
+async function rollbackSignup(userId) {
+  if (!userId) return;
+  try {
+    await UserRepository.deleteOne({ _id: userId });
+  } catch (err) {
+    logger.error('[AUTH] rollback signup failed:', err?.message || String(err));
+  }
+}
+
 export async function finalizeTwoFactorLogin({ userId, userAgent, ip }) {
   if (!userId) throw new AppError('UserId mancante', 400, ErrorCodes.VALIDATION_ERROR);
 
@@ -183,7 +192,18 @@ export async function signup({
     const { syncUserCreateOrUpdate } = await import('../../utils/searchSync.js');
     await syncUserCreateOrUpdate(newUser);
   } catch {}
-  sendEmailConfirmationForUser(newUser);
+  try {
+    await sendEmailConfirmationForUser(newUser);
+  } catch (err) {
+    if (process.env.NODE_ENV === 'production') {
+      await rollbackSignup(newUser._id);
+      throw err;
+    }
+    logger.warn(
+      '[AUTH] confirmation email failed outside production:',
+      err?.message || String(err),
+    );
+  }
   if (process.env.NODE_ENV !== 'production')
     logger.info(`[DEV] Email verify OTP for ${newUser.email}: ${verifyOtp}`);
 
