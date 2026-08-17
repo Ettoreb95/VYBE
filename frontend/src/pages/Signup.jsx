@@ -6,15 +6,12 @@ import { checkUsernameAvailability } from '../api/userApi';
 import { resetAuthStatus } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
 import { countries } from '../data/countries';
-import { config } from '../config';
 
 const Signup = () => {
   const { t } = useLanguage();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { currentUser, authStatus } = useSelector((state) => state.user);
-  const oauthBase = useMemo(() => String(config.serverUrl || '/api/v1').replace(/\/+$/, ''), []);
-
   const [name, setName] = useState('');
   const [surname, setSurname] = useState('');
   const [birthDate, setBirthDate] = useState('');
@@ -313,53 +310,6 @@ const Signup = () => {
           </div>
         </div>
       )}
-
-      <div className="mt-6 space-y-3">
-        <button
-          type="button"
-          disabled={authStatus === 'loading'}
-          onClick={() => {
-            window.location.href = `${oauthBase}/auth/google`;
-          }}
-          className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-            <path
-              fill="#EA4335"
-              d="M24 9.5c3.54 0 6.7 1.22 9.2 3.6l6.9-6.9C35.9 2.2 30.4 0 24 0 14.6 0 6.4 5.4 2.5 13.2l8.1 6.3C12.5 13.1 17.8 9.5 24 9.5z"
-            />
-            <path
-              fill="#4285F4"
-              d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v7.8h12.6c-.3 2-1.9 5.1-5.4 7.1l8.3 6.4c4.9-4.5 7.6-11.1 7.6-19.2z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M10.6 28.1c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8.1-6.3C.9 15.6 0 19.7 0 23.5s.9 7.9 2.5 11.2l8.1-6.6z"
-            />
-            <path
-              fill="#34A853"
-              d="M24 48c6.4 0 11.8-2.1 15.7-5.7l-8.3-6.4c-2.2 1.5-5.1 2.6-7.4 2.6-6.2 0-11.5-3.6-13.4-8.7l-8.1 6.3C6.4 42.6 14.6 48 24 48z"
-            />
-          </svg>
-          Continua con Google
-        </button>
-        <button
-          type="button"
-          disabled={authStatus === 'loading'}
-          onClick={() => {
-            window.location.href = `${oauthBase}/auth/github`;
-          }}
-          className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M12 .5a11.5 11.5 0 00-3.64 22.42c.58.11.8-.25.8-.56v-2.02c-3.25.7-3.93-1.39-3.93-1.39-.53-1.35-1.3-1.71-1.3-1.71-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.6-.3-5.34-1.3-5.34-5.78 0-1.28.46-2.33 1.2-3.15-.12-.3-.52-1.5.12-3.13 0 0 .98-.31 3.2 1.2a11.1 11.1 0 015.82 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.63.24 2.83.12 3.13.75.82 1.2 1.87 1.2 3.15 0 4.49-2.75 5.48-5.37 5.77.41.36.78 1.07.78 2.16v3.2c0 .31.21.68.81.56A11.5 11.5 0 0012 .5z"
-            />
-          </svg>
-          Continua con GitHub
-        </button>
-      </div>
 
       <form className="mt-8 space-y-6" onSubmit={onSubmit} noValidate>
         <div className="space-y-4">
