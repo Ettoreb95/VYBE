@@ -27,7 +27,7 @@ export const login = async (credentials) => {
 };
 
 export const signup = async (userData) => {
-  const response = await client.post('/auth/register', userData);
+  const response = await client.post('/auth/signup', userData);
   return response.data;
 };
 
