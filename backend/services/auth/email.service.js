@@ -1,100 +1,17 @@
 /**
  * RESEND_API_KEY=re_xxxx
+ * BREVO_API_KEY=xkeysib-xxxx
  * EMAIL_FROM="VYBE <noreply@tuodominio.com>"
- * EMAIL_PROVIDER=resend   # 'resend' | 'smtp'
+ * EMAIL_PROVIDER=resend   # 'resend' | 'smtp' | 'brevo'
  * SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS  # solo se EMAIL_PROVIDER=smtp
  */
 
-import { Resend } from 'resend';
-import nodemailer from 'nodemailer';
 import { Queue } from 'bullmq';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import logger from '../../utils/logger.js';
-
-// --- Interface/Strategy Pattern ---
-class EmailProvider {
-  async send({ _to, _subject, _html, _text, _replyTo }) {
-    throw new Error('Method not implemented');
-  }
-}
-
-class ResendProvider extends EmailProvider {
-  constructor() {
-    super();
-    if (!process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set');
-    if (!process.env.EMAIL_FROM) logger.warn('[EMAIL] EMAIL_FROM not set, using fallback');
-    this.resend = new Resend(process.env.RESEND_API_KEY);
-  }
-  async send({ to, subject, html, text, replyTo, headers }) {
-    const { error } = await this.resend.emails.send({
-      from: process.env.EMAIL_FROM || 'VYBE <noreply@vybe.app>',
-      to,
-      subject,
-      html,
-      text,
-      replyTo,
-      headers,
-    });
-    if (error) throw error;
-  }
-}
-
-class SmtpProvider extends EmailProvider {
-  constructor() {
-    super();
-    const port = Number(process.env.SMTP_PORT || process.env.BREVO_SMTP_PORT) || 587;
-    this.transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || process.env.BREVO_SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: {
-        user: process.env.SMTP_USER || process.env.BREVO_SMTP_USER,
-        pass: process.env.SMTP_PASS || process.env.BREVO_SMTP_KEY,
-      },
-      tls: { rejectUnauthorized: process.env.NODE_ENV === 'production' },
-    });
-    if (process.env.NODE_ENV !== 'production') {
-      if (typeof this.transporter.verify === 'function') {
-        this.transporter
-          .verify()
-          .then(() => logger.info('[EMAIL] SMTP verify OK'))
-          .catch((err) => logger.warn('[EMAIL] SMTP verify FAILED:', err?.message || String(err)));
-      }
-    }
-  }
-  async send({ to, subject, html, text, replyTo, headers }) {
-    const explicitFrom = String(process.env.EMAIL_FROM || '').trim();
-    let from = explicitFrom;
-    if (!from) {
-      const fallbackUser = String(
-        process.env.SMTP_USER || process.env.BREVO_SMTP_USER || '',
-      ).trim();
-      if (!fallbackUser || /@smtp-brevo\.com$/i.test(fallbackUser)) {
-        throw new Error('EMAIL_FROM is required for SMTP sending');
-      }
-      from = `"VYBE" <${fallbackUser}>`;
-    }
-    await this.transporter.sendMail({
-      from,
-      replyTo,
-      to,
-      subject,
-      text,
-      html,
-      headers,
-    });
-  }
-}
-
-const getProvider = () => {
-  const type =
-    process.env.EMAIL_PROVIDER ||
-    (process.env.SMTP_HOST || process.env.BREVO_SMTP_HOST ? 'smtp' : 'resend');
-  if (type === 'smtp') return new SmtpProvider();
-  return new ResendProvider();
-};
+import { createEmailProvider } from './emailProvider.js';
 
 // --- BullMQ Queue Setup ---
 const redisDisabled =
@@ -124,14 +41,14 @@ const emailQueue =
 
 async function enqueueOrSend(jobName, mailData) {
   if (!emailQueue) {
-    await getProvider().send(mailData);
+    await createEmailProvider().send(mailData);
     return;
   }
   try {
     await emailQueue.add(jobName, mailData);
   } catch (err) {
     logger.warn('[EMAIL] Queue non disponibile, fallback a invio diretto:', err.message);
-    await getProvider().send(mailData);
+    await createEmailProvider().send(mailData);
   }
 }
 

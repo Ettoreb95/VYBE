@@ -98,8 +98,12 @@ function loadEnvFiles(targetEnv = process.env) {
 }
 
 function detectEmailProvider(env) {
-  const explicit = String(env.EMAIL_PROVIDER || '').trim().toLowerCase();
+  const explicit = String(env.EMAIL_PROVIDER || '')
+    .trim()
+    .toLowerCase()
+    .replace('_', '-');
   if (explicit) return explicit;
+  if (isNonEmpty(env.BREVO_API_KEY) || isNonEmpty(env.BREVO_SMTP_KEY)) return 'brevo';
   if (isNonEmpty(env.SMTP_HOST) || isNonEmpty(env.BREVO_SMTP_HOST)) return 'smtp';
   return 'resend';
 }
@@ -200,8 +204,8 @@ function validateEnv(inputEnv = process.env, options = {}) {
 
   Object.entries(INTEGER_VARS).forEach(([key, reason]) => requireIntegerIfSet(key, reason));
 
-  if (!['smtp', 'resend'].includes(emailProvider)) {
-    addProblem('EMAIL_PROVIDER', 'Use either "resend" or "smtp".');
+  if (!['smtp', 'resend', 'brevo', 'brevo-api'].includes(emailProvider)) {
+    addProblem('EMAIL_PROVIDER', 'Use "resend", "smtp", or "brevo".');
   }
 
   if (!isTest && emailProvider === 'smtp') {
@@ -222,6 +226,14 @@ function validateEnv(inputEnv = process.env, options = {}) {
     requireAll(
       ['EMAIL_FROM', 'RESEND_API_KEY'],
       'Required when EMAIL_PROVIDER=resend.',
+    );
+  }
+
+  if (!isTest && ['brevo', 'brevo-api'].includes(emailProvider)) {
+    requireVar('EMAIL_FROM', 'Required when EMAIL_PROVIDER=brevo.');
+    requireOneOf(
+      ['BREVO_API_KEY', 'BREVO_SMTP_KEY'],
+      'Required when EMAIL_PROVIDER=brevo. Prefer BREVO_API_KEY; BREVO_SMTP_KEY is accepted only as a fallback secret.',
     );
   }
 

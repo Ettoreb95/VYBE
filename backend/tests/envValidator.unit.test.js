@@ -93,4 +93,14 @@ describe('Env Validator (S19)', () => {
 
     expect(validateEnv(env, { loadFromFiles: false })).toBe(true);
   });
+
+  it('accetta configurazione brevo via API HTTP', () => {
+    const env = createProductionBaseline();
+    env.EMAIL_PROVIDER = 'brevo';
+    delete env.RESEND_API_KEY;
+    env.EMAIL_FROM = 'E.D.I.T.H. <edithia.bot@gmail.com>';
+    env.BREVO_API_KEY = 'xkeysib-test-key';
+
+    expect(validateEnv(env, { loadFromFiles: false })).toBe(true);
+  });
 });
