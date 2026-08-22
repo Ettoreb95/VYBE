@@ -18,7 +18,7 @@ import { monitoring } from './services';
 // Initialize monitoring
 monitoring.init();
 
-const SW_RESET_VERSION = '2026-08-22-password-eye-visible-3';
+const SW_RESET_VERSION = '2026-08-22-password-eye-button-inline-4';
 const SW_RESET_STORAGE_KEY = 'vybe:sw-reset-version';
 
 if ('serviceWorker' in navigator && 'caches' in globalThis) {

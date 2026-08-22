@@ -12,9 +12,9 @@ const EyeOpenIcon = () => (
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     viewBox="0 0 24 24"
-    strokeWidth={1.8}
+    strokeWidth={2}
     stroke="currentColor"
-    className="w-5 h-5"
+    className="h-5 w-5"
     aria-hidden="true"
   >
     <path
@@ -31,9 +31,9 @@ const EyeClosedIcon = () => (
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     viewBox="0 0 24 24"
-    strokeWidth={1.8}
+    strokeWidth={2}
     stroke="currentColor"
-    className="w-5 h-5"
+    className="h-5 w-5"
     aria-hidden="true"
   >
     <path
@@ -102,7 +102,7 @@ const Signup = () => {
 
   const passwordToggleClassName = useMemo(
     () =>
-      'absolute right-2 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm transition-all duration-200 hover:border-[var(--accent-soft)] hover:text-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+      'absolute right-1.5 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
     [],
   );
 
@@ -533,7 +533,7 @@ const Signup = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} pr-12 ${fieldErrors.password ? 'border-[var(--error)]' : ''}`}
+              className={`${inputClassName} pr-14 ${fieldErrors.password ? 'border-[var(--error)]' : ''}`}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="new-password"
@@ -554,6 +554,9 @@ const Signup = () => {
               disabled={authStatus === 'loading'}
             >
               {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
+              <span className="sr-only">
+                {passwordVisible ? t('common.hide') : t('common.show')}
+              </span>
             </button>
             {fieldErrors.password && (
               <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.password}</p>
@@ -566,7 +569,7 @@ const Signup = () => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} pr-12 ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
+              className={`${inputClassName} pr-14 ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
               placeholder={t('auth.confirm_password')}
               aria-label={t('auth.confirm_password')}
               autoComplete="new-password"
@@ -587,6 +590,9 @@ const Signup = () => {
               disabled={authStatus === 'loading'}
             >
               {confirmVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
+              <span className="sr-only">
+                {confirmVisible ? t('common.hide') : t('common.show')}
+              </span>
             </button>
             {fieldErrors.confirmPassword && (
               <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.confirmPassword}</p>
