@@ -106,6 +106,21 @@ const Signup = () => {
     [],
   );
 
+  const passwordInputStyle = useMemo(() => ({ paddingRight: '3.75rem' }), []);
+
+  const passwordToggleStyle = useMemo(
+    () => ({
+      right: '0.5rem',
+      top: '50%',
+      width: '40px',
+      height: '40px',
+      transform: 'translateY(-50%)',
+      minWidth: '40px',
+      minHeight: '40px',
+    }),
+    [],
+  );
+
   const maxBirthDate = useMemo(() => {
     const d = new Date();
     d.setFullYear(d.getFullYear() - 18);
@@ -536,7 +551,8 @@ const Signup = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} pr-14 ${fieldErrors.password ? 'border-[var(--error)]' : ''}`}
+              className={`${inputClassName} ${fieldErrors.password ? 'border-[var(--error)]' : ''}`}
+              style={passwordInputStyle}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="new-password"
@@ -552,6 +568,7 @@ const Signup = () => {
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
               className={passwordToggleClassName}
+              style={passwordToggleStyle}
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
               title={passwordVisible ? t('common.hide') : t('common.show')}
               disabled={authStatus === 'loading'}
@@ -572,7 +589,8 @@ const Signup = () => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} pr-14 ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
+              className={`${inputClassName} ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
+              style={passwordInputStyle}
               placeholder={t('auth.confirm_password')}
               aria-label={t('auth.confirm_password')}
               autoComplete="new-password"
@@ -588,6 +606,7 @@ const Signup = () => {
               type="button"
               onClick={() => setConfirmVisible((v) => !v)}
               className={passwordToggleClassName}
+              style={passwordToggleStyle}
               aria-label={confirmVisible ? t('common.hide') : t('common.show')}
               title={confirmVisible ? t('common.hide') : t('common.show')}
               disabled={authStatus === 'loading'}

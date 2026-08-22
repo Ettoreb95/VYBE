@@ -109,6 +109,21 @@ const LoginPage = () => {
     [],
   );
 
+  const passwordInputStyle = useMemo(() => ({ paddingRight: '3.75rem' }), []);
+
+  const passwordToggleStyle = useMemo(
+    () => ({
+      right: '0.5rem',
+      top: '50%',
+      width: '40px',
+      height: '40px',
+      transform: 'translateY(-50%)',
+      minWidth: '40px',
+      minHeight: '40px',
+    }),
+    [],
+  );
+
   useEffect(() => {
     if (currentUser) {
       const from = location.state?.from?.pathname || '/';
@@ -235,7 +250,8 @@ const LoginPage = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} pr-14`}
+              className={inputClassName}
+              style={passwordInputStyle}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="current-password"
@@ -251,6 +267,7 @@ const LoginPage = () => {
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
               className={passwordToggleClassName}
+              style={passwordToggleStyle}
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
               title={passwordVisible ? t('common.hide') : t('common.show')}
               disabled={authStatus === 'loading'}
