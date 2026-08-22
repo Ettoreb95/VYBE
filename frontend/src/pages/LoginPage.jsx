@@ -6,19 +6,30 @@ import ForgotPasswordModal from '../components/ForgotPasswordModal';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const EYE_BUTTON_STYLE = {
-  width: '40px',
-  height: '40px',
-  minWidth: '40px',
-  minHeight: '40px',
-  flex: '0 0 40px',
+  width: '30px',
+  height: '30px',
+  minWidth: '30px',
+  minHeight: '30px',
+  flex: '0 0 30px',
 };
 
 const EYE_ICON_STYLE = {
-  width: '28px',
-  height: '28px',
-  minWidth: '28px',
-  minHeight: '28px',
+  width: '16px',
+  height: '16px',
+  minWidth: '16px',
+  minHeight: '16px',
   display: 'block',
+};
+
+const AUTH_FIELD_STYLE = {
+  height: '56px',
+  minHeight: '56px',
+  boxSizing: 'border-box',
+};
+
+const PASSWORD_INPUT_STYLE = {
+  height: '100%',
+  boxSizing: 'border-box',
 };
 
 const EyeOpenIcon = () => (
@@ -267,6 +278,7 @@ const LoginPage = () => {
               onChange={(e) => setEmail(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={inputClassName}
+              style={AUTH_FIELD_STYLE}
               placeholder={t('auth.email')}
               aria-label={t('auth.email')}
               autoComplete="email"
@@ -277,7 +289,7 @@ const LoginPage = () => {
             />
           </div>
 
-          <div className={passwordFieldWrapperClassName}>
+          <div className={passwordFieldWrapperClassName} style={AUTH_FIELD_STYLE}>
             <input
               type={passwordVisible ? 'text' : 'password'}
               name="password"
@@ -285,6 +297,7 @@ const LoginPage = () => {
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={passwordInputClassName}
+              style={PASSWORD_INPUT_STYLE}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="current-password"

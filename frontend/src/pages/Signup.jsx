@@ -8,19 +8,30 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { countries } from '../data/countries';
 
 const EYE_BUTTON_STYLE = {
-  width: '40px',
-  height: '40px',
-  minWidth: '40px',
-  minHeight: '40px',
-  flex: '0 0 40px',
+  width: '30px',
+  height: '30px',
+  minWidth: '30px',
+  minHeight: '30px',
+  flex: '0 0 30px',
 };
 
 const EYE_ICON_STYLE = {
-  width: '28px',
-  height: '28px',
-  minWidth: '28px',
-  minHeight: '28px',
+  width: '16px',
+  height: '16px',
+  minWidth: '16px',
+  minHeight: '16px',
   display: 'block',
+};
+
+const AUTH_FIELD_STYLE = {
+  height: '56px',
+  minHeight: '56px',
+  boxSizing: 'border-box',
+};
+
+const PASSWORD_INPUT_STYLE = {
+  height: '100%',
+  boxSizing: 'border-box',
 };
 
 const EyeOpenIcon = () => (
@@ -420,6 +431,7 @@ const Signup = () => {
               onChange={(e) => setName(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.name ? 'border-[var(--error)]' : ''}`}
+              style={AUTH_FIELD_STYLE}
               placeholder={t('profileForm.name')}
               aria-label={t('profileForm.name')}
               autoCapitalize="words"
@@ -439,6 +451,7 @@ const Signup = () => {
               onChange={(e) => setSurname(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.surname ? 'border-[var(--error)]' : ''}`}
+              style={AUTH_FIELD_STYLE}
               placeholder={t('profileForm.surname')}
               aria-label={t('profileForm.surname')}
               autoCapitalize="words"
@@ -458,6 +471,7 @@ const Signup = () => {
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
                 className={`${inputClassName} ${fieldErrors.birthDate ? 'border-[var(--error)]' : ''}`}
+                style={AUTH_FIELD_STYLE}
                 placeholder={t('profileForm.birthDate')}
                 aria-label={t('profileForm.birthDate')}
                 min={minBirthDate}
@@ -474,6 +488,7 @@ const Signup = () => {
                 value={sex}
                 onChange={(e) => setSex(e.target.value)}
                 className={`${inputClassName} ${fieldErrors.sex ? 'border-[var(--error)]' : ''}`}
+                style={AUTH_FIELD_STYLE}
                 disabled={authStatus === 'loading'}
                 aria-label="Sesso"
               >
@@ -492,6 +507,7 @@ const Signup = () => {
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               className={`${inputClassName} ${fieldErrors.country ? 'border-[var(--error)]' : ''}`}
+              style={AUTH_FIELD_STYLE}
               disabled={authStatus === 'loading'}
               aria-label="Nazione"
             >
@@ -523,6 +539,7 @@ const Signup = () => {
               }}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.username ? 'border-[var(--error)]' : ''}`}
+              style={AUTH_FIELD_STYLE}
               placeholder={t('auth.username')}
               aria-label={t('auth.username')}
               autoCapitalize="none"
@@ -567,6 +584,7 @@ const Signup = () => {
               onChange={(e) => setEmail(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={`${inputClassName} ${fieldErrors.email ? 'border-[var(--error)]' : ''}`}
+              style={AUTH_FIELD_STYLE}
               placeholder={t('auth.email')}
               aria-label={t('auth.email')}
               autoCapitalize="none"
@@ -581,6 +599,7 @@ const Signup = () => {
 
           <div
             className={`${passwordFieldWrapperClassName} ${fieldErrors.password ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
+            style={AUTH_FIELD_STYLE}
           >
             <input
               type={passwordVisible ? 'text' : 'password'}
@@ -588,6 +607,7 @@ const Signup = () => {
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={passwordInputClassName}
+              style={PASSWORD_INPUT_STYLE}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="new-password"
@@ -620,6 +640,7 @@ const Signup = () => {
 
           <div
             className={`${passwordFieldWrapperClassName} ${fieldErrors.confirmPassword ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
+            style={AUTH_FIELD_STYLE}
           >
             <input
               type={confirmVisible ? 'text' : 'password'}
@@ -627,6 +648,7 @@ const Signup = () => {
               onChange={(e) => setConfirmPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
               className={passwordInputClassName}
+              style={PASSWORD_INPUT_STYLE}
               placeholder={t('auth.confirm_password')}
               aria-label={t('auth.confirm_password')}
               autoComplete="new-password"
