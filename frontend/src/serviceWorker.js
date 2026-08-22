@@ -72,6 +72,9 @@ const isApiRequest = (request, url) => {
   return false;
 };
 
+const isBypassAssetRequest = (url) =>
+  url.pathname.startsWith('/@vite/') || url.pathname.includes('hot-update');
+
 async function tryCacheOfflineFeed(request, response) {
   try {
     const url = new URL(request.url);
@@ -178,13 +181,22 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(ASSETS_CACHE);
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        const networkResp = await fetch(request);
-        if (networkResp && networkResp.status === 200) {
-          cache.put(request, networkResp.clone());
+        if (isBypassAssetRequest(url)) {
+          return fetch(request);
         }
-        return networkResp;
+
+        try {
+          const networkResp = await fetch(request);
+          if (networkResp && networkResp.status === 200) {
+            cache.put(request, networkResp.clone());
+          }
+          return networkResp;
+        } catch (_err) {
+          void _err;
+          const cached = await cache.match(request);
+          if (cached) return cached;
+          throw _err;
+        }
       })(),
     );
   }

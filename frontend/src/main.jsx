@@ -18,11 +18,12 @@ import { monitoring } from './services';
 // Initialize monitoring
 monitoring.init();
 
+const SW_RESET_VERSION = '2026-08-22-auth-browser-fix-1';
+const SW_RESET_STORAGE_KEY = 'vybe:sw-reset-version';
+
 if ('serviceWorker' in navigator && 'caches' in globalThis) {
   (async () => {
     try {
-      if (sessionStorage.getItem('vybe:sw-reset') === '1') return;
-
       const host = window.location.hostname;
       const isLocal =
         host === 'localhost' ||
@@ -30,18 +31,23 @@ if ('serviceWorker' in navigator && 'caches' in globalThis) {
         host === '0.0.0.0' ||
         host.endsWith('.local');
       const shouldForceReset = import.meta.env.DEV || isLocal;
+      const cacheResetDone = localStorage.getItem(SW_RESET_STORAGE_KEY) === SW_RESET_VERSION;
 
       const cacheStorage = globalThis.caches;
       const keys = await cacheStorage.keys();
       const hasVybeCache = keys.some((k) => k.startsWith('vybe-'));
-      if (!hasVybeCache) return;
+      if (!hasVybeCache) {
+        if (!cacheResetDone) localStorage.setItem(SW_RESET_STORAGE_KEY, SW_RESET_VERSION);
+        return;
+      }
 
       const hasLegacyVybeCache = keys.some(
         (k) => k.startsWith('vybe-assets-v1') || k.startsWith('vybe-api-v1'),
       );
-      if (!shouldForceReset && !hasLegacyVybeCache) return;
+      const shouldResetByVersion = !cacheResetDone;
+      if (!shouldForceReset && !hasLegacyVybeCache && !shouldResetByVersion) return;
 
-      sessionStorage.setItem('vybe:sw-reset', '1');
+      localStorage.setItem(SW_RESET_STORAGE_KEY, SW_RESET_VERSION);
       await Promise.all(
         keys.filter((k) => k.startsWith('vybe-')).map((k) => cacheStorage.delete(k)),
       );
