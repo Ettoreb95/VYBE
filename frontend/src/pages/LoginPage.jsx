@@ -103,24 +103,21 @@ const LoginPage = () => {
     [],
   );
 
-  const passwordToggleClassName = useMemo(
+  const passwordFieldWrapperClassName = useMemo(
     () =>
-      'absolute right-1.5 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+      'flex w-full items-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-sm transition-colors duration-200 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]',
     [],
   );
 
-  const passwordInputStyle = useMemo(() => ({ paddingRight: '3.75rem' }), []);
+  const passwordToggleClassName = useMemo(
+    () =>
+      'mr-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+    [],
+  );
 
-  const passwordToggleStyle = useMemo(
-    () => ({
-      right: '0.5rem',
-      top: '50%',
-      width: '40px',
-      height: '40px',
-      transform: 'translateY(-50%)',
-      minWidth: '40px',
-      minHeight: '40px',
-    }),
+  const passwordInputClassName = useMemo(
+    () =>
+      'min-w-0 flex-1 appearance-none border-0 bg-transparent px-3 py-3 text-[var(--text-primary)] placeholder-[var(--text-secondary)] leading-tight focus:outline-none focus:ring-0 sm:text-sm',
     [],
   );
 
@@ -243,15 +240,14 @@ const LoginPage = () => {
             />
           </div>
 
-          <div className="relative">
+          <div className={passwordFieldWrapperClassName}>
             <input
               type={passwordVisible ? 'text' : 'password'}
               name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={inputClassName}
-              style={passwordInputStyle}
+              className={passwordInputClassName}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="current-password"
@@ -267,7 +263,6 @@ const LoginPage = () => {
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
               className={passwordToggleClassName}
-              style={passwordToggleStyle}
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
               title={passwordVisible ? t('common.hide') : t('common.show')}
               disabled={authStatus === 'loading'}

@@ -100,24 +100,21 @@ const Signup = () => {
     [],
   );
 
-  const passwordToggleClassName = useMemo(
+  const passwordFieldWrapperClassName = useMemo(
     () =>
-      'absolute right-1.5 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+      'flex w-full items-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-sm transition-colors duration-200 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]',
     [],
   );
 
-  const passwordInputStyle = useMemo(() => ({ paddingRight: '3.75rem' }), []);
+  const passwordToggleClassName = useMemo(
+    () =>
+      'mr-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+    [],
+  );
 
-  const passwordToggleStyle = useMemo(
-    () => ({
-      right: '0.5rem',
-      top: '50%',
-      width: '40px',
-      height: '40px',
-      transform: 'translateY(-50%)',
-      minWidth: '40px',
-      minHeight: '40px',
-    }),
+  const passwordInputClassName = useMemo(
+    () =>
+      'min-w-0 flex-1 appearance-none border-0 bg-transparent px-3 py-3 text-[var(--text-primary)] placeholder-[var(--text-secondary)] leading-tight focus:outline-none focus:ring-0 sm:text-sm',
     [],
   );
 
@@ -545,14 +542,15 @@ const Signup = () => {
             )}
           </div>
 
-          <div className="relative">
+          <div
+            className={`${passwordFieldWrapperClassName} ${fieldErrors.password ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
+          >
             <input
               type={passwordVisible ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} ${fieldErrors.password ? 'border-[var(--error)]' : ''}`}
-              style={passwordInputStyle}
+              className={passwordInputClassName}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="new-password"
@@ -568,7 +566,6 @@ const Signup = () => {
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
               className={passwordToggleClassName}
-              style={passwordToggleStyle}
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
               title={passwordVisible ? t('common.hide') : t('common.show')}
               disabled={authStatus === 'loading'}
@@ -583,14 +580,15 @@ const Signup = () => {
             )}
           </div>
 
-          <div className="relative">
+          <div
+            className={`${passwordFieldWrapperClassName} ${fieldErrors.confirmPassword ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
+          >
             <input
               type={confirmVisible ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} ${fieldErrors.confirmPassword ? 'border-[var(--error)]' : ''}`}
-              style={passwordInputStyle}
+              className={passwordInputClassName}
               placeholder={t('auth.confirm_password')}
               aria-label={t('auth.confirm_password')}
               autoComplete="new-password"
@@ -606,7 +604,6 @@ const Signup = () => {
               type="button"
               onClick={() => setConfirmVisible((v) => !v)}
               className={passwordToggleClassName}
-              style={passwordToggleStyle}
               aria-label={confirmVisible ? t('common.hide') : t('common.show')}
               title={confirmVisible ? t('common.hide') : t('common.show')}
               disabled={authStatus === 'loading'}
