@@ -4,9 +4,9 @@
   padding: 0;
 }
 :root {
-  --header-height: 72px;
-  --header-offset: calc(var(--header-height) + 1rem);
-  --mobile-nav-height: 76px;
+  --header-height: 80px;
+  --header-offset: calc(var(--header-height) + 0.75rem);
+  --mobile-nav-height: 88px;
   --mobile-nav-offset: var(--mobile-nav-height);
   --cookie-banner-offset: 0px;
   --app-bottom-offset: calc(var(--mobile-nav-offset) + var(--cookie-banner-offset));

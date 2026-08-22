@@ -41,16 +41,16 @@ const BottomNav = () => {
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md pb-safe">
-      <ul className="mx-auto grid max-w-2xl grid-cols-7 items-stretch gap-1">
+      <ul className="mx-auto flex max-w-2xl items-stretch gap-1 overflow-x-auto scrollbar-hide">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
           const isMessages = item.path === '/messages';
           return (
-            <li key={item.label} className="flex min-w-0">
+            <li key={item.label} className="flex min-w-[4.5rem] flex-1">
               <Link
                 to={item.path}
-                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center transition-all duration-200 ${
+                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-xl px-2 py-2 text-center transition-all duration-200 ${
                   active
                     ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -62,7 +62,7 @@ const BottomNav = () => {
                 {isMessages ? (
                   <span className="relative">
                     <Icon
-                      size={24}
+                      size={22}
                       strokeWidth={active ? 2.5 : 2}
                       fill={hasUnreadMessages ? 'currentColor' : 'none'}
                       className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
@@ -78,12 +78,12 @@ const BottomNav = () => {
                   </span>
                 ) : (
                   <Icon
-                    size={24}
+                    size={22}
                     strokeWidth={active ? 2.5 : 2}
                     className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
                   />
                 )}
-                <span className="max-w-full truncate text-[10px] font-medium tracking-tight">
+                <span className="max-w-full truncate text-[10px] font-medium tracking-tight max-[380px]:hidden">
                   {item.label}
                 </span>
               </Link>

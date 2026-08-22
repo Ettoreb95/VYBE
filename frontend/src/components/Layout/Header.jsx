@@ -97,8 +97,8 @@ const Header = () => {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--bg-surface)]/80 backdrop-blur-md border-b border-[var(--border-subtle)] h-[72px] shadow-[var(--shadow-card)] transition-all duration-300">
-      <div className="max-w-[1440px] mx-auto px-4 h-full flex items-center justify-between gap-4">
+    <header className="fixed left-0 right-0 top-0 z-50 h-[var(--header-height)] border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 shadow-[var(--shadow-card)] backdrop-blur-md transition-all duration-300">
+      <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:gap-4 sm:px-5 lg:px-6">
         {/* Logo Section - Minimal & Typographic */}
         <div className="flex-shrink-0">
           <Link to="/" className="flex items-center gap-0.5 group">
@@ -110,12 +110,14 @@ const Header = () => {
         </div>
 
         {/* Search Section - Integrated & Subtle */}
-        <div className="flex-1 max-w-md mx-4 hidden md:block">
-          <SearchBar className="relative" inputId="header-search" />
+        <div className="mx-2 hidden min-w-0 md:block lg:mx-6">
+          <div className="mx-auto w-full max-w-xl">
+            <SearchBar className="relative" inputId="header-search" />
+          </div>
         </div>
 
         {/* Right Actions Section */}
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Theme Toggle */}
           <ThemeToggle />
 
@@ -152,7 +154,7 @@ const Header = () => {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center gap-2 pl-1 pr-1 py-1 rounded-full hover:bg-[var(--bg-hover)] transition-colors focus:outline-none"
+                  className="flex items-center gap-2 rounded-full px-1 py-1 transition-colors hover:bg-[var(--bg-hover)] focus:outline-none"
                   aria-label={`${t('navbar.userMenu')} - ${t('navbar.status')}: ${userStatus}`}
                   aria-expanded={isDropdownOpen}
                 >

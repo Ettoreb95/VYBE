@@ -8,7 +8,7 @@ const SimpleLayout = ({ children }) => {
   return (
     <div className="min-h-screen bg-[var(--bg-base)] flex flex-col transition-colors duration-300">
       <Header />
-      <main className="flex-grow pt-[72px] w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="mx-auto w-full max-w-7xl flex-grow px-4 py-8 pt-[var(--header-height)] sm:px-6 lg:px-8">
         {children}
       </main>
       <Footer />
