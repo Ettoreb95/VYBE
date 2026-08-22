@@ -5,12 +5,29 @@ import { loginUser, resetAuthStatus, setCurrentUser } from '../redux/userSlice';
 import ForgotPasswordModal from '../components/ForgotPasswordModal';
 import { useLanguage } from '../contexts/LanguageContext';
 
+const EYE_BUTTON_STYLE = {
+  width: '40px',
+  height: '40px',
+  minWidth: '40px',
+  minHeight: '40px',
+  flex: '0 0 40px',
+};
+
+const EYE_ICON_STYLE = {
+  width: '28px',
+  height: '28px',
+  minWidth: '28px',
+  minHeight: '28px',
+  display: 'block',
+};
+
 const EyeOpenIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     viewBox="0 0 24 24"
     className="h-8 w-8"
+    style={EYE_ICON_STYLE}
     aria-hidden="true"
   >
     <path
@@ -37,6 +54,7 @@ const EyeClosedIcon = () => (
     fill="none"
     viewBox="0 0 24 24"
     className="h-8 w-8"
+    style={EYE_ICON_STYLE}
     aria-hidden="true"
   >
     <path
@@ -282,6 +300,7 @@ const LoginPage = () => {
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
               className={passwordToggleClassName}
+              style={EYE_BUTTON_STYLE}
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
               title={passwordVisible ? t('common.hide') : t('common.show')}
               disabled={authStatus === 'loading'}

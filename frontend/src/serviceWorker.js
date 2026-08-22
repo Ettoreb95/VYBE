@@ -3,14 +3,14 @@ import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
 
-const API_CACHE = 'vybe-api-v10';
-const ASSETS_CACHE = 'vybe-assets-v10';
+const API_CACHE = 'vybe-api-v11';
+const ASSETS_CACHE = 'vybe-assets-v11';
 const OFFLINE_URL = '/offline.html';
 const OFFLINE_FEED_URL = '/api/v1/posts/feed?offline=1';
 const DEBUG_SERVER_URL = 'http://127.0.0.1:7777/event';
 const DEBUG_SESSION_ID = 'trusted-types-offline';
 const DEBUG_RUN_ID = 'post-fix';
-const SW_DEBUG_VERSION = 'sw-password-eye-classic-7';
+const SW_DEBUG_VERSION = 'sw-password-eye-inline-style-8';
 
 // #region debug-point C:reporter
 const reportDebug = (hypothesisId, msg, data = {}) =>
