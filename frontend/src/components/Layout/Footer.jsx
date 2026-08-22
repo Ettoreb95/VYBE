@@ -7,9 +7,9 @@ const Footer = () => {
   const { t, language, setLanguage, supportedLanguages, loading } = useLanguage();
 
   return (
-    <footer className="w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] py-8 mt-auto transition-colors duration-300">
+    <footer className="mt-auto w-full border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-6 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+        <div className="flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
           <div className="flex items-center space-x-2">
             <span
               className="text-xl font-bold text-[var(--accent)] tracking-tight"
@@ -20,7 +20,7 @@ const Footer = () => {
             <span className="text-[var(--text-secondary)] text-sm ml-2">&copy; {currentYear}</span>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-6">
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             <Link
               to="/privacy"
               className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
@@ -47,7 +47,7 @@ const Footer = () => {
             </Link>
           </div>
 
-          <div className="flex items-center justify-center md:justify-end">
+          <div className="flex w-full items-center justify-center md:w-auto md:justify-end">
             <label htmlFor="footer-language" className="sr-only">
               {t('language.platformLabel')}
             </label>

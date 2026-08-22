@@ -909,8 +909,8 @@ const Messages = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto h-[calc(100vh-100px)] md:h-[calc(100vh-120px)]">
-      <div className="flex items-center justify-between gap-3 mb-6 px-4 md:px-0">
+    <div className="mx-auto flex min-h-[calc(100vh-var(--header-height)-2rem)] w-full max-w-5xl flex-col px-4 py-4 sm:px-5 lg:px-0">
+      <div className="mb-5 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('messages.title')}</h1>
         <button
           type="button"
@@ -922,11 +922,9 @@ const Messages = () => {
         </button>
       </div>
 
-      <div className="px-4 md:px-0">
-        <E2ESetupBanner />
-      </div>
+      <E2ESetupBanner />
 
-      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] overflow-hidden border border-[var(--border-subtle)] mx-4 md:mx-0 h-[calc(100%-80px)] md:grid md:grid-cols-[300px_1fr]">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] md:grid md:grid-cols-[320px_minmax(0,1fr)]">
         {/* Colonna sinistra: Lista Conversazioni */}
         <div
           className={`flex flex-col border-r border-[var(--border-subtle)] h-full min-h-0 ${activeConversationId ? 'hidden md:flex' : 'flex'}`}
@@ -936,7 +934,7 @@ const Messages = () => {
           {/* Lista Utenti */}
           <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[var(--border-subtle)]">
             {filteredConversations.length === 0 && (
-              <div className="p-4 text-center text-[var(--text-muted)] text-sm">
+              <div className="p-6 text-center text-[var(--text-muted)] text-sm">
                 {filterText
                   ? t('messages.noConversationsFound')
                   : t('messages.noRecentConversations')}
@@ -1004,7 +1002,7 @@ const Messages = () => {
           {activeConversationId ? (
             <>
               {/* Header Chat */}
-              <div className="p-4 border-b border-[var(--border-subtle)] flex items-center gap-3 shrink-0">
+              <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-4 sm:px-5">
                 <button
                   className="md:hidden mr-1 text-[var(--text-secondary)]"
                   onClick={() => dispatch(setActiveConversationAction(null))}
@@ -1021,7 +1019,7 @@ const Messages = () => {
                     <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-[var(--bg-surface)] rounded-full"></div>
                   )}
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                     {getOtherUser(activeConversation)?.name || ''}
                   </h3>
@@ -1038,7 +1036,7 @@ const Messages = () => {
               {/* Area Messaggi */}
               <div
                 ref={listRef}
-                className="flex-1 min-h-0 overflow-y-auto p-4 pr-2 pb-32 md:pb-24 space-y-4 chat-scrollbar overscroll-contain"
+                className="chat-scrollbar flex-1 min-h-0 space-y-4 overflow-y-auto p-4 pb-32 pr-2 overscroll-contain sm:px-5 md:pb-24"
               >
                 {currentMessages.map((msg) => {
                   const senderId = msg.sender?._id || msg.senderId;
@@ -1067,7 +1065,7 @@ const Messages = () => {
                         }
                       `}
                       >
-                        {msg.text && <p>{msg.text}</p>}
+                        {msg.text && <p className="break-words leading-6">{msg.text}</p>}
                         {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
                           <div className="mt-2 space-y-2">
                             {msg.attachments.map((att) => {
@@ -1213,7 +1211,7 @@ const Messages = () => {
               </div>
 
               {/* Input Area */}
-              <div className="sticky bottom-0 z-20 mb-[var(--app-bottom-offset)] shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="sticky bottom-0 z-20 mb-[var(--app-bottom-offset)] shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 sm:px-5">
                 {typeof uploadProgress === 'number' &&
                   uploadProgress >= 0 &&
                   uploadProgress < 100 && (

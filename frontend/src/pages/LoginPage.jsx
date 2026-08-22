@@ -116,8 +116,11 @@ const LoginPage = () => {
 
   return (
     <>
-      <div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-[var(--text-primary)]">
+      <div className="space-y-2">
+        <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+          Bentornato
+        </p>
+        <h2 className="text-center text-3xl font-extrabold text-[var(--text-primary)]">
           {t('auth.login')}
         </h2>
         <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
@@ -156,7 +159,7 @@ const LoginPage = () => {
         </div>
       )}
 
-      <form className="mt-8 space-y-6" onSubmit={handleSubmit} noValidate>
+      <form className="mt-6 space-y-6" onSubmit={handleSubmit} noValidate>
         <div className="space-y-4">
           <div>
             <input
@@ -238,7 +241,7 @@ const LoginPage = () => {
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
             <button
               type="button"
@@ -252,7 +255,7 @@ const LoginPage = () => {
             <span>{t('auth.rememberMe')}</span>
           </div>
 
-          <div className="text-sm">
+          <div className="text-sm sm:text-right">
             <button
               type="button"
               onClick={() => setShowForgotModal(true)}

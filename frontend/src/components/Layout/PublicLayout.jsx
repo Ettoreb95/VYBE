@@ -10,7 +10,7 @@ const PublicLayout = ({ children }) => {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg-base)] transition-colors duration-300 font-sans">
       {/* Left Column - Desktop Only */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[var(--accent)] relative overflow-hidden items-center justify-center">
+      <div className="relative hidden overflow-hidden bg-[var(--accent)] lg:flex lg:w-[48%] lg:items-center lg:justify-center">
         {/* Decorative Pattern - SVG Circles/Waves */}
         <svg
           className="absolute inset-0 w-full h-full text-white opacity-10 pointer-events-none"
@@ -34,22 +34,39 @@ const PublicLayout = ({ children }) => {
           />
         </svg>
 
-        <div className="relative z-10 text-center px-12">
-          <h1 className="text-8xl font-extrabold text-white tracking-tighter mb-6">VYBE</h1>
-          <p className="text-3xl text-white/90 font-light tracking-wide">Connect. Express. Vibe.</p>
+        <div className="relative z-10 max-w-xl px-12 text-center">
+          <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-1 text-sm font-semibold uppercase tracking-[0.2em] text-white/90">
+            Social Platform
+          </span>
+          <h1 className="mt-6 text-7xl font-extrabold tracking-tighter text-white xl:text-8xl">
+            VYBE
+          </h1>
+          <p className="mt-6 text-2xl font-light tracking-wide text-white/90 xl:text-3xl">
+            Connect. Express. Vibe.
+          </p>
+          <p className="mt-4 text-base leading-7 text-white/75">
+            Uno spazio pulito, leggibile e mobile-first per entrare, registrarti e iniziare a usare
+            la piattaforma senza attriti.
+          </p>
         </div>
       </div>
 
       {/* Right Column - Content */}
-      <div className="flex-1 flex flex-col bg-[var(--bg-surface)] relative">
+      <div className="relative flex flex-1 flex-col bg-[var(--bg-surface)]">
         {/* Mobile Header (< lg) */}
-        <div className="lg:hidden w-full py-8 flex justify-center items-center">
-          <span className="text-3xl font-extrabold tracking-wider text-[var(--accent)]">VYBE</span>
+        <div className="flex w-full items-center justify-center border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-6 lg:hidden">
+          <span className="text-3xl font-extrabold tracking-[0.18em] text-[var(--accent)]">
+            VYBE
+          </span>
         </div>
 
         {/* Main Content Area */}
-        <main className="flex-grow flex flex-col justify-center">
-          <div className="w-full max-w-md mx-auto px-6 py-12">{children}</div>
+        <main className="flex flex-grow flex-col justify-center px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
+          <div className="mx-auto w-full max-w-[560px]">
+            <div className="rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-6 shadow-[var(--shadow-card)] sm:px-8 sm:py-8">
+              {children}
+            </div>
+          </div>
         </main>
 
         <div className="mt-auto">

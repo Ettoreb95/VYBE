@@ -80,9 +80,9 @@ const Home = () => {
   }, [loadInitial]);
 
   return (
-    <div className="w-full max-w-[680px] mx-auto px-4 lg:px-6 py-6 lg:py-8" ref={listRef}>
+    <div className="mx-auto w-full max-w-[720px] px-3 py-4 sm:px-4 lg:px-0 lg:py-6" ref={listRef}>
       <div
-        className="flex flex-col gap-[var(--feed-gap)] p-[var(--feed-padding)] min-w-0 transition-all duration-200 ease-in-out"
+        className="flex min-w-0 flex-col gap-[var(--feed-gap)] rounded-[var(--radius-xl)] p-0 transition-all duration-200 ease-in-out sm:p-[var(--feed-padding)]"
         style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
       >
         {currentUser && <CreatePost />}

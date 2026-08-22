@@ -273,12 +273,11 @@ const Signup = () => {
 
   return (
     <>
-      <div className="flex justify-center mb-6">
-        <span className="text-3xl font-extrabold tracking-wider text-[var(--accent)]">VYBE</span>
-      </div>
-
-      <div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-[var(--text-primary)]">
+      <div className="space-y-2">
+        <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+          Crea il tuo account
+        </p>
+        <h2 className="text-center text-3xl font-extrabold text-[var(--text-primary)]">
           {t('auth.signup')}
         </h2>
         <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
@@ -311,7 +310,7 @@ const Signup = () => {
         </div>
       )}
 
-      <form className="mt-8 space-y-6" onSubmit={onSubmit} noValidate>
+      <form className="mt-6 space-y-6" onSubmit={onSubmit} noValidate>
         <div className="space-y-4">
           <div>
             <textarea
