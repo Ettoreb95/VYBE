@@ -98,6 +98,12 @@ const Signup = () => {
     [],
   );
 
+  const passwordToggleClassName = useMemo(
+    () =>
+      'absolute right-1 top-1 bottom-1 inline-flex w-10 items-center justify-center rounded-[calc(var(--radius-md)-6px)] border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)] shadow-sm transition-colors duration-200 hover:text-[var(--text-primary)] hover:border-[var(--accent-soft)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]',
+    [],
+  );
+
   const maxBirthDate = useMemo(() => {
     const d = new Date();
     d.setFullYear(d.getFullYear() - 18);
@@ -540,8 +546,9 @@ const Signup = () => {
             <button
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--text-muted)] transition-colors hover:text-[var(--text-secondary)]"
+              className={passwordToggleClassName}
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
+              title={passwordVisible ? t('common.hide') : t('common.show')}
             >
               {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
             </button>
@@ -571,8 +578,9 @@ const Signup = () => {
             <button
               type="button"
               onClick={() => setConfirmVisible((v) => !v)}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--text-muted)] transition-colors hover:text-[var(--text-secondary)]"
+              className={passwordToggleClassName}
               aria-label={confirmVisible ? t('common.hide') : t('common.show')}
+              title={confirmVisible ? t('common.hide') : t('common.show')}
             >
               {confirmVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
             </button>

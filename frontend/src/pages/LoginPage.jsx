@@ -101,6 +101,12 @@ const LoginPage = () => {
     [],
   );
 
+  const passwordToggleClassName = useMemo(
+    () =>
+      'absolute right-1 top-1 bottom-1 inline-flex w-10 items-center justify-center rounded-[calc(var(--radius-md)-6px)] border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)] shadow-sm transition-colors duration-200 hover:text-[var(--text-primary)] hover:border-[var(--accent-soft)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]',
+    [],
+  );
+
   useEffect(() => {
     if (currentUser) {
       const from = location.state?.from?.pathname || '/';
@@ -242,8 +248,9 @@ const LoginPage = () => {
             <button
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
-              className="absolute inset-y-0 right-0 px-3 flex items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none"
+              className={passwordToggleClassName}
               aria-label={passwordVisible ? t('common.hide') : t('common.show')}
+              title={passwordVisible ? t('common.hide') : t('common.show')}
             >
               {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
             </button>
