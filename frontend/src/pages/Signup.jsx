@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
@@ -136,7 +136,7 @@ const Signup = () => {
     return age;
   };
 
-  const normalizeUsernamePart = (value) => {
+  const normalizeUsernamePart = useCallback((value) => {
     if (!value || typeof value !== 'string') return '';
     return value
       .trim()
@@ -144,27 +144,30 @@ const Signup = () => {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9_]+/g, '');
-  };
+  }, []);
 
-  const generateUsernameCandidates = (firstName, lastName) => {
-    const first = normalizeUsernamePart(firstName);
-    const last = normalizeUsernamePart(lastName);
-    if (!first || !last) return [];
-    const firstInitial = first.slice(0, 1);
-    const lastInitial = last.slice(0, 1);
-    const base = [
-      `${first}${last}`,
-      `${first}_${last}`,
-      `${first}${lastInitial}`,
-      `${firstInitial}${last}`,
-      `${firstInitial}_${last}`,
-      `${first}_${lastInitial}`,
-    ]
-      .map((s) => s.slice(0, 30))
-      .filter((s) => /^[a-z0-9_]{3,30}$/.test(s));
+  const generateUsernameCandidates = useCallback(
+    (firstName, lastName) => {
+      const first = normalizeUsernamePart(firstName);
+      const last = normalizeUsernamePart(lastName);
+      if (!first || !last) return [];
+      const firstInitial = first.slice(0, 1);
+      const lastInitial = last.slice(0, 1);
+      const base = [
+        `${first}${last}`,
+        `${first}_${last}`,
+        `${first}${lastInitial}`,
+        `${firstInitial}${last}`,
+        `${firstInitial}_${last}`,
+        `${first}_${lastInitial}`,
+      ]
+        .map((s) => s.slice(0, 30))
+        .filter((s) => /^[a-z0-9_]{3,30}$/.test(s));
 
-    return Array.from(new Set(base));
-  };
+      return Array.from(new Set(base));
+    },
+    [normalizeUsernamePart],
+  );
 
   useEffect(() => {
     if (currentUser) {
@@ -227,7 +230,7 @@ const Signup = () => {
     }, 350);
 
     return () => clearTimeout(handle);
-  }, [name, surname, usernameTouched]);
+  }, [generateUsernameCandidates, name, surname, username, usernameTouched]);
 
   const validate = () => {
     const next = {};
