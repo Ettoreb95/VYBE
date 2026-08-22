@@ -14,6 +14,7 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const shouldSimulateUi = import.meta.env.DEV || import.meta.env.VITE_DEMO === '1';
   const notificationCountFromStore = useSelector((state) => state.user?.notificationCount ?? 0);
   const demoNotifRaw = import.meta.env.DEV
     ? new URLSearchParams(location.search).get('demoNotifCount')
@@ -59,6 +60,8 @@ const Header = () => {
 
   // Simulazione aggiornamenti real-time
   useEffect(() => {
+    if (!shouldSimulateUi) return undefined;
+
     // Simula il cambio stato utente ogni 10 secondi
     const statusInterval = setInterval(() => {
       setUserStatus((prev) => {
@@ -77,7 +80,7 @@ const Header = () => {
       clearInterval(statusInterval);
       clearInterval(notificationInterval);
     };
-  }, [dispatch]);
+  }, [dispatch, shouldSimulateUi]);
 
   // Mappa colori stato per classi Tailwind
   const getStatusColor = (status) => {

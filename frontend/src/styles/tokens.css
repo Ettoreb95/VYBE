@@ -73,6 +73,28 @@
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --duration-slow: 400ms;
+
+  /* COMPATIBILITY TOKENS — keep legacy views aligned with the current design system */
+  --primary: var(--accent);
+  --accent-primary: var(--accent);
+  --bg-app: var(--bg-base);
+  --bg-card: var(--bg-surface);
+  --bg-input: var(--bg-elevated);
+  --bg-tooltip: var(--bg-elevated);
+  --bg-disabled: rgba(45, 40, 33, 0.05);
+  --bg-surface-hover: var(--bg-hover);
+  --bg-surface-highlight: var(--accent-soft);
+  --surface-0: var(--bg-surface);
+  --surface-1: var(--bg-elevated);
+  --text-tertiary: var(--text-muted);
+  --text-disabled: var(--text-muted);
+  --text-inverse: var(--text-on-accent);
+  --status-error: var(--error);
+  --shadow-md: var(--shadow-card);
+  --shadow-dropdown: var(--shadow-modal);
+  --feed-gap: 12px;
+  --feed-padding: 16px;
+  --feed-font-scale: 1;
 }
 
 html:lang(ar) {
@@ -116,4 +138,23 @@ html:lang(zh-CN) {
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-subtle);
   --shadow-modal: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-medium);
   --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.3);
+
+  /* COMPATIBILITY TOKENS — dark theme aliases */
+  --primary: var(--accent);
+  --accent-primary: var(--accent);
+  --bg-app: var(--bg-base);
+  --bg-card: var(--bg-surface);
+  --bg-input: var(--bg-elevated);
+  --bg-tooltip: var(--bg-elevated);
+  --bg-disabled: rgba(255, 255, 255, 0.06);
+  --bg-surface-hover: var(--bg-hover);
+  --bg-surface-highlight: var(--accent-soft);
+  --surface-0: var(--bg-surface);
+  --surface-1: var(--bg-elevated);
+  --text-tertiary: var(--text-muted);
+  --text-disabled: var(--text-muted);
+  --text-inverse: var(--text-on-accent);
+  --status-error: var(--error);
+  --shadow-md: var(--shadow-card);
+  --shadow-dropdown: var(--shadow-modal);
 }
