@@ -379,8 +379,8 @@ const TranslationsAdmin = () => {
       </div>
 
       {/* Table */}
-      <div className="bg-[var(--bg-surface)] rounded-lg shadow overflow-x-auto">
-        <table className="w-full text-sm text-left">
+      <div className="overflow-x-auto rounded-lg bg-[var(--bg-surface)] shadow">
+        <table className="min-w-[720px] w-full text-left text-sm">
           <thead className="bg-[var(--bg-card)] text-[var(--text-secondary)] uppercase text-xs">
             <tr>
               <th className="px-4 py-3 border-b border-[var(--border)] w-1/5">Key</th>
@@ -435,8 +435,8 @@ const TranslationsAdmin = () => {
                             onBlur={handleEditSave}
                           />
                         ) : (
-                          <div className="flex items-center justify-between">
-                            <span className="truncate max-w-[200px]" title={val}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="max-w-[180px] truncate md:max-w-full" title={val}>
                               {val}
                             </span>
                             {isOverridden && (
@@ -475,8 +475,8 @@ const TranslationsAdmin = () => {
 
       {/* History Modal */}
       {showHistoryModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-[var(--bg-surface)] p-6 rounded-lg shadow-xl max-w-lg w-full">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-lg bg-[var(--bg-surface)] p-6 shadow-xl">
             <h3 className="text-lg font-bold mb-4">History: {showHistoryModal}</h3>
             <div className="space-y-4">
               {history[showHistoryModal]?.map((entry, i) => (
@@ -487,7 +487,7 @@ const TranslationsAdmin = () => {
                     </span>
                     <span className="uppercase">{entry.lang}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div className="text-red-400 line-through">{entry.prevValue || '(empty)'}</div>
                     <div className="text-green-400">{entry.value}</div>
                   </div>
@@ -509,8 +509,8 @@ const TranslationsAdmin = () => {
 
       {/* Missing Keys Modal */}
       {showMissingModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-[var(--bg-surface)] p-6 rounded-lg shadow-xl max-w-lg w-full max-h-[80vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-lg bg-[var(--bg-surface)] p-6 shadow-xl">
             <h3 className="text-lg font-bold mb-4">
               Missing Keys: {showMissingModal.toUpperCase()}
             </h3>

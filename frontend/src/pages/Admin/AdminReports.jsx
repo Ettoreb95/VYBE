@@ -47,8 +47,8 @@ const AdminReports = () => {
           Aggiorna
         </button>
       </div>
-      <div className="rounded-lg border border-[var(--border)] overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
+        <table className="min-w-[640px] w-full text-sm">
           <thead className="bg-[var(--bg-card)] text-[var(--text-muted)]">
             <tr>
               <th className="text-left px-4 py-2">Segnalazione</th>
@@ -94,7 +94,7 @@ const AdminReports = () => {
                     })}
                   </td>
                   <td className="px-4 py-2 text-right">
-                    <div className="inline-flex items-center gap-2">
+                    <div className="inline-flex items-center gap-2 whitespace-nowrap">
                       <button
                         onClick={() => onResolve(r, 'resolve')}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-green-500 text-green-400 hover:bg-green-500/10"

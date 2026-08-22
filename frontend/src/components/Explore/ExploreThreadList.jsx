@@ -74,15 +74,13 @@ const ExploreThreadList = ({
 
   // Use full threads array directly if onLoadMore is provided
   const visibleThreads = threads;
+  const filterBarClassName =
+    'mb-4 flex items-center justify-center gap-2 overflow-x-auto py-2 scrollbar-hide';
 
   if (activeFilter === 'people') {
     return (
-      <div className="w-full max-w-4xl mx-auto px-4 bg-transparent pt-24">
-        <div
-          className="fixed top-[168px] left-0 right-0 z-30 flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide py-2 px-4 pointer-events-auto"
-          role="tablist"
-          aria-label={t('explore.title')}
-        >
+      <div className="mx-auto w-full max-w-4xl bg-transparent px-4">
+        <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
           {filters.map((filter) => (
             <button
               key={filter.id}
@@ -166,13 +164,9 @@ const ExploreThreadList = ({
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 bg-transparent pt-24">
+    <div className="mx-auto w-full max-w-4xl bg-transparent px-4">
       {/* Filter Section */}
-      <div
-        className="fixed top-[168px] left-0 right-0 z-30 flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide py-2 px-4 pointer-events-auto"
-        role="tablist"
-        aria-label={t('explore.title')}
-      >
+      <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
         {filters.map((filter) => (
           <button
             key={filter.id}

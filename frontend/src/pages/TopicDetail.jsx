@@ -161,10 +161,10 @@ const TopicDetail = () => {
   if (!topic) return null;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-app)] pb-20 md:pb-0">
+    <div className="min-h-screen bg-[var(--bg-app)] pb-[var(--page-bottom-safe)]">
       {/* Sticky Navigation Bar */}
-      <div className="sticky top-[60px] md:top-0 z-30 bg-[var(--bg-app)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] shadow-sm transition-all duration-300">
-        <div className="max-w-3xl mx-auto px-4 py-2 flex flex-col gap-3">
+      <div className="sticky top-[var(--header-height)] z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/95 backdrop-blur-md shadow-sm transition-all duration-300">
+        <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-2 sm:px-6">
           {/* Unified Navigation & Controls */}
           <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
             {/* Topic Navigation - Takes available space */}
@@ -179,7 +179,7 @@ const TopicDetail = () => {
 
       {/* Header Content - Now scrolls under the sticky nav */}
       <div className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] pt-4 pb-8">
-        <div className="max-w-3xl mx-auto px-4">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-[var(--radius-lg)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] text-[var(--accent)]">
@@ -258,7 +258,7 @@ const TopicDetail = () => {
       </div>
 
       {/* Pill Toggle Filters - Moved here and styled like Explore */}
-      <div className="sticky top-[110px] md:top-[60px] z-20 flex justify-center py-4 pointer-events-none">
+      <div className="flex justify-center py-4">
         <div className="flex p-1 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] shadow-sm pointer-events-auto">
           <button
             onClick={() => handleSortChange('recent')}
@@ -288,7 +288,7 @@ const TopicDetail = () => {
       </div>
 
       {/* Thread List */}
-      <div className="max-w-3xl mx-auto px-4 pb-6 space-y-4">
+      <div className="mx-auto max-w-3xl space-y-4 px-4 pb-6 sm:px-6">
         {filteredThreads.map((thread) => (
           <ThreadCardReadOnly key={thread.id} thread={thread} />
         ))}

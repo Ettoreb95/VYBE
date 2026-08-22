@@ -162,7 +162,7 @@ const TranslationManager = () => {
         </div>
 
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-4 p-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-sm font-semibold text-[var(--text-secondary)]">
+        <div className="hidden grid-cols-12 gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-sm font-semibold text-[var(--text-secondary)] md:grid">
           <div className="col-span-5">Chiave</div>
           <div className="col-span-7">Traduzione (Italiano)</div>
         </div>
@@ -173,9 +173,12 @@ const TranslationManager = () => {
             filteredKeys.map((key) => (
               <div
                 key={key}
-                className="grid grid-cols-12 gap-4 p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] transition-colors items-center group"
+                className="grid grid-cols-1 items-center gap-3 border-b border-[var(--border-subtle)] p-4 transition-colors hover:bg-[var(--bg-hover)] md:grid-cols-12 md:gap-4"
               >
-                <div className="col-span-5 font-mono text-xs text-[var(--text-secondary)] break-all">
+                <div className="font-mono text-xs text-[var(--text-secondary)] break-all md:col-span-5">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] md:hidden">
+                    Chiave
+                  </span>
                   {key}
                   {modifiedKeys.has(key) && (
                     <span
@@ -184,7 +187,10 @@ const TranslationManager = () => {
                     ></span>
                   )}
                 </div>
-                <div className="col-span-7">
+                <div className="md:col-span-7">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] md:hidden">
+                    Traduzione
+                  </span>
                   <input
                     type="text"
                     value={flatTranslations[key]}
@@ -202,7 +208,7 @@ const TranslationManager = () => {
           )}
         </div>
 
-        <div className="p-3 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)] flex justify-between">
+        <div className="flex flex-col gap-1 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-muted)] sm:flex-row sm:justify-between">
           <span>Totale chiavi: {Object.keys(flatTranslations).length}</span>
           <span>Chiavi filtrate: {filteredKeys.length}</span>
         </div>

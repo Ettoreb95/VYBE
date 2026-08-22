@@ -390,10 +390,10 @@ const ThreadDetail = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] pb-20">
-      <div className="max-w-2xl mx-auto min-h-screen flex flex-col border-x border-[var(--border)]">
+    <div className="min-h-screen bg-[var(--bg-base)] pb-[var(--page-bottom-safe)]">
+      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col sm:border-x sm:border-[var(--border)]">
         {/* 1. STICKY HEADER */}
-        <div className="sticky top-0 z-10 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border)] px-4 py-3 flex items-center justify-between">
+        <div className="sticky top-[var(--header-height)] z-20 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-base)]/80 px-4 py-3 backdrop-blur-md sm:px-5">
           <button
             onClick={() => navigate(-1)}
             className="p-2 -ml-2 rounded-full hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors"
@@ -405,7 +405,7 @@ const ThreadDetail = () => {
           <div className="w-9"></div> {/* Spacer for alignment */}
         </div>
 
-        <div className="p-4 flex-1">
+        <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5">
           {/* 2. POST ORIGINALE */}
           <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-4 mb-6">
             <div className="flex items-start justify-between mb-3">
@@ -533,7 +533,7 @@ const ThreadDetail = () => {
           </div>
 
           {/* 4. LISTA RISPOSTE */}
-          <div className="space-y-4">
+          <div className="space-y-4 pb-[calc(var(--page-bottom-safe)+5rem)]">
             {comments.length > 0 ? (
               comments.map((comment) => (
                 <div
@@ -583,8 +583,8 @@ const ThreadDetail = () => {
 
         {/* 5. BOX RISPOSTA STICKY BOTTOM */}
         {currentUser && (
-          <div className="fixed bottom-0 left-0 right-0 bg-[var(--bg-base)] border-t border-[var(--border)] p-4 md:pl-64 lg:pr-80">
-            <div className="flex gap-3 max-w-2xl mx-auto">
+          <div className="fixed bottom-[var(--app-bottom-offset)] left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--bg-base)]/95 px-3 py-3 backdrop-blur-md sm:px-4">
+            <div className="mx-auto flex max-w-2xl gap-3">
               <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-[var(--bg-card)]">
                 {currentUser.profileImage ? (
                   <img
@@ -598,12 +598,12 @@ const ThreadDetail = () => {
                   </div>
                 )}
               </div>
-              <div className="flex-1 flex gap-2">
+              <div className="flex flex-1 gap-2">
                 <textarea
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
                   placeholder={t('threads.replyPlaceholder')}
-                  className="flex-1 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl px-4 py-2 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none h-10 min-h-[40px] max-h-32"
+                  className="h-10 min-h-[40px] max-h-32 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   rows={1}
                 />
                 <button

@@ -40,17 +40,17 @@ const BottomNav = () => {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] px-6 py-2 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] pb-safe">
-      <ul className="flex justify-between items-center max-w-md mx-auto">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md pb-safe">
+      <ul className="mx-auto grid max-w-2xl grid-cols-7 items-stretch gap-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
           const isMessages = item.path === '/messages';
           return (
-            <li key={item.label}>
+            <li key={item.label} className="flex min-w-0">
               <Link
                 to={item.path}
-                className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 ${
+                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center transition-all duration-200 ${
                   active
                     ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -83,7 +83,9 @@ const BottomNav = () => {
                     className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
                   />
                 )}
-                <span className="text-[10px] font-medium tracking-tight">{item.label}</span>
+                <span className="max-w-full truncate text-[10px] font-medium tracking-tight">
+                  {item.label}
+                </span>
               </Link>
             </li>
           );

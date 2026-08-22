@@ -89,7 +89,7 @@ const PostFeed = ({
   }, [handleObserver, feedType]);
 
   const fixedPillBarClassName =
-    'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 flex items-center gap-2 mb-8 overflow-x-auto pb-2 scrollbar-hide w-[90vw] max-w-4xl';
+    'flex w-full items-center justify-center gap-2 overflow-x-auto pb-2 scrollbar-hide';
 
   // Tabs Component
   const FeedTabs = () => (

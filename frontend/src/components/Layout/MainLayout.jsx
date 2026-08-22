@@ -23,16 +23,14 @@ const MainLayout = ({ children }) => {
     <div className="min-h-screen bg-[var(--bg-base)] flex flex-col transition-colors duration-300">
       <Header />
 
-      <div className="pt-[72px] max-w-[1200px] mx-auto px-4 w-full flex-grow">
-        <div className="grid grid-cols-1 md:grid-cols-[88px_1fr] lg:grid-cols-[260px_1fr] gap-6 min-h-[calc(100vh-72px-80px)]">
-          {' '}
-          {/* Adjusted min-h to account for footer approx height */}
+      <div className="w-full flex-grow pt-[var(--header-height)]">
+        <div className="mx-auto grid min-h-[calc(100vh-var(--header-height))] w-full max-w-[1200px] grid-cols-1 gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)] lg:gap-6 lg:px-6">
           {/* Left Sidebar - Sticky */}
-          <aside className="hidden md:block sticky top-[90px] h-[calc(100vh-90px)] overflow-y-auto no-scrollbar pb-4 self-start">
+          <aside className="hidden md:block lg:sticky lg:top-[var(--header-offset)] lg:max-h-[calc(100vh-var(--header-offset)-1rem)] lg:overflow-y-auto lg:pb-4 lg:self-start no-scrollbar">
             <LeftSidebar />
           </aside>
           {/* Main Content - Fluid */}
-          <main className="w-full min-w-0 pb-24 md:pb-10">{children}</main>
+          <main className="w-full min-w-0 pb-[var(--page-bottom-safe)] md:pb-10">{children}</main>
         </div>
       </div>
 

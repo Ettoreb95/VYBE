@@ -1213,7 +1213,7 @@ const Messages = () => {
               </div>
 
               {/* Input Area */}
-              <div className="sticky bottom-0 z-20 p-4 border-t border-[var(--border-subtle)] shrink-0 bg-[var(--bg-surface)] mb-20 md:mb-0">
+              <div className="sticky bottom-0 z-20 mb-[var(--app-bottom-offset)] shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
                 {typeof uploadProgress === 'number' &&
                   uploadProgress >= 0 &&
                   uploadProgress < 100 && (

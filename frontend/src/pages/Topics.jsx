@@ -8,7 +8,7 @@ import { useSelector } from 'react-redux';
 
 const Topics = () => {
   const stickyPillBarWrapperClassName =
-    'sticky top-[72px] z-40 bg-[var(--bg-base)] border-b border-[var(--border-subtle)]';
+    'sticky top-[var(--header-height)] z-20 bg-[var(--bg-base)] border-b border-[var(--border-subtle)]';
   const pillBarClassName =
     'flex w-full items-center justify-center gap-2 overflow-x-auto scrollbar-hide py-4';
 

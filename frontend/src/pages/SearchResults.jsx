@@ -368,9 +368,9 @@ const SearchResults = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] pb-20">
-      <div className="sticky top-0 z-10 bg-[var(--bg-base)]/95 backdrop-blur-sm border-b border-[var(--border-subtle)]">
-        <div className="max-w-4xl mx-auto px-4 pt-6">
+    <div className="min-h-screen bg-[var(--bg-base)] pb-[var(--page-bottom-safe)]">
+      <div className="sticky top-[var(--header-height)] z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/95 backdrop-blur-sm">
+        <div className="mx-auto max-w-4xl px-4 pt-5 sm:px-6">
           <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-4">
             Risultati per "{q}"
           </h1>
@@ -382,7 +382,7 @@ const SearchResults = () => {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+      <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
         {renderContent()}
         {_searched && !loading && !error && (canPrev || canNext) && (
           <div className="flex items-center justify-between">

@@ -31,11 +31,11 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ addToast, removeToast }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none">
+      <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--app-bottom-offset)+1rem)] z-[70] flex flex-col gap-2 md:inset-x-auto md:right-4 md:w-full md:max-w-sm md:bottom-4">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto px-4 py-3 rounded-[var(--radius-md)] shadow-[var(--shadow-modal)] text-[var(--text-on-accent)] flex items-center justify-between min-w-[300px] animate-fade-in-up border border-[var(--border-subtle)] ${
+            className={`pointer-events-auto flex w-full min-w-0 items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] px-4 py-3 text-[var(--text-on-accent)] shadow-[var(--shadow-modal)] animate-fade-in-up ${
               toast.type === 'error'
                 ? 'bg-[var(--error)]'
                 : toast.type === 'success'
@@ -43,10 +43,10 @@ export const ToastProvider = ({ children }) => {
                   : 'bg-[var(--info)]'
             }`}
           >
-            <span className="font-medium text-sm">{toast.message}</span>
+            <span className="min-w-0 flex-1 break-words text-sm font-medium">{toast.message}</span>
             <button
               onClick={() => removeToast(toast.id)}
-              className="ml-4 text-white/80 hover:text-white transition-colors"
+              className="shrink-0 text-white/80 transition-colors hover:text-white"
             >
               &times;
             </button>
