@@ -103,7 +103,7 @@ const LoginPage = () => {
 
   const passwordToggleClassName = useMemo(
     () =>
-      'absolute right-1 top-1 bottom-1 inline-flex w-10 items-center justify-center rounded-[calc(var(--radius-md)-6px)] border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)] shadow-sm transition-colors duration-200 hover:text-[var(--text-primary)] hover:border-[var(--accent-soft)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]',
+      'absolute right-1 top-1 bottom-1 inline-flex min-w-[5.25rem] items-center justify-center gap-1 rounded-[calc(var(--radius-md)-6px)] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 text-[var(--text-secondary)] shadow-sm transition-colors duration-200 hover:border-[var(--accent-soft)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
     [],
   );
 
@@ -143,6 +143,8 @@ const LoginPage = () => {
   const blockPasswordExport = (e) => {
     e.preventDefault();
   };
+
+  const passwordToggleLabel = passwordVisible ? t('common.hide') : t('common.show');
 
   const handleDemoLogin = () => {
     try {
@@ -233,7 +235,7 @@ const LoginPage = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnterToNextField}
-              className={`${inputClassName} pr-10`}
+              className={`${inputClassName} pr-24 sm:pr-28`}
               placeholder={t('auth.password')}
               aria-label={t('auth.password')}
               autoComplete="current-password"
@@ -249,10 +251,14 @@ const LoginPage = () => {
               type="button"
               onClick={() => setPasswordVisible((v) => !v)}
               className={passwordToggleClassName}
-              aria-label={passwordVisible ? t('common.hide') : t('common.show')}
-              title={passwordVisible ? t('common.hide') : t('common.show')}
+              aria-label={passwordToggleLabel}
+              title={passwordToggleLabel}
+              disabled={authStatus === 'loading'}
             >
               {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em]">
+                {passwordToggleLabel}
+              </span>
             </button>
           </div>
         </div>
