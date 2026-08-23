@@ -425,8 +425,8 @@ const Signup = () => {
       <form className="mt-6 space-y-6" onSubmit={onSubmit} noValidate>
         <div className="space-y-4">
           <div>
-            <textarea
-              rows={1}
+            <input
+              type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={handleEnterToNextField}
@@ -434,6 +434,7 @@ const Signup = () => {
               style={AUTH_FIELD_STYLE}
               placeholder={t('profileForm.name')}
               aria-label={t('profileForm.name')}
+              autoComplete="given-name"
               autoCapitalize="words"
               autoCorrect="off"
               spellCheck={false}
@@ -445,8 +446,8 @@ const Signup = () => {
           </div>
 
           <div>
-            <textarea
-              rows={1}
+            <input
+              type="text"
               value={surname}
               onChange={(e) => setSurname(e.target.value)}
               onKeyDown={handleEnterToNextField}
@@ -454,6 +455,7 @@ const Signup = () => {
               style={AUTH_FIELD_STYLE}
               placeholder={t('profileForm.surname')}
               aria-label={t('profileForm.surname')}
+              autoComplete="family-name"
               autoCapitalize="words"
               autoCorrect="off"
               spellCheck={false}
@@ -523,8 +525,8 @@ const Signup = () => {
           </div>
 
           <div>
-            <textarea
-              rows={1}
+            <input
+              type="text"
               value={username}
               onChange={(e) => {
                 const v = e.target.value;
@@ -542,6 +544,7 @@ const Signup = () => {
               style={AUTH_FIELD_STYLE}
               placeholder={t('auth.username')}
               aria-label={t('auth.username')}
+              autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -578,8 +581,8 @@ const Signup = () => {
           </div>
 
           <div>
-            <textarea
-              rows={1}
+            <input
+              type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onKeyDown={handleEnterToNextField}
@@ -587,6 +590,7 @@ const Signup = () => {
               style={AUTH_FIELD_STYLE}
               placeholder={t('auth.email')}
               aria-label={t('auth.email')}
+              autoComplete="email"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
