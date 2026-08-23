@@ -159,13 +159,13 @@ const LoginPage = () => {
 
   const passwordToggleClassName = useMemo(
     () =>
-      'mr-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+      'mr-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
     [],
   );
 
   const passwordInputClassName = useMemo(
     () =>
-      'min-w-0 flex-1 appearance-none border-0 bg-transparent px-3 py-3 text-[var(--text-primary)] placeholder-[var(--text-secondary)] leading-tight focus:outline-none focus:ring-0 sm:text-sm',
+      'min-w-0 h-full flex-1 self-stretch appearance-none border-0 bg-transparent px-3 text-[var(--text-primary)] placeholder-[var(--text-secondary)] leading-tight focus:outline-none focus:ring-0 sm:text-sm',
     [],
   );
 
