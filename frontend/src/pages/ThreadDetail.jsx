@@ -316,22 +316,37 @@ const ThreadDetail = () => {
     return `${diffInDays}d`;
   };
 
+  const getAvatarSizeStyle = (size) => {
+    switch (size) {
+      case 'w-12 h-12':
+        return { width: '3rem', height: '3rem' };
+      case 'w-8 h-8':
+        return { width: '2rem', height: '2rem' };
+      case 'w-10 h-10':
+      default:
+        return { width: '2.5rem', height: '2.5rem' };
+    }
+  };
+
   const renderAvatar = (user, size = 'w-10 h-10') => {
     if (!user) return null;
+    const avatarSizeStyle = getAvatarSizeStyle(size);
 
     if (user.profileImage) {
       return (
         <img
           src={user.profileImage}
           alt={user.username}
-          className={`${size} rounded-full object-cover border border-[var(--border-subtle)]`}
+          className="rounded-full object-cover border border-[var(--border-subtle)]"
+          style={avatarSizeStyle}
         />
       );
     }
 
     return (
       <div
-        className={`${size} rounded-full bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-secondary)] font-bold uppercase border border-[var(--border-subtle)]`}
+        className="rounded-full bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-secondary)] font-bold uppercase border border-[var(--border-subtle)]"
+        style={avatarSizeStyle}
       >
         {user.username?.[0] || 'U'}
       </div>
@@ -390,10 +405,10 @@ const ThreadDetail = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] pb-[var(--page-bottom-safe)]">
-      <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col sm:border-x sm:border-[var(--border)]">
+    <div className="min-h-screen bg-[var(--bg-base)] pb-[calc(var(--page-bottom-safe)+1rem)]">
+      <div className="mx-auto flex w-full max-w-2xl flex-col px-3 pt-3 sm:px-0 sm:pt-0 sm:border-x sm:border-[var(--border)]">
         {/* 1. STICKY HEADER */}
-        <div className="sticky top-[var(--header-height)] z-20 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-base)]/80 px-4 py-3 backdrop-blur-md sm:px-5">
+        <div className="sticky top-[var(--header-height)] z-20 flex items-center justify-between rounded-t-2xl border border-[var(--border)] bg-[var(--bg-base)]/90 px-4 py-3 shadow-[var(--shadow-sm)] backdrop-blur-md sm:rounded-none sm:border-x-0 sm:border-t-0 sm:shadow-none sm:px-5">
           <button
             onClick={() => navigate(-1)}
             className="p-2 -ml-2 rounded-full hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors"
@@ -405,9 +420,9 @@ const ThreadDetail = () => {
           <div className="w-9"></div> {/* Spacer for alignment */}
         </div>
 
-        <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5">
+        <div className="flex-1 px-0 py-4 sm:px-5 sm:py-5">
           {/* 2. POST ORIGINALE */}
-          <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-4 mb-6">
+          <div className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-card)] sm:p-5">
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-3">
                 <Link to={`/profile/${post.author?.username}`}>
@@ -430,7 +445,7 @@ const ThreadDetail = () => {
               </button>
             </div>
 
-            <div className="text-[var(--text-primary)] text-lg mb-4 whitespace-pre-wrap">
+            <div className="mb-4 whitespace-pre-wrap text-base text-[var(--text-primary)] sm:text-lg">
               {post.content}
             </div>
 
@@ -480,7 +495,7 @@ const ThreadDetail = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+            <div className="flex items-center justify-between border-t border-[var(--border)] pt-3">
               <button
                 onClick={handleLike}
                 className={`flex items-center gap-2 text-sm font-medium transition-colors ${post.isLikedByMe ? 'text-[var(--accent)]' : 'text-[var(--text-muted)] hover:text-[var(--accent)]'}`}
@@ -533,12 +548,12 @@ const ThreadDetail = () => {
           </div>
 
           {/* 4. LISTA RISPOSTE */}
-          <div className="space-y-4 pb-[calc(var(--page-bottom-safe)+5rem)]">
+          <div className="space-y-4 pb-[calc(var(--page-bottom-safe)+7rem)]">
             {comments.length > 0 ? (
               comments.map((comment) => (
                 <div
                   key={comment._id}
-                  className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-3 mb-2"
+                  className="mb-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-3 shadow-[var(--shadow-sm)]"
                 >
                   <div className="flex gap-3">
                     <Link to={`/profile/${comment.author?.username}`} className="flex-shrink-0">
@@ -583,14 +598,18 @@ const ThreadDetail = () => {
 
         {/* 5. BOX RISPOSTA STICKY BOTTOM */}
         {currentUser && (
-          <div className="fixed bottom-[var(--app-bottom-offset)] left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--bg-base)]/95 px-3 py-3 backdrop-blur-md sm:px-4">
+          <div className="fixed bottom-[var(--app-bottom-offset)] left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--bg-base)]/95 px-3 py-3 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] backdrop-blur-md sm:px-4">
             <div className="mx-auto flex max-w-2xl gap-3">
-              <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-[var(--bg-card)]">
+              <div
+                className="rounded-full overflow-hidden flex-shrink-0 bg-[var(--bg-card)]"
+                style={{ width: '2rem', height: '2rem' }}
+              >
                 {currentUser.profileImage ? (
                   <img
                     src={currentUser.profileImage}
                     alt={currentUser.username}
                     className="w-full h-full object-cover"
+                    style={{ width: '100%', height: '100%' }}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-[var(--accent)] text-white text-xs font-bold">
@@ -603,7 +622,7 @@ const ThreadDetail = () => {
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
                   placeholder={t('threads.replyPlaceholder')}
-                  className="h-10 min-h-[40px] max-h-32 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-10 min-h-[40px] max-h-32 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   rows={1}
                 />
                 <button

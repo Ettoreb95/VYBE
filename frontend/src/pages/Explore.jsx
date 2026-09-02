@@ -245,20 +245,20 @@ const Explore = () => {
     : allUsers;
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-base)]">
+    <div className="relative min-h-screen bg-[var(--bg-base)] pb-[var(--page-bottom-safe)]">
       <ExploreHeader
         activeTab={headerTab}
         onTabChange={handleHeaderTabChange}
         onFilterClick={handleFilterClick}
       />
 
-      <div className="w-full max-w-[1400px] mx-auto px-4 lg:px-6 py-6 lg:py-8">
-        <div className="grid grid-cols-1 gap-8">
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-4 lg:px-6 lg:py-6">
+        <div className="grid grid-cols-1 gap-6">
           <div className="flex flex-col min-w-0">
             {searchQuery &&
               ((listFilter !== 'people' && displayedThreads.length > 0) ||
                 (listFilter === 'people' && displayedUsers.length > 0)) && (
-                <div className="mb-4 text-[var(--text-secondary)]">
+                <div className="mb-4 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
                   {t('explore.resultsFor')}{' '}
                   <span className="font-semibold text-[var(--text-primary)]">"{searchQuery}"</span>
                 </div>
@@ -292,12 +292,12 @@ const Explore = () => {
               )}
 
             {listFilter === 'trending' && !searchQuery && (
-              <div className="flex items-center gap-2 mb-4 px-1">
+              <div className="mb-3 flex items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 shadow-[var(--shadow-sm)]">
                 <Clock size={16} className="text-[var(--text-secondary)]" />
                 <select
                   value={timeRange}
                   onChange={(e) => handleTimeRangeChange(e.target.value)}
-                  className="bg-transparent text-sm font-medium text-[var(--text-secondary)] border-none focus:ring-0 cursor-pointer hover:text-[var(--text-primary)] transition-colors"
+                  className="cursor-pointer border-none bg-transparent text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus:ring-0"
                 >
                   <option value="all">{t('explore.timeRange.all')}</option>
                   <option value="month">{t('explore.timeRange.month')}</option>
@@ -307,7 +307,7 @@ const Explore = () => {
             )}
 
             <div
-              className="flex flex-col gap-[var(--feed-gap)] p-[var(--feed-padding)] transition-all duration-200 ease-in-out"
+              className="flex flex-col gap-[var(--feed-gap)] transition-all duration-200 ease-in-out"
               style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
             >
               {listFilter !== 'people' && isLoadingThreads ? (

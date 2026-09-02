@@ -139,7 +139,7 @@ const FollowingFeedPage = () => {
 
 const App = () => {
   const dispatch = useDispatch();
-  const { t, setLanguage } = useLanguage();
+  const { t, setLanguage, loading: languageLoading } = useLanguage();
   const navigate = useNavigate();
   const density = useSelector((state) => state.user?.currentUser?.uiPrefs?.density);
   const feedLayout = useSelector((state) => state.user?.currentUser?.uiPrefs?.feedLayout);
@@ -183,6 +183,16 @@ const App = () => {
     window.addEventListener('auth:logout', handleLogout);
     return () => window.removeEventListener('auth:logout', handleLogout);
   }, [dispatch, navigate]);
+
+  if (languageLoading) {
+    return (
+      <ThemeProvider>
+        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-base)]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+        </div>
+      </ThemeProvider>
+    );
+  }
 
   return (
     <ThemeProvider>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
@@ -32,6 +32,104 @@ const AUTH_FIELD_STYLE = {
 const PASSWORD_INPUT_STYLE = {
   height: '100%',
   boxSizing: 'border-box',
+};
+
+const BIRTH_DATE_FORMATS = {
+  it: 'dd/mm/yyyy',
+  en: 'dd/mm/yyyy',
+  de: 'dd.mm.yyyy',
+  fr: 'dd/mm/yyyy',
+  es: 'dd/mm/yyyy',
+  'pt-BR': 'dd/mm/yyyy',
+  ru: 'dd.mm.yyyy',
+  tr: 'dd.mm.yyyy',
+  ja: 'yyyy/mm/dd',
+  ar: 'dd/mm/yyyy',
+  'zh-CN': 'yyyy/mm/dd',
+};
+
+const DEFAULT_BIRTH_DATE_FORMAT = 'dd/mm/yyyy';
+
+const getBirthDateFormat = (language) => BIRTH_DATE_FORMATS[language] || DEFAULT_BIRTH_DATE_FORMAT;
+
+const getBirthDateSeparator = (format) => (format.includes('.') ? '.' : '/');
+
+const getBirthDateParts = (format) => format.split(getBirthDateSeparator(format));
+
+const sanitizeBirthDateInput = (value, format) => {
+  const digits = String(value || '')
+    .replace(/\D/g, '')
+    .slice(0, 8);
+  const parts = getBirthDateParts(format);
+  const separator = getBirthDateSeparator(format);
+  const lengths = parts.map((part) => part.length);
+  let cursor = 0;
+
+  return lengths
+    .map((length) => {
+      const chunk = digits.slice(cursor, cursor + length);
+      cursor += chunk.length;
+      return chunk;
+    })
+    .filter(Boolean)
+    .join(separator);
+};
+
+const buildIsoDate = (year, month, day) =>
+  `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+const parseBirthDateInput = (value, format) => {
+  const normalized = String(value || '').trim();
+  if (!normalized) {
+    return { iso: '', complete: false, valid: false, error: 'Data di nascita obbligatoria' };
+  }
+
+  const separator = getBirthDateSeparator(format);
+  const escapedSeparator = separator === '.' ? '\\.' : separator;
+  const pattern =
+    format === 'yyyy/mm/dd'
+      ? new RegExp(`^(\\d{4})${escapedSeparator}(\\d{2})${escapedSeparator}(\\d{2})$`)
+      : new RegExp(`^(\\d{2})${escapedSeparator}(\\d{2})${escapedSeparator}(\\d{4})$`);
+  const match = normalized.match(pattern);
+
+  if (!match) {
+    return {
+      iso: '',
+      complete: normalized.replace(/\D/g, '').length === 8,
+      valid: false,
+      error: `Usa il formato ${format}`,
+    };
+  }
+
+  const year = Number(format === 'yyyy/mm/dd' ? match[1] : match[3]);
+  const month = Number(format === 'yyyy/mm/dd' ? match[2] : match[2]);
+  const day = Number(format === 'yyyy/mm/dd' ? match[3] : match[1]);
+
+  if (day < 1 || day > 31 || month < 1 || month > 12 || String(year).length !== 4) {
+    return { iso: '', complete: true, valid: false, error: 'Data di nascita non valida' };
+  }
+
+  const candidate = new Date(year, month - 1, day);
+  const isValidCalendarDate =
+    candidate.getFullYear() === year &&
+    candidate.getMonth() === month - 1 &&
+    candidate.getDate() === day;
+
+  if (!isValidCalendarDate) {
+    return { iso: '', complete: true, valid: false, error: 'Data di nascita non valida' };
+  }
+
+  return { iso: buildIsoDate(year, month, day), complete: true, valid: true, error: '' };
+};
+
+const formatBirthDateForDisplay = (isoDate, format) => {
+  if (!isoDate || typeof isoDate !== 'string') return '';
+  const [year, month, day] = isoDate.split('-');
+  if (!year || !month || !day) return '';
+  const separator = getBirthDateSeparator(format);
+  return format === 'yyyy/mm/dd'
+    ? [year, month, day].join(separator)
+    : [day, month, year].join(separator);
 };
 
 const EyeOpenIcon = () => (
@@ -95,13 +193,14 @@ const EyeClosedIcon = () => (
 );
 
 const Signup = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { currentUser, authStatus } = useSelector((state) => state.user);
   const [name, setName] = useState('');
   const [surname, setSurname] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [birthDateInput, setBirthDateInput] = useState('');
   const [country, setCountry] = useState('IT');
   const [sex, setSex] = useState('O');
   const [username, setUsername] = useState('');
@@ -116,6 +215,7 @@ const Signup = () => {
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const previousLanguageRef = useRef(language);
 
   const handleEnterToNextField = (e) => {
     if (e.key !== 'Enter' || e.shiftKey) return;
@@ -177,6 +277,40 @@ const Signup = () => {
     d.setFullYear(d.getFullYear() - 120);
     return d.toISOString().slice(0, 10);
   }, []);
+
+  const birthDateFormat = useMemo(() => getBirthDateFormat(language), [language]);
+
+  const clearFieldError = useCallback((field) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }, []);
+
+  const validateBirthDateInput = useCallback(
+    (value, format = birthDateFormat) => {
+      const parsed = parseBirthDateInput(value, format);
+      if (!parsed.iso) {
+        return parsed.complete
+          ? parsed
+          : { ...parsed, error: parsed.error || `Usa il formato ${format}` };
+      }
+
+      if (parsed.iso < minBirthDate || parsed.iso > maxBirthDate) {
+        return {
+          iso: parsed.iso,
+          complete: true,
+          valid: false,
+          error: 'Data di nascita non valida',
+        };
+      }
+
+      return parsed;
+    },
+    [birthDateFormat, maxBirthDate, minBirthDate],
+  );
 
   const calculateAgeFromBirthDate = (isoDate) => {
     if (!isoDate || typeof isoDate !== 'string') return null;
@@ -242,6 +376,28 @@ const Signup = () => {
   }, [dispatch]);
 
   useEffect(() => {
+    const previousLanguage = previousLanguageRef.current;
+    if (previousLanguage === language) return;
+
+    const previousFormat = getBirthDateFormat(previousLanguage);
+    const reformattedFromIso = formatBirthDateForDisplay(birthDate, birthDateFormat);
+
+    if (birthDate) {
+      setBirthDateInput(reformattedFromIso);
+      clearFieldError('birthDate');
+    } else if (birthDateInput) {
+      const parsed = parseBirthDateInput(birthDateInput, previousFormat);
+      if (parsed.valid && parsed.iso) {
+        setBirthDate(parsed.iso);
+        setBirthDateInput(formatBirthDateForDisplay(parsed.iso, birthDateFormat));
+        clearFieldError('birthDate');
+      }
+    }
+
+    previousLanguageRef.current = language;
+  }, [birthDate, birthDateFormat, birthDateInput, clearFieldError, language]);
+
+  useEffect(() => {
     if (usernameTouched) return;
     const n = name.trim();
     const s = surname.trim();
@@ -300,9 +456,11 @@ const Signup = () => {
     const e = email.trim();
     if (!n) next.name = t('auth.validation.required');
     if (!s) next.surname = t('auth.validation.required');
-    const ageFromDob = calculateAgeFromBirthDate(birthDate);
-    if (!birthDate) next.birthDate = t('auth.validation.required');
-    else if (ageFromDob === null) next.birthDate = 'Data di nascita non valida';
+    const parsedBirthDate = validateBirthDateInput(birthDateInput);
+    const isoBirthDate = parsedBirthDate.valid ? parsedBirthDate.iso : birthDate;
+    const ageFromDob = calculateAgeFromBirthDate(isoBirthDate);
+    if (!birthDateInput) next.birthDate = t('auth.validation.required');
+    else if (!parsedBirthDate.valid) next.birthDate = parsedBirthDate.error;
     else if (ageFromDob < 18) next.birthDate = 'Devi avere almeno 18 anni per iscriverti';
     else if (ageFromDob > 120) next.birthDate = 'Data di nascita non valida';
     if (!country) next.country = t('auth.validation.required');
@@ -338,13 +496,21 @@ const Signup = () => {
     e.preventDefault();
     setErrorMessage('');
     if (!validate()) return;
-    const ageFromDob = calculateAgeFromBirthDate(birthDate);
+    const parsedBirthDate = validateBirthDateInput(birthDateInput);
+    if (!parsedBirthDate.valid || !parsedBirthDate.iso) return;
+
+    if (parsedBirthDate.iso !== birthDate) {
+      setBirthDate(parsedBirthDate.iso);
+    }
+
+    const ageFromDob = calculateAgeFromBirthDate(parsedBirthDate.iso);
     if (ageFromDob === null) return;
 
     try {
       await authApi.signup({
         name: name.trim(),
         surname: surname.trim(),
+        birthDate: parsedBirthDate.iso,
         age: ageFromDob,
         country,
         sex,
@@ -469,15 +635,41 @@ const Signup = () => {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <input
-                type="date"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
+                type="text"
+                inputMode="numeric"
+                value={birthDateInput}
+                onChange={(e) => {
+                  const nextValue = sanitizeBirthDateInput(e.target.value, birthDateFormat);
+                  setBirthDateInput(nextValue);
+
+                  if (!nextValue) {
+                    setBirthDate('');
+                    clearFieldError('birthDate');
+                    return;
+                  }
+
+                  const parsed = validateBirthDateInput(nextValue);
+                  if (parsed.valid && parsed.iso) {
+                    setBirthDate(parsed.iso);
+                    clearFieldError('birthDate');
+                    return;
+                  }
+
+                  if (parsed.complete) {
+                    setBirthDate('');
+                    setFieldErrors((prev) => ({ ...prev, birthDate: parsed.error }));
+                    return;
+                  }
+
+                  setBirthDate('');
+                  clearFieldError('birthDate');
+                }}
+                onKeyDown={handleEnterToNextField}
                 className={`${inputClassName} ${fieldErrors.birthDate ? 'border-[var(--error)]' : ''}`}
                 style={AUTH_FIELD_STYLE}
-                placeholder={t('profileForm.birthDate')}
+                placeholder={birthDateFormat}
                 aria-label={t('profileForm.birthDate')}
-                min={minBirthDate}
-                max={maxBirthDate}
+                autoComplete="bday"
                 disabled={authStatus === 'loading'}
               />
               {fieldErrors.birthDate && (
@@ -601,83 +793,87 @@ const Signup = () => {
             )}
           </div>
 
-          <div
-            className={`${passwordFieldWrapperClassName} ${fieldErrors.password ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
-            style={AUTH_FIELD_STYLE}
-          >
-            <input
-              type={passwordVisible ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={handleEnterToNextField}
-              className={passwordInputClassName}
-              style={PASSWORD_INPUT_STYLE}
-              placeholder={t('auth.password')}
-              aria-label={t('auth.password')}
-              autoComplete="new-password"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={authStatus === 'loading'}
-              onCopy={blockPasswordExport}
-              onCut={blockPasswordExport}
-              onDragStart={blockPasswordExport}
-            />
-            <button
-              type="button"
-              onClick={() => setPasswordVisible((v) => !v)}
-              className={passwordToggleClassName}
-              style={EYE_BUTTON_STYLE}
-              aria-label={passwordVisible ? t('common.hide') : t('common.show')}
-              title={passwordVisible ? t('common.hide') : t('common.show')}
-              disabled={authStatus === 'loading'}
+          <div>
+            <div
+              className={`${passwordFieldWrapperClassName} ${fieldErrors.password ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
+              style={AUTH_FIELD_STYLE}
             >
-              {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
-              <span className="sr-only">
-                {passwordVisible ? t('common.hide') : t('common.show')}
-              </span>
-            </button>
+              <input
+                type={passwordVisible ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={handleEnterToNextField}
+                className={passwordInputClassName}
+                style={PASSWORD_INPUT_STYLE}
+                placeholder={t('auth.password')}
+                aria-label={t('auth.password')}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                disabled={authStatus === 'loading'}
+                onCopy={blockPasswordExport}
+                onCut={blockPasswordExport}
+                onDragStart={blockPasswordExport}
+              />
+              <button
+                type="button"
+                onClick={() => setPasswordVisible((v) => !v)}
+                className={passwordToggleClassName}
+                style={EYE_BUTTON_STYLE}
+                aria-label={passwordVisible ? t('common.hide') : t('common.show')}
+                title={passwordVisible ? t('common.hide') : t('common.show')}
+                disabled={authStatus === 'loading'}
+              >
+                {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
+                <span className="sr-only">
+                  {passwordVisible ? t('common.hide') : t('common.show')}
+                </span>
+              </button>
+            </div>
             {fieldErrors.password && (
               <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.password}</p>
             )}
           </div>
 
-          <div
-            className={`${passwordFieldWrapperClassName} ${fieldErrors.confirmPassword ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
-            style={AUTH_FIELD_STYLE}
-          >
-            <input
-              type={confirmVisible ? 'text' : 'password'}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              onKeyDown={handleEnterToNextField}
-              className={passwordInputClassName}
-              style={PASSWORD_INPUT_STYLE}
-              placeholder={t('auth.confirm_password')}
-              aria-label={t('auth.confirm_password')}
-              autoComplete="new-password"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={authStatus === 'loading'}
-              onCopy={blockPasswordExport}
-              onCut={blockPasswordExport}
-              onDragStart={blockPasswordExport}
-            />
-            <button
-              type="button"
-              onClick={() => setConfirmVisible((v) => !v)}
-              className={passwordToggleClassName}
-              style={EYE_BUTTON_STYLE}
-              aria-label={confirmVisible ? t('common.hide') : t('common.show')}
-              title={confirmVisible ? t('common.hide') : t('common.show')}
-              disabled={authStatus === 'loading'}
+          <div>
+            <div
+              className={`${passwordFieldWrapperClassName} ${fieldErrors.confirmPassword ? 'border-[var(--error)] focus-within:border-[var(--error)] focus-within:ring-[var(--error-soft)]' : ''}`}
+              style={AUTH_FIELD_STYLE}
             >
-              {confirmVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
-              <span className="sr-only">
-                {confirmVisible ? t('common.hide') : t('common.show')}
-              </span>
-            </button>
+              <input
+                type={confirmVisible ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onKeyDown={handleEnterToNextField}
+                className={passwordInputClassName}
+                style={PASSWORD_INPUT_STYLE}
+                placeholder={t('auth.confirm_password')}
+                aria-label={t('auth.confirm_password')}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                disabled={authStatus === 'loading'}
+                onCopy={blockPasswordExport}
+                onCut={blockPasswordExport}
+                onDragStart={blockPasswordExport}
+              />
+              <button
+                type="button"
+                onClick={() => setConfirmVisible((v) => !v)}
+                className={passwordToggleClassName}
+                style={EYE_BUTTON_STYLE}
+                aria-label={confirmVisible ? t('common.hide') : t('common.show')}
+                title={confirmVisible ? t('common.hide') : t('common.show')}
+                disabled={authStatus === 'loading'}
+              >
+                {confirmVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
+                <span className="sr-only">
+                  {confirmVisible ? t('common.hide') : t('common.show')}
+                </span>
+              </button>
+            </div>
             {fieldErrors.confirmPassword && (
               <p className="mt-1 text-sm text-[var(--error)]">{fieldErrors.confirmPassword}</p>
             )}

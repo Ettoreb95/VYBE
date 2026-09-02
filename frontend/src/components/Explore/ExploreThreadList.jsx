@@ -75,11 +75,11 @@ const ExploreThreadList = ({
   // Use full threads array directly if onLoadMore is provided
   const visibleThreads = threads;
   const filterBarClassName =
-    'mb-4 flex items-center justify-center gap-2 overflow-x-auto py-2 scrollbar-hide';
+    'mb-3 flex items-center justify-start gap-2 overflow-x-auto py-1 scrollbar-hide md:justify-center';
 
   if (activeFilter === 'people') {
     return (
-      <div className="mx-auto w-full max-w-4xl bg-transparent px-4">
+      <div className="mx-auto w-full max-w-4xl bg-transparent px-0 sm:px-1">
         <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
           {filters.map((filter) => (
             <button
@@ -88,7 +88,7 @@ const ExploreThreadList = ({
               onClick={() => handleFilterClick(filter.id)}
               role="tab"
               aria-selected={activeFilter === filter.id}
-              className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap
+              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 ease-out sm:px-5
                                 ${
                                   activeFilter === filter.id
                                     ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
@@ -120,9 +120,9 @@ const ExploreThreadList = ({
   // Empty State
   if (!threads || threads.length === 0) {
     return (
-      <div className="w-full max-w-4xl mx-auto px-4">
+      <div className="mx-auto w-full max-w-4xl px-0 sm:px-1">
         {/* Filter Section even if empty */}
-        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
+        <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide md:justify-center">
           {filters.map((filter) => (
             <button
               key={filter.id}
@@ -131,7 +131,7 @@ const ExploreThreadList = ({
               role="tab"
               aria-selected={activeFilter === filter.id}
               className={`
-                                px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap
+                                whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200
                                 ${
                                   activeFilter === filter.id
                                     ? 'bg-[var(--accent)] text-white shadow-sm'
@@ -144,7 +144,7 @@ const ExploreThreadList = ({
           ))}
         </div>
 
-        <div className="flex flex-col items-center justify-center text-center py-12 px-4">
+        <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
           <div className="w-16 h-16 text-[var(--text-secondary)] mb-4 opacity-50">
             <SearchX size={64} strokeWidth={1.5} />
           </div>
@@ -164,7 +164,7 @@ const ExploreThreadList = ({
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl bg-transparent px-4">
+    <div className="mx-auto w-full max-w-4xl bg-transparent px-0 sm:px-1">
       {/* Filter Section */}
       <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
         {filters.map((filter) => (
@@ -174,7 +174,7 @@ const ExploreThreadList = ({
             onClick={() => handleFilterClick(filter.id)}
             role="tab"
             aria-selected={activeFilter === filter.id}
-            className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ease-out whitespace-nowrap
+            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 ease-out sm:px-5
                                 ${
                                   activeFilter === filter.id
                                     ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
@@ -188,7 +188,7 @@ const ExploreThreadList = ({
       </div>
 
       {/* Thread List Grid */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3.5">
         {visibleThreads.map((thread, index) => {
           if (index === visibleThreads.length - 1) {
             return (

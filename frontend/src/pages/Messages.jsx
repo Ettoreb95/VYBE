@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Paperclip, Send, MessageCircle, Plus, Search } from 'lucide-react';
@@ -260,7 +261,7 @@ const Messages = () => {
       [conv3Id]: { items: conv3Items, page: 1, hasMore: false, loading: false },
     });
     setDemoActiveConversationId(conv1Id);
-  }, [isDemoChat, currentUser?._id]);
+  }, [isDemoChat, currentUser?._id, currentUser?.name, currentUser?.username]);
 
   const conversations = isDemoChat ? demoConversations : conversationsFromStore;
   const activeConversationId = isDemoChat
@@ -639,7 +640,7 @@ const Messages = () => {
         }
       }
     };
-  }, []);
+  }, [selectedFiles]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -726,6 +727,13 @@ const Messages = () => {
     return `${value.toFixed(value >= 10 || idx === 0 ? 0 : 1)} ${units[idx]}`;
   };
 
+  const attachmentPreviewStyle = {
+    width: 'auto',
+    height: 'auto',
+    maxWidth: 'min(18rem, 72vw)',
+    maxHeight: '14rem',
+  };
+
   const formatTime = (d) => formatters.date(d, { hour: '2-digit', minute: '2-digit' });
 
   const formatTimeLong = (d) =>
@@ -781,6 +789,10 @@ const Messages = () => {
         <path d="M11 11.2 7.6 7.8l1-1 2.4 2.4L17 3.2l1 1-7 7Z" fill="currentColor" opacity="0.85" />
       </svg>
     );
+  };
+
+  ReceiptIcon.propTypes = {
+    status: PropTypes.string,
   };
 
   const getReceiptStatus = ({ isMe, deliveredAt, readAt }) => {
@@ -909,8 +921,8 @@ const Messages = () => {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-var(--header-height)-2rem)] w-full max-w-5xl flex-col px-4 py-4 sm:px-5 lg:px-0">
-      <div className="mb-5 flex items-center justify-between gap-3">
+    <div className="mx-auto flex min-h-[calc(100vh-var(--header-height)-1.25rem)] w-full max-w-5xl flex-col px-4 py-3 sm:px-5 sm:py-4 lg:px-0">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('messages.title')}</h1>
         <button
           type="button"
@@ -924,7 +936,7 @@ const Messages = () => {
 
       <E2ESetupBanner />
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] md:grid md:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] md:grid md:grid-cols-[320px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
         {/* Colonna sinistra: Lista Conversazioni */}
         <div
           className={`flex flex-col border-r border-[var(--border-subtle)] h-full min-h-0 ${activeConversationId ? 'hidden md:flex' : 'flex'}`}
@@ -944,7 +956,7 @@ const Messages = () => {
               <div
                 key={conv._id || conv.id}
                 onClick={() => handleOpenConversation(conv)}
-                className={`p-4 cursor-pointer hover:bg-[var(--bg-hover)] transition-all duration-[var(--duration-base)] flex items-center gap-3
+                className={`flex items-center gap-3 px-4 py-3.5 cursor-pointer transition-all duration-[var(--duration-base)] hover:bg-[var(--bg-hover)]
                   ${activeConversationId === (conv._id || conv.id) ? 'bg-[var(--accent-soft)] border-l-2 border-[var(--accent)]' : 'border-l-2 border-transparent'}
                 `}
               >
@@ -1002,7 +1014,7 @@ const Messages = () => {
           {activeConversationId ? (
             <>
               {/* Header Chat */}
-              <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-4 sm:px-5">
+              <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5">
                 <button
                   className="md:hidden mr-1 text-[var(--text-secondary)]"
                   onClick={() => dispatch(setActiveConversationAction(null))}
@@ -1036,7 +1048,7 @@ const Messages = () => {
               {/* Area Messaggi */}
               <div
                 ref={listRef}
-                className="chat-scrollbar flex-1 min-h-0 space-y-4 overflow-y-auto p-4 pb-32 pr-2 overscroll-contain sm:px-5 md:pb-24"
+                className="chat-scrollbar flex-1 min-h-0 space-y-4 overflow-y-auto px-4 py-4 pb-32 pr-2 overscroll-contain sm:px-5 md:pb-24"
               >
                 {currentMessages.map((msg) => {
                   const senderId = msg.sender?._id || msg.senderId;
@@ -1057,7 +1069,7 @@ const Messages = () => {
                       className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm shadow-sm
+                        className={`max-w-[84%] rounded-2xl px-4 py-2.5 text-sm shadow-sm sm:max-w-[78%]
                         ${
                           isMe
                             ? 'bg-[var(--accent)] text-white rounded-tr-none'
@@ -1078,13 +1090,14 @@ const Messages = () => {
                                     key={key}
                                     type="button"
                                     onClick={() => openAttachment(att)}
-                                    className="block text-left"
+                                    className="block max-w-full text-left"
                                     aria-label={`Apri ${att.originalName || att.filename || 'immagine'}`}
                                   >
                                     <img
                                       src={url}
                                       alt=""
                                       className="max-w-full rounded-md border border-[var(--border-subtle)]"
+                                      style={attachmentPreviewStyle}
                                     />
                                   </button>
                                 );
@@ -1095,6 +1108,7 @@ const Messages = () => {
                                     <video
                                       controls
                                       className="max-w-full rounded-md border border-[var(--border-subtle)]"
+                                      style={attachmentPreviewStyle}
                                     >
                                       <source src={url} type={type} />
                                     </video>
@@ -1211,7 +1225,7 @@ const Messages = () => {
               </div>
 
               {/* Input Area */}
-              <div className="sticky bottom-0 z-20 mb-[var(--app-bottom-offset)] shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 sm:px-5">
+              <div className="sticky bottom-0 z-20 mb-[var(--app-bottom-offset)] shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 shadow-[0_-6px_18px_rgba(0,0,0,0.04)] sm:px-5">
                 {typeof uploadProgress === 'number' &&
                   uploadProgress >= 0 &&
                   uploadProgress < 100 && (
@@ -1228,7 +1242,7 @@ const Messages = () => {
                       </div>
                     </div>
                   )}
-                <form onSubmit={handleSendMessage} className="flex gap-2 items-center">
+                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                   <label className="w-10 h-10 flex items-center justify-center bg-[var(--bg-base)] text-[var(--text-primary)] rounded-full border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] cursor-pointer">
                     <input type="file" multiple onChange={handleFilesChange} className="hidden" />
                     <Paperclip size={18} />
@@ -1238,7 +1252,7 @@ const Messages = () => {
                     value={messageInput}
                     onChange={(e) => handleTyping(e.target.value)}
                     placeholder={t('messages.typeMessage')}
-                    className="flex-1 px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[var(--radius-full)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] transition-colors"
+                    className="flex-1 rounded-[var(--radius-full)] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-2.5 text-sm text-[var(--text-primary)] transition-colors focus:border-[var(--accent)] focus:outline-none"
                   />
                   <button
                     type="submit"

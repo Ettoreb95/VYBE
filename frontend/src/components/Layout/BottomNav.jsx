@@ -40,20 +40,20 @@ const BottomNav = () => {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md pb-safe">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md pb-safe md:hidden">
       <ul className="mx-auto flex max-w-2xl items-stretch gap-1 overflow-x-auto scrollbar-hide">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
           const isMessages = item.path === '/messages';
           return (
-            <li key={item.label} className="flex min-w-[4.5rem] flex-1">
+            <li key={item.label} className="flex min-w-[4rem] flex-1">
               <Link
                 to={item.path}
-                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-xl px-2 py-2 text-center transition-all duration-200 ${
+                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-xl px-1.5 py-2 text-center transition-all duration-200 ${
                   active
                     ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
                 aria-label={
                   isMessages && hasUnreadMessages ? `${item.label} (${unreadTotal})` : item.label
@@ -62,14 +62,14 @@ const BottomNav = () => {
                 {isMessages ? (
                   <span className="relative">
                     <Icon
-                      size={22}
+                      size={20}
                       strokeWidth={active ? 2.5 : 2}
                       fill={hasUnreadMessages ? 'currentColor' : 'none'}
-                      className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
+                      className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
                     />
                     <span
                       aria-hidden={!hasUnreadMessages}
-                      className={`absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center bg-[var(--accent)] text-white transition-transform transition-opacity duration-200 ease-out origin-center pointer-events-none ${
+                      className={`absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[9px] font-bold text-white transition-transform transition-opacity duration-200 ease-out origin-center pointer-events-none ${
                         hasUnreadMessages ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
                       }`}
                     >
@@ -78,12 +78,12 @@ const BottomNav = () => {
                   </span>
                 ) : (
                   <Icon
-                    size={22}
+                    size={20}
                     strokeWidth={active ? 2.5 : 2}
-                    className={`transition-transform duration-200 ${active ? 'scale-110' : ''}`}
+                    className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
                   />
                 )}
-                <span className="max-w-full truncate text-[10px] font-medium tracking-tight max-[380px]:hidden">
+                <span className="max-w-full truncate text-[10px] font-medium leading-none tracking-tight max-[380px]:hidden">
                   {item.label}
                 </span>
               </Link>

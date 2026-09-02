@@ -77,7 +77,7 @@ const buildUserLabel = (user) => {
   return 'Utente';
 };
 
-const SearchBar = ({ className, inputId }) => {
+const SearchBar = ({ className = 'relative group', inputId = 'header-search' }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -320,11 +320,6 @@ const SearchBar = ({ className, inputId }) => {
 SearchBar.propTypes = {
   className: PropTypes.string,
   inputId: PropTypes.string,
-};
-
-SearchBar.defaultProps = {
-  className: 'relative group',
-  inputId: 'header-search',
 };
 
 export default SearchBar;

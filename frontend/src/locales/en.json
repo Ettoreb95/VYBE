@@ -447,7 +447,10 @@
     "title": "Notifications",
     "subtitle": "Stay up to date with your activity.",
     "markAllRead": "Mark all as read",
-    "unread": "Unread",
+    "unread": {
+      "one": "{{count}} unread notification",
+      "other": "{{count}} unread notifications"
+    },
     "empty": "No notifications",
     "muteAll": "Mute all notifications",
     "muteAllDesc": "Temporarily pause all notifications.",

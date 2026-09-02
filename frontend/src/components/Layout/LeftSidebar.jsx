@@ -181,7 +181,7 @@ const LeftSidebar = () => {
   }
 
   return (
-    <nav className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] p-2 flex flex-col gap-1 border border-[var(--border-subtle)]">
+    <nav className="flex flex-col gap-1 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-card)]">
       {navItems.map((item) => (
         <Link
           key={item.path}
@@ -192,7 +192,7 @@ const LeftSidebar = () => {
               ? `${item.label} (${unreadTotal})`
               : item.label
           }
-          className={`flex ${item.path === '/messages' && demoSidebarConversation ? 'items-start' : 'items-center'} gap-3 px-4 py-3 rounded-[var(--radius-md)] transition-all ${
+          className={`flex ${item.path === '/messages' && demoSidebarConversation ? 'items-start' : 'items-center'} gap-3 rounded-[var(--radius-md)] px-3 py-3 transition-all md:px-3.5 ${
             isActive(item.path)
               ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
@@ -221,14 +221,14 @@ const LeftSidebar = () => {
             })
           )}
           {item.path === '/messages' && demoSidebarConversation ? (
-            <span className="hidden lg:flex flex-col min-w-0">
+            <span className="hidden min-w-0 flex-col md:flex">
               <span className="font-medium leading-tight">{item.label}</span>
               <span className="text-xs text-[var(--text-muted)] truncate max-w-[220px] leading-tight">
                 {demoSidebarConversationPreview}
               </span>
             </span>
           ) : (
-            <span className="font-medium hidden lg:block">{item.label}</span>
+            <span className="hidden font-medium leading-tight md:block">{item.label}</span>
           )}
         </Link>
       ))}

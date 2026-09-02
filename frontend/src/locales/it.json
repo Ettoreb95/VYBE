@@ -447,7 +447,10 @@
     "title": "Notifiche",
     "subtitle": "Resta aggiornato sulle tue attività.",
     "markAllRead": "Segna tutte come lette",
-    "unread": "Non lette",
+    "unread": {
+      "one": "{{count}} notifica non letta",
+      "other": "{{count}} notifiche non lette"
+    },
     "empty": "Nessuna notifica",
     "muteAll": "Silenzia tutte le notifiche",
     "muteAllDesc": "Metti in pausa temporaneamente tutte le notifiche.",

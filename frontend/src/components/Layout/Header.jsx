@@ -98,11 +98,11 @@ const Header = () => {
 
   return (
     <header className="fixed left-0 right-0 top-0 z-50 h-[var(--header-height)] border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 shadow-[var(--shadow-card)] backdrop-blur-md transition-all duration-300">
-      <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:gap-4 sm:px-5 lg:px-6">
+      <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-2 px-3 sm:gap-4 sm:px-5 lg:px-6">
         {/* Logo Section - Minimal & Typographic */}
-        <div className="flex-shrink-0">
+        <div className="min-w-0 flex-shrink-0">
           <Link to="/" className="flex items-center gap-0.5 group">
-            <span className="text-2xl font-bold text-[var(--text-primary)] tracking-tight group-hover:opacity-90 transition-opacity">
+            <span className="truncate text-xl font-bold text-[var(--text-primary)] tracking-tight transition-opacity group-hover:opacity-90 sm:text-2xl">
               VYBE
             </span>
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] mt-1.5 ml-0.5"></span>
@@ -117,7 +117,7 @@ const Header = () => {
         </div>
 
         {/* Right Actions Section */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           {/* Theme Toggle */}
           <ThemeToggle />
 
@@ -132,7 +132,7 @@ const Header = () => {
                     navigate('/');
                   }
                 }}
-                className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full transition-all relative group"
+                className="relative rounded-full p-2 text-[var(--text-secondary)] transition-all hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] sm:p-2.5"
                 aria-label={
                   t('notifications.title') +
                   (notificationCount > 0
@@ -143,7 +143,7 @@ const Header = () => {
                 <NotificationsIcon size={22} />
                 {/* Unread Badge - Dynamic & Animated */}
                 <span
-                  className={`absolute top-0 right-0 flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-bold text-white bg-red-500 rounded-full ring-2 ring-[var(--bg-surface)] transition-all duration-300 transform ${notificationCount > 0 ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`}
+                  className={`absolute right-0 top-0 flex h-[17px] min-w-[17px] translate-x-[10%] translate-y-[-5%] items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-[var(--bg-surface)] transition-all duration-300 transform ${notificationCount > 0 ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`}
                   aria-hidden={notificationCount === 0}
                 >
                   {notificationCount > 9 ? '9+' : notificationCount}
@@ -154,17 +154,21 @@ const Header = () => {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center gap-2 rounded-full px-1 py-1 transition-colors hover:bg-[var(--bg-hover)] focus:outline-none"
+                  className="flex items-center gap-2 rounded-full px-0.5 py-0.5 transition-colors hover:bg-[var(--bg-hover)] focus:outline-none sm:px-1 sm:py-1"
                   aria-label={`${t('navbar.userMenu')} - ${t('navbar.status')}: ${userStatus}`}
                   aria-expanded={isDropdownOpen}
                 >
-                  <div className="relative h-9 w-9">
-                    <div className="h-full w-full rounded-full ring-1 ring-[var(--border-medium)] p-[1px] overflow-hidden bg-[var(--bg-elevated)]">
+                  <div className="relative shrink-0" style={{ width: '2rem', height: '2rem' }}>
+                    <div
+                      className="h-full w-full rounded-full ring-1 ring-[var(--border-medium)] p-[1px] overflow-hidden bg-[var(--bg-elevated)]"
+                      style={{ width: '100%', height: '100%' }}
+                    >
                       {currentUser.profileImage ? (
                         <img
                           src={currentUser.profileImage}
                           alt={currentUser.username}
                           className="h-full w-full rounded-full object-cover"
+                          style={{ width: '100%', height: '100%' }}
                         />
                       ) : (
                         <div className="h-full w-full rounded-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-sm font-semibold">
@@ -174,7 +178,8 @@ const Header = () => {
                     </div>
                     {/* Status Indicator */}
                     <span
-                      className={`absolute top-0 right-0 block h-3 w-3 rounded-full border-2 border-[var(--bg-surface)] transition-colors duration-300 ${getStatusColor(userStatus)}`}
+                      className={`absolute right-0 top-0 block rounded-full border-2 border-[var(--bg-surface)] transition-colors duration-300 ${getStatusColor(userStatus)}`}
+                      style={{ width: '0.7rem', height: '0.7rem' }}
                       title={`${t('navbar.status')}: ${userStatus}`}
                     ></span>
                   </div>

@@ -70,7 +70,7 @@ const PublicLayout = ({ children }) => {
         </main>
 
         <div className="mt-auto">
-          <Footer />
+          <Footer compact />
         </div>
       </div>
 
