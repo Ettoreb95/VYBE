@@ -162,20 +162,6 @@ const LeftSidebar = () => {
           </svg>
           <span className="font-medium hidden lg:block">{t('navbar.home')}</span>
         </Link>
-        <Link
-          to="/login"
-          className="flex items-center gap-3 px-4 py-3 rounded-[var(--radius-md)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all"
-        >
-          <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"
-            />
-          </svg>
-          <span className="font-medium hidden lg:block">{t('auth.login')}</span>
-        </Link>
       </nav>
     );
   }

@@ -18,20 +18,6 @@ const RightSidebar = ({ onlineUsers = [] }) => {
           <p className="text-sm text-[var(--text-secondary)] mb-4">
             {t('rightSidebar.newsSubtitle')}
           </p>
-          <div className="space-y-3">
-            <a
-              href="/signup"
-              className="block w-full text-center py-2 px-4 rounded-[var(--radius-full)] bg-[var(--accent)] text-[var(--text-on-accent)] font-bold hover:bg-[var(--accent-hover)] transition shadow-[var(--shadow-sm)]"
-            >
-              {t('auth.signup')}
-            </a>
-            <a
-              href="/login"
-              className="block w-full text-center py-2 px-4 rounded-[var(--radius-full)] border border-[var(--border-medium)] text-[var(--accent)] font-bold hover:bg-[var(--bg-hover)] transition"
-            >
-              {t('auth.login')}
-            </a>
-          </div>
         </div>
 
         <div className="text-xs text-[var(--text-muted)] px-2">
