@@ -24,26 +24,32 @@ const Footer = ({ compact = false }) => {
             <span className="text-[var(--text-secondary)] text-sm ml-2">&copy; {currentYear}</span>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <div className="flex flex-wrap items-center justify-center gap-y-2 text-sm text-[var(--text-secondary)]">
             <Link
               to="/privacy"
-              className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
+              className="transition-colors hover:text-[var(--accent)]"
               aria-label={t('footer.links.privacy')}
               title={t('footer.links.privacy')}
             >
               {t('footer.links.privacy')}
             </Link>
+            <span aria-hidden="true" className="px-2">
+              |
+            </span>
             <Link
               to="/terms"
-              className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
+              className="transition-colors hover:text-[var(--accent)]"
               aria-label={t('footer.links.terms')}
               title={t('footer.links.terms')}
             >
               {t('footer.links.terms')}
             </Link>
+            <span aria-hidden="true" className="px-2">
+              |
+            </span>
             <Link
               to="/contact"
-              className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors"
+              className="transition-colors hover:text-[var(--accent)]"
               aria-label={t('footer.links.contact')}
               title={t('footer.links.contact')}
             >
