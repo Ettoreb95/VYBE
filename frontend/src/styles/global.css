@@ -6,7 +6,7 @@
 :root {
   --header-height: 80px;
   --header-offset: calc(var(--header-height) + 0.75rem);
-  --mobile-nav-height: 88px;
+  --mobile-nav-height: var(--nav-height, 88px);
   --mobile-nav-offset: var(--mobile-nav-height);
   --cookie-banner-offset: 0px;
   --app-bottom-offset: calc(var(--mobile-nav-offset) + var(--cookie-banner-offset));
@@ -20,11 +20,17 @@
 body {
   min-height: 100vh;
   background: var(--bg-base);
+  background-image: var(--shell-overlay);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: var(--text-base);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard);
 }
 #root {
   min-height: 100vh;
@@ -48,6 +54,34 @@ textarea {
 img {
   display: block;
   max-width: 100%;
+}
+.glass-surface,
+.glass-elevated,
+.glass-shell {
+  position: relative;
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+.glass-surface {
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--card-radius);
+}
+.glass-elevated {
+  background: var(--glass-elevated);
+  box-shadow: var(--glass-shadow-strong);
+  border-radius: var(--panel-radius);
+}
+.glass-shell {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--panel-radius);
+}
+.content-width {
+  width: min(100%, var(--content-max-width));
 }
 ::placeholder {
   color: var(--text-muted);

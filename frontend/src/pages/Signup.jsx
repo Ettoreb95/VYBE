@@ -244,19 +244,19 @@ const Signup = () => {
 
   const inputClassName = useMemo(
     () =>
-      'appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 resize-none leading-tight',
+      'appearance-none block w-full px-4 py-3 border border-[var(--glass-border)] bg-[var(--bg-elevated)]/95 placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[18px] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-[var(--shadow-sm)] transition-all duration-200 resize-none leading-tight',
     [],
   );
 
   const passwordFieldWrapperClassName = useMemo(
     () =>
-      'flex w-full items-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-sm transition-colors duration-200 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]',
+      'flex w-full items-center rounded-[18px] border border-[var(--glass-border)] bg-[var(--bg-elevated)]/95 shadow-[var(--shadow-sm)] transition-all duration-200 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]',
     [],
   );
 
   const passwordToggleClassName = useMemo(
     () =>
-      'mr-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+      'mr-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
     [],
   );
 
@@ -551,26 +551,56 @@ const Signup = () => {
 
   return (
     <>
-      <div className="space-y-2">
-        <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
-          Crea il tuo account
-        </p>
-        <h2 className="text-center text-3xl font-extrabold text-[var(--text-primary)]">
-          {t('auth.signup')}
-        </h2>
-        <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
-          {t('auth.hasAccount')}{' '}
-          <Link
-            to="/login"
-            className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]"
-          >
-            {t('auth.login')}
-          </Link>
-        </p>
+      <div className="space-y-5">
+        <div className="glass-surface px-4 py-4 sm:px-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                Crea il tuo account
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em] text-[var(--text-primary)]">
+                {t('auth.signup')}
+              </h2>
+              <p className="mt-3 max-w-[38ch] text-sm leading-6 text-[var(--text-secondary)]">
+                Entra in VYBE con una registrazione chiara e rigorosa, pensata per costruire il tuo
+                profilo senza frizioni.
+              </p>
+            </div>
+            <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:block">
+              Setup essenziale
+            </div>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            <div className="rounded-[16px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-3 text-xs text-[var(--text-secondary)]">
+              Dati base chiari
+            </div>
+            <div className="rounded-[16px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-3 text-xs text-[var(--text-secondary)]">
+              Credenziali robuste
+            </div>
+            <div className="rounded-[16px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-3 text-xs text-[var(--text-secondary)]">
+              Accesso pronto all’uso
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+            Registrazione guidata
+          </p>
+          <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
+            {t('auth.hasAccount')}{' '}
+            <Link
+              to="/login"
+              className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]"
+            >
+              {t('auth.login')}
+            </Link>
+          </p>
+        </div>
       </div>
 
       {(errorMessage || authStatus === 'failed') && (
-        <div className="bg-[var(--error-soft)] border-l-4 border-[var(--error)] p-4 mb-4 mt-4 rounded-r-[var(--radius-md)]">
+        <div className="mt-5 rounded-[20px] border border-[var(--error-soft)] bg-[var(--error-soft)]/70 p-4 shadow-[var(--shadow-sm)]">
           <div className="flex">
             <div className="flex-shrink-0">
               <svg className="h-5 w-5 text-[var(--error)]" viewBox="0 0 20 20" fill="currentColor">
@@ -760,9 +790,13 @@ const Signup = () => {
                       setUsername(sugg);
                       setUsernameTouched(true);
                       setUsernameSuggestError('');
-                      setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.username;
+                        return next;
+                      });
                     }}
-                    className="px-2 py-1 text-xs rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                    className="rounded-[16px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-all hover:-translate-y-0.5 hover:bg-[var(--bg-hover)]"
                     disabled={authStatus === 'loading'}
                   >
                     {sugg}
@@ -884,9 +918,12 @@ const Signup = () => {
           <button
             type="submit"
             disabled={authStatus === 'loading'}
-            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)] cursor-not-allowed' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
+            className={`group relative flex w-full justify-center overflow-hidden rounded-[18px] border border-transparent px-4 py-4 text-sm font-bold text-[var(--text-on-accent)] shadow-[var(--shadow-card)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)] cursor-not-allowed' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
           >
-            {authStatus === 'loading' ? t('common.loading') : t('auth.signup')}
+            <span className="absolute inset-0" style={{ backgroundImage: 'var(--accent-sheen)' }} />
+            <span className="relative">
+              {authStatus === 'loading' ? t('common.loading') : t('auth.signup')}
+            </span>
           </button>
         </div>
       </form>

@@ -21,76 +21,133 @@ const BottomNav = () => {
     : isDemoMode
       ? 7
       : unreadTotalFromStore;
+  const favoritesTotalFromStore = useSelector((s) => {
+    const topicCount = Array.isArray(s.favorites?.topics) ? s.favorites.topics.length : 0;
+    const bookmarkCount = Array.isArray(s.bookmarks?.items) ? s.bookmarks.items.length : 0;
+    return topicCount + bookmarkCount;
+  });
   const hasUnreadMessages = unreadTotal > 0;
+  const hasFavorites = favoritesTotalFromStore > 0;
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (matcher) => matcher(location.pathname);
 
   if (!currentUser) return null;
 
   const navItems = [
-    { label: t('navbar.home'), path: '/', icon: Home },
-    { label: t('navbar.explore'), path: '/explore', icon: Compass },
-    { label: t('navbar.messages'), path: '/messages', icon: MessageCircle },
-    { label: t('navbar.favorites'), path: '/favorites', icon: Bookmark },
-    { label: t('navbar.topics'), path: '/topics', icon: Hash },
-    { label: t('navbar.profile'), path: `/profile/${currentUser.username}`, icon: User },
-    // Menu item could open a drawer or navigate to a menu page. For now let's link to settings or just show the icon.
-    // In a real app, this might open a sheet. I'll link to Settings for now.
-    { label: t('navbar.menu'), path: '/settings', icon: Menu },
+    {
+      label: t('navbar.home'),
+      path: '/',
+      icon: Home,
+      match: (path) => path === '/' || path.startsWith('/feed'),
+    },
+    {
+      label: t('navbar.explore'),
+      path: '/explore',
+      icon: Compass,
+      match: (path) => path.startsWith('/explore'),
+    },
+    {
+      label: t('navbar.messages'),
+      path: '/messages',
+      icon: MessageCircle,
+      match: (path) => path.startsWith('/messages'),
+    },
+    {
+      label: t('navbar.favorites'),
+      path: '/favorites',
+      icon: Bookmark,
+      match: (path) => path.startsWith('/favorites'),
+    },
+    {
+      label: t('navbar.topics'),
+      path: '/topics',
+      icon: Hash,
+      match: (path) => path.startsWith('/topics'),
+    },
+    {
+      label: t('navbar.profile'),
+      path: `/profile/${currentUser.username}`,
+      icon: User,
+      match: (path) => path.startsWith('/profile'),
+    },
+    {
+      label: t('navbar.menu'),
+      path: '/settings',
+      icon: Menu,
+      match: (path) => path.startsWith('/settings'),
+    },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md pb-safe md:hidden sm:px-4">
-      <ul className="mx-auto flex w-full max-w-[720px] items-stretch justify-between gap-1.5">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.path);
-          const isMessages = item.path === '/messages';
-          return (
-            <li key={item.label} className="flex min-w-0 flex-1">
-              <Link
-                to={item.path}
-                className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-center transition-all duration-200 ${
-                  active
-                    ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                }`}
-                aria-label={
-                  isMessages && hasUnreadMessages ? `${item.label} (${unreadTotal})` : item.label
-                }
-              >
-                {isMessages ? (
-                  <span className="relative">
-                    <Icon
-                      size={20}
-                      strokeWidth={active ? 2.5 : 2}
-                      fill={hasUnreadMessages ? 'currentColor' : 'none'}
-                      className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
-                    />
+    <nav className="fixed bottom-2 left-1/2 z-40 w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 md:hidden sm:bottom-3 sm:w-[calc(100%-1.5rem)]">
+      <div className="glass-shell pb-safe px-2 py-2">
+        <ul className="mx-auto flex w-full items-stretch justify-between gap-1.5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.match);
+            const isMessages = item.path === '/messages';
+            const isFavorites = item.path === '/favorites';
+            return (
+              <li key={item.label} className="flex min-w-0 flex-1">
+                <Link
+                  to={item.path}
+                  className={`group flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-[calc(var(--card-radius)-6px)] border px-1 py-2.5 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)] ${
+                    active
+                      ? 'border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
+                      : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)]/75 hover:text-[var(--text-primary)]'
+                  }`}
+                  aria-label={
+                    isMessages && hasUnreadMessages ? `${item.label} (${unreadTotal})` : item.label
+                  }
+                >
+                  {isMessages ? (
                     <span
-                      aria-hidden={!hasUnreadMessages}
-                      className={`absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[9px] font-bold text-white transition-transform transition-opacity duration-200 ease-out origin-center pointer-events-none ${
-                        hasUnreadMessages ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                      className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-200 ${
+                        active
+                          ? 'border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] group-hover:border-[var(--glass-border)]'
                       }`}
                     >
-                      {unreadTotal > 99 ? '99+' : unreadTotal}
+                      <Icon
+                        size={18}
+                        strokeWidth={active ? 2.35 : 2.1}
+                        fill={hasUnreadMessages ? 'currentColor' : 'none'}
+                        className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
+                      />
+                      <span
+                        aria-hidden={!hasUnreadMessages}
+                        className={`absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[9px] font-bold text-[var(--text-on-accent)] transition-transform transition-opacity duration-200 ease-out origin-center pointer-events-none ${
+                          hasUnreadMessages ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                        }`}
+                      >
+                        {unreadTotal > 99 ? '99+' : unreadTotal}
+                      </span>
                     </span>
+                  ) : (
+                    <span
+                      className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-200 ${
+                        active
+                          ? 'border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] group-hover:border-[var(--glass-border)]'
+                      }`}
+                    >
+                      <Icon
+                        size={18}
+                        strokeWidth={active ? 2.35 : 2.1}
+                        fill={isFavorites && hasFavorites ? 'currentColor' : 'none'}
+                        className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
+                      />
+                    </span>
+                  )}
+                  <span className="max-w-full truncate text-[10px] font-medium leading-none tracking-tight max-[380px]:hidden">
+                    {item.label}
                   </span>
-                ) : (
-                  <Icon
-                    size={20}
-                    strokeWidth={active ? 2.5 : 2}
-                    className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
-                  />
-                )}
-                <span className="max-w-full truncate text-[10px] font-medium leading-none tracking-tight max-[380px]:hidden">
-                  {item.label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 };

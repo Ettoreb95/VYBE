@@ -21,19 +21,16 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
   return (
     <div
       onClick={handleClick}
-      className={`${className} group relative w-full cursor-pointer rounded-xl border border-[rgba(0,0,0,0.06)] bg-white p-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] sm:p-5`}
+      className={`${className} glass-surface group relative w-full cursor-pointer overflow-hidden p-4 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)] sm:p-5`}
     >
-      {/* Badge - Position Absolute */}
-      <div className="absolute top-3 right-3 bg-[rgba(0,0,0,0.05)] dark:bg-[rgba(255,255,255,0.1)] px-2 py-1 rounded text-[10px] font-medium text-[var(--text-secondary)] z-10 pointer-events-none">
+      <div className="pointer-events-none absolute right-4 top-4 z-10 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)] shadow-[var(--shadow-sm)]">
         Solo visualizzazione
       </div>
 
-      <div className="flex flex-col gap-3">
-        {/* Header: Author + Timestamp */}
-        {/* Added padding-right to avoid overlap with the absolute badge */}
-        <div className="flex items-center gap-3 pr-24 sm:pr-28">
+      <div className="flex flex-col gap-3.5">
+        <div className="flex items-start gap-3.5 pr-28 sm:pr-32">
           <div
-            className="rounded-full overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 border border-[var(--border-subtle)]"
+            className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]"
             style={avatarSizeStyle}
           >
             {author.avatar ? (
@@ -44,51 +41,57 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
                 style={{ width: '100%', height: '100%' }}
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-xs font-bold text-[var(--text-secondary)]">
+              <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-[var(--text-secondary)]">
                 {author.username[0]?.toUpperCase() || '?'}
               </div>
             )}
           </div>
-          <span className="font-medium text-sm text-[var(--text-primary)] truncate">
-            {author.username}
-          </span>
-          <span className="text-xs text-[var(--text-secondary)] ml-auto whitespace-nowrap">
-            {timestamp}
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                {author.username}
+              </span>
+              <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                {timestamp}
+              </span>
+            </div>
+            <div className="mt-1 text-xs text-[var(--text-secondary)]">Thread in sola lettura</div>
+          </div>
         </div>
 
-        {/* Title */}
-        <h3 className="mt-1 line-clamp-2 text-[17px] font-semibold leading-tight text-[var(--text-primary)] sm:text-[18px]">
+        <h3 className="line-clamp-2 text-[17px] font-semibold leading-tight text-[var(--text-primary)] sm:text-[18px]">
           {title}
         </h3>
 
-        {/* Excerpt */}
-        <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed line-clamp-3">
+        <p className="line-clamp-3 text-[15px] leading-7 text-[var(--text-primary)]/88">
           {excerpt}
         </p>
 
-        {/* Footer: Tags + Metrics */}
-        <div className="mt-1 flex flex-col gap-3 border-t border-transparent pt-2 sm:mt-2 sm:flex-row sm:items-center sm:justify-between">
-          {/* Tags */}
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="mt-1 flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             {tags &&
               tags.slice(0, 3).map((tag, index) => (
                 <span
                   key={index}
-                  className="px-3 py-1 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] text-[12px] font-medium"
+                  className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--accent)]"
                 >
                   #{tag}
                 </span>
               ))}
           </div>
 
-          {/* Metrics */}
-          <div className="ml-auto flex items-center gap-4 text-[13px] text-[var(--text-secondary)]">
-            <div className="flex items-center gap-1.5" title={`${metrics.views} visualizzazioni`}>
+          <div className="ml-auto flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+            <div
+              className="flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1.5 transition-all group-hover:border-[var(--glass-border)] group-hover:bg-[var(--bg-elevated)]"
+              title={`${metrics.views} visualizzazioni`}
+            >
               <Eye size={16} />
               <span>{metrics.views}</span>
             </div>
-            <div className="flex items-center gap-1.5" title={`${metrics.replies} risposte`}>
+            <div
+              className="flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1.5 transition-all group-hover:border-[var(--glass-border)] group-hover:bg-[var(--bg-elevated)]"
+              title={`${metrics.replies} risposte`}
+            >
               <MessageCircle size={16} />
               <span>{metrics.replies}</span>
             </div>

@@ -147,19 +147,19 @@ const LoginPage = () => {
 
   const inputClassName = useMemo(
     () =>
-      'appearance-none block w-full px-3 py-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[var(--radius-md)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-sm transition-colors duration-200 resize-none leading-tight',
+      'appearance-none block w-full px-4 py-3 border border-[var(--glass-border)] bg-[var(--bg-elevated)]/95 placeholder-[var(--text-secondary)] text-[var(--text-primary)] rounded-[18px] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] sm:text-sm shadow-[var(--shadow-sm)] transition-all duration-200 resize-none leading-tight',
     [],
   );
 
   const passwordFieldWrapperClassName = useMemo(
     () =>
-      'flex w-full items-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-sm transition-colors duration-200 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]',
+      'flex w-full items-center rounded-[18px] border border-[var(--glass-border)] bg-[var(--bg-elevated)]/95 shadow-[var(--shadow-sm)] transition-all duration-200 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]',
     [],
   );
 
   const passwordToggleClassName = useMemo(
     () =>
-      'mr-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
+      'mr-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--bg-surface)] text-[var(--accent)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-70',
     [],
   );
 
@@ -225,26 +225,45 @@ const LoginPage = () => {
 
   return (
     <>
-      <div className="space-y-2">
-        <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
-          Bentornato
-        </p>
-        <h2 className="text-center text-3xl font-extrabold text-[var(--text-primary)]">
-          {t('auth.login')}
-        </h2>
-        <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
-          {t('auth.noAccount')}{' '}
-          <Link
-            to="/signup"
-            className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]"
-          >
-            {t('auth.signup')}
-          </Link>
-        </p>
+      <div className="space-y-5">
+        <div className="glass-surface px-4 py-4 sm:px-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                Bentornato
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em] text-[var(--text-primary)]">
+                {t('auth.login')}
+              </h2>
+              <p className="mt-3 max-w-[34ch] text-sm leading-6 text-[var(--text-secondary)]">
+                Accedi a un ambiente ordinato, rapido e sicuro, con un flusso pulito pensato per
+                iniziare subito.
+              </p>
+            </div>
+            <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:block">
+              Secure entry
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+            Accesso rapido
+          </p>
+          <p className="text-center text-sm text-[var(--text-secondary)]">
+            {t('auth.noAccount')}{' '}
+            <Link
+              to="/signup"
+              className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]"
+            >
+              {t('auth.signup')}
+            </Link>
+          </p>
+        </div>
       </div>
 
       {(authStatus === 'failed' || localErrorKey) && (
-        <div className="bg-[var(--error-soft)] border-l-4 border-[var(--error)] p-4 mb-4 mt-4 rounded-r-[var(--radius-md)]">
+        <div className="mt-5 rounded-[20px] border border-[var(--error-soft)] bg-[var(--error-soft)]/70 p-4 shadow-[var(--shadow-sm)]">
           <div className="flex">
             <div className="flex-shrink-0">
               <svg className="h-5 w-5 text-[var(--error)]" viewBox="0 0 20 20" fill="currentColor">
@@ -331,7 +350,7 @@ const LoginPage = () => {
             <button
               type="button"
               onClick={() => setRememberMe((v) => !v)}
-              className="w-5 h-5 inline-flex items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+              className="inline-flex h-5 w-5 items-center justify-center rounded border border-[var(--glass-border)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
               aria-pressed={rememberMe}
               aria-label={t('auth.rememberMe')}
             >
@@ -355,9 +374,12 @@ const LoginPage = () => {
           <button
             type="submit"
             disabled={authStatus === 'loading'}
-            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-[var(--radius-md)] text-white shadow-[var(--shadow-sm)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
+            className={`group relative flex w-full justify-center overflow-hidden rounded-[18px] border border-transparent px-4 py-4 text-sm font-bold text-[var(--text-on-accent)] shadow-[var(--shadow-card)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
           >
-            {authStatus === 'loading' ? t('common.loading') : t('auth.login')}
+            <span className="absolute inset-0" style={{ backgroundImage: 'var(--accent-sheen)' }} />
+            <span className="relative">
+              {authStatus === 'loading' ? t('common.loading') : t('auth.login')}
+            </span>
           </button>
 
           {isDev && (
@@ -374,7 +396,7 @@ const LoginPage = () => {
               <button
                 type="button"
                 onClick={handleDemoLogin}
-                className="w-full flex justify-center py-3 px-4 border border-[var(--border-subtle)] text-sm font-bold rounded-[var(--radius-md)] text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] shadow-[var(--shadow-sm)] transition-all duration-200"
+                className="flex w-full justify-center rounded-[18px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-4 text-sm font-bold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-hover)] hover:shadow-[var(--shadow-hover)]"
               >
                 {t('auth.guestAccess')}
               </button>

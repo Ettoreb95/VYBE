@@ -105,7 +105,7 @@ const PostFeed = ({
                                 px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors
                                 ${
                                   feedType === item.id
-                                    ? 'bg-[var(--accent)] text-white shadow-sm'
+                                    ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
                                     : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
                                 }
                             `}

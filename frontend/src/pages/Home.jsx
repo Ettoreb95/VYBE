@@ -169,37 +169,50 @@ const Home = () => {
   }, [loadInitial]);
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-3 py-4 sm:px-4 lg:px-0 lg:py-6" ref={listRef}>
+    <div className="mx-auto w-full px-2 py-3 sm:px-0 sm:py-4 lg:py-5" ref={listRef}>
       <div
-        className="flex min-w-0 flex-col gap-[var(--feed-gap)] rounded-[var(--radius-xl)] p-0 transition-all duration-200 ease-in-out sm:p-[var(--feed-padding)]"
+        className="content-width mx-auto flex min-w-0 flex-col gap-4 transition-all duration-300 ease-in-out sm:gap-5"
         style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
       >
+        <div className="glass-surface overflow-hidden px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
+                Feed Live
+              </div>
+              <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
+                Conversazioni in primo piano
+              </div>
+            </div>
+            <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+              {isPreviewHome ? 'Modalita preview' : 'Aggiornamento continuo'}
+            </div>
+          </div>
+        </div>
+
         {currentUser && <CreatePost />}
 
         {isRefreshingPull && (
-          <div className="flex items-center gap-2 text-[var(--text-secondary)] text-sm justify-center py-2">
-            <div className="w-4 h-4 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+          <div className="glass-surface flex items-center justify-center gap-2 py-2.5 text-sm text-[var(--text-secondary)]">
+            <div className="h-4 w-4 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
             <span>Aggiornamento...</span>
           </div>
         )}
 
         {initialLoading ? (
-          <div className="flex flex-col gap-[var(--feed-gap)]">
+          <div className="flex flex-col gap-4 sm:gap-5">
             {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="feed-item bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-4"
-              >
+              <div key={i} className="feed-item glass-surface p-4 sm:p-5">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-[var(--bg-elevated)] animate-pulse" />
+                  <div className="h-11 w-11 rounded-full bg-[var(--bg-elevated)] animate-pulse" />
                   <div className="flex-1">
-                    <div className="h-3 w-24 bg-[var(--bg-elevated)] rounded animate-pulse" />
+                    <div className="h-3 w-24 rounded bg-[var(--bg-elevated)] animate-pulse" />
                   </div>
                 </div>
-                <div className="mt-4 space-y-2">
-                  <div className="h-3 w-[90%] bg-[var(--bg-elevated)] rounded animate-pulse" />
-                  <div className="h-3 w-[70%] bg-[var(--bg-elevated)] rounded animate-pulse" />
-                  <div className="h-48 w-full bg-[var(--bg-elevated)] rounded animate-pulse" />
+                <div className="mt-5 space-y-2.5">
+                  <div className="h-3 w-[90%] rounded bg-[var(--bg-elevated)] animate-pulse" />
+                  <div className="h-3 w-[72%] rounded bg-[var(--bg-elevated)] animate-pulse" />
+                  <div className="h-52 w-full rounded-[var(--card-radius)] bg-[var(--bg-elevated)] animate-pulse" />
                 </div>
               </div>
             ))}

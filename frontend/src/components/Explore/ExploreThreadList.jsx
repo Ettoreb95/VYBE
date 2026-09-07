@@ -46,6 +46,14 @@ const ExploreThreadList = ({
     { id: 'trending', label: t('explore.filters.trending') },
     { id: 'people', label: t('explore.people') },
   ];
+  const filterBarClassName =
+    'glass-surface mb-4 flex items-center justify-start gap-2 overflow-x-auto px-2 py-2 scrollbar-hide md:justify-center';
+  const filterButtonClassName = (active) =>
+    `whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-medium transition-all duration-200 ease-out sm:px-5 ${
+      active
+        ? 'border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
+        : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:-translate-y-0.5 hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)]/80 hover:text-[var(--text-primary)] hover:shadow-[var(--shadow-sm)]'
+    }`;
 
   // Infinite scroll logic
   const lastThreadElementRef = useCallback(
@@ -74,12 +82,26 @@ const ExploreThreadList = ({
 
   // Use full threads array directly if onLoadMore is provided
   const visibleThreads = threads;
-  const filterBarClassName =
-    'mb-3 flex items-center justify-start gap-2 overflow-x-auto py-1 scrollbar-hide md:justify-center';
 
   if (activeFilter === 'people') {
     return (
-      <div className="mx-auto w-full max-w-4xl bg-transparent px-0 sm:px-1">
+      <div className="mx-auto w-full bg-transparent px-0">
+        <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                Explore
+              </div>
+              <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
+                Persone e thread da seguire
+              </div>
+            </div>
+            <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+              Curated discovery
+            </div>
+          </div>
+        </div>
+
         <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
           {filters.map((filter) => (
             <button
@@ -88,13 +110,7 @@ const ExploreThreadList = ({
               onClick={() => handleFilterClick(filter.id)}
               role="tab"
               aria-selected={activeFilter === filter.id}
-              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 ease-out sm:px-5
-                                ${
-                                  activeFilter === filter.id
-                                    ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
-                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
-                                }
-                            `}
+              className={filterButtonClassName(activeFilter === filter.id)}
             >
               {filter.label}
             </button>
@@ -120,9 +136,25 @@ const ExploreThreadList = ({
   // Empty State
   if (!threads || threads.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-0 sm:px-1">
+      <div className="mx-auto w-full px-0">
+        <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                Explore
+              </div>
+              <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
+                Scopri conversazioni da seguire
+              </div>
+            </div>
+            <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+              Feed secondario
+            </div>
+          </div>
+        </div>
+
         {/* Filter Section even if empty */}
-        <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide md:justify-center">
+        <div className={filterBarClassName}>
           {filters.map((filter) => (
             <button
               key={filter.id}
@@ -130,31 +162,28 @@ const ExploreThreadList = ({
               onClick={() => handleFilterClick(filter.id)}
               role="tab"
               aria-selected={activeFilter === filter.id}
-              className={`
-                                whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200
-                                ${
-                                  activeFilter === filter.id
-                                    ? 'bg-[var(--accent)] text-white shadow-sm'
-                                    : 'bg-transparent border border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] text-[var(--text-secondary)] hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]'
-                                }
-                            `}
+              className={filterButtonClassName(activeFilter === filter.id)}
             >
               {filter.label}
             </button>
           ))}
         </div>
 
-        <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
-          <div className="w-16 h-16 text-[var(--text-secondary)] mb-4 opacity-50">
+        <div className="glass-surface flex flex-col items-center justify-center px-4 py-10 text-center sm:px-6">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shadow-[var(--shadow-sm)]">
             <SearchX size={64} strokeWidth={1.5} />
           </div>
-          <p className="text-[16px] text-[var(--text-secondary)] font-medium mb-6">
+          <p className="mb-3 text-[16px] font-medium text-[var(--text-primary)]">
             {t('explore.empty.noNewThreads')}
+          </p>
+          <p className="mb-6 max-w-[34ch] text-sm leading-6 text-[var(--text-secondary)]">
+            Nessun risultato disponibile in questo momento. Cambia filtro o torna a For you per
+            riaprire il flusso di scoperta.
           </p>
           <button
             type="button"
             onClick={() => handleFilterClick('forYou')} // Reset to default or just trigger action
-            className="px-6 py-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium hover:bg-[var(--bg-hover)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-1"
+            className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-5 py-2 text-sm font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-hover)] hover:shadow-[var(--shadow-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-1"
           >
             {t('explore.empty.changeFilters')}
           </button>
@@ -164,7 +193,23 @@ const ExploreThreadList = ({
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl bg-transparent px-0 sm:px-1">
+    <div className="mx-auto w-full bg-transparent px-0">
+      <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
+              Explore
+            </div>
+            <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
+              Scopri thread e persone rilevanti
+            </div>
+          </div>
+          <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            Discovery layer
+          </div>
+        </div>
+      </div>
+
       {/* Filter Section */}
       <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
         {filters.map((filter) => (
@@ -174,13 +219,7 @@ const ExploreThreadList = ({
             onClick={() => handleFilterClick(filter.id)}
             role="tab"
             aria-selected={activeFilter === filter.id}
-            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 ease-out sm:px-5
-                                ${
-                                  activeFilter === filter.id
-                                    ? 'bg-[var(--accent)] text-white shadow-md transform scale-[1.02]'
-                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent'
-                                }
-                            `}
+            className={filterButtonClassName(activeFilter === filter.id)}
           >
             {filter.label}
           </button>
@@ -188,7 +227,7 @@ const ExploreThreadList = ({
       </div>
 
       {/* Thread List Grid */}
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4 sm:gap-5">
         {visibleThreads.map((thread, index) => {
           if (index === visibleThreads.length - 1) {
             return (
@@ -204,7 +243,7 @@ const ExploreThreadList = ({
 
       {/* Loading Indicator for Infinite Scroll */}
       {(isLoadingMore || isExternalLoading) && (
-        <div className="flex justify-center py-6">
+        <div className="glass-surface flex justify-center py-4">
           <Loader className="animate-spin text-[var(--accent)]" size={24} />
         </div>
       )}

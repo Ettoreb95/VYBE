@@ -1,10 +1,64 @@
 :root,
 [data-theme='light'] {
-  /* LIGHT MODE (nuovo) — palette vaniglia - DEFAULT */
-  --bg-base: #fff8e7;
-  --bg-surface: #fffbf0;
-  --bg-elevated: #ffffff;
-  --bg-hover: #f5f0e1;
+  /* LIGHT MODE — premium glass palette */
+  --bg-base: #f7efdf;
+  --glass-surface: rgba(255, 251, 243, 0.72);
+  --glass-elevated: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --glass-shadow:
+    0 18px 44px rgba(124, 88, 56, 0.14), 0 6px 18px rgba(124, 88, 56, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --glass-shadow-strong:
+    0 28px 64px rgba(124, 88, 56, 0.18), 0 10px 24px rgba(124, 88, 56, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --glass-blur: 22px;
+  --shell-overlay:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.55), transparent 34%),
+    radial-gradient(circle at top right, rgba(255, 244, 229, 0.44), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0));
+  --surface-hero-gradient: linear-gradient(
+    135deg,
+    rgba(139, 90, 60, 0.14),
+    rgba(255, 255, 255, 0.48)
+  );
+  --surface-hero-sheen: radial-gradient(
+    circle at top left,
+    rgba(255, 255, 255, 0.42),
+    transparent 42%
+  );
+  --accent-sheen: radial-gradient(circle at top left, rgba(255, 255, 255, 0.24), transparent 40%);
+  --auth-ambient-overlay:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.4), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(139, 90, 60, 0.12), transparent 24%);
+  --auth-hero-gradient: linear-gradient(145deg, rgba(139, 90, 60, 0.94), rgba(88, 56, 38, 0.92));
+  --auth-hero-atmosphere:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.24), transparent 28%),
+    radial-gradient(circle at 80% 18%, rgba(255, 255, 255, 0.12), transparent 22%),
+    radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.08), transparent 24%);
+  --auth-content-overlay: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0.08)
+  );
+  --auth-hero-surface: rgba(255, 255, 255, 0.1);
+  --auth-hero-surface-strong: rgba(255, 255, 255, 0.12);
+  --auth-hero-surface-contrast: rgba(0, 0, 0, 0.1);
+  --auth-hero-border: rgba(255, 255, 255, 0.14);
+  --auth-hero-border-soft: rgba(255, 255, 255, 0.12);
+  --auth-hero-chip-border: rgba(255, 255, 255, 0.16);
+  --auth-hero-text: rgba(255, 255, 255, 1);
+  --auth-hero-text-strong: rgba(255, 255, 255, 0.92);
+  --auth-hero-text-soft: rgba(255, 255, 255, 0.78);
+  --auth-hero-text-muted: rgba(255, 255, 255, 0.6);
+  --auth-hero-text-faint: rgba(255, 255, 255, 0.58);
+  --nav-height: 88px;
+  --panel-radius: 24px;
+  --card-radius: 20px;
+  --content-max-width: 720px;
+
+  --bg-surface: var(--glass-surface);
+  --bg-elevated: var(--glass-elevated);
+  --bg-hover: rgba(255, 247, 236, 0.78);
 
   --accent: #8b5a3c;
   --accent-soft: rgba(139, 90, 60, 0.15);
@@ -16,14 +70,14 @@
   --text-on-accent: #ffffff;
 
   --border-subtle: rgba(45, 40, 33, 0.08);
-  --border-medium: rgba(45, 40, 33, 0.15);
-  --border-strong: rgba(45, 40, 33, 0.25);
+  --border-medium: rgba(45, 40, 33, 0.14);
+  --border-strong: rgba(45, 40, 33, 0.24);
   --border: var(--border-subtle);
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-card: 0 1px 3px rgba(139, 90, 60, 0.08), 0 0 0 1px var(--border-subtle);
-  --shadow-modal: 0 24px 48px rgba(139, 90, 60, 0.12), 0 0 0 1px var(--border-medium);
-  --shadow-hover: 0 4px 12px rgba(139, 90, 60, 0.15);
+  --shadow-sm: 0 2px 6px rgba(124, 88, 56, 0.08);
+  --shadow-card: var(--glass-shadow);
+  --shadow-modal: var(--glass-shadow-strong);
+  --shadow-hover: 0 18px 38px rgba(124, 88, 56, 0.16);
 
   /* SEMANTIC COLORS — Feedback */
   --success: #10b981; /* Emerald 500 */
@@ -63,9 +117,9 @@
   --text-2xl: calc(24px * var(--font-scale, 1));
 
   /* RAGGI */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-full: 9999px;
 
   /* MOTION */
@@ -78,7 +132,7 @@
   --primary: var(--accent);
   --accent-primary: var(--accent);
   --bg-app: var(--bg-base);
-  --bg-card: var(--bg-surface);
+  --bg-card: var(--glass-surface);
   --bg-input: var(--bg-elevated);
   --bg-tooltip: var(--bg-elevated);
   --bg-disabled: rgba(45, 40, 33, 0.05);
@@ -110,11 +164,65 @@ html:lang(zh-CN) {
 }
 
 [data-theme='dark'] {
-  /* BACKGROUNDS — strati profondi */
-  --bg-base: #0a0a0b; /* sfondo primario, quasi nero */
-  --bg-surface: #111113; /* card/panel */
-  --bg-elevated: #1a1a1e; /* modal/dropdown */
-  --bg-hover: #222228; /* stato hover */
+  /* DARK MODE — premium glass palette */
+  --bg-base: #09090b;
+  --glass-surface: rgba(22, 22, 28, 0.72);
+  --glass-elevated: rgba(30, 30, 38, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.38), 0 8px 24px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow-strong:
+    0 30px 70px rgba(0, 0, 0, 0.52), 0 12px 28px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --glass-blur: 24px;
+  --shell-overlay:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.06), transparent 32%),
+    radial-gradient(circle at top right, rgba(139, 90, 60, 0.12), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0));
+  --surface-hero-gradient: linear-gradient(
+    135deg,
+    rgba(139, 90, 60, 0.16),
+    rgba(255, 255, 255, 0.08)
+  );
+  --surface-hero-sheen: radial-gradient(
+    circle at top left,
+    rgba(255, 255, 255, 0.12),
+    transparent 42%
+  );
+  --accent-sheen: radial-gradient(circle at top left, rgba(255, 255, 255, 0.18), transparent 40%);
+  --auth-ambient-overlay:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.08), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(139, 90, 60, 0.16), transparent 24%);
+  --auth-hero-gradient: linear-gradient(145deg, rgba(72, 46, 32, 0.96), rgba(27, 20, 18, 0.96));
+  --auth-hero-atmosphere:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12), transparent 28%),
+    radial-gradient(circle at 80% 18%, rgba(255, 255, 255, 0.08), transparent 22%),
+    radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.05), transparent 24%);
+  --auth-content-overlay: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.02)
+  );
+  --auth-hero-surface: rgba(255, 255, 255, 0.08);
+  --auth-hero-surface-strong: rgba(255, 255, 255, 0.1);
+  --auth-hero-surface-contrast: rgba(0, 0, 0, 0.16);
+  --auth-hero-border: rgba(255, 255, 255, 0.14);
+  --auth-hero-border-soft: rgba(255, 255, 255, 0.1);
+  --auth-hero-chip-border: rgba(255, 255, 255, 0.16);
+  --auth-hero-text: rgba(255, 255, 255, 1);
+  --auth-hero-text-strong: rgba(255, 255, 255, 0.92);
+  --auth-hero-text-soft: rgba(255, 255, 255, 0.78);
+  --auth-hero-text-muted: rgba(255, 255, 255, 0.6);
+  --auth-hero-text-faint: rgba(255, 255, 255, 0.58);
+  --nav-height: 88px;
+  --panel-radius: 24px;
+  --card-radius: 20px;
+  --content-max-width: 720px;
+
+  --bg-surface: var(--glass-surface);
+  --bg-elevated: var(--glass-elevated);
+  --bg-hover: rgba(38, 38, 46, 0.82);
 
   /* ACCENT — un colore solo, coerente */
   --accent: #8b5a3c;
@@ -129,21 +237,21 @@ html:lang(zh-CN) {
 
   /* BORDI */
   --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-medium: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.15);
+  --border-medium: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.16);
   --border: var(--border-subtle);
 
   /* ELEVAZIONE tramite shadow */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-subtle);
-  --shadow-modal: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-medium);
-  --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.18);
+  --shadow-card: var(--glass-shadow);
+  --shadow-modal: var(--glass-shadow-strong);
+  --shadow-hover: 0 18px 40px rgba(0, 0, 0, 0.32);
 
   /* COMPATIBILITY TOKENS — dark theme aliases */
   --primary: var(--accent);
   --accent-primary: var(--accent);
   --bg-app: var(--bg-base);
-  --bg-card: var(--bg-surface);
+  --bg-card: var(--glass-surface);
   --bg-input: var(--bg-elevated);
   --bg-tooltip: var(--bg-elevated);
   --bg-disabled: rgba(255, 255, 255, 0.06);

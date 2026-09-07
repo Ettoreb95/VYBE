@@ -312,10 +312,10 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div
-        className={`bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-2xl w-full flex flex-col border border-[var(--border-subtle)] overflow-hidden transition-all duration-300 ease-in-out ${isThreadMode ? 'max-w-3xl min-h-[600px]' : 'max-w-lg'}`}
+        className={`glass-elevated w-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${isThreadMode ? 'max-w-3xl min-h-[600px]' : 'max-w-lg'}`}
       >
         {/* Header */}
-        <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/85 p-4">
           <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
             <CurrentTopicIcon className="w-5 h-5 text-[var(--accent)]" />
             {t('feed.createPost')}
@@ -588,7 +588,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                     setLinkPreview(null);
                     setIsMediaExpanded(false);
                   }}
-                  className="absolute top-2 right-2 z-10 bg-black/50 hover:bg-black/70 text-white p-1 rounded-full transition-colors"
+                  className="absolute top-2 right-2 z-10 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)]/90 p-1 text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--bg-hover)]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -734,7 +734,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                   createStatus === 'loading'
                     ? 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-wait'
                     : (content.trim() || file || mediaLink) && !isOverLimit
-                      ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] hover:shadow-md'
+                      ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)] hover:shadow-md'
                       : 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-not-allowed'
                 }`}
               >
@@ -776,11 +776,25 @@ const CreatePost = () => {
 
   return (
     <>
-      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 min-h-[92px]">
+      <div className="glass-shell overflow-hidden px-4 py-4 sm:px-5 sm:py-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
+              Composer
+            </div>
+            <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
+              Apri un nuovo thread
+            </div>
+          </div>
+          <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:block">
+            Insight, media, sondaggi
+          </div>
+        </div>
+
         <div className="flex items-center gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="flex-shrink-0">
-            <div className="h-12 w-12 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-elevated)]">
+            <div className="h-12 w-12 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]">
               {currentUser.profileImage ? (
                 <img
                   src={currentUser.profileImage}
@@ -799,35 +813,35 @@ const CreatePost = () => {
           <div className="flex-1">
             <button
               onClick={() => setIsModalOpen(true)}
-              className="w-full bg-[var(--accent)] text-white rounded-[var(--radius-full)] h-12 px-6 flex items-center justify-center text-center hover:bg-[var(--accent-hover)] transition-all shadow-md group focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="group relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-[calc(var(--panel-radius)-4px)] border border-[var(--glass-border)] px-4 py-4 text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-base)] disabled:opacity-50 disabled:cursor-not-allowed sm:px-5"
+              style={{ backgroundImage: 'var(--surface-hero-gradient)' }}
               aria-label={t('feed.createPost')}
             >
-              <span className="font-medium text-lg">{t('feed.newThread')}</span>
+              <span
+                className="absolute inset-0 opacity-80"
+                style={{ backgroundImage: 'var(--surface-hero-sheen)' }}
+              ></span>
+              <span className="relative flex min-w-0 items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--accent)] shadow-[var(--shadow-sm)]">
+                  <MessageSquare className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                    Nuovo Thread
+                  </span>
+                  <span className="block truncate text-lg font-semibold text-[var(--text-primary)]">
+                    {t('feed.newThread')}
+                  </span>
+                  <span className="hidden text-sm text-[var(--text-secondary)] sm:block">
+                    Condividi un pensiero, una fonte o una direzione.
+                  </span>
+                </span>
+              </span>
 
-              <div className="hidden" aria-hidden="true" tabIndex="-1">
-                <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20 transition-colors">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  <span className="text-sm font-medium hidden sm:inline">{t('feed.media')}</span>
-                </div>
-                <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20 transition-colors">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                    />
-                  </svg>
-                  <span className="text-sm font-medium hidden sm:inline">{t('feed.topic')}</span>
-                </div>
-              </div>
+              <span className="relative flex shrink-0 items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-transform duration-200 group-hover:translate-x-0.5">
+                <Plus className="h-4 w-4 text-[var(--accent)]" />
+                <span className="hidden sm:inline">Crea</span>
+              </span>
             </button>
           </div>
         </div>
