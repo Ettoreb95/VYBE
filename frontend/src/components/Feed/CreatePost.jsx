@@ -776,7 +776,7 @@ const CreatePost = () => {
 
   return (
     <>
-      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 mb-6 min-h-[92px]">
+      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] border border-[var(--border-subtle)] p-4 min-h-[92px]">
         <div className="flex items-center gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="flex-shrink-0">
@@ -799,7 +799,7 @@ const CreatePost = () => {
           <div className="flex-1">
             <button
               onClick={() => setIsModalOpen(true)}
-              className="w-full bg-[var(--accent)] text-white rounded-[var(--radius-full)] h-12 px-6 flex items-center justify-between hover:bg-[var(--accent-hover)] transition-all shadow-md group focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-[var(--accent)] text-white rounded-[var(--radius-full)] h-12 px-6 flex items-center justify-center text-center hover:bg-[var(--accent-hover)] transition-all shadow-md group focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
               aria-label={t('feed.createPost')}
             >
               <span className="font-medium text-lg">{t('feed.newThread')}</span>

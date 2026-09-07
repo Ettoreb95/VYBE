@@ -40,17 +40,17 @@ const BottomNav = () => {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md pb-safe md:hidden">
-      <ul className="mx-auto flex max-w-2xl items-stretch gap-1 overflow-x-auto scrollbar-hide">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md pb-safe md:hidden sm:px-4">
+      <ul className="mx-auto flex w-full max-w-[720px] items-stretch justify-between gap-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
           const isMessages = item.path === '/messages';
           return (
-            <li key={item.label} className="flex min-w-[4rem] flex-1">
+            <li key={item.label} className="flex min-w-0 flex-1">
               <Link
                 to={item.path}
-                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-xl px-1.5 py-2 text-center transition-all duration-200 ${
+                className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-center transition-all duration-200 ${
                   active
                     ? 'bg-[var(--accent)] text-[var(--text-on-accent)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
