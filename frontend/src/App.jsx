@@ -21,6 +21,7 @@ import PublicLayout from './components/Layout/PublicLayout';
 import SimpleLayout from './components/Layout/SimpleLayout';
 import ErrorBoundary from './components/ErrorBoundary';
 import CookieBanner from './components/CookieBanner';
+import Login from './pages/Login';
 
 // Lazy Pages
 const TranslationsAdmin = lazy(() => import('./pages/Admin/TranslationsAdmin'));
@@ -32,7 +33,6 @@ const AnalyticsDashboard = lazy(() => import('./pages/Admin/AnalyticsDashboard')
 const AdminPosts = lazy(() => import('./pages/Admin/AdminPosts'));
 
 const Home = lazy(() => import('./pages/Home'));
-const Login = lazy(() => import('./pages/Login'));
 const Signup = lazy(() => import('./pages/Signup'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const ConfirmPending = lazy(() => import('./pages/ConfirmPending'));
@@ -211,15 +211,7 @@ const App = () => {
             element={
               <PublicRoute>
                 <PublicLayout>
-                  <Suspense
-                    fallback={
-                      <div className="flex justify-center p-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
-                      </div>
-                    }
-                  >
-                    <Login />
-                  </Suspense>
+                  <Login />
                 </PublicLayout>
               </PublicRoute>
             }
