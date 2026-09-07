@@ -10,6 +10,17 @@ import React, {
 import PropTypes from 'prop-types';
 import { normalizeLanguage } from '../utils/normalizeLanguage';
 import { config } from '../services';
+import itLocale from '../locales/it.json';
+import enLocale from '../locales/en.json';
+import deLocale from '../locales/de.json';
+import frLocale from '../locales/fr.json';
+import esLocale from '../locales/es.json';
+import ptBrLocale from '../locales/pt-BR.json';
+import ruLocale from '../locales/ru.json';
+import trLocale from '../locales/tr.json';
+import jaLocale from '../locales/ja.json';
+import arLocale from '../locales/ar.json';
+import zhCnLocale from '../locales/zh-CN.json';
 
 export const supportedLanguages = [
   { code: 'it', flag: '🇮🇹', nativeLabel: 'Italiano', label: '🇮🇹 Italiano' },
@@ -30,6 +41,19 @@ const FALLBACK_LANGUAGE = 'en';
 const LANGUAGE_COOKIE_NAME = 'vybe_lang';
 
 const SUPPORTED_LANGUAGE_SET = new Set(supportedLanguages.map((l) => l.code));
+const STATIC_LOCALES = {
+  it: itLocale,
+  en: enLocale,
+  de: deLocale,
+  fr: frLocale,
+  es: esLocale,
+  'pt-BR': ptBrLocale,
+  ru: ruLocale,
+  tr: trLocale,
+  ja: jaLocale,
+  ar: arLocale,
+  'zh-CN': zhCnLocale,
+};
 
 // Context
 const LanguageContext = createContext();
@@ -115,60 +139,33 @@ export const LanguageProvider = ({ children }) => {
   }, [readLanguageCookie, testResources]);
 
   const [language, setLanguageState] = useState(initialLanguage);
-  const [loading, setLoading] = useState(() => !testResources);
+  const [loading] = useState(false);
 
   const testResourcesRef = useRef(testResources);
   const loadedLocalesRef = useRef(
-    testResources ? new Map(Object.entries(testResources)) : new Map(),
+    testResources
+      ? new Map(Object.entries(testResources))
+      : new Map(Object.entries(STATIC_LOCALES)),
   );
-  const loadRequestIdRef = useRef(0);
   const [activeDict, setActiveDict] = useState(() => {
-    const fromTest = testResources?.[initialLanguage];
-    return fromTest && typeof fromTest === 'object' ? fromTest : {};
+    const dict = testResources?.[initialLanguage] || STATIC_LOCALES[initialLanguage];
+    return dict && typeof dict === 'object' ? dict : {};
   });
   const [fallbackDict, setFallbackDict] = useState(() => {
-    const fromTest = testResources?.[FALLBACK_LANGUAGE];
-    return fromTest && typeof fromTest === 'object' ? fromTest : {};
+    const dict = testResources?.[FALLBACK_LANGUAGE] || STATIC_LOCALES[FALLBACK_LANGUAGE];
+    return dict && typeof dict === 'object' ? dict : {};
   });
 
-  const loaders = useMemo(
-    () => ({
-      it: () => import('../locales/it.json'),
-      en: () => import('../locales/en.json'),
-      de: () => import('../locales/de.json'),
-      fr: () => import('../locales/fr.json'),
-      es: () => import('../locales/es.json'),
-      'pt-BR': () => import('../locales/pt-BR.json'),
-      ru: () => import('../locales/ru.json'),
-      tr: () => import('../locales/tr.json'),
-      ja: () => import('../locales/ja.json'),
-      ar: () => import('../locales/ar.json'),
-      'zh-CN': () => import('../locales/zh-CN.json'),
-    }),
-    [],
-  );
+  const loadLocale = useCallback(async (lang) => {
+    if (loadedLocalesRef.current.has(lang)) {
+      return loadedLocalesRef.current.get(lang);
+    }
 
-  const loadLocale = useCallback(
-    async (lang) => {
-      if (loadedLocalesRef.current.has(lang)) {
-        return loadedLocalesRef.current.get(lang);
-      }
-
-      const loader = loaders[lang];
-      if (!loader) return null;
-
-      try {
-        const mod = await loader();
-        const data = mod?.default && typeof mod.default === 'object' ? mod.default : {};
-        loadedLocalesRef.current.set(lang, data);
-        return data;
-      } catch (_err) {
-        void _err;
-        return null;
-      }
-    },
-    [loaders],
-  );
+    const data = STATIC_LOCALES[lang];
+    if (!data || typeof data !== 'object') return null;
+    loadedLocalesRef.current.set(lang, data);
+    return data;
+  }, []);
 
   const isRTL = language === 'ar';
 
@@ -183,42 +180,17 @@ export const LanguageProvider = ({ children }) => {
   }, [language, isRTL]);
 
   useEffect(() => {
-    const requestId = ++loadRequestIdRef.current;
+    const resources = testResourcesRef.current;
+    const normalized = SUPPORTED_LANGUAGE_SET.has(language) ? language : FALLBACK_LANGUAGE;
+    const desired = resources?.[normalized] || STATIC_LOCALES[normalized];
+    const fallback = resources?.[FALLBACK_LANGUAGE] || STATIC_LOCALES[FALLBACK_LANGUAGE];
 
-    const run = async () => {
-      const resources = testResourcesRef.current;
-      if (resources) {
-        const nextActive = resources?.[language] || {};
-        const nextFallback = resources?.[FALLBACK_LANGUAGE] || {};
-        setActiveDict((prev) => (prev === nextActive ? prev : nextActive));
-        setFallbackDict((prev) => (prev === nextFallback ? prev : nextFallback));
-        setLoading((prev) => (prev ? false : prev));
-        return;
-      }
+    if (desired) setActiveDict((prev) => (prev === desired ? prev : desired));
+    if (fallback) setFallbackDict((prev) => (prev === fallback ? prev : fallback));
 
-      const normalized = SUPPORTED_LANGUAGE_SET.has(language) ? language : FALLBACK_LANGUAGE;
-      const desired = await loadLocale(normalized);
-
-      const fallback =
-        normalized === FALLBACK_LANGUAGE ? desired : await loadLocale(FALLBACK_LANGUAGE);
-      if (loadRequestIdRef.current !== requestId) return;
-
-      if (desired) setActiveDict((prev) => (prev === desired ? prev : desired));
-      if (fallback) setFallbackDict((prev) => (prev === fallback ? prev : fallback));
-
-      setLoading((prev) => (prev ? false : prev));
-
-      if (!desired && normalized !== FALLBACK_LANGUAGE) {
-        setLanguageState(FALLBACK_LANGUAGE);
-      }
-    };
-
-    run();
-    return () => {
-      if (loadRequestIdRef.current === requestId) {
-        loadRequestIdRef.current += 1;
-      }
-    };
+    if (!desired && normalized !== FALLBACK_LANGUAGE) {
+      setLanguageState(FALLBACK_LANGUAGE);
+    }
   }, [language, loadLocale]);
 
   const preloadedAllRef = useRef(false);
@@ -306,7 +278,7 @@ export const LanguageProvider = ({ children }) => {
       };
       schedule(step);
     });
-  }, [loadLocale, loading]);
+  }, [language, loadLocale, loading]);
 
   const rememberLanguage = useCallback((code) => {
     try {
