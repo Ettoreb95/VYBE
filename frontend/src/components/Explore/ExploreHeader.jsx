@@ -9,10 +9,10 @@ const ExploreHeader = ({
   const { t } = useLanguage();
 
   return (
-    <header className="sticky top-[var(--header-height)] z-30 border-b border-[rgba(0,0,0,0.08)] bg-[var(--bg-base)]/95 px-4 py-4 backdrop-blur-sm transition-all duration-300 dark:border-[rgba(255,255,255,0.08)] sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/95 px-4 py-4 backdrop-blur-sm transition-all duration-300 sm:px-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 md:flex-row md:gap-0">
         {/* Left Side: Title & Subtitle */}
-        <div className="space-y-1 text-center md:text-left">
+        <div className="max-w-full space-y-1 text-center md:text-left">
           <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-[var(--text-primary)] sm:text-[28px]">
             {t('explore.title')}
           </h1>

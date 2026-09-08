@@ -8,9 +8,9 @@ import { useSelector } from 'react-redux';
 
 const Topics = () => {
   const stickyPillBarWrapperClassName =
-    'sticky top-[var(--header-height)] z-20 bg-[var(--bg-base)] border-b border-[var(--border-subtle)]';
+    'sticky top-0 z-20 bg-[var(--bg-base)] border-b border-[var(--border-subtle)]';
   const pillBarClassName =
-    'flex w-full items-center justify-center gap-2 overflow-x-auto scrollbar-hide py-4';
+    'flex w-full items-center justify-start gap-2 overflow-x-auto scrollbar-hide py-4 sm:justify-center';
 
   const location = useLocation();
   const formatters = useFormatters();
@@ -184,7 +184,8 @@ const Topics = () => {
   );
 
   const rootClassName = useMemo(() => {
-    const base = 'min-h-screen bg-[var(--bg-app)] pb-20 md:pb-0 transition-opacity duration-200';
+    const base =
+      'min-h-screen bg-[var(--bg-app)] pb-[calc(var(--page-bottom-safe)+1.5rem)] transition-opacity duration-200';
     return `${base} ${isFading ? 'opacity-0' : 'opacity-100'}`;
   }, [isFading]);
 
@@ -229,7 +230,7 @@ const Topics = () => {
       <div className="max-w-4xl mx-auto px-4 pb-8 pt-6">
         {filter === 'trending' && hasTrendingResults && (
           <div data-testid="topics-trending" className="mb-10">
-            <div className="flex items-center justify-end mb-3">
+            <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 data-testid="topics-trending-sort"
@@ -269,7 +270,7 @@ const Topics = () => {
                   >
                     {idx + 1}
                   </div>
-                  <div className="flex items-start justify-between mb-2">
+                  <div className="mb-2 flex items-start justify-between gap-3">
                     <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] text-[var(--accent)]">
                       <topic.icon
                         size={20}
@@ -306,7 +307,7 @@ const Topics = () => {
                   <h3 className="font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors mb-1 whitespace-normal break-words">
                     {getTopicName(topic)}
                   </h3>
-                  <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)]">
                     <span data-testid={`topics-trending-interactions-${topic.id}`}>
                       {formatters.compact(getTopicInteractions(topic))}
                     </span>
@@ -382,7 +383,7 @@ const Topics = () => {
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex justify-between items-start">
+                      <div className="flex items-start justify-between gap-3">
                         <h3 className="font-semibold text-[var(--text-primary)] pr-2 whitespace-normal break-words leading-snug">
                           {getTopicName(topic)}
                         </h3>
@@ -409,10 +410,10 @@ const Topics = () => {
                           )}
                         </button>
                       </div>
-                      <p className="text-sm text-[var(--text-secondary)] line-clamp-1 mt-0.5">
+                      <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                         {getTopicDescription(topic)}
                       </p>
-                      <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)] mt-1">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-[var(--text-secondary)]">
                         <Users size={12} />
                         {formatters.compact(topic.followers)} {t('topics.page.followers')}
                       </div>

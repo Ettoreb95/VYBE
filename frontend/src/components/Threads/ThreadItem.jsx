@@ -75,19 +75,21 @@ const ThreadItem = ({ thread, type }) => {
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <div className="flex justify-between items-start">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+          <h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
             {post.author?.username}
           </h3>
           <span
-            className="text-xs text-[var(--text-secondary)] whitespace-nowrap ml-2 cursor-help"
+            className="ml-auto shrink-0 cursor-help whitespace-nowrap text-xs text-[var(--text-secondary)]"
             title={formatters.date(post.updatedAt, { dateStyle: 'short', timeStyle: 'short' })}
           >
             {formatters.relative(post.updatedAt)}
           </span>
         </div>
 
-        <p className="text-sm text-[var(--text-secondary)] line-clamp-2 mt-1">{post.content}</p>
+        <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+          {post.content}
+        </p>
 
         {/* Last Comment Snippet (if available in post object) */}
         {/* My backend might not return last comment populated unless I asked for it.
@@ -112,7 +114,7 @@ const ThreadItem = ({ thread, type }) => {
       </div>
 
       {/* Actions */}
-      <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
         <button
           onClick={handleHide}
           className="p-1.5 rounded-full hover:bg-[var(--bg-surface-hover)] text-[var(--text-tertiary)] hover:text-[var(--status-error)] transition-colors"

@@ -8,7 +8,7 @@ const PageAnalyzer = lazy(() => import('../Dev/PageAnalyzer'));
 
 const PublicLayout = ({ children }) => {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[var(--bg-base)] font-sans transition-colors duration-300 lg:flex lg:flex-row">
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[var(--bg-base)] font-sans transition-colors duration-300 lg:flex-row">
       <div
         className="pointer-events-none absolute inset-0"
         style={{ backgroundImage: 'var(--auth-ambient-overlay)' }}
@@ -144,9 +144,6 @@ const PublicLayout = ({ children }) => {
         <div className="relative z-10 px-4 pt-4 lg:hidden sm:px-6">
           <div className="glass-shell flex items-center justify-between px-4 py-3">
             <div>
-              <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
-                Auth Layer
-              </div>
               <div className="text-xl font-extrabold tracking-[0.14em] text-[var(--accent)]">
                 VYBE
               </div>
@@ -160,15 +157,6 @@ const PublicLayout = ({ children }) => {
         {/* Main Content Area */}
         <main className="relative z-10 flex flex-grow flex-col justify-center px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-12 xl:px-12">
           <div className="mx-auto w-full max-w-[560px]">
-            <div className="mb-4 px-1 text-center lg:hidden">
-              <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
-                Premium Access
-              </div>
-              <div className="mt-2 text-2xl font-semibold tracking-[-0.04em] text-[var(--text-primary)]">
-                Entra in un ambiente calmo, nitido, memorabile.
-              </div>
-            </div>
-
             <div className="glass-elevated px-5 py-6 sm:px-8 sm:py-8">{children}</div>
           </div>
         </main>

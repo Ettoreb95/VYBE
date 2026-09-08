@@ -91,16 +91,16 @@ const UserCard = ({ user }) => (
       )}
     </div>
     <div className="flex-1 min-w-0">
-      <h4 className="font-bold text-[var(--text-primary)] truncate group-hover:text-[var(--accent)] transition-colors">
+      <h4 className="line-clamp-2 font-bold leading-tight text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]">
         <span>{renderHighlightedText(user?._highlight?.username || user.username || '')}</span>
       </h4>
       {(user?._highlight?.name || user.name) && (
-        <p className="text-sm text-[var(--text-secondary)] truncate">
+        <p className="line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
           {renderHighlightedText(user?._highlight?.name || user.name || '')}
         </p>
       )}
       {(user?._highlight?.profession || user.profession) && (
-        <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
           {renderHighlightedText(user?._highlight?.profession || user.profession || '')}
         </p>
       )}
@@ -135,7 +135,7 @@ const PostCard = ({ post }) => {
           </div>
 
           {title && (
-            <h3 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-[var(--accent)] transition-colors">
+            <h3 className="line-clamp-2 font-bold text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]">
               <span>{renderHighlightedText(title)}</span>
             </h3>
           )}
@@ -147,7 +147,7 @@ const PostCard = ({ post }) => {
           )}
 
           {author && (
-            <div className="flex items-center gap-2 mt-2 pt-2 border-t border-[var(--border-subtle)]">
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border-subtle)] pt-2">
               <div className="w-5 h-5 rounded-full bg-[var(--bg-elevated)] overflow-hidden flex-shrink-0">
                 {author.profileImage ? (
                   <img
@@ -161,7 +161,7 @@ const PostCard = ({ post }) => {
                   </div>
                 )}
               </div>
-              <span className="text-xs text-[var(--text-muted)] font-medium">
+              <span className="break-words text-xs font-medium leading-relaxed text-[var(--text-muted)]">
                 @{author.username}
                 {author.name && ` • ${author.name}`}
               </span>
@@ -369,7 +369,7 @@ const SearchResults = () => {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)] pb-[var(--page-bottom-safe)]">
-      <div className="sticky top-[var(--header-height)] z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/95 backdrop-blur-sm">
+      <div className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/95 backdrop-blur-sm">
         <div className="mx-auto max-w-4xl px-4 pt-5 sm:px-6">
           <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-4">
             Risultati per "{q}"

@@ -564,7 +564,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                             href={mediaLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm text-[var(--accent)] hover:underline truncate block"
+                            className="block break-all text-sm text-[var(--accent)] hover:underline"
                           >
                             {mediaLink}
                           </a>
@@ -629,7 +629,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                       </div>
                     )}
                     <div className="p-3">
-                      <h4 className="font-bold text-[var(--text-primary)] text-sm mb-1 line-clamp-1">
+                      <h4 className="mb-1 line-clamp-2 text-sm font-bold leading-tight text-[var(--text-primary)]">
                         {linkPreview.title}
                       </h4>
                       {linkPreview.description && (
@@ -637,9 +637,9 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                           {linkPreview.description}
                         </p>
                       )}
-                      <div className="flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                      <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[10px] text-[var(--text-muted)]">
                         <Globe size={10} />
-                        <span>{new URL(linkPreview.url).hostname}</span>
+                        <span className="break-all">{new URL(linkPreview.url).hostname}</span>
                       </div>
                     </div>
                   </div>
@@ -669,8 +669,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-4 border-t border-[var(--border-subtle)]">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Media Upload Trigger */}
                 <button
                   type="button"
@@ -692,7 +692,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 </button>
 
                 {/* Topic Selector & Editor */}
-                <div className="relative flex items-center gap-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-full px-3 py-1.5 hover:border-[var(--accent-soft)] focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent-soft)] transition-all cursor-pointer">
+                <div className="relative flex max-w-full items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-1.5 transition-all cursor-pointer hover:border-[var(--accent-soft)] focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent-soft)]">
                   <div className="flex items-center justify-center">
                     <CurrentTopicIcon className="w-4 h-4 text-[var(--accent)]" />
                   </div>
@@ -702,7 +702,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                     value={customLabel}
                     readOnly
                     disabled
-                    className="bg-transparent text-sm text-[var(--text-secondary)] placeholder-[var(--text-muted)] focus:outline-none w-24 sm:w-32 truncate font-medium cursor-pointer opacity-100"
+                    className="w-24 max-w-[32vw] cursor-pointer bg-transparent text-sm font-medium text-[var(--text-secondary)] opacity-100 placeholder-[var(--text-muted)] focus:outline-none sm:w-32"
                     placeholder={t('feed.labelPlaceholder')}
                     aria-label={t('feed.labelPlaceholder')}
                     tabIndex="-1"
@@ -730,7 +730,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                   (!content.trim() && !file && !mediaLink) ||
                   isOverLimit
                 }
-                className={`px-6 py-2 rounded-full font-medium text-sm transition-all shadow-sm ${
+                className={`shrink-0 px-6 py-2 rounded-full font-medium text-sm transition-all shadow-sm ${
                   createStatus === 'loading'
                     ? 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-wait'
                     : (content.trim() || file || mediaLink) && !isOverLimit
@@ -777,7 +777,7 @@ const CreatePost = () => {
   return (
     <>
       <div className="glass-shell overflow-hidden px-4 py-4 sm:px-5 sm:py-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
               Composer
@@ -829,7 +829,7 @@ const CreatePost = () => {
                   <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
                     Nuovo Thread
                   </span>
-                  <span className="block truncate text-lg font-semibold text-[var(--text-primary)]">
+                  <span className="block line-clamp-2 text-lg font-semibold leading-tight text-[var(--text-primary)]">
                     {t('feed.newThread')}
                   </span>
                   <span className="hidden text-sm text-[var(--text-secondary)] sm:block">

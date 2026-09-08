@@ -55,8 +55,8 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col border border-[var(--border-subtle)] animate-in fade-in zoom-in duration-200">
         {/* Header */}
-        <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center">
-          <h3 className="text-lg font-semibold text-[var(--text-primary)]">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] p-4">
+          <h3 className="min-w-0 break-words text-lg font-semibold text-[var(--text-primary)]">
             {t('threadModal.title')}
           </h3>
           <button
@@ -91,7 +91,7 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
               <div
                 key={thread._id}
                 onClick={() => toggleSelection(thread._id)}
-                className={`flex items-center p-3 rounded-[var(--radius-md)] cursor-pointer transition-colors border ${
+                className={`flex items-start p-3 rounded-[var(--radius-md)] cursor-pointer transition-colors border ${
                   selected.has(thread._id)
                     ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
                     : 'bg-[var(--bg-base)] border-[var(--border-subtle)] hover:border-[var(--accent-soft)]'
@@ -121,10 +121,10 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                  <p className="line-clamp-2 text-sm font-medium leading-tight text-[var(--text-primary)]">
                     {thread.content}
                   </p>
-                  <p className="text-xs text-[var(--text-secondary)] truncate">
+                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                     {t('common.posted_by')}{' '}
                     {thread.author?.username || t('threadModal.unknownUser')}
                   </p>
@@ -135,7 +135,7 @@ const ThreadSelectionModal = ({ isOpen, onClose, onConfirm, initialSelection = [
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-[var(--border-subtle)] flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-[var(--border-subtle)] p-4">
           <button
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"

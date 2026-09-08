@@ -228,7 +228,7 @@ const LeftSidebar = () => {
               <span className="font-medium leading-tight text-[var(--text-primary)]">
                 {item.label}
               </span>
-              <span className="text-xs text-[var(--text-muted)] truncate max-w-[220px] leading-tight">
+              <span className="line-clamp-2 max-w-[220px] text-xs leading-tight text-[var(--text-muted)]">
                 {demoSidebarConversation ? demoSidebarConversationPreview : 'Resta sincronizzato'}
               </span>
             </span>
@@ -237,7 +237,7 @@ const LeftSidebar = () => {
               <span className="font-medium leading-tight text-[var(--text-primary)]">
                 {item.label}
               </span>
-              <span className="text-xs text-[var(--text-muted)] truncate max-w-[220px] leading-tight">
+              <span className="line-clamp-2 max-w-[220px] text-xs leading-tight text-[var(--text-muted)]">
                 {item.path === '/favorites'
                   ? 'Salvati e curati'
                   : item.path === '/topics'

@@ -81,7 +81,7 @@ const BottomNav = () => {
   return (
     <nav className="fixed bottom-2 left-1/2 z-40 w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 md:hidden sm:bottom-3 sm:w-[calc(100%-1.5rem)]">
       <div className="glass-shell pb-safe px-2 py-2">
-        <ul className="mx-auto flex w-full items-stretch justify-between gap-1.5">
+        <ul className="mx-auto flex w-full items-stretch justify-between gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.match);
@@ -139,7 +139,7 @@ const BottomNav = () => {
                       />
                     </span>
                   )}
-                  <span className="max-w-full truncate text-[10px] font-medium leading-none tracking-tight max-[380px]:hidden">
+                  <span className="max-w-full truncate text-[10px] font-medium leading-none tracking-tight max-[430px]:hidden">
                     {item.label}
                   </span>
                 </Link>

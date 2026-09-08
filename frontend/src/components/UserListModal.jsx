@@ -28,8 +28,10 @@ const UserListModal = ({ isOpen, onClose, title, users, loading }) => {
       {/* Modal Panel */}
       <div className="relative bg-[var(--bg-elevated)] rounded-[var(--radius-lg)] shadow-[var(--shadow-modal)] w-full max-w-md overflow-hidden flex flex-col max-h-[80vh] border border-[var(--border-subtle)] animate-scaleIn">
         {/* Header */}
-        <div className="flex justify-between items-center p-4 border-b border-[var(--border-subtle)]">
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">{title}</h2>
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] p-4">
+          <h2 className="min-w-0 break-words text-lg font-bold text-[var(--text-primary)]">
+            {title}
+          </h2>
           <button
             onClick={onClose}
             className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-full transition-colors"
@@ -85,11 +87,13 @@ const UserListModal = ({ isOpen, onClose, title, users, loading }) => {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
+                    <p className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]">
                       {user.username}
                     </p>
                     {user.name && (
-                      <p className="text-xs text-[var(--text-secondary)] truncate">{user.name}</p>
+                      <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {user.name}
+                      </p>
                     )}
                   </div>
                 </Link>

@@ -44,7 +44,7 @@ const RightSidebar = ({ onlineUsers = [] }) => {
           {onlineUsers.map((user) => (
             <div
               key={user._id}
-              className="flex items-center space-x-3 cursor-pointer hover:bg-[var(--bg-hover)] -mx-2 px-2 py-2 rounded-[var(--radius-md)] transition-colors group"
+              className="group -mx-2 flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] px-2 py-2 transition-colors hover:bg-[var(--bg-hover)]"
             >
               <div className="relative">
                 <div className="h-10 w-10 rounded-[var(--radius-full)] bg-[var(--bg-base)] overflow-hidden border border-[var(--border-subtle)]">
@@ -63,10 +63,10 @@ const RightSidebar = ({ onlineUsers = [] }) => {
                 <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-[var(--success)] ring-2 ring-[var(--bg-surface)]"></span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[var(--text-primary)] truncate group-hover:text-[var(--accent)] transition-colors">
+                <p className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]">
                   {user.username}
                 </p>
-                <p className="text-xs text-[var(--text-secondary)] truncate">
+                <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {user.bio || t('common.available')}
                 </p>
               </div>
@@ -77,7 +77,7 @@ const RightSidebar = ({ onlineUsers = [] }) => {
 
       <div className="text-xs text-[var(--text-muted)] px-2">
         <p>{t('footer.copyright', { year: currentYear })}</p>
-        <div className="flex space-x-2 mt-1">
+        <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1">
           <span className="hover:underline cursor-pointer hover:text-[var(--text-secondary)]">
             {t('privacy.title')}
           </span>

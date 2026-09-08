@@ -229,16 +229,9 @@ const LoginPage = () => {
         <div className="glass-surface px-4 py-4 sm:px-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
-                Bentornato
-              </p>
               <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em] text-[var(--text-primary)]">
                 {t('auth.login')}
               </h2>
-              <p className="mt-3 max-w-[34ch] text-sm leading-6 text-[var(--text-secondary)]">
-                Accedi a un ambiente ordinato, rapido e sicuro, con un flusso pulito pensato per
-                iniziare subito.
-              </p>
             </div>
             <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:block">
               Secure entry

@@ -408,7 +408,7 @@ const ThreadDetail = () => {
     <div className="min-h-screen bg-[var(--bg-base)] pb-[calc(var(--page-bottom-safe)+1rem)]">
       <div className="mx-auto flex w-full max-w-2xl flex-col px-3 pt-3 sm:px-0 sm:pt-0 sm:border-x sm:border-[var(--border)]">
         {/* 1. STICKY HEADER */}
-        <div className="sticky top-[var(--header-height)] z-20 flex items-center justify-between rounded-t-2xl border border-[var(--border)] bg-[var(--bg-base)]/90 px-4 py-3 shadow-[var(--shadow-sm)] backdrop-blur-md sm:rounded-none sm:border-x-0 sm:border-t-0 sm:shadow-none sm:px-5">
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 rounded-t-2xl border border-[var(--border)] bg-[var(--bg-base)]/90 px-4 py-3 shadow-[var(--shadow-sm)] backdrop-blur-md sm:rounded-none sm:border-x-0 sm:border-t-0 sm:shadow-none sm:px-5">
           <button
             onClick={() => navigate(-1)}
             className="p-2 -ml-2 rounded-full hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors"
@@ -423,24 +423,27 @@ const ThreadDetail = () => {
         <div className="flex-1 px-0 py-4 sm:px-5 sm:py-5">
           {/* 2. POST ORIGINALE */}
           <div className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-card)] sm:p-5">
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex items-center gap-3">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <Link to={`/profile/${post.author?.username}`}>
                   {renderAvatar(post.author, 'w-12 h-12')}
                 </Link>
-                <div>
+                <div className="min-w-0">
                   <Link
                     to={`/profile/${post.author?.username}`}
-                    className="font-bold text-[var(--text-primary)] hover:underline block"
+                    className="block break-words font-bold text-[var(--text-primary)] hover:underline"
                   >
                     {post.author?.name || post.author?.username}
                   </Link>
-                  <span className="text-sm text-[var(--text-muted)]">
+                  <span className="block break-words text-sm leading-relaxed text-[var(--text-muted)]">
                     @{post.author?.username} • {formatRelativeTime(post.createdAt)}
                   </span>
                 </div>
               </div>
-              <button className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              <button
+                type="button"
+                className="shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
                 <MoreHorizontal size={20} />
               </button>
             </div>
@@ -495,7 +498,7 @@ const ThreadDetail = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between border-t border-[var(--border)] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--border)] pt-3">
               <button
                 onClick={handleLike}
                 className={`flex items-center gap-2 text-sm font-medium transition-colors ${post.isLikedByMe ? 'text-[var(--accent)]' : 'text-[var(--text-muted)] hover:text-[var(--accent)]'}`}
@@ -548,7 +551,7 @@ const ThreadDetail = () => {
           </div>
 
           {/* 4. LISTA RISPOSTE */}
-          <div className="space-y-4 pb-[calc(var(--page-bottom-safe)+7rem)]">
+          <div className="space-y-4 pb-[calc(var(--page-bottom-safe)+9rem)] sm:pb-[calc(var(--page-bottom-safe)+8rem)]">
             {comments.length > 0 ? (
               comments.map((comment) => (
                 <div
@@ -560,15 +563,15 @@ const ThreadDetail = () => {
                       {renderAvatar(comment.author, 'w-8 h-8')}
                     </Link>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2 overflow-hidden">
+                      <div className="mb-1 flex flex-wrap items-start justify-between gap-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden">
                           <Link
                             to={`/profile/${comment.author?.username}`}
-                            className="font-bold text-[var(--text-primary)] text-sm hover:underline truncate"
+                            className="break-words text-sm font-bold text-[var(--text-primary)] hover:underline"
                           >
                             {comment.author?.username}
                           </Link>
-                          <span className="text-xs text-[var(--text-muted)] flex-shrink-0">
+                          <span className="shrink-0 text-xs text-[var(--text-muted)]">
                             • {formatRelativeTime(comment.createdAt)}
                           </span>
                         </div>
@@ -599,7 +602,7 @@ const ThreadDetail = () => {
         {/* 5. BOX RISPOSTA STICKY BOTTOM */}
         {currentUser && (
           <div className="fixed bottom-[var(--app-bottom-offset)] left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--bg-base)]/95 px-3 py-3 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] backdrop-blur-md sm:px-4">
-            <div className="mx-auto flex max-w-2xl gap-3">
+            <div className="mx-auto flex max-w-2xl items-end gap-3">
               <div
                 className="rounded-full overflow-hidden flex-shrink-0 bg-[var(--bg-card)]"
                 style={{ width: '2rem', height: '2rem' }}
@@ -617,18 +620,18 @@ const ThreadDetail = () => {
                   </div>
                 )}
               </div>
-              <div className="flex flex-1 gap-2">
+              <div className="flex min-w-0 flex-1 items-end gap-2">
                 <textarea
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
                   placeholder={t('threads.replyPlaceholder')}
-                  className="h-10 min-h-[40px] max-h-32 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-10 min-h-[40px] max-h-32 min-w-0 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2 text-sm leading-5 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   rows={1}
                 />
                 <button
                   onClick={handleReplySubmit}
                   disabled={!replyContent.trim() || replyLoading}
-                  className="p-2 bg-[var(--accent)] text-white rounded-xl hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center aspect-square h-10"
+                  className="flex h-10 shrink-0 aspect-square items-center justify-center rounded-xl bg-[var(--accent)] p-2 text-white transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {replyLoading ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

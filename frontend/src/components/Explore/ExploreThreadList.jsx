@@ -87,7 +87,7 @@ const ExploreThreadList = ({
     return (
       <div className="mx-auto w-full bg-transparent px-0">
         <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center sm:gap-3">
             <div className="min-w-0">
               <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
                 Explore
@@ -96,7 +96,7 @@ const ExploreThreadList = ({
                 Persone e thread da seguire
               </div>
             </div>
-            <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <div className="max-w-full shrink-0 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
               Curated discovery
             </div>
           </div>
@@ -138,7 +138,7 @@ const ExploreThreadList = ({
     return (
       <div className="mx-auto w-full px-0">
         <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center sm:gap-3">
             <div className="min-w-0">
               <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
                 Explore
@@ -147,7 +147,7 @@ const ExploreThreadList = ({
                 Scopri conversazioni da seguire
               </div>
             </div>
-            <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <div className="max-w-full shrink-0 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
               Feed secondario
             </div>
           </div>
@@ -195,7 +195,7 @@ const ExploreThreadList = ({
   return (
     <div className="mx-auto w-full bg-transparent px-0">
       <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center sm:gap-3">
           <div className="min-w-0">
             <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
               Explore
@@ -204,7 +204,7 @@ const ExploreThreadList = ({
               Scopri thread e persone rilevanti
             </div>
           </div>
-          <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+          <div className="max-w-full shrink-0 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
             Discovery layer
           </div>
         </div>

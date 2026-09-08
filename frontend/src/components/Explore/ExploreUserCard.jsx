@@ -43,8 +43,8 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
       onClick={handleCardClick}
       className="flex flex-col w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:border-[var(--accent)]/30 group"
     >
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-3">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           {/* Avatar */}
           <div className="w-12 h-12 rounded-full overflow-hidden bg-[var(--accent)]/20 border border-[var(--border-subtle)] flex-shrink-0 flex items-center justify-center">
             {profileImage ? (
@@ -55,16 +55,18 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
           </div>
 
           {/* Name & Handle */}
-          <div className="flex flex-col min-w-0">
-            <h3 className="font-semibold text-[var(--text-primary)] truncate leading-tight">
+          <div className="flex min-w-0 flex-col">
+            <h3 className="line-clamp-2 font-semibold leading-tight text-[var(--text-primary)]">
               {name || username}
             </h3>
-            <span className="text-sm text-[var(--text-secondary)] truncate">@{username}</span>
+            <span className="break-all text-sm text-[var(--text-secondary)]">@{username}</span>
             {profession && (
-              <span className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{profession}</span>
+              <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                {profession}
+              </span>
             )}
             {badges.length > 0 && (
-              <div className="mt-2 flex items-center gap-1">
+              <div className="mt-2 flex flex-wrap items-center gap-1">
                 {badges.map((b) => (
                   <span
                     key={`${b.topic}-${b.level}`}
@@ -87,7 +89,7 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
       </p>
 
       {/* Footer: Followers & Action Button */}
-      <div className="flex items-center justify-between mt-auto pt-3 border-t border-[var(--border-subtle)]">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
         <div className="flex flex-col">
           <span className="text-sm font-bold text-[var(--text-primary)]">
             {formatFollowers(followersCount)}
@@ -99,7 +101,7 @@ const ExploreUserCard = ({ user, isFollowing = false, onFollow, onUnfollow }) =>
           data-testid={`follow-button-${_id}`}
           onClick={handleFollowClick}
           className={`
-                        px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1.5
+                        shrink-0 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1.5
                         ${
                           isFollowing
                             ? 'bg-transparent border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-base)]'

@@ -287,7 +287,7 @@ const Favorites = () => {
         {t('favorites.savedCount', { count: sorted.length })}
       </p>
 
-      <div className="flex items-center justify-between mb-4 px-4 md:px-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-4 md:px-0">
         <div className="relative">
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -425,9 +425,9 @@ const Favorites = () => {
                 {/* 【C2】CONTENT AREA */}
                 <div className="flex-1 min-w-0">
                   {/* Riga 1: titolo (content) + badge topic */}
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="mb-1 flex flex-wrap items-start gap-2">
                     <span
-                      className="text-sm font-semibold text-[var(--text-primary)] truncate"
+                      className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-primary)]"
                       title={fav.post.content}
                     >
                       {fav.post.content}
@@ -491,7 +491,7 @@ const Favorites = () => {
               {favoriteTopics.map((topic) => (
                 <div
                   key={topic.id}
-                  className="flex items-center gap-3 p-4 hover:bg-[var(--bg-hover)] transition-colors"
+                  className="flex items-start gap-3 p-4 transition-colors hover:bg-[var(--bg-hover)]"
                 >
                   <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-elevated)] flex items-center justify-center shadow-sm border border-[var(--border-subtle)] shrink-0 text-[var(--accent)]">
                     <topic.icon size={20} role="img" aria-hidden={false} aria-label={topic.name} />
@@ -500,24 +500,26 @@ const Favorites = () => {
                     <div className="text-sm font-semibold text-[var(--text-primary)] whitespace-normal break-words leading-snug">
                       {t(`topics.items.${topic.id}.name`, undefined, topic.name)}
                     </div>
-                    <div className="text-xs text-[var(--text-muted)] line-clamp-1 mt-0.5">
+                    <div className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
                       {t(`topics.items.${topic.id}.description`, undefined, topic.description)}
                     </div>
                   </div>
-                  <button
-                    onClick={() => removeTopicFavorite(topic.id)}
-                    className="flex-shrink-0 self-center p-1.5 rounded-full text-[var(--accent)] hover:text-[var(--error)] hover:bg-[var(--bg-hover)] transition-colors"
-                    title={t('favorites.remove', undefined, 'Rimuovi')}
-                    aria-label={t('favorites.remove', undefined, 'Rimuovi')}
-                  >
-                    <Bookmark size={16} fill="currentColor" />
-                  </button>
-                  <button
-                    onClick={() => navigate(`/topics/${topic.id}`)}
-                    className="px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-medium bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
-                  >
-                    {t('topics.page.view', undefined, 'Apri')}
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2 self-start">
+                    <button
+                      onClick={() => removeTopicFavorite(topic.id)}
+                      className="flex-shrink-0 rounded-full p-1.5 text-[var(--accent)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--error)]"
+                      title={t('favorites.remove', undefined, 'Rimuovi')}
+                      aria-label={t('favorites.remove', undefined, 'Rimuovi')}
+                    >
+                      <Bookmark size={16} fill="currentColor" />
+                    </button>
+                    <button
+                      onClick={() => navigate(`/topics/${topic.id}`)}
+                      className="rounded-[var(--radius-full)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)]"
+                    >
+                      {t('topics.page.view', undefined, 'Apri')}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

@@ -23,12 +23,12 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
       onClick={handleClick}
       className={`${className} glass-surface group relative w-full cursor-pointer overflow-hidden p-4 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)] sm:p-5`}
     >
-      <div className="pointer-events-none absolute right-4 top-4 z-10 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)] shadow-[var(--shadow-sm)]">
+      <div className="pointer-events-none z-10 inline-flex self-start rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)] shadow-[var(--shadow-sm)] sm:absolute sm:right-4 sm:top-4">
         Solo visualizzazione
       </div>
 
       <div className="flex flex-col gap-3.5">
-        <div className="flex items-start gap-3.5 pr-28 sm:pr-32">
+        <div className="flex items-start gap-3.5 sm:pr-32">
           <div
             className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]"
             style={avatarSizeStyle}
@@ -48,7 +48,7 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+              <span className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
                 {author.username}
               </span>
               <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">

@@ -24,7 +24,7 @@ const Footer = ({ compact = false }) => {
             <span className="text-xs text-[var(--text-muted)]">&copy; {currentYear}</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-y-1 text-[var(--text-secondary)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-[var(--text-secondary)]">
             <Link
               to="/privacy"
               className={linkClassName}

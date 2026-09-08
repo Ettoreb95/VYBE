@@ -77,11 +77,11 @@ const PageAnalyzer = () => {
   };
 
   return (
-    <div className="fixed top-0 right-0 h-full w-full md:w-[400px] bg-[var(--bg-surface)] shadow-2xl z-50 overflow-hidden flex flex-col border-l border-[var(--border-subtle)] animate-in slide-in-from-right duration-300">
+    <div className="fixed top-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl animate-in slide-in-from-right duration-300 md:w-[400px]">
       {/* Header */}
-      <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-base)]">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-base)] p-4">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 break-words text-lg font-bold text-[var(--text-primary)]">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="20"
@@ -200,7 +200,7 @@ const PageAnalyzer = () => {
                       key={idx}
                       className={`p-3 rounded-[var(--radius-md)] border text-sm ${getSeverityColor(issue.severity)}`}
                     >
-                      <div className="flex items-start justify-between mb-1">
+                      <div className="mb-1 flex items-start justify-between gap-2">
                         <span className="font-bold uppercase text-[10px] tracking-wider px-1.5 py-0.5 rounded bg-white/50 border border-black/5">
                           {issue.category}
                         </span>
@@ -208,9 +208,9 @@ const PageAnalyzer = () => {
                           {issue.severity}
                         </span>
                       </div>
-                      <p className="font-medium mb-1">{issue.message}</p>
+                      <p className="mb-1 break-words font-medium">{issue.message}</p>
                       {issue.element && (
-                        <code className="text-[10px] bg-black/5 px-1 py-0.5 rounded block truncate mt-1">
+                        <code className="mt-1 block overflow-x-auto rounded bg-black/5 px-1 py-0.5 text-[10px] whitespace-pre-wrap break-all">
                           {issue.element}
                         </code>
                       )}

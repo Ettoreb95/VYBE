@@ -272,7 +272,7 @@ const SearchBar = ({ className = 'relative group', inputId = 'header-search' }) 
       </div>
 
       {isLoading && searchTerm.trim().length >= 2 && (
-        <ul className="absolute top-full left-0 right-0 mt-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-[var(--shadow-dropdown)] overflow-hidden z-50">
+        <ul className="absolute top-full left-0 right-0 z-50 mt-2 max-h-[min(20rem,60vh)] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-dropdown)]">
           {Array.from({ length: 5 }).map((_, idx) => (
             <li key={idx} className="px-4 py-2.5">
               <div className="h-4 bg-[var(--bg-elevated)] rounded animate-pulse" />
@@ -282,7 +282,7 @@ const SearchBar = ({ className = 'relative group', inputId = 'header-search' }) 
       )}
 
       {!isLoading && showSuggestions && suggestions.length > 0 && (
-        <ul className="absolute top-full left-0 right-0 mt-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-[var(--shadow-dropdown)] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
+        <ul className="absolute top-full left-0 right-0 z-50 mt-2 max-h-[min(20rem,60vh)] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-dropdown)] animate-in fade-in zoom-in-95 duration-200">
           {suggestions.map((suggestion, index) => (
             <li key={suggestion.path || suggestion.label}>
               <button
@@ -291,7 +291,7 @@ const SearchBar = ({ className = 'relative group', inputId = 'header-search' }) 
                   e.preventDefault();
                   handleSuggestionClick(suggestion);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center gap-2 ${
+                className={`flex w-full items-start gap-2 px-4 py-2.5 text-left text-sm transition-colors ${
                   index === activeSuggestion
                     ? 'bg-[var(--bg-hover)] text-[var(--accent)]'
                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
@@ -307,7 +307,9 @@ const SearchBar = ({ className = 'relative group', inputId = 'header-search' }) 
                 ) : (
                   <SearchIcon size={14} className="opacity-50" />
                 )}
-                <span className="min-w-0 truncate">{renderHighlightedText(suggestion.label)}</span>
+                <span className="min-w-0 line-clamp-2 leading-5">
+                  {renderHighlightedText(suggestion.label)}
+                </span>
               </button>
             </li>
           ))}

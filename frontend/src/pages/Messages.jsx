@@ -921,8 +921,8 @@ const Messages = () => {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-var(--header-height)-1.25rem)] w-full max-w-5xl flex-col px-4 py-3 sm:px-5 sm:py-4 lg:px-0">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="mx-auto flex min-h-[calc(100vh-1.25rem)] w-full max-w-5xl flex-col px-4 py-3 sm:px-5 sm:py-4 lg:px-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('messages.title')}</h1>
         <button
           type="button"
@@ -977,17 +977,17 @@ const Messages = () => {
 
                 {/* Info Conversazione */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-baseline mb-0.5">
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                  <div className="mb-0.5 flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                    <h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
                       {getOtherUser(conv)?.name || ''}
                     </h3>
-                    <span className="text-xs text-[var(--text-muted)] ml-2 whitespace-nowrap">
+                    <span className="ml-auto shrink-0 text-xs text-[var(--text-muted)] whitespace-nowrap">
                       {conv.timestamp || ''}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
                     <p
-                      className={`text-xs truncate pr-2 ${conv.unreadCount > 0 ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-muted)]'}`}
+                      className={`min-w-0 flex-1 truncate pr-1 text-xs ${conv.unreadCount > 0 ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-muted)]'}`}
                     >
                       {conv.isTyping
                         ? t('messages.typing')
@@ -996,7 +996,7 @@ const Messages = () => {
                           : conv.lastMessage?.text || ''}
                     </p>
                     {conv.unreadCount > 0 && (
-                      <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-[var(--accent)] text-white text-[10px] font-bold rounded-full">
+                      <span className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-white">
                         {conv.unreadCount}
                       </span>
                     )}
@@ -1016,6 +1016,7 @@ const Messages = () => {
               {/* Header Chat */}
               <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5">
                 <button
+                  type="button"
                   className="md:hidden mr-1 text-[var(--text-secondary)]"
                   onClick={() => dispatch(setActiveConversationAction(null))}
                 >
@@ -1031,11 +1032,11 @@ const Messages = () => {
                     <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-[var(--bg-surface)] rounded-full"></div>
                   )}
                 </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                <div className="min-w-0 flex-1">
+                  <h3 className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
                     {getOtherUser(activeConversation)?.name || ''}
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
+                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
                     {activeConversation?.isTyping
                       ? t('messages.typing')
                       : isOtherOnline
@@ -1048,7 +1049,7 @@ const Messages = () => {
               {/* Area Messaggi */}
               <div
                 ref={listRef}
-                className="chat-scrollbar flex-1 min-h-0 space-y-4 overflow-y-auto px-4 py-4 pb-32 pr-2 overscroll-contain sm:px-5 md:pb-24"
+                className="chat-scrollbar flex-1 min-h-0 space-y-4 overflow-y-auto px-4 py-4 pb-40 pr-2 overscroll-contain sm:px-5 md:pb-28"
               >
                 {currentMessages.map((msg) => {
                   const senderId = msg.sender?._id || msg.senderId;
@@ -1195,7 +1196,7 @@ const Messages = () => {
                                   {isOpen && (
                                     <div
                                       data-receipt-popover
-                                      className="absolute right-0 bottom-4 z-40 w-[260px] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-dropdown)] px-3 py-2 text-[11px] text-[var(--text-primary)]"
+                                      className="absolute bottom-5 left-1/2 z-40 w-[min(260px,calc(100vw-3rem))] -translate-x-1/2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--text-primary)] shadow-[var(--shadow-dropdown)] sm:left-auto sm:right-0 sm:translate-x-0"
                                       role="tooltip"
                                     >
                                       {buildReceiptRows({ sentAt, deliveredAt, readAt }).map(
@@ -1242,7 +1243,7 @@ const Messages = () => {
                       </div>
                     </div>
                   )}
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                <form onSubmit={handleSendMessage} className="flex items-end gap-2">
                   <label className="w-10 h-10 flex items-center justify-center bg-[var(--bg-base)] text-[var(--text-primary)] rounded-full border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] cursor-pointer">
                     <input type="file" multiple onChange={handleFilesChange} className="hidden" />
                     <Paperclip size={18} />
@@ -1252,7 +1253,7 @@ const Messages = () => {
                     value={messageInput}
                     onChange={(e) => handleTyping(e.target.value)}
                     placeholder={t('messages.typeMessage')}
-                    className="flex-1 rounded-[var(--radius-full)] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-2.5 text-sm text-[var(--text-primary)] transition-colors focus:border-[var(--accent)] focus:outline-none"
+                    className="min-w-0 flex-1 rounded-[var(--radius-full)] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-2.5 text-sm text-[var(--text-primary)] transition-colors focus:border-[var(--accent)] focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -1269,12 +1270,12 @@ const Messages = () => {
                     {selectedFiles.map((f) => (
                       <div
                         key={f.id}
-                        className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-base)] max-w-full"
+                        className="flex max-w-full items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2"
                       >
                         <button
                           type="button"
                           onClick={() => openLocalFile(f)}
-                          className="text-xs text-[var(--text-primary)] truncate max-w-[220px] hover:underline"
+                          className="max-w-[min(220px,42vw)] truncate text-xs text-[var(--text-primary)] hover:underline sm:max-w-[220px]"
                           aria-label={`Apri ${f.file?.name || 'file'}`}
                         >
                           {f.file?.name || 'file'}
@@ -1322,10 +1323,10 @@ const Messages = () => {
           <div className="w-full max-w-3xl bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] shadow-[var(--shadow-modal)] overflow-hidden">
             <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                <div className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
                   {viewer?.name}
                 </div>
-                <div className="text-xs text-[var(--text-muted)] truncate">
+                <div className="line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
                   {viewer?.type || ''}
                 </div>
               </div>
@@ -1415,10 +1416,10 @@ const Messages = () => {
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                            <div className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
                               {name}
                             </div>
-                            <div className="text-xs text-[var(--text-muted)] truncate">
+                            <div className="break-all text-xs leading-relaxed text-[var(--text-muted)]">
                               {username ? `@${username}` : ''}
                             </div>
                           </div>

@@ -9,10 +9,28 @@ export const fetchConversations = createAsyncThunk(
       const data = await messagesApi.getConversations();
       return data?.data || data?.conversations || [];
     } catch (error) {
+      const status = error?.response?.status;
+      const apiCode = error?.response?.data?.code;
+      const apiMessage = error?.response?.data?.message;
+
+      if (status === 401 || status === 403) {
+        return rejectWithValue({
+          code: apiCode || 'AUTH_REQUIRED',
+          message: apiMessage || 'Authentication required',
+        });
+      }
+
+      if (status === 503) {
+        return rejectWithValue({
+          code: apiCode || 'SERVICE_UNAVAILABLE',
+          message: apiMessage || 'Service temporarily unavailable',
+        });
+      }
+
       monitoring.captureException(error, { context: 'fetchConversations' });
       return rejectWithValue({
-        code: error.response?.data?.code || 'FETCH_CONVERSATIONS_ERROR',
-        message: error.response?.data?.message || error.message,
+        code: apiCode || 'FETCH_CONVERSATIONS_ERROR',
+        message: apiMessage || error.message,
       });
     }
   },

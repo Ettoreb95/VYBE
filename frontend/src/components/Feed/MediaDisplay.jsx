@@ -101,9 +101,9 @@ const MediaDisplay = ({ mediaUrl, mediaType, link, title, showLinkPreview = true
                 {link.preview.description}
               </p>
             )}
-            <div className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-[var(--text-muted)]">
               <ExternalLink size={12} />
-              <span>{new URL(link.url).hostname}</span>
+              <span className="break-all">{new URL(link.url).hostname}</span>
             </div>
           </div>
         </a>
@@ -138,7 +138,7 @@ const MediaDisplay = ({ mediaUrl, mediaType, link, title, showLinkPreview = true
             <FileAudio size={24} />
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="font-medium text-[var(--text-primary)] truncate">
+            <h4 className="line-clamp-2 font-medium leading-tight text-[var(--text-primary)]">
               {title || 'Audio Clip'}
             </h4>
             <p className="text-xs text-[var(--text-muted)]">Audio file</p>

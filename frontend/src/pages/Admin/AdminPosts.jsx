@@ -49,7 +49,7 @@ const AdminPosts = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -63,8 +63,8 @@ const AdminPosts = () => {
           Aggiorna
         </button>
       </div>
-      <div className="rounded-lg border border-[var(--border)] overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
+        <table className="min-w-[760px] w-full text-sm">
           <thead className="bg-[var(--bg-card)] text-[var(--text-muted)]">
             <tr>
               <th className="text-left px-4 py-2">Autore</th>
@@ -91,8 +91,10 @@ const AdminPosts = () => {
                       {p.author?.username || p.username}
                     </Link>
                   </td>
-                  <td className="px-4 py-2 max-w-[520px]">
-                    <div className="truncate">{p.content || p.text || '(media/allegato)'}</div>
+                  <td className="max-w-[520px] px-4 py-2">
+                    <div className="line-clamp-2 leading-relaxed">
+                      {p.content || p.text || '(media/allegato)'}
+                    </div>
                   </td>
                   <td className="px-4 py-2">
                     {formatters.date(p.createdAt || Date.now(), {

@@ -175,7 +175,7 @@ const Home = () => {
         style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
       >
         <div className="glass-surface overflow-hidden px-4 py-3 sm:px-5">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center sm:gap-3">
             <div className="min-w-0">
               <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
                 Feed Live
@@ -184,7 +184,7 @@ const Home = () => {
                 Conversazioni in primo piano
               </div>
             </div>
-            <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <div className="max-w-full shrink-0 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
               {isPreviewHome ? 'Modalita preview' : 'Aggiornamento continuo'}
             </div>
           </div>

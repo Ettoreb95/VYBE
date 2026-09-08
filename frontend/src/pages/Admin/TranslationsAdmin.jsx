@@ -291,9 +291,9 @@ const TranslationsAdmin = () => {
 
   return (
     <div className="p-6 bg-[var(--bg-base)] min-h-screen text-[var(--text-primary)]">
-      <div className="flex justify-between items-center mb-6">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-2xl font-bold">Translation Manager</h1>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4">
           {LANGUAGES.map((lang) => (
             <div
               key={lang}
@@ -346,7 +346,7 @@ const TranslationsAdmin = () => {
           <option value="missing">❌ Missing</option>
         </select>
 
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap gap-2">
           {LANGUAGES.map((lang) => (
             <div key={`export-group-${lang}`} className="flex flex-col gap-1">
               <button
@@ -363,7 +363,7 @@ const TranslationsAdmin = () => {
               </button>
             </div>
           ))}
-          <div className="flex flex-col gap-1 ml-2 border-l border-[var(--border)] pl-2">
+          <div className="ml-2 flex flex-col gap-1 border-l border-[var(--border)] pl-2">
             <label className="cursor-pointer px-3 py-1 bg-[var(--accent)] text-white rounded text-xs hover:bg-opacity-90 text-center">
               Import JSON
               <input
@@ -435,8 +435,11 @@ const TranslationsAdmin = () => {
                             onBlur={handleEditSave}
                           />
                         ) : (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="max-w-[180px] truncate md:max-w-full" title={val}>
+                          <div className="flex items-start justify-between gap-2">
+                            <span
+                              className="line-clamp-3 max-w-[180px] leading-relaxed md:max-w-full"
+                              title={val}
+                            >
                               {val}
                             </span>
                             {isOverridden && (
@@ -477,7 +480,7 @@ const TranslationsAdmin = () => {
       {showHistoryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-lg bg-[var(--bg-surface)] p-6 shadow-xl">
-            <h3 className="text-lg font-bold mb-4">History: {showHistoryModal}</h3>
+            <h3 className="mb-4 break-all text-lg font-bold">History: {showHistoryModal}</h3>
             <div className="space-y-4">
               {history[showHistoryModal]?.map((entry, i) => (
                 <div key={i} className="border-b border-[var(--border)] pb-2 text-sm">
@@ -488,8 +491,10 @@ const TranslationsAdmin = () => {
                     <span className="uppercase">{entry.lang}</span>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="text-red-400 line-through">{entry.prevValue || '(empty)'}</div>
-                    <div className="text-green-400">{entry.value}</div>
+                    <div className="break-words text-red-400 line-through">
+                      {entry.prevValue || '(empty)'}
+                    </div>
+                    <div className="break-words text-green-400">{entry.value}</div>
                   </div>
                 </div>
               ))}
@@ -511,7 +516,7 @@ const TranslationsAdmin = () => {
       {showMissingModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-lg bg-[var(--bg-surface)] p-6 shadow-xl">
-            <h3 className="text-lg font-bold mb-4">
+            <h3 className="mb-4 break-words text-lg font-bold">
               Missing Keys: {showMissingModal.toUpperCase()}
             </h3>
             <div className="flex-1 overflow-y-auto space-y-2 pr-2">
@@ -523,9 +528,9 @@ const TranslationsAdmin = () => {
                 .map((key) => (
                   <div
                     key={key}
-                    className="text-sm font-mono text-red-400 border-b border-[var(--border)] pb-1 flex justify-between"
+                    className="flex justify-between border-b border-[var(--border)] pb-1 text-sm font-mono text-red-400"
                   >
-                    <span>{key}</span>
+                    <span className="break-all">{key}</span>
                   </div>
                 ))}
               {allKeys.filter((key) => {

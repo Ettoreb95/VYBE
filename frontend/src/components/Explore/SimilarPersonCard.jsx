@@ -42,14 +42,14 @@ const SimilarPersonCard = ({ person }) => {
         </div>
 
         {/* Name & Handle */}
-        <h3 className="text-[16px] font-semibold text-[var(--text-primary)] text-center leading-tight truncate w-full px-2">
+        <h3 className="w-full px-2 text-center text-[16px] font-semibold leading-tight text-[var(--text-primary)] line-clamp-2">
           {name}
         </h3>
-        <span className="text-[14px] text-[var(--text-secondary)] text-center font-medium mt-0.5">
+        <span className="mt-0.5 break-all text-center text-[14px] font-medium text-[var(--text-secondary)]">
           {handle}
         </span>
         {badges.length > 0 && (
-          <div className="mt-2 flex items-center justify-center gap-1">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
             {badges.map((b) => (
               <span
                 key={`${b.topic}-${b.level}`}
@@ -65,7 +65,7 @@ const SimilarPersonCard = ({ person }) => {
 
         {/* Bio */}
         <p
-          className="text-[13px] text-[var(--text-secondary)]/80 text-center mt-2 px-2 w-full truncate"
+          className="mt-2 w-full line-clamp-3 px-2 text-center text-[13px] leading-relaxed text-[var(--text-secondary)]/80"
           title={bio}
         >
           {bio}
@@ -75,7 +75,7 @@ const SimilarPersonCard = ({ person }) => {
       {/* Middle Section: Affinity Badge */}
       <div className="w-full mt-3 px-2">
         <div className="bg-[var(--primary)]/5 dark:bg-[var(--primary)]/10 rounded-lg py-2 px-3 text-center">
-          <p className="text-[12px] font-medium text-[var(--primary)] truncate">
+          <p className="line-clamp-2 text-[12px] font-medium leading-relaxed text-[var(--primary)]">
             {affinity.commonThreads > 0
               ? t('explore.affinity.commonThreads', { count: affinity.commonThreads })
               : `${t('explore.affinity.interests')}: ${affinity.sharedInterests
