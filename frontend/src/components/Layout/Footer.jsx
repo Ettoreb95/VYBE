@@ -24,7 +24,7 @@ const Footer = ({ compact = false }) => {
             <span className="text-xs text-[var(--text-muted)]">&copy; {currentYear}</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-[var(--text-secondary)]">
+          <div className="flex items-center justify-center gap-x-1 whitespace-nowrap text-[var(--text-secondary)]">
             <Link
               to="/privacy"
               className={linkClassName}
@@ -33,7 +33,7 @@ const Footer = ({ compact = false }) => {
             >
               {t('footer.links.privacy')}
             </Link>
-            <span aria-hidden="true" className="px-1.5 text-[var(--text-muted)]">
+            <span aria-hidden="true" className="px-1 text-[var(--text-muted)]">
               •
             </span>
             <Link
@@ -44,7 +44,7 @@ const Footer = ({ compact = false }) => {
             >
               {t('footer.links.terms')}
             </Link>
-            <span aria-hidden="true" className="px-1.5 text-[var(--text-muted)]">
+            <span aria-hidden="true" className="px-1 text-[var(--text-muted)]">
               •
             </span>
             <Link

@@ -228,7 +228,7 @@ const LoginPage = () => {
       <div className="space-y-5">
         <div className="glass-surface px-4 py-4 sm:px-5">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 text-center">
               <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em] text-[var(--text-primary)]">
                 {t('auth.login')}
               </h2>
@@ -240,9 +240,6 @@ const LoginPage = () => {
         </div>
 
         <div className="space-y-2">
-          <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
-            Accesso rapido
-          </p>
           <p className="text-center text-sm text-[var(--text-secondary)]">
             {t('auth.noAccount')}{' '}
             <Link

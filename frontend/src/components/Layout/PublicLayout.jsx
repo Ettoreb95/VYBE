@@ -142,13 +142,11 @@ const PublicLayout = ({ children }) => {
 
         {/* Mobile Header (< lg) */}
         <div className="relative z-10 px-4 pt-4 lg:hidden sm:px-6">
-          <div className="glass-shell flex items-center justify-between px-4 py-3">
-            <div>
-              <div className="text-xl font-extrabold tracking-[0.14em] text-[var(--accent)]">
-                VYBE
-              </div>
+          <div className="glass-shell flex items-center justify-center px-4 py-3">
+            <div className="text-center text-xl font-extrabold tracking-[0.14em] text-[var(--accent)]">
+              VYBE
             </div>
-            <div className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
               Accesso sicuro
             </div>
           </div>

@@ -553,33 +553,13 @@ const Signup = () => {
     <>
       <div className="space-y-5">
         <div className="glass-surface px-4 py-4 sm:px-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
-                Crea il tuo account
-              </p>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em] text-[var(--text-primary)]">
-                {t('auth.signup')}
-              </h2>
-              <p className="mt-3 max-w-[38ch] text-sm leading-6 text-[var(--text-secondary)]">
-                Entra in VYBE con una registrazione chiara e rigorosa, pensata per costruire il tuo
-                profilo senza frizioni.
-              </p>
-            </div>
-            <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:block">
-              Setup essenziale
-            </div>
-          </div>
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            <div className="rounded-[16px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-3 text-xs text-[var(--text-secondary)]">
-              Dati base chiari
-            </div>
-            <div className="rounded-[16px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-3 text-xs text-[var(--text-secondary)]">
-              Credenziali robuste
-            </div>
-            <div className="rounded-[16px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-3 text-xs text-[var(--text-secondary)]">
-              Accesso pronto all’uso
-            </div>
+          <div className="min-w-0 text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
+              Crea il tuo account
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.05em] text-[var(--text-primary)]">
+              {t('auth.signup')}
+            </h2>
           </div>
         </div>
 
