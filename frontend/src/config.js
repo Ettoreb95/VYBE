@@ -1,5 +1,31 @@
+const envServerUrl = String(import.meta.env.VITE_API_URL || '').trim();
+
+const resolveServerUrl = () => {
+  if (typeof window === 'undefined') {
+    return envServerUrl || '/api/v1';
+  }
+
+  const { hostname, origin } = window.location;
+  const isVercelHosted = /\.vercel\.app$/i.test(hostname);
+
+  if (!isVercelHosted || !envServerUrl || !/^https?:\/\//i.test(envServerUrl)) {
+    return envServerUrl || '/api/v1';
+  }
+
+  try {
+    const apiOrigin = new URL(envServerUrl).origin;
+    if (apiOrigin !== origin) {
+      return '/api/v1';
+    }
+  } catch (_error) {
+    return envServerUrl || '/api/v1';
+  }
+
+  return envServerUrl || '/api/v1';
+};
+
 export const config = {
-  serverUrl: import.meta.env.VITE_API_URL || '/api/v1',
+  serverUrl: resolveServerUrl(),
   authEnabled:
     import.meta.env.VITE_AUTH_ENABLED == null
       ? true
