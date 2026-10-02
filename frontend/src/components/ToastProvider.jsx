@@ -46,7 +46,8 @@ export const ToastProvider = ({ children }) => {
             <span className="min-w-0 flex-1 break-words text-sm font-medium">{toast.message}</span>
             <button
               onClick={() => removeToast(toast.id)}
-              className="shrink-0 text-white/80 transition-colors hover:text-white"
+              aria-label="Chiudi notifica"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-base leading-none text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             >
               &times;
             </button>
