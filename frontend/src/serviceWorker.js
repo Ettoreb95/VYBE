@@ -11,6 +11,8 @@ const DEBUG_SERVER_URL = 'http://127.0.0.1:7777/event';
 const DEBUG_SESSION_ID = 'trusted-types-offline';
 const DEBUG_RUN_ID = 'post-fix';
 const SW_DEBUG_VERSION = 'sw-password-eye-inline-style-8';
+const CURRENT_VYBE_CACHES = new Set([API_CACHE, ASSETS_CACHE]);
+const LEGACY_VYBE_CACHE_PREFIXES = ['vybe-api-', 'vybe-assets-'];
 
 // #region debug-point C:reporter
 const reportDebug = (hypothesisId, msg, data = {}) =>
@@ -56,9 +58,16 @@ self.addEventListener('activate', (event) => {
         cacheNames,
       });
       // #endregion
-      const keep = new Set([API_CACHE, ASSETS_CACHE]);
       await Promise.all(
-        cacheNames.filter((name) => !keep.has(name)).map((name) => caches.delete(name)),
+        cacheNames
+          .filter((name) => {
+            const isVybeCache = LEGACY_VYBE_CACHE_PREFIXES.some((prefix) =>
+              name.startsWith(prefix),
+            );
+            if (!isVybeCache) return false;
+            return !CURRENT_VYBE_CACHES.has(name);
+          })
+          .map((name) => caches.delete(name)),
       );
     })(),
   );

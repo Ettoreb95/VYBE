@@ -18,48 +18,6 @@ import { monitoring } from './services';
 // Initialize monitoring
 monitoring.init();
 
-const SW_RESET_VERSION = '2026-08-22-password-eye-inline-style-8';
-const SW_RESET_STORAGE_KEY = 'vybe:sw-reset-version';
-
-if ('serviceWorker' in navigator && 'caches' in globalThis) {
-  (async () => {
-    try {
-      const host = window.location.hostname;
-      const isLocal =
-        host === 'localhost' ||
-        host === '127.0.0.1' ||
-        host === '0.0.0.0' ||
-        host.endsWith('.local');
-      const shouldForceReset = import.meta.env.DEV || isLocal;
-      const cacheResetDone = localStorage.getItem(SW_RESET_STORAGE_KEY) === SW_RESET_VERSION;
-
-      const cacheStorage = globalThis.caches;
-      const keys = await cacheStorage.keys();
-      const hasVybeCache = keys.some((k) => k.startsWith('vybe-'));
-      if (!hasVybeCache) {
-        if (!cacheResetDone) localStorage.setItem(SW_RESET_STORAGE_KEY, SW_RESET_VERSION);
-        return;
-      }
-
-      const hasLegacyVybeCache = keys.some(
-        (k) => k.startsWith('vybe-assets-v1') || k.startsWith('vybe-api-v1'),
-      );
-      const shouldResetByVersion = !cacheResetDone;
-      if (!shouldForceReset && !hasLegacyVybeCache && !shouldResetByVersion) return;
-
-      localStorage.setItem(SW_RESET_STORAGE_KEY, SW_RESET_VERSION);
-      await Promise.all(
-        keys.filter((k) => k.startsWith('vybe-')).map((k) => cacheStorage.delete(k)),
-      );
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map((r) => r.unregister()));
-      window.location.reload();
-    } catch (_err) {
-      void _err;
-    }
-  })();
-}
-
 applyFeedLayout(getStoredFeedLayout() || 'card');
 
 ReactDOM.createRoot(document.getElementById('root')).render(
