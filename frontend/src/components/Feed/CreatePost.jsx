@@ -308,11 +308,40 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const CurrentTopicIcon = topics.find((t) => t.id === topic)?.icon || FileText;
+  const modalAvatarStyle = {
+    width: '2.5rem',
+    height: '2.5rem',
+    minWidth: '2.5rem',
+    minHeight: '2.5rem',
+    flex: '0 0 2.5rem',
+  };
+  const overlayStyle = {
+    position: 'fixed',
+    inset: '0',
+    zIndex: 120,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '1rem',
+  };
+  const panelStyle = {
+    width: '100%',
+    maxWidth: isThreadMode ? '48rem' : '32rem',
+    minHeight: isThreadMode ? '600px' : 'auto',
+    maxHeight: 'min(88vh, 920px)',
+  };
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div
+      className="bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+      style={overlayStyle}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('feed.createPost')}
+    >
       <div
-        className={`glass-elevated w-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${isThreadMode ? 'max-w-3xl min-h-[600px]' : 'max-w-lg'}`}
+        className="glass-elevated flex w-full flex-col overflow-hidden transition-all duration-300 ease-in-out"
+        style={panelStyle}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/85 p-4">
@@ -339,12 +368,16 @@ const CreatePostModal = ({ isOpen, onClose }) => {
         {/* Body */}
         <div className="p-4 overflow-y-auto max-h-[70vh]">
           <div className="flex gap-3 mb-4">
-            <div className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] flex-shrink-0">
+            <div
+              className="h-10 w-10 rounded-full overflow-hidden border border-[var(--border-medium)] flex-shrink-0"
+              style={modalAvatarStyle}
+            >
               {currentUser?.profileImage ? (
                 <img
                   src={currentUser.profileImage}
                   alt={currentUser.username}
                   className="h-full w-full object-cover"
+                  style={{ width: '100%', height: '100%' }}
                 />
               ) : (
                 <div className="h-full w-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold">
@@ -771,6 +804,13 @@ const CreatePost = () => {
   const { currentUser } = useSelector((state) => state.user);
   const { t } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const composerAvatarStyle = {
+    width: '2.5rem',
+    height: '2.5rem',
+    minWidth: '2.5rem',
+    minHeight: '2.5rem',
+    flex: '0 0 2.5rem',
+  };
 
   const openComposer = () => {
     setIsModalOpen(true);
@@ -798,12 +838,16 @@ const CreatePost = () => {
         <div className="mt-1 flex items-center gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="flex-shrink-0">
-            <div className="h-12 w-12 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]">
+            <div
+              className="h-12 w-12 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]"
+              style={composerAvatarStyle}
+            >
               {currentUser.profileImage ? (
                 <img
                   src={currentUser.profileImage}
                   alt={currentUser.username}
                   className="h-full w-full object-cover"
+                  style={{ width: '100%', height: '100%' }}
                 />
               ) : (
                 <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-sm font-semibold">

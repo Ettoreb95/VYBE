@@ -7,7 +7,7 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id, author, title, excerpt, tags, metrics, timestamp } = thread;
-  const avatarSizeStyle = { width: '2rem', height: '2rem' };
+  const avatarSizeStyle = { width: '2.25rem', height: '2.25rem' };
 
   const handleClick = () => {
     // If we are in a preview route, navigate to preview thread detail
@@ -27,10 +27,10 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
         Solo visualizzazione
       </div>
 
-      <div className="flex flex-col gap-3.5">
-        <div className="flex items-start gap-3.5 sm:pr-32">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start gap-3 sm:pr-32">
           <div
-            className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]"
+            className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)] sm:h-10 sm:w-10"
             style={avatarSizeStyle}
           >
             {author.avatar ? (
@@ -41,17 +41,17 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
                 style={{ width: '100%', height: '100%' }}
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-[var(--text-secondary)]">
+              <div className="flex h-full w-full items-center justify-center text-[13px] font-semibold text-[var(--text-secondary)]">
                 {author.username[0]?.toUpperCase() || '?'}
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
                 {author.username}
               </span>
-              <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 {timestamp}
               </span>
             </div>

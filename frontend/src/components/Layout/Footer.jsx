@@ -13,7 +13,7 @@ const Footer = ({ compact = false }) => {
     'rounded-full px-1.5 py-1 text-[13px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]';
 
   return (
-    <footer className="mt-auto w-full pb-[calc(var(--page-bottom-safe)+0.75rem)] pt-3 transition-colors duration-300 sm:pt-4">
+    <footer className="mt-auto w-full pb-[calc(var(--page-bottom-safe)+0.35rem)] pt-3 transition-colors duration-300 sm:pt-4">
       <div className={containerClassName}>
         <div className="glass-shell flex flex-col items-center justify-between gap-3 px-4 py-3 text-center sm:px-5 sm:py-3.5 md:flex-row md:text-left">
           <div className="flex items-center gap-2.5">

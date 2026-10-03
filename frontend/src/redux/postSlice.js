@@ -3,6 +3,78 @@ import * as postApi from '../api/postApi';
 import * as threadApi from '../api/threadApi';
 import monitoring from '../monitoring';
 
+const DEMO_USER_IDS = new Set(['mock-user-id', 'mock-user-1']);
+
+const isDemoPostFlow = (currentUser) => {
+  if (DEMO_USER_IDS.has(currentUser?._id)) {
+    return true;
+  }
+
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  if (window.location.pathname === '/preview-home') {
+    return true;
+  }
+
+  try {
+    return localStorage.getItem('isDemo') === 'true';
+  } catch (_error) {
+    void _error;
+    return false;
+  }
+};
+
+const buildMockPostFromFormData = (postData, currentUser) => {
+  const createdAt = new Date().toISOString();
+  const pollRaw = postData.get('poll');
+  let parsedPoll = null;
+
+  if (typeof pollRaw === 'string' && pollRaw.trim()) {
+    try {
+      parsedPoll = JSON.parse(pollRaw);
+    } catch (_error) {
+      void _error;
+    }
+  }
+
+  return {
+    _id: `demo-post-${Date.now()}`,
+    title: String(postData.get('title') || '').trim(),
+    content: String(postData.get('content') || '').trim(),
+    topic: String(postData.get('topic') || 'general').trim(),
+    mediaType: String(postData.get('mediaType') || '').trim() || undefined,
+    mediaUrl: String(postData.get('mediaUrl') || '').trim() || undefined,
+    createdAt,
+    updatedAt: createdAt,
+    likes: [],
+    likesCount: 0,
+    commentsCount: 0,
+    sharesCount: 0,
+    bookmarksCount: 0,
+    isLikedByMe: false,
+    author: {
+      _id: currentUser?._id || 'mock-user-id',
+      username: currentUser?.username || 'DemoUser',
+      name: currentUser?.name || currentUser?.username || 'Demo User',
+      profileImage: currentUser?.profileImage || '',
+    },
+    poll: parsedPoll
+      ? {
+          ...parsedPoll,
+          totalVotes: 0,
+          options: Array.isArray(parsedPoll.options)
+            ? parsedPoll.options.map((option) => ({
+                ...option,
+                votes: 0,
+              }))
+            : [],
+        }
+      : undefined,
+  };
+};
+
 export const fetchMainFeedInitial = createAsyncThunk(
   'posts/fetchMainFeedInitial',
   async ({ limit = 10, username } = {}, { rejectWithValue }) => {
@@ -171,7 +243,13 @@ export const fetchMorePosts = createAsyncThunk(
 
 export const createPost = createAsyncThunk(
   'posts/createPost',
-  async (postData, { rejectWithValue }) => {
+  async (postData, { rejectWithValue, getState }) => {
+    const currentUser = getState()?.user?.currentUser;
+
+    if (isDemoPostFlow(currentUser)) {
+      return buildMockPostFromFormData(postData, currentUser);
+    }
+
     try {
       const data = await postApi.createPost(postData);
       return data.post;

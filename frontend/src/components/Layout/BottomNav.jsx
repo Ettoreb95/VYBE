@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Compass, MessageCircle, User, Menu, Bookmark, Hash } from 'lucide-react';
 import { useSelector } from 'react-redux';
@@ -9,10 +9,6 @@ const BottomNav = () => {
   const { currentUser } = useCurrentUser();
   const { t } = useLanguage();
   const location = useLocation();
-  const [isMobileViewport, setIsMobileViewport] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    return window.innerWidth < 768;
-  });
   const unreadTotalFromStore = useSelector((s) => s.messages?.unreadTotal || 0);
   const isDemoMode = import.meta.env.VITE_DEMO === '1';
   const demoUnreadRaw =
@@ -35,26 +31,7 @@ const BottomNav = () => {
 
   const isActive = (matcher) => matcher(location.pathname);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-
-    const mediaQuery = window.matchMedia('(max-width: 767px)');
-    const syncViewport = (event) => {
-      setIsMobileViewport(event.matches);
-    };
-
-    setIsMobileViewport(mediaQuery.matches);
-
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', syncViewport);
-      return () => mediaQuery.removeEventListener('change', syncViewport);
-    }
-
-    mediaQuery.addListener(syncViewport);
-    return () => mediaQuery.removeListener(syncViewport);
-  }, []);
-
-  if (!currentUser || !isMobileViewport) return null;
+  if (!currentUser) return null;
 
   const navItems = [
     {

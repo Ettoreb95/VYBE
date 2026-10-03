@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toggleLike } from '../../redux/postSlice';
 import * as favoritesApi from '../../api/favoritesApi';
-import { Heart, MessageCircle, Share2, Bookmark } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Bookmark, Send } from 'lucide-react';
 import PropTypes from 'prop-types';
 
 const timeAgo = (iso) => {
@@ -17,17 +18,81 @@ const timeAgo = (iso) => {
   return `${days}g`;
 };
 
+const normalizeLocalComments = (comments) => {
+  if (!Array.isArray(comments)) return [];
+  return comments
+    .filter((comment) => comment && typeof comment === 'object')
+    .map((comment) => ({
+      ...comment,
+      replies: Array.isArray(comment.replies)
+        ? comment.replies.filter((reply) => reply && typeof reply === 'object')
+        : [],
+    }));
+};
+
+const countLocalCommentItems = (comments) =>
+  normalizeLocalComments(comments).reduce(
+    (total, comment) => total + 1 + (Array.isArray(comment.replies) ? comment.replies.length : 0),
+    0,
+  );
+
 const PostCard = ({ post, className = '' }) => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { currentUser } = useSelector((s) => s.user);
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
+  const [isContentExpanded, setIsContentExpanded] = useState(false);
+  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [replyContent, setReplyContent] = useState('');
+  const [localComments, setLocalComments] = useState([]);
+  const [activeReplyCommentId, setActiveReplyCommentId] = useState(null);
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [demoLiked, setDemoLiked] = useState(false);
+  const [demoLikeCount, setDemoLikeCount] = useState(post.likesCount ?? post.likes?.length ?? 0);
+  const avatarSizeStyle = { width: '2.25rem', height: '2.25rem' };
+  const canExpandContent =
+    typeof post.content === 'string' &&
+    (post.content.trim().length > 180 || post.content.includes('\n'));
   const isLiked = useMemo(() => {
     if (post.likes) {
       return post.likes.some((u) => (u?._id || u)?.toString?.() === currentUser?._id);
     }
     return post.isLikedByMe;
   }, [post.likes, post.isLikedByMe, currentUser?._id]);
+  const isLocalInteractionMode = useMemo(() => {
+    if (location.pathname.startsWith('/preview-')) {
+      return true;
+    }
+    if (currentUser?._id === 'mock-user-id' || currentUser?._id === 'mock-user-1') {
+      return true;
+    }
+    try {
+      return localStorage.getItem('isDemo') === 'true';
+    } catch (_err) {
+      void _err;
+      return false;
+    }
+  }, [location.pathname, currentUser?._id]);
+  const displayedLikeCount = isLocalInteractionMode
+    ? demoLikeCount
+    : (post.likesCount ?? post.likes?.length ?? 0);
+  const baseCommentsCount = post.commentsCount ?? post.comments?.length ?? 0;
+  const displayedCommentsCount = isLocalInteractionMode
+    ? baseCommentsCount + countLocalCommentItems(localComments)
+    : baseCommentsCount;
+  const displayedIsLiked = isLocalInteractionMode ? demoLiked : isLiked;
+
+  const persistLocalComments = (nextComments) => {
+    const normalizedComments = normalizeLocalComments(nextComments);
+    setLocalComments(normalizedComments);
+    try {
+      localStorage.setItem(`vybe_post_comments:${post._id}`, JSON.stringify(normalizedComments));
+    } catch (_err) {
+      void _err;
+    }
+  };
 
   useEffect(() => {
     if (!currentUser) {
@@ -45,21 +110,122 @@ const PostCard = ({ post, className = '' }) => {
     }
   }, [currentUser, post._id]);
 
+  useEffect(() => {
+    setDemoLiked(isLiked);
+    setDemoLikeCount(post.likesCount ?? post.likes?.length ?? 0);
+  }, [isLiked, post.likesCount, post.likes]);
+
+  useEffect(() => {
+    if (!isLocalInteractionMode) {
+      setLocalComments([]);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`vybe_post_comments:${post._id}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setLocalComments(normalizeLocalComments(parsed));
+    } catch (_err) {
+      void _err;
+      setLocalComments([]);
+    }
+  }, [isLocalInteractionMode, post._id]);
+
   const handleLike = () => {
+    if (!currentUser) return;
+    if (isLocalInteractionMode) {
+      setDemoLiked((prev) => {
+        setDemoLikeCount((count) => Math.max(0, count + (prev ? -1 : 1)));
+        return !prev;
+      });
+      return;
+    }
     dispatch(toggleLike(post._id));
+  };
+
+  const handleCommentClick = () => {
+    if (isLocalInteractionMode) {
+      setIsCommentsOpen((prev) => !prev);
+      setIsContentExpanded(true);
+      return;
+    }
+    navigate(`/thread/${post._id}`);
+  };
+
+  const handleLocalCommentSubmit = () => {
+    const nextContent = replyContent.trim();
+    if (!nextContent || !currentUser) return;
+
+    const nextComment = {
+      _id: `local-comment-${Date.now()}`,
+      content: nextContent,
+      author: {
+        username: currentUser.username || 'DemoUser',
+        profileImage: currentUser.profileImage || '',
+      },
+      createdAt: new Date().toISOString(),
+      replies: [],
+    };
+
+    const nextComments = [nextComment, ...localComments];
+    setReplyContent('');
+    persistLocalComments(nextComments);
+  };
+
+  const handleReplyDraftChange = (commentId, value) => {
+    setReplyDrafts((prev) => ({
+      ...prev,
+      [commentId]: value,
+    }));
+  };
+
+  const handleReplyToggle = (commentId) => {
+    setActiveReplyCommentId((prev) => (prev === commentId ? null : commentId));
+  };
+
+  const handleLocalReplySubmit = (commentId) => {
+    const draft = String(replyDrafts[commentId] || '').trim();
+    if (!draft || !currentUser) return;
+
+    const nextReply = {
+      _id: `local-reply-${Date.now()}`,
+      content: draft,
+      author: {
+        username: currentUser.username || 'DemoUser',
+        profileImage: currentUser.profileImage || '',
+      },
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextComments = normalizeLocalComments(localComments).map((comment) =>
+      comment._id === commentId
+        ? {
+            ...comment,
+            replies: [nextReply, ...(Array.isArray(comment.replies) ? comment.replies : [])],
+          }
+        : comment,
+    );
+
+    persistLocalComments(nextComments);
+    setReplyDrafts((prev) => ({
+      ...prev,
+      [commentId]: '',
+    }));
+    setActiveReplyCommentId(null);
   };
 
   const handleBookmark = async () => {
     if (!currentUser) return;
     setIsBookmarking(true);
     try {
-      if (bookmarked) {
-        await favoritesApi.removeFavorite(post._id);
-        setBookmarked(false);
-      } else {
-        await favoritesApi.addFavorite(post._id);
-        setBookmarked(true);
+      const nextBookmarked = !bookmarked;
+      if (!isLocalInteractionMode) {
+        if (bookmarked) {
+          await favoritesApi.removeFavorite(post._id);
+        } else {
+          await favoritesApi.addFavorite(post._id);
+        }
       }
+      setBookmarked(nextBookmarked);
       try {
         const key = `vybe_post_favs:${currentUser._id}`;
         const raw = localStorage.getItem(key);
@@ -67,8 +233,8 @@ const PostCard = ({ post, className = '' }) => {
         const set = new Set(
           Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : [],
         );
-        if (bookmarked) set.delete(post._id);
-        else set.add(post._id);
+        if (nextBookmarked) set.add(post._id);
+        else set.delete(post._id);
         localStorage.setItem(key, JSON.stringify(Array.from(set)));
       } catch (_err) {
         void _err;
@@ -81,7 +247,9 @@ const PostCard = ({ post, className = '' }) => {
 
   const handleShare = async () => {
     try {
-      const url = window.location.origin + '/post/' + post._id;
+      const url = isLocalInteractionMode
+        ? `${window.location.origin}${location.pathname}#post-${post._id}`
+        : `${window.location.origin}/thread/${post._id}`;
       await navigator.clipboard.writeText(url);
     } catch (_err) {
       void _err;
@@ -90,32 +258,37 @@ const PostCard = ({ post, className = '' }) => {
 
   return (
     <div
+      id={`post-${post._id}`}
       className={`${className} glass-surface overflow-hidden p-4 transition-all duration-300 sm:p-5`}
     >
-      <div className="flex items-start gap-3.5">
-        <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]">
+      <div className="flex items-start gap-3">
+        <div
+          className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)] sm:h-10 sm:w-10"
+          style={avatarSizeStyle}
+        >
           {post.author?.profileImage ? (
             <img
               src={post.author.profileImage}
               alt={post.author?.username}
               className="h-full w-full object-cover"
+              style={{ width: '100%', height: '100%' }}
             />
           ) : (
-            <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-sm font-semibold">
+            <div className="flex h-full w-full items-center justify-center text-[13px] font-semibold text-[var(--text-secondary)]">
               {post.author?.username?.[0]?.toUpperCase() || 'U'}
             </div>
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-sm font-semibold text-[var(--text-primary)]">
               {post.author?.username}
             </span>
-            <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
               {timeAgo(post.createdAt || post._id)}
             </span>
             {(post.mediaType || post.link?.preview) && (
-              <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent)]">
+              <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
                 {post.mediaType === 'image'
                   ? 'Immagine'
                   : post.mediaType === 'video'
@@ -127,21 +300,31 @@ const PostCard = ({ post, className = '' }) => {
             )}
           </div>
           {post.title && (
-            <div className="mt-3 text-[17px] font-semibold leading-tight text-[var(--text-primary)]">
+            <div className="mt-2.5 text-[16px] font-semibold leading-tight text-[var(--text-primary)] sm:text-[17px]">
               {post.title}
             </div>
           )}
           {post.content && (
-            <div className="mt-2 whitespace-pre-wrap text-[15px] leading-7 text-[var(--text-primary)]">
-              {post.content}
-            </div>
+            <>
+              <div
+                className={`mt-2 whitespace-pre-line text-[14px] leading-6 text-[var(--text-primary)] sm:text-[15px] sm:leading-7 ${
+                  isContentExpanded ? '' : 'line-clamp-2'
+                }`}
+              >
+                {post.content}
+              </div>
+              {canExpandContent && (
+                <button
+                  type="button"
+                  onClick={() => setIsContentExpanded((prev) => !prev)}
+                  className="mt-2 inline-flex items-center rounded-full border border-transparent px-0 py-0 text-sm font-medium text-[var(--accent)] transition-colors hover:text-[var(--accent-hover)]"
+                >
+                  {isContentExpanded ? 'Mostra meno' : 'Leggi tutto'}
+                </button>
+              )}
+            </>
           )}
 
-          {post.mediaType === 'image' && post.mediaUrl && (
-            <div className="mt-4 overflow-hidden rounded-[var(--card-radius)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]">
-              <img src={post.mediaUrl} alt="" className="w-full h-auto object-cover" />
-            </div>
-          )}
           {post.mediaType === 'video' && post.mediaUrl && (
             <div className="mt-4 overflow-hidden rounded-[var(--card-radius)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]">
               <video src={post.mediaUrl} controls className="w-full h-auto" />
@@ -181,24 +364,28 @@ const PostCard = ({ post, className = '' }) => {
             <button
               onClick={handleLike}
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm transition-all ${
-                isLiked
+                displayedIsLiked
                   ? 'border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
               }`}
             >
               <span className="rounded-full p-1.5 transition-transform">
                 <Heart
-                  className={`w-5 h-5 ${isLiked ? 'fill-[var(--accent)] stroke-[var(--accent)]' : ''}`}
+                  className={`w-5 h-5 ${displayedIsLiked ? 'fill-[var(--accent)] stroke-[var(--accent)]' : ''}`}
                 />
               </span>
-              <span>{post.likesCount ?? post.likes?.length ?? 0}</span>
+              <span>{displayedLikeCount}</span>
             </button>
 
-            <button className="flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1.5 text-sm text-[var(--text-secondary)] transition-all hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]">
+            <button
+              type="button"
+              onClick={handleCommentClick}
+              className="flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1.5 text-sm text-[var(--text-secondary)] transition-all hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            >
               <span className="rounded-full p-1.5">
                 <MessageCircle className="w-5 h-5" />
               </span>
-              <span>{post.commentsCount ?? post.comments?.length ?? 0}</span>
+              <span>{displayedCommentsCount}</span>
             </button>
 
             <button
@@ -227,6 +414,155 @@ const PostCard = ({ post, className = '' }) => {
               </span>
             </button>
           </div>
+
+          {isLocalInteractionMode && isCommentsOpen && (
+            <div className="mt-4 rounded-[var(--card-radius)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] p-3 shadow-[var(--shadow-sm)]">
+              <div className="flex items-start gap-3">
+                <div
+                  className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-base)]"
+                  style={{ width: '2rem', height: '2rem' }}
+                >
+                  {currentUser?.profileImage ? (
+                    <img
+                      src={currentUser.profileImage}
+                      alt={currentUser.username}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-[var(--text-secondary)]">
+                      {currentUser?.username?.[0]?.toUpperCase() || 'U'}
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <textarea
+                    value={replyContent}
+                    onChange={(e) => setReplyContent(e.target.value)}
+                    placeholder="Scrivi un commento..."
+                    rows={3}
+                    className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--glass-border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
+                  />
+                  <div className="mt-3 flex items-center justify-end">
+                    <button
+                      type="button"
+                      onClick={handleLocalCommentSubmit}
+                      disabled={!replyContent.trim()}
+                      className="inline-flex items-center gap-2 rounded-full border border-transparent bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white transition-all hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Send className="h-4 w-4" />
+                      Invia
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {localComments.length > 0 && (
+                <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                  {localComments.map((comment) => (
+                    <div key={comment._id} className="flex items-start gap-3">
+                      <div
+                        className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-base)]"
+                        style={{ width: '2rem', height: '2rem' }}
+                      >
+                        {comment.author?.profileImage ? (
+                          <img
+                            src={comment.author.profileImage}
+                            alt={comment.author.username}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-[var(--text-secondary)]">
+                            {comment.author?.username?.[0]?.toUpperCase() || 'U'}
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-[var(--text-primary)]">
+                            {comment.author?.username}
+                          </span>
+                          <span className="text-xs text-[var(--text-muted)]">
+                            {timeAgo(comment.createdAt)}
+                          </span>
+                        </div>
+                        <div className="mt-1 whitespace-pre-line text-sm leading-6 text-[var(--text-primary)]">
+                          {comment.content}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleReplyToggle(comment._id)}
+                          className="mt-2 inline-flex items-center rounded-full border border-transparent px-0 py-0 text-xs font-medium text-[var(--accent)] transition-colors hover:text-[var(--accent-hover)]"
+                        >
+                          {activeReplyCommentId === comment._id ? 'Annulla risposta' : 'Rispondi'}
+                        </button>
+
+                        {activeReplyCommentId === comment._id && (
+                          <div className="mt-3 rounded-[var(--radius-md)] border border-[var(--glass-border)] bg-[var(--bg-base)] p-3">
+                            <textarea
+                              value={replyDrafts[comment._id] || ''}
+                              onChange={(e) => handleReplyDraftChange(comment._id, e.target.value)}
+                              placeholder={`Rispondi a ${comment.author?.username || 'questo commento'}...`}
+                              rows={2}
+                              className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
+                            />
+                            <div className="mt-3 flex items-center justify-end">
+                              <button
+                                type="button"
+                                onClick={() => handleLocalReplySubmit(comment._id)}
+                                disabled={!String(replyDrafts[comment._id] || '').trim()}
+                                className="inline-flex items-center gap-2 rounded-full border border-transparent bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                Rispondi
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {Array.isArray(comment.replies) && comment.replies.length > 0 && (
+                          <div className="mt-3 space-y-3 border-l border-[var(--border-subtle)] pl-4">
+                            {comment.replies.map((reply) => (
+                              <div key={reply._id} className="flex items-start gap-3">
+                                <div
+                                  className="h-7 w-7 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-base)]"
+                                  style={{ width: '1.75rem', height: '1.75rem' }}
+                                >
+                                  {reply.author?.profileImage ? (
+                                    <img
+                                      src={reply.author.profileImage}
+                                      alt={reply.author.username}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-[var(--text-secondary)]">
+                                      {reply.author?.username?.[0]?.toUpperCase() || 'U'}
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-semibold text-[var(--text-primary)]">
+                                      {reply.author?.username}
+                                    </span>
+                                    <span className="text-[11px] text-[var(--text-muted)]">
+                                      {timeAgo(reply.createdAt)}
+                                    </span>
+                                  </div>
+                                  <div className="mt-1 whitespace-pre-line text-sm leading-6 text-[var(--text-primary)]">
+                                    {reply.content}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
