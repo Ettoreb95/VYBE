@@ -79,8 +79,8 @@ const BottomNav = () => {
   ];
 
   return (
-    <nav className="fixed bottom-2 left-1/2 z-40 w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 md:hidden sm:bottom-3 sm:w-[calc(100%-1.5rem)]">
-      <div className="glass-shell pb-safe px-2 py-2">
+    <nav className="fixed bottom-1 left-1/2 z-40 w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 md:hidden sm:bottom-2 sm:w-[calc(100%-1.5rem)]">
+      <div className="glass-shell pb-safe px-2 py-1.5">
         <ul className="mx-auto flex w-full items-stretch justify-between gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;

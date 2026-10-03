@@ -772,12 +772,16 @@ const CreatePost = () => {
   const { t } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const openComposer = () => {
+    setIsModalOpen(true);
+  };
+
   if (!currentUser) return null;
 
   return (
     <>
-      <div className="glass-shell overflow-hidden px-4 py-4 sm:px-5 sm:py-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="glass-shell mt-1.5 overflow-hidden px-4 py-4 sm:mt-2 sm:px-5 sm:py-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="min-w-0">
             <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
               Composer
@@ -791,7 +795,7 @@ const CreatePost = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="mt-1 flex items-center gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="flex-shrink-0">
             <div className="h-12 w-12 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]">
@@ -812,16 +816,19 @@ const CreatePost = () => {
           {/* Trigger Area - Imitates Form */}
           <div className="flex-1">
             <button
-              onClick={() => setIsModalOpen(true)}
-              className="group relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-[calc(var(--panel-radius)-4px)] border border-[var(--glass-border)] px-4 py-4 text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-base)] disabled:opacity-50 disabled:cursor-not-allowed sm:px-5"
+              type="button"
+              onClick={openComposer}
+              className="group relative flex w-full cursor-pointer touch-manipulation select-none items-center justify-between gap-4 overflow-hidden rounded-[calc(var(--panel-radius)-4px)] border border-[var(--glass-border)] px-4 py-4 text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-base)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
               style={{ backgroundImage: 'var(--surface-hero-gradient)' }}
               aria-label={t('feed.createPost')}
+              aria-haspopup="dialog"
+              aria-expanded={isModalOpen}
             >
               <span
-                className="absolute inset-0 opacity-80"
+                className="pointer-events-none absolute inset-0 opacity-80"
                 style={{ backgroundImage: 'var(--surface-hero-sheen)' }}
               ></span>
-              <span className="relative flex min-w-0 items-center gap-3">
+              <span className="pointer-events-none relative flex min-w-0 items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--accent)] shadow-[var(--shadow-sm)]">
                   <MessageSquare className="h-5 w-5" />
                 </span>
@@ -838,7 +845,7 @@ const CreatePost = () => {
                 </span>
               </span>
 
-              <span className="relative flex shrink-0 items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-transform duration-200 group-hover:translate-x-0.5">
+              <span className="pointer-events-none relative flex shrink-0 items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-transform duration-200 group-hover:translate-x-0.5">
                 <Plus className="h-4 w-4 text-[var(--accent)]" />
                 <span className="hidden sm:inline">Crea</span>
               </span>

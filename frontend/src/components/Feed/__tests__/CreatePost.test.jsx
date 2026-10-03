@@ -58,9 +58,10 @@ describe('CreatePost Component', () => {
     // Check button text
     expect(screen.getByText('Nuovo thread')).toBeInTheDocument();
 
-    // Check icons labels
-    expect(screen.getByText('Media')).toBeInTheDocument();
-    expect(screen.getByText('Topic')).toBeInTheDocument();
+    // Check supporting trigger copy
+    expect(screen.getByText('Composer')).toBeInTheDocument();
+    expect(screen.getByText('Apri un nuovo thread')).toBeInTheDocument();
+    expect(screen.getByText('Insight, media, sondaggi')).toBeInTheDocument();
 
     // Check accessibility
     const button = screen.getByRole('button', { name: /crea post/i });
@@ -80,6 +81,21 @@ describe('CreatePost Component', () => {
     fireEvent.click(button);
 
     // Check modal content
+    expect(screen.getByText('Crea Post')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/A cosa stai pensando/i)).toBeInTheDocument();
+  });
+
+  test('opens modal when clicking inner trigger text', () => {
+    render(
+      <Provider store={store}>
+        <LanguageProvider>
+          <CreatePost />
+        </LanguageProvider>
+      </Provider>,
+    );
+
+    fireEvent.click(screen.getByText('Nuovo thread'));
+
     expect(screen.getByText('Crea Post')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/A cosa stai pensando/i)).toBeInTheDocument();
   });
