@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Compass, MessageCircle, User, Menu, Bookmark, Hash } from 'lucide-react';
 import { useSelector } from 'react-redux';
@@ -9,6 +9,10 @@ const BottomNav = () => {
   const { currentUser } = useCurrentUser();
   const { t } = useLanguage();
   const location = useLocation();
+  const [isMobileViewport, setIsMobileViewport] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth < 768;
+  });
   const unreadTotalFromStore = useSelector((s) => s.messages?.unreadTotal || 0);
   const isDemoMode = import.meta.env.VITE_DEMO === '1';
   const demoUnreadRaw =
@@ -31,7 +35,26 @@ const BottomNav = () => {
 
   const isActive = (matcher) => matcher(location.pathname);
 
-  if (!currentUser) return null;
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+
+    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    const syncViewport = (event) => {
+      setIsMobileViewport(event.matches);
+    };
+
+    setIsMobileViewport(mediaQuery.matches);
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncViewport);
+      return () => mediaQuery.removeEventListener('change', syncViewport);
+    }
+
+    mediaQuery.addListener(syncViewport);
+    return () => mediaQuery.removeListener(syncViewport);
+  }, []);
+
+  if (!currentUser || !isMobileViewport) return null;
 
   const navItems = [
     {
@@ -79,7 +102,12 @@ const BottomNav = () => {
   ];
 
   return (
-    <nav className="fixed bottom-1 left-1/2 z-40 w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 md:hidden sm:bottom-2 sm:w-[calc(100%-1.5rem)]">
+    <nav
+      className="fixed left-1/2 z-40 w-[calc(100%-1rem)] max-w-[760px] -translate-x-1/2 sm:w-[calc(100%-1.5rem)]"
+      style={{
+        bottom: 'max(0.25rem, env(safe-area-inset-bottom, 0px))',
+      }}
+    >
       <div className="glass-shell pb-safe px-2 py-1.5">
         <ul className="mx-auto flex w-full items-stretch justify-between gap-1">
           {navItems.map((item) => {
