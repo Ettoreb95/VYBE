@@ -88,6 +88,42 @@ const Explore = () => {
     setIsLoadingThreads(true);
   };
 
+  const updateSearchInUrl = useCallback(
+    (nextQuery) => {
+      const params = new URLSearchParams(location.search);
+      const trimmedQuery = nextQuery.trim();
+
+      if (trimmedQuery) {
+        params.set('q', trimmedQuery);
+      } else {
+        params.delete('q');
+      }
+
+      const nextSearch = params.toString();
+      navigate(
+        {
+          pathname: location.pathname,
+          search: nextSearch ? `?${nextSearch}` : '',
+        },
+        { replace: true },
+      );
+    },
+    [location.pathname, location.search, navigate],
+  );
+
+  const handleSearchChange = useCallback(
+    (nextQuery) => {
+      setSearchQuery(nextQuery);
+      updateSearchInUrl(nextQuery);
+    },
+    [updateSearchInUrl],
+  );
+
+  const handleSearchClear = useCallback(() => {
+    setSearchQuery('');
+    updateSearchInUrl('');
+  }, [updateSearchInUrl]);
+
   const handleLoadMore = useCallback(() => {
     if (!isLoadMoreLoading && hasMore) {
       setPage((prev) => prev + 1);
@@ -250,6 +286,9 @@ const Explore = () => {
         activeTab={headerTab}
         onTabChange={handleHeaderTabChange}
         onFilterClick={handleFilterClick}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onSearchClear={handleSearchClear}
       />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 py-4 lg:px-6 lg:py-6">

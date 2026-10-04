@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Bookmark, Heart, MessageCircle, ChevronUp, ChevronDown, Search } from 'lucide-react';
@@ -27,6 +27,50 @@ const Favorites = () => {
   const [sortDir, setSortDir] = useState('desc'); // 'asc' | 'desc'
   const [favoritesMode, setFavoritesMode] = useState('api'); // 'api' | 'local'
   const [topicFavoriteIds, setTopicFavoriteIds] = useState([]);
+  const favoriteAvatarStyle = { width: '2.25rem', height: '2.25rem' };
+
+  const loadLocalFavorites = useCallback(() => {
+    const now = new Date().toISOString();
+
+    try {
+      const postFavsRaw = localStorage.getItem(`vybe_post_favs:${currentUserId}`);
+      const previewFavsRaw = localStorage.getItem(`vybe_post_favs_preview:${currentUserId}`);
+      const postFavs = postFavsRaw ? JSON.parse(postFavsRaw) : [];
+      const previewFavs = previewFavsRaw ? JSON.parse(previewFavsRaw) : [];
+      const mergedIds = [
+        ...new Set([
+          ...(Array.isArray(postFavs) ? postFavs : []),
+          ...(Array.isArray(previewFavs) ? previewFavs : []),
+        ]),
+      ].filter((id) => typeof id === 'string' && id.trim());
+
+      if (mergedIds.length === 0) {
+        return [];
+      }
+
+      return mergedIds
+        .map((id) => {
+          const post = getThreadById(id);
+          if (!post) return null;
+          return {
+            _id: `local-${id}`,
+            post: {
+              ...post,
+              _id: post._id || id,
+              author: post.author || { username: 'Guest', profileImage: null },
+              likesCount: post.likesCount || 0,
+              commentsCount: post.commentsCount || 0,
+              createdAt: post.createdAt || now,
+            },
+            savedAt: now,
+          };
+        })
+        .filter(Boolean);
+    } catch (_err) {
+      void _err;
+      return [];
+    }
+  }, [currentUserId]);
 
   // Fetch Favorites
   useEffect(() => {
@@ -36,11 +80,18 @@ const Favorites = () => {
       setIsLoading(true);
       try {
         const data = await getFavorites();
+        const sanitized = data.filter((f) => f.post);
+        const localFavorites = loadLocalFavorites();
         // Filter out null posts (e.g. deleted posts)
-        setFavorites(data.filter((f) => f.post));
-        setFavoritesMode('api');
+        if (sanitized.length > 0 || localFavorites.length === 0) {
+          setFavorites(sanitized);
+          setFavoritesMode('api');
+        } else {
+          setFavorites(localFavorites);
+          setFavoritesMode('local');
+        }
         try {
-          const ids = data
+          const ids = sanitized
             .filter((f) => f?.post?._id)
             .map((f) => f.post._id)
             .filter((v) => typeof v === 'string' && v.trim());
@@ -50,42 +101,12 @@ const Favorites = () => {
         }
         setError(null);
       } catch (err) {
-        let loadedAny = false;
-        try {
-          const raw = localStorage.getItem(`vybe_post_favs_preview:${currentUserId}`);
-          const parsed = raw ? JSON.parse(raw) : [];
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const now = new Date().toISOString();
-            const local = parsed
-              .filter((id) => typeof id === 'string' && id.trim())
-              .map((id) => {
-                const post = getThreadById(id);
-                if (!post) return null;
-                return {
-                  _id: `local-${id}`,
-                  post: {
-                    ...post,
-                    _id: post._id || id,
-                    author: post.author || { username: 'Guest', profileImage: null },
-                    likesCount: post.likesCount || 0,
-                    commentsCount: post.commentsCount || 0,
-                    createdAt: post.createdAt || now,
-                  },
-                  savedAt: now,
-                };
-              })
-              .filter(Boolean);
-            if (local.length > 0) {
-              setFavorites(local);
-              setFavoritesMode('local');
-              setError(null);
-              loadedAny = true;
-            }
-          }
-        } catch (_err) {
-          void _err;
-        }
-        if (!loadedAny) {
+        const localFavorites = loadLocalFavorites();
+        if (localFavorites.length > 0) {
+          setFavorites(localFavorites);
+          setFavoritesMode('local');
+          setError(null);
+        } else {
           console.error('Failed to fetch favorites', err);
           setError(t('favorites.errors.loadFailed'));
         }
@@ -95,7 +116,28 @@ const Favorites = () => {
     };
 
     fetchFavorites();
-  }, [currentUserId, t]);
+  }, [currentUserId, dispatch, loadLocalFavorites, t]);
+
+  useEffect(() => {
+    const syncLocalFavorites = () => {
+      const localFavorites = loadLocalFavorites();
+      if (localFavorites.length > 0) {
+        setFavorites(localFavorites);
+        setFavoritesMode('local');
+        setError(null);
+      } else if (favoritesMode === 'local') {
+        setFavorites([]);
+      }
+    };
+
+    window.addEventListener('vybe:favoritesChanged', syncLocalFavorites);
+    window.addEventListener('storage', syncLocalFavorites);
+
+    return () => {
+      window.removeEventListener('vybe:favoritesChanged', syncLocalFavorites);
+      window.removeEventListener('storage', syncLocalFavorites);
+    };
+  }, [favoritesMode, loadLocalFavorites]);
 
   useEffect(() => {
     const loadTopicFavs = () => {
@@ -210,12 +252,22 @@ const Favorites = () => {
     try {
       if (favoritesMode === 'local') {
         try {
-          const raw = localStorage.getItem(`vybe_post_favs_preview:${currentUserId}`);
-          const parsed = raw ? JSON.parse(raw) : [];
-          const next = Array.isArray(parsed)
-            ? parsed.filter((id) => String(id) !== String(postId))
+          const rawPreview = localStorage.getItem(`vybe_post_favs_preview:${currentUserId}`);
+          const parsedPreview = rawPreview ? JSON.parse(rawPreview) : [];
+          const nextPreview = Array.isArray(parsedPreview)
+            ? parsedPreview.filter((id) => String(id) !== String(postId))
             : [];
-          localStorage.setItem(`vybe_post_favs_preview:${currentUserId}`, JSON.stringify(next));
+          localStorage.setItem(
+            `vybe_post_favs_preview:${currentUserId}`,
+            JSON.stringify(nextPreview),
+          );
+
+          const rawLocal = localStorage.getItem(`vybe_post_favs:${currentUserId}`);
+          const parsedLocal = rawLocal ? JSON.parse(rawLocal) : [];
+          const nextLocal = Array.isArray(parsedLocal)
+            ? parsedLocal.filter((id) => String(id) !== String(postId))
+            : [];
+          localStorage.setItem(`vybe_post_favs:${currentUserId}`, JSON.stringify(nextLocal));
           window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
         } catch (_err) {
           void _err;
@@ -414,10 +466,14 @@ const Favorites = () => {
                   <img
                     src={fav.post.author.profileImage}
                     alt={fav.post.author.username}
-                    className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)] flex-shrink-0"
+                    className="h-9 w-9 rounded-full object-cover border border-[var(--border-subtle)] flex-shrink-0"
+                    style={favoriteAvatarStyle}
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-full bg-[var(--accent-soft)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)] font-semibold text-sm flex-shrink-0">
+                  <div
+                    className="h-9 w-9 rounded-full bg-[var(--accent-soft)] border border-[var(--border-subtle)] flex items-center justify-center text-[13px] text-[var(--accent)] font-semibold flex-shrink-0"
+                    style={favoriteAvatarStyle}
+                  >
                     {(fav.post.author?.username || '?').charAt(0).toUpperCase()}
                   </div>
                 )}
