@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import useCurrentUser from '../hooks/useCurrentUser';
 import {
@@ -29,11 +29,34 @@ import { setCurrentUser } from '../redux/userSlice';
 const DEMO_MEDIA_URL =
   'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=minimal%20editorial%20portrait%20for%20a%20premium%20social%20network%20post%2C%20soft%20glassmorphism%20layers%2C%20warm%20bronze%20and%20neutral%20stone%20palette%2C%20clean%20studio%20lighting%2C%20realistic%20lifestyle%20composition&image_size=square_hd';
 
-const buildDemoProfilePosts = () => {
+const getDemoProfileUser = (storedDemoProfile = {}) => {
+  const resolvedUsername = storedDemoProfile?.username || 'DemoUser';
+  const resolvedName =
+    storedDemoProfile?.name && storedDemoProfile.name !== 'Utente Demo'
+      ? storedDemoProfile.name
+      : resolvedUsername !== 'DemoUser'
+        ? resolvedUsername
+        : 'Utente Demo';
+
+  return {
+    _id: 'mock-user-1',
+    username: resolvedUsername,
+    name: resolvedName,
+    bio: storedDemoProfile?.bio || "Questo è un profilo demo per testare l'interfaccia.",
+    profileImage: storedDemoProfile?.profileImage || null,
+    coverImage:
+      'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
+    followers: [],
+    following: [],
+    createdAt: new Date().toISOString(),
+  };
+};
+
+const buildDemoProfilePosts = (demoProfileUser = getDemoProfileUser()) => {
   const baseAuthor = {
     _id: 'mock-user-1',
-    username: 'DemoUser',
-    profileImage: null,
+    username: demoProfileUser.username,
+    profileImage: demoProfileUser.profileImage,
   };
 
   return [
@@ -160,6 +183,7 @@ const isDemoProfileTarget = ({ targetUsername, currentUser }) => {
 const Profile = () => {
   const { t } = useLanguage();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { currentUser, loading: authLoading } = useCurrentUser();
   const { username } = useParams();
   const { addToast } = useToast();
@@ -183,7 +207,19 @@ const Profile = () => {
 
   // Determine which user to show
   const targetUsername = username || (currentUser ? currentUser.username : null);
-  const isOwnProfile = currentUser && targetUsername === currentUser.username;
+  const { isDemoProfile, storedDemoProfile } = isDemoProfileTarget({
+    targetUsername,
+    currentUser,
+  });
+  const effectiveCurrentUsername =
+    storedDemoProfile?.username &&
+    (currentUser?._id === 'mock-user-id' ||
+      currentUser?._id === 'mock-user-1' ||
+      currentUser?.username === 'DemoUser' ||
+      currentUser?.username === storedDemoProfile.username)
+      ? storedDemoProfile.username
+      : currentUser?.username;
+  const isOwnProfile = currentUser && targetUsername === effectiveCurrentUsername;
 
   useEffect(() => {
     setActiveTab('posts');
@@ -193,28 +229,26 @@ const Profile = () => {
     const fetchProfileData = async () => {
       if (authLoading) return;
 
-      const { isDemoProfile, storedDemoProfile } = isDemoProfileTarget({
-        targetUsername,
-        currentUser,
-      });
-
       // Mock Data for Demo User
       if (isDemoProfile) {
         setLoading(true);
         setTimeout(() => {
-          const demoPosts = buildDemoProfilePosts();
-          setProfileUser({
-            _id: 'mock-user-1',
-            username: storedDemoProfile?.username || 'DemoUser',
-            name: 'Utente Demo',
-            bio: storedDemoProfile?.bio || "Questo è un profilo demo per testare l'interfaccia.",
-            profileImage: storedDemoProfile?.profileImage || null,
-            coverImage:
-              'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
-            followers: [],
-            following: [],
-            createdAt: new Date().toISOString(),
-          });
+          const demoProfileUser = getDemoProfileUser(storedDemoProfile);
+          const demoPosts = buildDemoProfilePosts(demoProfileUser);
+
+          if (currentUser?._id === 'mock-user-id' || currentUser?._id === 'mock-user-1') {
+            dispatch(
+              setCurrentUser({
+                ...currentUser,
+                username: demoProfileUser.username,
+                name: demoProfileUser.name,
+                bio: demoProfileUser.bio,
+                profileImage: demoProfileUser.profileImage,
+              }),
+            );
+          }
+
+          setProfileUser(demoProfileUser);
           setStats({ postsCount: demoPosts.length, followersCount: 42, followingCount: 12 });
           setIsFollowing(false);
           setUserPosts(demoPosts);
@@ -251,7 +285,7 @@ const Profile = () => {
     };
 
     fetchProfileData();
-  }, [targetUsername, authLoading, t, currentUser]);
+  }, [targetUsername, authLoading, t, currentUser, isDemoProfile, storedDemoProfile, dispatch]);
 
   const handleFollow = async () => {
     if (!currentUser || followLoading) return;
@@ -290,20 +324,40 @@ const Profile = () => {
   const handleLocalProfileSave = (nextUser) => {
     if (!nextUser || typeof nextUser !== 'object') return;
 
+    const nextDemoProfile = getDemoProfileUser(nextUser);
+
     setProfileUser((prev) => ({
       ...prev,
-      ...nextUser,
+      ...nextDemoProfile,
     }));
+    setUserPosts((prevPosts) =>
+      prevPosts.map((post) => ({
+        ...post,
+        author:
+          post?.author?._id === 'mock-user-1'
+            ? {
+                ...post.author,
+                username: nextDemoProfile.username,
+                profileImage: nextDemoProfile.profileImage,
+              }
+            : post.author,
+      })),
+    );
 
     if (currentUser && (isOwnProfile || currentUser.username === targetUsername)) {
       dispatch(
         setCurrentUser({
           ...currentUser,
-          username: nextUser.username ?? currentUser.username,
-          bio: nextUser.bio ?? currentUser.bio,
-          profileImage: nextUser.profileImage ?? currentUser.profileImage,
+          username: nextDemoProfile.username ?? currentUser.username,
+          name: nextDemoProfile.name ?? currentUser.name,
+          bio: nextDemoProfile.bio ?? currentUser.bio,
+          profileImage: nextDemoProfile.profileImage ?? currentUser.profileImage,
         }),
       );
+    }
+
+    if (nextDemoProfile.username && nextDemoProfile.username !== targetUsername) {
+      navigate(`/profile/${nextDemoProfile.username}`);
     }
   };
 
