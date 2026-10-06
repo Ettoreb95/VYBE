@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import useCurrentUser from '../hooks/useCurrentUser';
 import {
   getUserProfile,
@@ -23,9 +24,142 @@ import {
 } from '../components/Profile';
 import EditProfileModal from '../components/Profile/EditProfileModal';
 import { blockUser as apiBlockUser } from '../api/userApi';
+import { setCurrentUser } from '../redux/userSlice';
+
+const DEMO_MEDIA_URL =
+  'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=minimal%20editorial%20portrait%20for%20a%20premium%20social%20network%20post%2C%20soft%20glassmorphism%20layers%2C%20warm%20bronze%20and%20neutral%20stone%20palette%2C%20clean%20studio%20lighting%2C%20realistic%20lifestyle%20composition&image_size=square_hd';
+
+const buildDemoProfilePosts = () => {
+  const baseAuthor = {
+    _id: 'mock-user-1',
+    username: 'DemoUser',
+    profileImage: null,
+  };
+
+  return [
+    {
+      _id: 'demo-post-1',
+      title: 'Primo check-in su VYBE',
+      content: 'Benvenuto nel mio profilo demo! Qui puoi vedere come appaiono i post.',
+      author: baseAuthor,
+      createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+      likes: [],
+      comments: [],
+      likesCount: 10,
+      commentsCount: 2,
+      isLikedByMe: false,
+      topic: 'general',
+    },
+    {
+      _id: 'demo-post-2',
+      title: 'Thread sul design system',
+      content: 'Sto raccogliendo idee e decisioni rapide per il prossimo thread di prodotto.',
+      author: baseAuthor,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
+      likes: [],
+      comments: [],
+      likesCount: 18,
+      commentsCount: 4,
+      isLikedByMe: false,
+      targetThreads: ['demo-thread-design'],
+      topic: 'design',
+    },
+    {
+      _id: 'demo-post-3',
+      title: 'Moodboard visivo',
+      content:
+        'Una reference visiva per il feed con materiali morbidi, simmetria e contrasto controllato.',
+      author: baseAuthor,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 9).toISOString(),
+      likes: [],
+      comments: [],
+      likesCount: 24,
+      commentsCount: 6,
+      isLikedByMe: false,
+      mediaType: 'image',
+      mediaUrl: DEMO_MEDIA_URL,
+      topic: 'visual',
+    },
+    {
+      _id: 'demo-post-4',
+      title: 'Post apprezzato',
+      content:
+        'Questo contenuto rappresenta un elemento presente anche nella tab dei like del profilo demo.',
+      author: baseAuthor,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 15).toISOString(),
+      likes: ['mock-user-1'],
+      comments: [],
+      likesCount: 33,
+      commentsCount: 5,
+      isLikedByMe: false,
+      likedByProfile: true,
+      topic: 'product',
+    },
+    {
+      _id: 'demo-post-5',
+      title: 'Thread con allegato',
+      content:
+        'Un esempio che alimenta sia la vista thread sia la vista media, cosi i badge restano allineati.',
+      author: baseAuthor,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
+      likes: [],
+      comments: [],
+      likesCount: 12,
+      commentsCount: 1,
+      isLikedByMe: false,
+      targetThreads: ['demo-thread-media'],
+      mediaType: 'image',
+      mediaUrl: DEMO_MEDIA_URL,
+      topic: 'workflow',
+    },
+  ];
+};
+
+const isPostLikedByProfile = (post, profileUserId) => {
+  if (!post || !profileUserId) return false;
+  if (post.likedByProfile) return true;
+  if (!Array.isArray(post.likes)) return false;
+
+  return post.likes.some((like) => {
+    const likeUserId = typeof like === 'object' ? like?._id : like;
+    return String(likeUserId) === String(profileUserId);
+  });
+};
+
+const getStoredDemoProfile = () => {
+  try {
+    const raw = localStorage.getItem('vybe_demo_profile');
+    return raw ? JSON.parse(raw) : null;
+  } catch (_err) {
+    void _err;
+    return null;
+  }
+};
+
+const isDemoProfileTarget = ({ targetUsername, currentUser }) => {
+  const storedDemoProfile = getStoredDemoProfile();
+  const storedUsername = storedDemoProfile?.username;
+  const currentUsername = currentUser?.username;
+  const currentUserId = currentUser?._id;
+  const isDemoSession =
+    currentUserId === 'mock-user-id' ||
+    currentUserId === 'mock-user-1' ||
+    currentUsername === 'DemoUser' ||
+    currentUsername === storedUsername;
+
+  return {
+    isDemoProfile:
+      targetUsername === 'DemoUser' ||
+      (storedUsername && targetUsername === storedUsername) ||
+      (!targetUsername && isDemoSession) ||
+      (isDemoSession && targetUsername === currentUsername),
+    storedDemoProfile,
+  };
+};
 
 const Profile = () => {
   const { t } = useLanguage();
+  const dispatch = useDispatch();
   const { currentUser, loading: authLoading } = useCurrentUser();
   const { username } = useParams();
   const { addToast } = useToast();
@@ -52,44 +186,38 @@ const Profile = () => {
   const isOwnProfile = currentUser && targetUsername === currentUser.username;
 
   useEffect(() => {
+    setActiveTab('posts');
+  }, [targetUsername]);
+
+  useEffect(() => {
     const fetchProfileData = async () => {
       if (authLoading) return;
 
+      const { isDemoProfile, storedDemoProfile } = isDemoProfileTarget({
+        targetUsername,
+        currentUser,
+      });
+
       // Mock Data for Demo User
-      if (targetUsername === 'DemoUser') {
+      if (isDemoProfile) {
         setLoading(true);
         setTimeout(() => {
+          const demoPosts = buildDemoProfilePosts();
           setProfileUser({
             _id: 'mock-user-1',
-            username: 'DemoUser',
+            username: storedDemoProfile?.username || 'DemoUser',
             name: 'Utente Demo',
-            bio: "Questo è un profilo demo per testare l'interfaccia.",
-            profileImage: null,
+            bio: storedDemoProfile?.bio || "Questo è un profilo demo per testare l'interfaccia.",
+            profileImage: storedDemoProfile?.profileImage || null,
             coverImage:
               'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80',
             followers: [],
             following: [],
             createdAt: new Date().toISOString(),
           });
-          setStats({ postsCount: 5, followersCount: 42, followingCount: 12 });
+          setStats({ postsCount: demoPosts.length, followersCount: 42, followingCount: 12 });
           setIsFollowing(false);
-          setUserPosts([
-            {
-              _id: 'demo-post-1',
-              content: 'Benvenuto nel mio profilo demo! Qui puoi vedere come appaiono i post.',
-              author: {
-                _id: 'mock-user-1',
-                username: 'DemoUser',
-                profileImage: null,
-              },
-              createdAt: new Date().toISOString(),
-              likes: [],
-              comments: [],
-              likesCount: 10,
-              commentsCount: 2,
-              isLikedByMe: false,
-            },
-          ]);
+          setUserPosts(demoPosts);
           setLoading(false);
         }, 500);
         return;
@@ -123,7 +251,7 @@ const Profile = () => {
     };
 
     fetchProfileData();
-  }, [targetUsername, authLoading, t]);
+  }, [targetUsername, authLoading, t, currentUser]);
 
   const handleFollow = async () => {
     if (!currentUser || followLoading) return;
@@ -156,6 +284,26 @@ const Profile = () => {
       setProfileUser(data.user);
     } catch (_err) {
       void _err;
+    }
+  };
+
+  const handleLocalProfileSave = (nextUser) => {
+    if (!nextUser || typeof nextUser !== 'object') return;
+
+    setProfileUser((prev) => ({
+      ...prev,
+      ...nextUser,
+    }));
+
+    if (currentUser && (isOwnProfile || currentUser.username === targetUsername)) {
+      dispatch(
+        setCurrentUser({
+          ...currentUser,
+          username: nextUser.username ?? currentUser.username,
+          bio: nextUser.bio ?? currentUser.bio,
+          profileImage: nextUser.profileImage ?? currentUser.profileImage,
+        }),
+      );
     }
   };
 
@@ -203,6 +351,25 @@ const Profile = () => {
     setActiveTab('posts');
   };
 
+  const isPrivate =
+    profileUser?.privacySettings?.accountVisibility === 'Private' && !isOwnProfile && !isFollowing;
+  const threadPosts = useMemo(
+    () => userPosts.filter((p) => Array.isArray(p.targetThreads) && p.targetThreads.length > 0),
+    [userPosts],
+  );
+  const mediaPosts = useMemo(
+    () =>
+      userPosts.filter((p) => (p.mediaType === 'image' || p.mediaType === 'video') && p.mediaUrl),
+    [userPosts],
+  );
+  const likedPosts = useMemo(() => {
+    if (Array.isArray(profileUser?.likedPosts) && profileUser.likedPosts.length > 0) {
+      return profileUser.likedPosts.filter(Boolean);
+    }
+
+    return userPosts.filter((post) => isPostLikedByProfile(post, profileUser?._id));
+  }, [profileUser?._id, profileUser?.likedPosts, userPosts]);
+
   if (authLoading || (loading && !profileUser)) {
     return <ProfileSkeleton />;
   }
@@ -228,16 +395,6 @@ const Profile = () => {
       </div>
     );
   }
-
-  const isPrivate =
-    profileUser?.privacySettings?.accountVisibility === 'Private' && !isOwnProfile && !isFollowing;
-  const threadsCount = userPosts.filter(
-    (p) => Array.isArray(p.targetThreads) && p.targetThreads.length > 0,
-  ).length;
-  const mediaCount = userPosts.filter(
-    (p) => (p.mediaType === 'image' || p.mediaType === 'video') && p.mediaUrl,
-  ).length;
-  const likedPosts = [];
 
   return (
     <div className="space-y-6">
@@ -265,18 +422,18 @@ const Profile = () => {
             onTabChange={setActiveTab}
             tabCounts={{
               posts: userPosts.length,
-              threads: threadsCount,
+              threads: threadPosts.length,
               likes: likedPosts.length,
-              media: mediaCount,
+              media: mediaPosts.length,
             }}
           />
 
           {activeTab === 'posts' && (
             <ProfilePostsTab posts={userPosts} isOwnProfile={isOwnProfile} />
           )}
-          {activeTab === 'threads' && <ProfileThreadsTab posts={userPosts} />}
+          {activeTab === 'threads' && <ProfileThreadsTab posts={threadPosts} />}
           {activeTab === 'likes' && <ProfileLikesTab likedPosts={likedPosts} />}
-          {activeTab === 'media' && <ProfileMediaTab posts={userPosts} />}
+          {activeTab === 'media' && <ProfileMediaTab posts={mediaPosts} />}
         </>
       )}
 
@@ -302,6 +459,7 @@ const Profile = () => {
         onClose={() => setEditOpen(false)}
         initialUser={profileUser}
         onUpdated={handleEditUpdated}
+        onLocalSave={handleLocalProfileSave}
       />
     </div>
   );
