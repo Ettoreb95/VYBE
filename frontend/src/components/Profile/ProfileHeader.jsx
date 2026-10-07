@@ -263,7 +263,7 @@ const ProfileHeader = ({
                 <div className="relative" ref={menuRef}>
                   <button
                     onClick={() => setMenuOpen(!menuOpen)}
-                    className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+                    className="flex h-[44px] w-[44px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     <span className="inline-flex h-5 w-5 items-center justify-center text-[26px] leading-none font-semibold">
                       ⋯
@@ -271,16 +271,19 @@ const ProfileHeader = ({
                   </button>
 
                   {menuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-card)] z-20">
+                    <div
+                      className="absolute right-0 mt-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-card)] z-20"
+                      style={{ width: '224px', minWidth: '224px' }}
+                    >
                       <button
                         onClick={handleBlock}
-                        className="flex min-h-[48px] w-full items-center rounded-[var(--radius-md)] px-4 py-3 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                        className="flex min-h-[48px] w-full items-center justify-start rounded-[var(--radius-md)] px-4 py-3 text-left text-sm font-medium whitespace-nowrap text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                       >
                         {t('profile.blockUser')}
                       </button>
                       <button
                         onClick={handleReport}
-                        className="mt-1 flex min-h-[48px] w-full items-center rounded-[var(--radius-md)] px-4 py-3 text-left text-sm font-medium text-[var(--accent)] transition-colors hover:bg-[var(--bg-hover)]"
+                        className="mt-1 flex min-h-[48px] w-full items-center justify-start rounded-[var(--radius-md)] px-4 py-3 text-left text-sm font-medium whitespace-nowrap text-[var(--accent)] transition-colors hover:bg-[var(--bg-hover)]"
                       >
                         {t('profile.reportUser')}
                       </button>
