@@ -17,10 +17,8 @@ import {
   ProfileHeader,
   ProfileTabs,
   ProfilePostsTab,
-  ProfileMediaTab,
   ProfileLikesTab,
   ProfileSkeleton,
-  ProfileThreadsTab,
 } from '../components/Profile';
 import EditProfileModal from '../components/Profile/EditProfileModal';
 import { blockUser as apiBlockUser } from '../api/userApi';
@@ -149,6 +147,21 @@ const isPostLikedByProfile = (post, profileUserId) => {
   });
 };
 
+const hasCommentByProfile = (post, profileUser) => {
+  if (!post || !profileUser || !Array.isArray(post.comments)) return false;
+
+  return post.comments.some((comment) => {
+    const author = comment?.author;
+    const authorId = typeof author === 'object' ? author?._id : author;
+    const authorUsername = typeof author === 'object' ? author?.username : null;
+
+    return (
+      (authorId && String(authorId) === String(profileUser._id)) ||
+      (authorUsername && String(authorUsername) === String(profileUser.username))
+    );
+  });
+};
+
 const getStoredDemoProfile = () => {
   try {
     const raw = localStorage.getItem('vybe_demo_profile');
@@ -203,7 +216,7 @@ const Profile = () => {
   const [modalLoading, setModalLoading] = useState(false);
 
   // Tab State
-  const [activeTab, setActiveTab] = useState('posts');
+  const [activeTab, setActiveTab] = useState('published');
 
   // Determine which user to show
   const targetUsername = username || (currentUser ? currentUser.username : null);
@@ -222,7 +235,7 @@ const Profile = () => {
   const isOwnProfile = currentUser && targetUsername === effectiveCurrentUsername;
 
   useEffect(() => {
-    setActiveTab('posts');
+    setActiveTab('published');
   }, [targetUsername]);
 
   useEffect(() => {
@@ -402,20 +415,11 @@ const Profile = () => {
   const handleShowPosts = () => {
     // Optional: could open a modal with post stats or similar
     // For now, we just switch to the posts tab
-    setActiveTab('posts');
+    setActiveTab('published');
   };
 
   const isPrivate =
     profileUser?.privacySettings?.accountVisibility === 'Private' && !isOwnProfile && !isFollowing;
-  const threadPosts = useMemo(
-    () => userPosts.filter((p) => Array.isArray(p.targetThreads) && p.targetThreads.length > 0),
-    [userPosts],
-  );
-  const mediaPosts = useMemo(
-    () =>
-      userPosts.filter((p) => (p.mediaType === 'image' || p.mediaType === 'video') && p.mediaUrl),
-    [userPosts],
-  );
   const likedPosts = useMemo(() => {
     if (Array.isArray(profileUser?.likedPosts) && profileUser.likedPosts.length > 0) {
       return profileUser.likedPosts.filter(Boolean);
@@ -423,6 +427,22 @@ const Profile = () => {
 
     return userPosts.filter((post) => isPostLikedByProfile(post, profileUser?._id));
   }, [profileUser?._id, profileUser?.likedPosts, userPosts]);
+  const commentedPosts = useMemo(() => {
+    if (Array.isArray(profileUser?.commentedPosts) && profileUser.commentedPosts.length > 0) {
+      return profileUser.commentedPosts.filter(Boolean);
+    }
+
+    return userPosts.filter((post) => hasCommentByProfile(post, profileUser));
+  }, [profileUser, profileUser?.commentedPosts, userPosts]);
+  const interactionPosts = useMemo(() => {
+    const uniquePosts = new Map();
+
+    [...likedPosts, ...commentedPosts].filter(Boolean).forEach((post) => {
+      uniquePosts.set(post._id, post);
+    });
+
+    return Array.from(uniquePosts.values());
+  }, [likedPosts, commentedPosts]);
 
   if (authLoading || (loading && !profileUser)) {
     return <ProfileSkeleton />;
@@ -475,19 +495,15 @@ const Profile = () => {
             activeTab={activeTab}
             onTabChange={setActiveTab}
             tabCounts={{
-              posts: userPosts.length,
-              threads: threadPosts.length,
-              likes: likedPosts.length,
-              media: mediaPosts.length,
+              published: userPosts.length,
+              interactions: interactionPosts.length,
             }}
           />
 
-          {activeTab === 'posts' && (
+          {activeTab === 'published' && (
             <ProfilePostsTab posts={userPosts} isOwnProfile={isOwnProfile} />
           )}
-          {activeTab === 'threads' && <ProfileThreadsTab posts={threadPosts} />}
-          {activeTab === 'likes' && <ProfileLikesTab likedPosts={likedPosts} />}
-          {activeTab === 'media' && <ProfileMediaTab posts={mediaPosts} />}
+          {activeTab === 'interactions' && <ProfileLikesTab interactionPosts={interactionPosts} />}
         </>
       )}
 

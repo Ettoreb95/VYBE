@@ -6,6 +6,58 @@ import PropTypes from 'prop-types';
 import { useFormatters } from '../../hooks/useFormatters';
 import { buildUserBadges, buildBadgesFromPosts } from '../../utils/topicBadgeAdapter';
 
+const TOPIC_LABELS = {
+  general: 'Generale',
+  design: 'Design',
+  visual: 'Visual',
+  product: 'Prodotto',
+  workflow: 'Workflow',
+};
+
+const normalizeBadgeTopic = (value) =>
+  String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^demo-thread-/, '');
+
+const humanizeTopic = (value) => {
+  const normalized = normalizeBadgeTopic(value);
+  if (!normalized) return 'Tema';
+  if (TOPIC_LABELS[normalized]) return TOPIC_LABELS[normalized];
+
+  return normalized
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+};
+
+const organizeBadges = (badges) => {
+  const input = Array.isArray(badges) ? badges : [];
+  const deduped = new Map();
+
+  input.forEach((badge) => {
+    const normalizedTopic = normalizeBadgeTopic(badge?.topic || badge?.threadName);
+    if (!normalizedTopic) return;
+
+    const current = deduped.get(normalizedTopic);
+    if (!current || Number(badge?.level ?? 0) > Number(current?.level ?? 0)) {
+      deduped.set(normalizedTopic, {
+        ...badge,
+        topic: normalizedTopic,
+        threadName: humanizeTopic(badge?.threadName || badge?.topic),
+        title: `${humanizeTopic(badge?.threadName || badge?.topic)} — ${badge?.label || 'Novizio'}`,
+      });
+    }
+  });
+
+  return Array.from(deduped.values()).sort((a, b) => {
+    const levelDiff = Number(b?.level ?? 0) - Number(a?.level ?? 0);
+    if (levelDiff !== 0) return levelDiff;
+    return String(a?.threadName || '').localeCompare(String(b?.threadName || ''), 'it');
+  });
+};
+
 const ProfileHeader = ({
   profileUser,
   stats,
@@ -24,11 +76,13 @@ const ProfileHeader = ({
   const formatters = useFormatters();
   const { addToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [topicsOpen, setTopicsOpen] = useState(false);
   const menuRef = useRef(null);
   let badges = buildUserBadges(profileUser);
   if (!badges || badges.length === 0) {
     badges = buildBadgesFromPosts(posts);
   }
+  const organizedBadges = organizeBadges(badges);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -77,24 +131,24 @@ const ProfileHeader = ({
 
       <div className="px-6 pb-6 relative">
         {/* Avatar & Actions Row */}
-        <div className="flex justify-between items-end -mt-12 mb-4">
+        <div className="flex flex-col items-center -mt-12 mb-4">
           <div className="relative">
-            <div className="h-24 w-24 rounded-full border-4 border-[var(--bg-surface)] bg-[var(--bg-surface)] overflow-hidden shadow-sm">
+            <div
+              className={`h-24 w-24 rounded-full border-4 border-[var(--bg-surface)] overflow-hidden shadow-sm ${
+                profileUser.profileImage ? 'bg-[var(--bg-surface)]' : 'bg-[var(--bg-elevated)]'
+              }`}
+            >
               {profileUser.profileImage ? (
                 <img
                   src={profileUser.profileImage}
                   alt={profileUser.username}
                   className="h-full w-full object-cover"
                 />
-              ) : (
-                <div className="h-full w-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-3xl font-bold uppercase">
-                  {profileUser.username?.[0] || 'U'}
-                </div>
-              )}
+              ) : null}
             </div>
           </div>
 
-          <div className="flex space-x-3 mb-1 items-center">
+          <div className="mt-4 flex flex-wrap justify-center gap-4 items-center">
             {/* Actions */}
             {isOwnProfile ? (
               <>
@@ -171,11 +225,11 @@ const ProfileHeader = ({
               <>
                 <Link
                   to={`/messages?user=${profileUser._id}`}
-                  className="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium flex items-center gap-2 transition-colors"
+                  className="h-11 w-[132px] px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="h-4 w-4"
+                    className="h-[18px] w-[18px]"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -192,7 +246,7 @@ const ProfileHeader = ({
                 <button
                   onClick={onFollow}
                   disabled={followLoading}
-                  className={`px-4 py-2 rounded-[var(--radius-md)] text-sm font-bold shadow-sm transition-colors ${
+                  className={`h-11 w-[132px] px-4 py-2 rounded-[var(--radius-md)] text-sm font-bold shadow-sm transition-colors ${
                     isFollowing
                       ? 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)]'
                       : 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
@@ -209,22 +263,24 @@ const ProfileHeader = ({
                 <div className="relative" ref={menuRef}>
                   <button
                     onClick={() => setMenuOpen(!menuOpen)}
-                    className="p-2 h-full flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+                    className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
                   >
-                    <span className="text-xl leading-none block font-bold pb-1">⋯</span>
+                    <span className="inline-flex h-5 w-5 items-center justify-center text-[26px] leading-none font-semibold">
+                      ⋯
+                    </span>
                   </button>
 
                   {menuOpen && (
-                    <div className="absolute right-0 mt-2 w-48 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-[var(--shadow-card)] z-20 overflow-hidden">
+                    <div className="absolute right-0 mt-2 w-56 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-card)] z-20">
                       <button
                         onClick={handleBlock}
-                        className="w-full text-left px-4 py-3 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors border-b border-[var(--border-subtle)]"
+                        className="flex min-h-[48px] w-full items-center rounded-[var(--radius-md)] px-4 py-3 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                       >
                         {t('profile.blockUser')}
                       </button>
                       <button
                         onClick={handleReport}
-                        className="w-full text-left px-4 py-3 text-sm text-[var(--accent)] hover:bg-[var(--bg-hover)] transition-colors"
+                        className="mt-1 flex min-h-[48px] w-full items-center rounded-[var(--radius-md)] px-4 py-3 text-left text-sm font-medium text-[var(--accent)] transition-colors hover:bg-[var(--bg-hover)]"
                       >
                         {t('profile.reportUser')}
                       </button>
@@ -237,7 +293,7 @@ const ProfileHeader = ({
         </div>
 
         {/* User Info */}
-        <div>
+        <div className="text-center">
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {profileUser.name || profileUser.username}
           </h1>
@@ -249,15 +305,15 @@ const ProfileHeader = ({
 
         {/* Bio */}
         {profileUser.bio && (
-          <div className="mt-4 text-[var(--text-primary)] max-w-2xl">
+          <div className="mt-4 max-w-2xl text-center text-[var(--text-primary)] mx-auto">
             <p>{profileUser.bio}</p>
           </div>
         )}
 
         {/* Metadata */}
         {(profileUser.location || profileUser.website || profileUser.createdAt) && (
-          <div className="mt-3 flex flex-col gap-3 text-sm text-[var(--text-secondary)]">
-            <div className="flex items-center flex-wrap gap-4">
+          <div className="mt-3 flex flex-col items-center gap-3 text-sm text-[var(--text-secondary)]">
+            <div className="flex items-center justify-center flex-wrap gap-4">
               {profileUser.location && (
                 <div className="flex items-center gap-1">
                   <span>📍</span>
@@ -290,37 +346,88 @@ const ProfileHeader = ({
               )}
             </div>
 
-            {/* Topic Badges under joined span */}
-            {badges.length > 0 && (
-              <div className="flex flex-wrap gap-3">
-                {badges.map((b) => (
-                  <div
-                    key={`${b.topic}-${b.level}`}
-                    className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-                  >
-                    <div
-                      className="w-6 h-6 rounded-full flex items-center justify-center"
-                      style={{ backgroundColor: b.color, color: '#fff' }}
-                      title={b.title}
-                    >
-                      <b.Icon size={14} />
-                    </div>
-                    <span className="text-sm font-medium text-[var(--text-primary)]">
-                      {b.label}
-                    </span>
-                    <span className="text-sm text-[var(--text-secondary)]">{b.threadName}</span>
+            {organizedBadges.length > 0 && (
+              <div className="mt-1 w-full max-w-2xl rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <button
+                  type="button"
+                  onClick={() => setTopicsOpen((prev) => !prev)}
+                  aria-expanded={topicsOpen}
+                  className="flex w-full items-center justify-between gap-3 rounded-[var(--radius-md)] text-left transition-colors hover:bg-[var(--bg-hover)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30"
+                >
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                      Argomenti
+                    </p>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                      Le aree in cui pubblichi o interagisci di piu.
+                    </p>
                   </div>
-                ))}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="rounded-full bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]">
+                      {organizedBadges.length}
+                    </span>
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-transform ${
+                        topicsOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="m6 9 6 6 6-6"
+                        />
+                      </svg>
+                    </span>
+                  </div>
+                </button>
+
+                {topicsOpen && (
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {organizedBadges.map((b) => (
+                      <div
+                        key={`${b.topic}-${b.level}`}
+                        className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5"
+                        title={b.title}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                            style={{ backgroundColor: b.color, color: '#fff' }}
+                          >
+                            <b.Icon size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                              {b.threadName}
+                            </p>
+                            <p className="text-xs text-[var(--text-secondary)]">
+                              Livello {b.label}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
         )}
 
         {/* Stats */}
-        <div className="mt-6 flex space-x-8 border-t border-[var(--border-subtle)] pt-4">
+        <div className="mt-6 grid w-full max-w-xl grid-cols-3 gap-3 border-t border-[var(--border-subtle)] pt-4 mx-auto">
           <div
             onClick={onShowPosts}
-            className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
+            className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] p-2 text-center transition-colors hover:bg-[var(--bg-hover)]"
           >
             <span className="block text-xl font-bold text-[var(--text-primary)]">
               {formatters.compact(stats.postsCount)}
@@ -329,7 +436,7 @@ const ProfileHeader = ({
           </div>
           <div
             onClick={onShowFollowers}
-            className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
+            className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] p-2 text-center transition-colors hover:bg-[var(--bg-hover)]"
           >
             <span className="block text-xl font-bold text-[var(--text-primary)]">
               {formatters.compact(stats.followersCount)}
@@ -338,7 +445,7 @@ const ProfileHeader = ({
           </div>
           <div
             onClick={onShowFollowing}
-            className="text-center cursor-pointer hover:bg-[var(--bg-hover)] rounded-[var(--radius-md)] p-2 transition-colors"
+            className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] p-2 text-center transition-colors hover:bg-[var(--bg-hover)]"
           >
             <span className="block text-xl font-bold text-[var(--text-primary)]">
               {formatters.compact(stats.followingCount)}
