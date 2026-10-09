@@ -68,6 +68,7 @@ import { verifyCsrf } from './middlewares/csrf.js';
 import { languageDetector } from './middlewares/languageDetector.js';
 import { ipReputationMiddleware } from './services/ipReputation.service.js';
 import { configurePassport } from './config/passport.config.js';
+import { requireDatabase } from './middlewares/requireDatabase.js';
 
 dotenv.config();
 configurePassport();
@@ -363,6 +364,7 @@ if (process.env.DISABLE_RATE_LIMIT !== 'true') {
 
 // IP Reputation AI middleware (global)
 app.use(ipReputationMiddleware);
+app.use(requireDatabase);
 
 // ─── 6. Routes ────────────────────────────────────────────────────────
 app.use('/webhooks', webhookRoutes);

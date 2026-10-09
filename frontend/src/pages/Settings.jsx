@@ -457,20 +457,6 @@ const Settings = () => {
                 {t('settings.security.title')}
               </h2>
               <TwoFactorSetup />
-              <div className="mt-4">
-                <button
-                  onClick={async () => {
-                    try {
-                      await client.delete('/auth/2fa/disable');
-                    } catch (_err) {
-                      void _err;
-                    }
-                  }}
-                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
-                >
-                  {t('settings.security.disable2FA')}
-                </button>
-              </div>
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-6">

@@ -12,17 +12,45 @@ const MOCK_USER = {
 };
 
 export const login = async (credentials) => {
-  // Mock login for demo purposes if backend is unavailable or for testing
-  if (credentials.email === 'demo@vybe.com' && credentials.password === 'Password123!') {
-    localStorage.setItem('isDemo', 'true');
-    return {
-      success: true,
-      user: MOCK_USER,
-      message: 'Demo login successful',
-    };
-  }
+  try {
+    const response = await client.post('/auth/signin', credentials);
+    try {
+      localStorage.removeItem('isDemo');
+    } catch (_err) {
+      void _err;
+    }
+    return response.data;
+  } catch (error) {
+    const isDemoCredentials =
+      credentials.email === 'demo@vybe.com' && credentials.password === 'Password123!';
+    const backendUnavailable = !error?.response || error?.response?.status === 503;
 
-  const response = await client.post('/auth/signin', credentials);
+    // Mock login only as a fallback when the backend is really unavailable.
+    if (isDemoCredentials && backendUnavailable) {
+      localStorage.setItem('isDemo', 'true');
+      return {
+        success: true,
+        user: MOCK_USER,
+        message: 'Demo login successful',
+      };
+    }
+
+    throw error;
+  }
+};
+
+export const confirmLogin2FA = async ({ otp, tempToken }) => {
+  const response = await client.post('/auth/2fa/confirm', { otp, tempToken });
+  return response.data;
+};
+
+export const verifyLoginOtp = async ({ otp }) => {
+  const response = await client.post('/auth/verify-otp', { otp });
+  return response.data;
+};
+
+export const resendLoginOtp = async () => {
+  const response = await client.post('/auth/resend-otp');
   return response.data;
 };
 
@@ -63,16 +91,24 @@ export const forgotPassword = async (email) => {
 
 export const setup2FA = async () => {
   const response = await client.post('/auth/2fa/setup');
-  return response.data;
+  return {
+    ...response.data,
+    ...(response.data?.data || {}),
+  };
 };
 
-export const verify2FA = async (token) => {
-  const response = await client.post('/auth/2fa/verify', { token });
-  return response.data;
+export const verify2FA = async (otp) => {
+  const response = await client.post('/auth/2fa/verify', { otp });
+  return {
+    ...response.data,
+    ...(response.data?.data || {}),
+  };
 };
 
-export const disable2FA = async () => {
-  const response = await client.delete('/auth/2fa/disable');
+export const disable2FA = async ({ password, otp }) => {
+  const response = await client.delete('/auth/2fa/disable', {
+    data: { password, otp },
+  });
   return response.data;
 };
 

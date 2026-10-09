@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { loginUser, resetAuthStatus, setCurrentUser } from '../redux/userSlice';
+import { resetAuthStatus, setCurrentUser } from '../redux/userSlice';
 import ForgotPasswordModal from '../components/ForgotPasswordModal';
 import { useLanguage } from '../contexts/LanguageContext';
+import * as authApi from '../api/authApi';
 
 const EYE_BUTTON_STYLE = {
   width: '30px',
@@ -97,14 +98,18 @@ const LoginPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, authStatus, authError } = useSelector((state) => state.user);
+  const { currentUser } = useSelector((state) => state.user);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
-  const [localErrorKey, setLocalErrorKey] = useState('');
+  const [submitStatus, setSubmitStatus] = useState('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [resendMessage, setResendMessage] = useState('');
 
   const isDev = import.meta.env.DEV;
 
@@ -184,10 +189,11 @@ const LoginPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLocalErrorKey('');
+    setErrorMessage('');
+    setResendMessage('');
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setLocalErrorKey('auth.validation.required');
+      setErrorMessage(t('auth.validation.required'));
       return;
     }
     try {
@@ -199,7 +205,93 @@ const LoginPage = () => {
     } catch (_err) {
       void _err;
     }
-    dispatch(loginUser({ email: trimmedEmail, password, rememberMe }));
+    setSubmitStatus('loading');
+    try {
+      const data = await authApi.login({ email: trimmedEmail, password, rememberMe });
+      if (data?.requires_2fa) {
+        setTwoFactorChallenge({
+          method: 'email',
+          maskedEmail: data.masked_email || '',
+        });
+        setTwoFactorCode('');
+        setSubmitStatus('challenge');
+        return;
+      }
+      if (data?.requiresOtp && data?.tempToken) {
+        setTwoFactorChallenge({
+          method: 'app',
+          tempToken: data.tempToken,
+        });
+        setTwoFactorCode('');
+        setSubmitStatus('challenge');
+        return;
+      }
+      if (data?.user) {
+        dispatch(setCurrentUser(data.user));
+        setSubmitStatus('succeeded');
+        return;
+      }
+      setSubmitStatus('failed');
+      setErrorMessage(data?.message || t('common.error'));
+    } catch (err) {
+      setSubmitStatus('failed');
+      setErrorMessage(err?.response?.data?.message || err?.message || t('common.error'));
+    }
+  };
+
+  const handleVerifyTwoFactor = async (e) => {
+    e.preventDefault();
+    const otp = String(twoFactorCode || '').trim();
+    if (!otp) {
+      setErrorMessage('Inserisci il codice 2FA.');
+      return;
+    }
+    if (!twoFactorChallenge) return;
+
+    setSubmitStatus('loading');
+    setErrorMessage('');
+    setResendMessage('');
+
+    try {
+      if (twoFactorChallenge.method === 'email') {
+        await authApi.verifyLoginOtp({ otp });
+      } else {
+        await authApi.confirmLogin2FA({
+          otp,
+          tempToken: twoFactorChallenge.tempToken,
+        });
+      }
+
+      const current = await authApi.getCurrentUser();
+      dispatch(setCurrentUser(current.user));
+      setSubmitStatus('succeeded');
+      setTwoFactorChallenge(null);
+    } catch (err) {
+      setSubmitStatus('failed');
+      setErrorMessage(err?.response?.data?.message || err?.message || t('common.error'));
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setErrorMessage('');
+    setResendMessage('');
+    setSubmitStatus('loading');
+    try {
+      const data = await authApi.resendLoginOtp();
+      setSubmitStatus('challenge');
+      setResendMessage(data?.message || 'Codice inviato di nuovo.');
+    } catch (err) {
+      setSubmitStatus('failed');
+      setErrorMessage(err?.response?.data?.message || err?.message || t('common.error'));
+    }
+  };
+
+  const handleBackToCredentials = () => {
+    setTwoFactorChallenge(null);
+    setTwoFactorCode('');
+    setSubmitStatus('idle');
+    setErrorMessage('');
+    setResendMessage('');
   };
 
   const blockPasswordExport = (e) => {
@@ -252,7 +344,7 @@ const LoginPage = () => {
         </div>
       </div>
 
-      {(authStatus === 'failed' || localErrorKey) && (
+      {errorMessage && (
         <div className="mt-5 rounded-[20px] border border-[var(--error-soft)] bg-[var(--error-soft)]/70 p-4 shadow-[var(--shadow-sm)]">
           <div className="flex">
             <div className="flex-shrink-0">
@@ -265,135 +357,211 @@ const LoginPage = () => {
               </svg>
             </div>
             <div className="ml-3">
-              <p className="text-sm text-[var(--error)]">
-                {localErrorKey
-                  ? localErrorKey.startsWith('auth.')
-                    ? t(localErrorKey)
-                    : localErrorKey
-                  : authError?.message || t('common.error')}
-              </p>
+              <p className="text-sm text-[var(--error)]">{errorMessage}</p>
             </div>
           </div>
         </div>
       )}
 
-      <form className="mt-6 space-y-6" onSubmit={handleSubmit} noValidate>
-        <div className="space-y-4">
-          <div>
-            <input
-              type="email"
-              name="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onKeyDown={handleEnterToNextField}
-              className={inputClassName}
-              style={AUTH_FIELD_STYLE}
-              placeholder={t('auth.email')}
-              aria-label={t('auth.email')}
-              autoComplete="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={authStatus === 'loading'}
-            />
-          </div>
-
-          <div className={passwordFieldWrapperClassName} style={AUTH_FIELD_STYLE}>
-            <input
-              type={passwordVisible ? 'text' : 'password'}
-              name="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={handleEnterToNextField}
-              className={passwordInputClassName}
-              style={PASSWORD_INPUT_STYLE}
-              placeholder={t('auth.password')}
-              aria-label={t('auth.password')}
-              autoComplete="current-password"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={authStatus === 'loading'}
-              onCopy={blockPasswordExport}
-              onCut={blockPasswordExport}
-              onDragStart={blockPasswordExport}
-            />
-            <button
-              type="button"
-              onClick={() => setPasswordVisible((v) => !v)}
-              className={passwordToggleClassName}
-              style={EYE_BUTTON_STYLE}
-              aria-label={passwordVisible ? t('common.hide') : t('common.show')}
-              title={passwordVisible ? t('common.hide') : t('common.show')}
-              disabled={authStatus === 'loading'}
-            >
-              {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
-              <span className="sr-only">
-                {passwordVisible ? t('common.hide') : t('common.show')}
-              </span>
-            </button>
-          </div>
+      {resendMessage && (
+        <div className="mt-5 rounded-[20px] border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 p-4 text-sm text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+          {resendMessage}
         </div>
+      )}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
-            <button
-              type="button"
-              onClick={() => setRememberMe((v) => !v)}
-              className="inline-flex h-5 w-5 items-center justify-center rounded border border-[var(--glass-border)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
-              aria-pressed={rememberMe}
-              aria-label={t('auth.rememberMe')}
-            >
-              <span className="leading-none">{rememberMe ? '✓' : ''}</span>
-            </button>
-            <span>{t('auth.rememberMe')}</span>
-          </div>
+      {!twoFactorChallenge ? (
+        <form className="mt-6 space-y-6" onSubmit={handleSubmit} noValidate>
+          <div className="space-y-4">
+            <div>
+              <input
+                type="email"
+                name="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={handleEnterToNextField}
+                className={inputClassName}
+                style={AUTH_FIELD_STYLE}
+                placeholder={t('auth.email')}
+                aria-label={t('auth.email')}
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                disabled={submitStatus === 'loading'}
+              />
+            </div>
 
-          <div className="text-sm sm:text-right">
-            <button
-              type="button"
-              onClick={() => setShowForgotModal(true)}
-              className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] focus:outline-none"
-            >
-              {t('auth.forgotPassword')}
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <button
-            type="submit"
-            disabled={authStatus === 'loading'}
-            className={`group relative flex w-full justify-center overflow-hidden rounded-[18px] border border-transparent px-4 py-4 text-sm font-bold text-[var(--text-on-accent)] shadow-[var(--shadow-card)] transition-all duration-200 ${authStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
-          >
-            <span className="absolute inset-0" style={{ backgroundImage: 'var(--accent-sheen)' }} />
-            <span className="relative">
-              {authStatus === 'loading' ? t('common.loading') : t('auth.login')}
-            </span>
-          </button>
-
-          {isDev && (
-            <>
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-[var(--border-subtle)]"></div>
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-[var(--bg-surface)] text-[var(--text-secondary)]"></span>
-                </div>
-              </div>
-
+            <div className={passwordFieldWrapperClassName} style={AUTH_FIELD_STYLE}>
+              <input
+                type={passwordVisible ? 'text' : 'password'}
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={handleEnterToNextField}
+                className={passwordInputClassName}
+                style={PASSWORD_INPUT_STYLE}
+                placeholder={t('auth.password')}
+                aria-label={t('auth.password')}
+                autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                disabled={submitStatus === 'loading'}
+                onCopy={blockPasswordExport}
+                onCut={blockPasswordExport}
+                onDragStart={blockPasswordExport}
+              />
               <button
                 type="button"
-                onClick={handleDemoLogin}
+                onClick={() => setPasswordVisible((v) => !v)}
+                className={passwordToggleClassName}
+                style={EYE_BUTTON_STYLE}
+                aria-label={passwordVisible ? t('common.hide') : t('common.show')}
+                title={passwordVisible ? t('common.hide') : t('common.show')}
+                disabled={submitStatus === 'loading'}
+              >
+                {passwordVisible ? <EyeClosedIcon /> : <EyeOpenIcon />}
+                <span className="sr-only">
+                  {passwordVisible ? t('common.hide') : t('common.show')}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
+              <button
+                type="button"
+                onClick={() => setRememberMe((v) => !v)}
+                className="inline-flex h-5 w-5 items-center justify-center rounded border border-[var(--glass-border)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+                aria-pressed={rememberMe}
+                aria-label={t('auth.rememberMe')}
+              >
+                <span className="leading-none">{rememberMe ? '✓' : ''}</span>
+              </button>
+              <span>{t('auth.rememberMe')}</span>
+            </div>
+
+            <div className="text-sm sm:text-right">
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(true)}
+                className="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] focus:outline-none"
+              >
+                {t('auth.forgotPassword')}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              disabled={submitStatus === 'loading'}
+              className={`group relative flex w-full justify-center overflow-hidden rounded-[18px] border border-transparent px-4 py-4 text-sm font-bold text-[var(--text-on-accent)] shadow-[var(--shadow-card)] transition-all duration-200 ${submitStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
+            >
+              <span
+                className="absolute inset-0"
+                style={{ backgroundImage: 'var(--accent-sheen)' }}
+              />
+              <span className="relative">
+                {submitStatus === 'loading' ? t('common.loading') : t('auth.login')}
+              </span>
+            </button>
+
+            {isDev && (
+              <>
+                <div className="relative my-6">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-[var(--border-subtle)]"></div>
+                  </div>
+                  <div className="relative flex justify-center text-sm">
+                    <span className="px-2 bg-[var(--bg-surface)] text-[var(--text-secondary)]"></span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  className="flex w-full justify-center rounded-[18px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-4 text-sm font-bold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-hover)] hover:shadow-[var(--shadow-hover)]"
+                >
+                  {t('auth.guestAccess')}
+                </button>
+              </>
+            )}
+          </div>
+        </form>
+      ) : (
+        <form className="mt-6 space-y-6" onSubmit={handleVerifyTwoFactor} noValidate>
+          <div className="rounded-[20px] border border-[var(--glass-border)] bg-[var(--bg-elevated)]/70 p-5 shadow-[var(--shadow-sm)]">
+            <h3 className="text-lg font-bold text-[var(--text-primary)]">
+              Autenticazione a due fattori
+            </h3>
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
+              {twoFactorChallenge.method === 'email'
+                ? `Inserisci il codice inviato a ${twoFactorChallenge.maskedEmail || 'la tua email'}.`
+                : "Inserisci il codice dell'app authenticator oppure un backup code."}
+            </p>
+          </div>
+
+          <div>
+            <input
+              type="text"
+              name="twoFactorCode"
+              value={twoFactorCode}
+              onChange={(e) => setTwoFactorCode(e.target.value.trim())}
+              className={inputClassName}
+              style={AUTH_FIELD_STYLE}
+              placeholder={
+                twoFactorChallenge.method === 'email'
+                  ? 'Codice ricevuto'
+                  : 'Codice 2FA o backup code'
+              }
+              aria-label="Codice autenticazione a due fattori"
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={submitStatus === 'loading'}
+            />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <button
+              type="submit"
+              disabled={submitStatus === 'loading' || !String(twoFactorCode || '').trim()}
+              className={`group relative flex w-full justify-center overflow-hidden rounded-[18px] border border-transparent px-4 py-4 text-sm font-bold text-[var(--text-on-accent)] shadow-[var(--shadow-card)] transition-all duration-200 ${submitStatus === 'loading' ? 'bg-[var(--accent-soft)]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)]'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)]`}
+            >
+              <span
+                className="absolute inset-0"
+                style={{ backgroundImage: 'var(--accent-sheen)' }}
+              />
+              <span className="relative">
+                {submitStatus === 'loading' ? t('common.loading') : 'Verifica e accedi'}
+              </span>
+            </button>
+
+            {twoFactorChallenge.method === 'email' && (
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={submitStatus === 'loading'}
                 className="flex w-full justify-center rounded-[18px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-4 text-sm font-bold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-hover)] hover:shadow-[var(--shadow-hover)]"
               >
-                {t('auth.guestAccess')}
+                Invia di nuovo il codice
               </button>
-            </>
-          )}
-        </div>
-      </form>
+            )}
+
+            <button
+              type="button"
+              onClick={handleBackToCredentials}
+              disabled={submitStatus === 'loading'}
+              className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              Torna alle credenziali
+            </button>
+          </div>
+        </form>
+      )}
 
       <ForgotPasswordModal isOpen={showForgotModal} onClose={() => setShowForgotModal(false)} />
     </>
