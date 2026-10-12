@@ -82,8 +82,8 @@ describe('Comment Endpoints', () => {
       const res = await request(app).get(`/api/v1/comments/${postId}`).set('Cookie', authToken);
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.comments).toHaveLength(1);
-      expect(res.body.comments[0].content).toBe('Comment to fetch');
+      expect(res.body.data.comments).toHaveLength(1);
+      expect(res.body.data.comments[0].content).toBe('Comment to fetch');
     });
 
     it('should return paginated comments', async () => {
@@ -105,7 +105,7 @@ describe('Comment Endpoints', () => {
         .set('Cookie', authToken);
 
       expect(res1.statusCode).toBe(200);
-      expect(res1.body.comments).toHaveLength(10);
+      expect(res1.body.data.comments).toHaveLength(10);
 
       // Get page 2
       const res2 = await request(app)
@@ -113,7 +113,7 @@ describe('Comment Endpoints', () => {
         .set('Cookie', authToken);
 
       expect(res2.statusCode).toBe(200);
-      expect(res2.body.comments).toHaveLength(5);
+      expect(res2.body.data.comments).toHaveLength(5);
     });
   });
 
@@ -197,7 +197,7 @@ describe('Comment Endpoints', () => {
         .get(`/api/v1/comments/${postId}`)
         .set('Cookie', authToken);
 
-      const found = fetchRes.body.comments.find((c) => c._id === commentId);
+      const found = fetchRes.body.data.comments.find((c) => c._id === commentId);
       expect(found).toBeUndefined();
     });
   });

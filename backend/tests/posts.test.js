@@ -220,8 +220,8 @@ describe('Post Endpoints', () => {
       expect(createComment.statusCode).toBe(201);
       const list = await request(app).get(`/api/v1/comments/${postId}`).set('Cookie', authToken);
       expect(list.statusCode).toBe(200);
-      expect(list.body.comments.length).toBe(1);
-      expect(list.body.comments[0].content).toBe('Nice post');
+      expect(list.body.data.comments.length).toBe(1);
+      expect(list.body.data.comments[0].content).toBe('Nice post');
     });
   });
 

@@ -105,7 +105,7 @@ describe('Comment Controllers', () => {
       .query({ page: 1, limit: 10 });
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(Array.isArray(res.body.comments)).toBe(true);
+    expect(Array.isArray(res.body.data.comments)).toBe(true);
   });
 
   it('DELETE /api/v1/comments/:commentId rimuove commento', async () => {
