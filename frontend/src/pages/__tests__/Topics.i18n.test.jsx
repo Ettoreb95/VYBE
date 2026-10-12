@@ -40,7 +40,7 @@ describe('Topics page i18n', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText('Argomenti')).toBeInTheDocument();
+        expect(screen.getByText('Topics')).toBeInTheDocument();
         expect(screen.getByText('Tutti')).toBeInTheDocument();
         expect(screen.getByText('Seguiti')).toBeInTheDocument();
         expect(screen.getByTestId('topics-grid')).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('Topics page i18n', () => {
     fireEvent.click(screen.getByText('it'));
     await waitFor(
       () => {
-        expect(screen.getByText('Argomenti')).toBeInTheDocument();
+        expect(screen.getByText('Topics')).toBeInTheDocument();
         expect(screen.getByText('Tutti')).toBeInTheDocument();
         expect(screen.getByText('Seguiti')).toBeInTheDocument();
         expect(screen.getByTestId('topics-grid')).toBeInTheDocument();

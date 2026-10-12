@@ -12,6 +12,7 @@ import userService from '../services/user.service.js';
 import { computeShadowScore } from '../services/shadowScore.service.js';
 import Ispira from '../models/ispira.model.js';
 import Post from '../models/post.model.js';
+import Comment from '../models/comment.model.js';
 
 export const uploadProfileImage = async (req, res, next) => {
   try {
@@ -278,6 +279,36 @@ export const getSharedPosts = async (req, res, next) => {
     const ispiraDocs = await Ispira.find({ user: user._id }).sort({ createdAt: -1 }).lean();
 
     const postIds = ispiraDocs.map((d) => d.post);
+    const posts = await Post.find({ _id: { $in: postIds }, status: 'published' })
+      .populate('author', 'username profileImage')
+      .sort({ _id: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      posts,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCommentedPosts = async (req, res, next) => {
+  try {
+    const { username } = req.params;
+    const user = await UserRepository.findByUsername(username);
+    if (!user) {
+      return next(new AppError('Utente non trovato', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    // Find all comments by this user, get unique post IDs
+    const comments = await Comment.find({ author: user._id }).sort({ createdAt: -1 }).lean();
+
+    const postIds = [...new Set(comments.map((c) => c.post))];
+    if (postIds.length === 0) {
+      return res.status(200).json({ success: true, posts: [] });
+    }
+
     const posts = await Post.find({ _id: { $in: postIds }, status: 'published' })
       .populate('author', 'username profileImage')
       .sort({ _id: -1 })

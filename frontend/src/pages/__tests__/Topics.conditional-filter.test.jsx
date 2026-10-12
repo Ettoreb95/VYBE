@@ -24,7 +24,7 @@ describe('Topics conditional filtering', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('topics-root')).toBeInTheDocument();
-      expect(screen.getByText(/Argomenti|topics\.page\.title/)).toBeInTheDocument();
+      expect(screen.getByText(/Topics|topics\.page\.title/)).toBeInTheDocument();
     });
 
     await waitFor(() => {

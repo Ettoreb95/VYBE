@@ -69,7 +69,27 @@ export const sharePost = async (postId) => {
   return response.data;
 };
 
+export const unsharePost = async (postId) => {
+  const response = await client.delete(`/posts/${postId}/share`);
+  return response.data;
+};
+
 export const getSharedPosts = async (username) => {
   const response = await client.get(`/user/shared/${username}`);
+  return response.data;
+};
+
+export const getCommentedPosts = async (username) => {
+  const response = await client.get(`/user/commented/${username}`);
+  return response.data;
+};
+
+export const createReport = async ({ targetType, targetId, reason, description }) => {
+  const response = await client.post('/posts/report', {
+    targetType,
+    targetId,
+    reason,
+    description,
+  });
   return response.data;
 };

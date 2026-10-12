@@ -9,7 +9,7 @@ import {
   getFollowers,
   getFollowing,
 } from '../api/userApi';
-import { getAllPosts, getSharedPosts } from '../api/postApi';
+import { getAllPosts, getSharedPosts, getCommentedPosts } from '../api/postApi';
 import UserListModal from '../components/UserListModal';
 import { useToast } from '../components/ToastProvider';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -207,6 +207,8 @@ const Profile = () => {
   const [userPosts, setUserPosts] = useState([]);
   const [sharedPosts, setSharedPosts] = useState([]);
   const [sharedLoaded, setSharedLoaded] = useState(false);
+  const [commentedPostsFetched, setCommentedPostsFetched] = useState([]);
+  const [commentedLoaded, setCommentedLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [followLoading, setFollowLoading] = useState(false);
@@ -240,6 +242,8 @@ const Profile = () => {
     setActiveTab('published');
     setSharedPosts([]);
     setSharedLoaded(false);
+    setCommentedPostsFetched([]);
+    setCommentedLoaded(false);
   }, [targetUsername]);
 
   useEffect(() => {
@@ -311,24 +315,67 @@ const Profile = () => {
 
     let cancelled = false;
     (async () => {
+      let backendPosts = [];
       try {
         const data = await getSharedPosts(targetUsername);
-        if (!cancelled) {
-          setSharedPosts(Array.isArray(data.posts) ? data.posts : []);
-          setSharedLoaded(true);
-        }
+        backendPosts = Array.isArray(data.posts) ? data.posts : [];
       } catch (_err) {
-        if (!cancelled) {
-          setSharedPosts([]);
-          setSharedLoaded(true);
+        // Backend may fail; still show local preview shares
+      }
+
+      // Merge with locally stored preview (mock) shared posts for own profile
+      let previewPosts = [];
+      if (isOwnProfile && currentUser) {
+        try {
+          const sharedKey = `vybe_shared_posts_preview:${currentUser._id}`;
+          const raw = localStorage.getItem(sharedKey);
+          const parsed = raw ? JSON.parse(raw) : [];
+          previewPosts = Array.isArray(parsed)
+            ? parsed.filter((p) => p && typeof p === 'object' && p._id)
+            : [];
+        } catch (_err) {
+          previewPosts = [];
         }
+      }
+
+      if (!cancelled) {
+        const existingIds = new Set(backendPosts.map((p) => p._id || p.post?._id));
+        const merged = [...previewPosts.filter((p) => !existingIds.has(p._id)), ...backendPosts];
+        setSharedPosts(merged);
+        setSharedLoaded(true);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [activeTab, sharedLoaded, isDemoProfile, targetUsername]);
+  }, [activeTab, sharedLoaded, isDemoProfile, targetUsername, isOwnProfile, currentUser]);
+
+  // Carica i post commentati quando la tab "Interazioni" è attiva
+  useEffect(() => {
+    if (activeTab !== 'interactions' || commentedLoaded || isDemoProfile) return;
+    if (!targetUsername) return;
+
+    let cancelled = false;
+    (async () => {
+      let backendPosts = [];
+      try {
+        const data = await getCommentedPosts(targetUsername);
+        backendPosts = Array.isArray(data.posts) ? data.posts : [];
+      } catch (_err) {
+        // Backend may fail; fall back to comments found in userPosts
+      }
+
+      if (!cancelled) {
+        setCommentedPostsFetched(backendPosts);
+        setCommentedLoaded(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, commentedLoaded, isDemoProfile, targetUsername]);
 
   const handleFollow = async () => {
     if (!currentUser || followLoading) return;
@@ -458,12 +505,24 @@ const Profile = () => {
     return userPosts.filter((post) => isPostLikedByProfile(post, profileUser?._id));
   }, [profileUser?._id, profileUser?.likedPosts, userPosts]);
   const commentedPosts = useMemo(() => {
+    const postsFromBackend = Array.isArray(commentedPostsFetched) ? commentedPostsFetched : [];
+
     if (Array.isArray(profileUser?.commentedPosts) && profileUser.commentedPosts.length > 0) {
-      return profileUser.commentedPosts.filter(Boolean);
+      const merged = new Map();
+      [...postsFromBackend, ...profileUser.commentedPosts].filter(Boolean).forEach((p) => {
+        merged.set(p._id, p);
+      });
+      return Array.from(merged.values());
     }
 
-    return userPosts.filter((post) => hasCommentByProfile(post, profileUser));
-  }, [profileUser, profileUser?.commentedPosts, userPosts]);
+    // Fallback: posts by this user that they commented on, plus posts from backend
+    const fallback = userPosts.filter((post) => hasCommentByProfile(post, profileUser));
+    const merged = new Map();
+    [...postsFromBackend, ...fallback].filter(Boolean).forEach((p) => {
+      merged.set(p._id, p);
+    });
+    return Array.from(merged.values());
+  }, [profileUser, profileUser?.commentedPosts, userPosts, commentedPostsFetched]);
   const interactionPosts = useMemo(() => {
     const uniquePosts = new Map();
 

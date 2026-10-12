@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import { toggleLike } from '../../redux/postSlice';
 import { toggleBookmark } from '../../redux/bookmarksSlice';
-import { sharePost as sharePostApi } from '../../api/postApi';
+import { sharePost as sharePostApi, unsharePost as unsharePostApi } from '../../api/postApi';
 import { createComment } from '../../api/threads';
 import { Heart, MessageCircle, Share2, Bookmark, Send } from 'lucide-react';
 import PropTypes from 'prop-types';
@@ -277,23 +277,30 @@ const PostCard = ({ post, className = '' }) => {
     if (!currentUser) return;
     setIsSharing(true);
     try {
-      // Registra la condivisione sul backend (Ispira)
+      // Registra la condivisione sul backend (Ispira) - toggle share/unshare
       if (!isLocalInteractionMode) {
         try {
-          await sharePostApi(post._id);
-          setHasShared(true);
+          if (hasShared) {
+            await unsharePostApi(post._id);
+            setHasShared(false);
+          } else {
+            await sharePostApi(post._id);
+            setHasShared(true);
+          }
         } catch (_err) {
           void _err;
         }
       }
-      // Copia il link negli appunti (comportamento esistente)
-      try {
-        const url = isLocalInteractionMode
-          ? `${window.location.origin}${location.pathname}#post-${post._id}`
-          : `${window.location.origin}/thread/${post._id}`;
-        await navigator.clipboard.writeText(url);
-      } catch (_err) {
-        void _err;
+      // Copia il link negli appunti solo quando si condivide (non quando si rimuove)
+      if (!hasShared) {
+        try {
+          const url = isLocalInteractionMode
+            ? `${window.location.origin}${location.pathname}#post-${post._id}`
+            : `${window.location.origin}/thread/${post._id}`;
+          await navigator.clipboard.writeText(url);
+        } catch (_err) {
+          void _err;
+        }
       }
     } finally {
       setIsSharing(false);

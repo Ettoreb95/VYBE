@@ -74,7 +74,7 @@
     "logout": "Esci",
     "create_post": "Nuovo Post",
     "favorites": "Preferiti",
-    "topics": "Argomenti",
+    "topics": "Topics",
     "status": "Stato",
     "menu": "Menu",
     "userMenu": "Menu utente"
@@ -564,7 +564,7 @@
     "scrollLeft": "Scorri a sinistra",
     "scrollRight": "Scorri a destra",
     "page": {
-      "title": "Argomenti",
+      "title": "Topics",
       "subtitle": "Esplora le categorie e unisciti alle discussioni.",
       "filters": {
         "all": "Tutti",

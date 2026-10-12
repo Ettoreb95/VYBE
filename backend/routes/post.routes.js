@@ -5,9 +5,11 @@ import { uploadAvatar, uploadPostMedia } from '../middlewares/uploadMiddleware.j
 import {
   createPost,
   getPostAIAnalysis,
+  getPostById,
   updateProfilePicture,
   likePost,
   sharePost,
+  unsharePost,
   getFollowingPosts,
   getPostLikes,
   getTopInteractionsPosts,
@@ -58,11 +60,14 @@ router.post('/:id/poll/vote', isAuth, authLimiter, votePoll);
 router.post('/preview-link', isAuth, getLinkPreview);
 router.post('/report', isAuth, createReport);
 router.get('/search', isAuth, searchQueryValidator, validateRequest, searchPosts);
+// Public: get a single post by ID (for shared links / guest access)
+router.get('/:id', getPostById);
 // Translation endpoints (public, rate limited)
 router.get('/:id/translate', searchLimiter, translatePostController);
 router.get('/:id/comments/:commentId/translate', searchLimiter, translateCommentController);
 router.get('/:id/ai-analysis', isAuth, isAdmin, getPostAIAnalysis);
 // Share endpoint to register Ispira chain
 router.post('/:id/share', isAuth, authLimiter, sharePost);
+router.delete('/:id/share', isAuth, authLimiter, unsharePost);
 
 export default router;

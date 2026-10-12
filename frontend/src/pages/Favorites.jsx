@@ -209,6 +209,7 @@ const Favorites = () => {
       const lowerFilter = filterText.toLowerCase();
       filtered = filtered.filter(
         (f) =>
+          (f.post.title || '').toLowerCase().includes(lowerFilter) ||
           f.post.content.toLowerCase().includes(lowerFilter) ||
           (f.post.author?.username || '').toLowerCase().includes(lowerFilter) ||
           (f.post.topic || '').toLowerCase().includes(lowerFilter),
@@ -218,8 +219,8 @@ const Favorites = () => {
     return filtered.sort((a, b) => {
       let valA, valB;
       if (sortBy === 'titolo') {
-        valA = a.post.content.slice(0, 60).toLowerCase();
-        valB = b.post.content.slice(0, 60).toLowerCase();
+        valA = (a.post.title || a.post.content).slice(0, 60).toLowerCase();
+        valB = (b.post.title || b.post.content).slice(0, 60).toLowerCase();
       } else if (sortBy === 'topic') {
         valA = (a.post.topic || '').toLowerCase();
         valB = (b.post.topic || '').toLowerCase();
@@ -338,6 +339,48 @@ const Favorites = () => {
       <p className="text-sm text-[var(--text-muted)] mb-4 px-4 md:px-0">
         {t('favorites.savedCount', { count: sorted.length })}
       </p>
+
+      {/* Barra di ricerca */}
+      <div className="mb-4 px-4 md:px-0">
+        <label className="sr-only" htmlFor="favorites-search">
+          Cerca
+        </label>
+        <div className="glass-surface flex items-center gap-2 rounded-full border border-[var(--glass-border)] px-3 py-2.5 shadow-[var(--shadow-sm)] transition-all duration-200 focus-within:border-[var(--accent)] focus-within:shadow-[var(--shadow-hover)]">
+          <Search className="h-4 w-4 flex-shrink-0 text-[var(--text-secondary)]" />
+          <input
+            id="favorites-search"
+            type="search"
+            value={filterText}
+            onChange={(e) => handleFilterChange(e.target.value)}
+            placeholder="Cerca titolo, autore o #…"
+            className="w-full min-w-0 border-none bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+            autoComplete="off"
+          />
+          {filterText && (
+            <button
+              type="button"
+              onClick={() => handleFilterChange('')}
+              className="flex-shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label="Cancella ricerca"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-4 md:px-0">
         <div className="relative">
@@ -480,13 +523,13 @@ const Favorites = () => {
 
                 {/* 【C2】CONTENT AREA */}
                 <div className="flex-1 min-w-0">
-                  {/* Riga 1: titolo (content) + badge topic */}
+                  {/* Riga 1: titolo + badge topic */}
                   <div className="mb-1 flex flex-wrap items-start gap-2">
                     <span
                       className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-primary)]"
-                      title={fav.post.content}
+                      title={fav.post.title || fav.post.content}
                     >
-                      {fav.post.content}
+                      {fav.post.title || fav.post.content}
                     </span>
                     {fav.post.topic && (
                       <span className="px-2 py-0.5 rounded-[var(--radius-full)] text-[10px] font-medium bg-[var(--accent-soft)] text-[var(--accent)] flex-shrink-0">
@@ -494,6 +537,13 @@ const Favorites = () => {
                       </span>
                     )}
                   </div>
+
+                  {/* Riga 1b: contenuto (sotto il titolo, se presente) */}
+                  {fav.post.title && fav.post.content && (
+                    <p className="line-clamp-2 text-sm text-[var(--text-secondary)] mb-2">
+                      {fav.post.content}
+                    </p>
+                  )}
 
                   {/* Riga 2: autore */}
                   <p className="text-sm text-[var(--text-secondary)] mb-2">

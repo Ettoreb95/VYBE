@@ -42,7 +42,22 @@ const bookmarksSlice = createSlice({
     loading: false,
     error: null,
   },
-  reducers: {},
+  reducers: {
+    addBookmarkOptimistic: (state, action) => {
+      const postId = action.payload;
+      if (!state.bookmarkedIds.includes(postId)) {
+        state.bookmarkedIds.push(postId);
+        state.items.push({ _id: postId, post: { _id: postId } });
+      }
+    },
+    removeBookmarkOptimistic: (state, action) => {
+      const postId = action.payload;
+      if (state.bookmarkedIds.includes(postId)) {
+        state.bookmarkedIds = state.bookmarkedIds.filter((id) => id !== postId);
+        state.items = state.items.filter((p) => (p.post?._id || p._id) !== postId);
+      }
+    },
+  },
   extraReducers: (builder) => {
     builder
       // fetchBookmarks
@@ -78,6 +93,8 @@ const bookmarksSlice = createSlice({
 });
 
 export default bookmarksSlice.reducer;
+
+export const { addBookmarkOptimistic, removeBookmarkOptimistic } = bookmarksSlice.actions;
 
 // ── Selectors ────────────────────────────────────────────────────────────────
 export const selectBookmarks = (state) => state.bookmarks.items;

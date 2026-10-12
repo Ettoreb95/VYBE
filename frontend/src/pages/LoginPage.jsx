@@ -325,9 +325,6 @@ const LoginPage = () => {
                 {t('auth.login')}
               </h2>
             </div>
-            <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:block">
-              Secure entry
-            </div>
           </div>
         </div>
 

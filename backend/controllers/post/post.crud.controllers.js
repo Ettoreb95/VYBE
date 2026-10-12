@@ -18,6 +18,7 @@ import { invalidateUserFeed } from '../../services/feedCache.service.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
 import Follow from '../../models/follow.model.js';
 import Like from '../../models/like.model.js';
+import Comment from '../../models/comment.model.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
 import { updateShadowScore } from '../../services/shadowScore.service.js';
 /**
@@ -393,6 +394,46 @@ export const createPost = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+/**
+ * Recupera un singolo post per ID (pubblico, senza auth).
+ * Usato per permettere agli ospiti di visualizzare i thread condivisi.
+ */
+export const getPostById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const post = await Post.findById(id)
+      .populate('author', 'username profileImage')
+      .populate({
+        path: 'comments',
+        options: { sort: { createdAt: -1 }, limit: 2 },
+        populate: { path: 'author', select: 'username profileImage' },
+      })
+      .lean();
+
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const likesCount = await Like.countDocuments({ post: post._id });
+    const commentsCount = await Comment.countDocuments({ post: post._id });
+    const sharesCount = Array.isArray(post.shares) ? post.shares.length : 0;
+
+    return res.status(200).json({
+      success: true,
+      message: 'Post retrieved successfully',
+      data: {
+        ...post,
+        likesCount,
+        commentsCount,
+        sharesCount,
+        isLikedByMe: false,
+      },
+    });
+  } catch (error) {
+    return next(error);
   }
 };
 

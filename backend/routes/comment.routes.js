@@ -28,7 +28,8 @@ router.post(
   contentModerator.contentModeratorMiddleware,
   createComment,
 );
-router.get('/:postId', isAuth, getComments);
+// Public: get comments for a post (for shared links / guest access)
+router.get('/:postId', getComments);
 router.delete('/:commentId', isAuth, authLimiter, requireTopicMembership('comment'), deleteComment);
 router.put(
   '/:commentId',

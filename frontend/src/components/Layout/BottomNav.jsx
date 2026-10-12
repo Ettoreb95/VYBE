@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Compass, MessageCircle, User, Menu, Bookmark, Hash } from 'lucide-react';
 import { useSelector } from 'react-redux';
@@ -26,8 +26,41 @@ const BottomNav = () => {
     const bookmarkCount = Array.isArray(s.bookmarks?.items) ? s.bookmarks.items.length : 0;
     return topicCount + bookmarkCount;
   });
+
+  // Conta anche i thread salvati in localStorage (demo / offline)
+  const [localFavoritesCount, setLocalFavoritesCount] = useState(0);
+  useEffect(() => {
+    const updateLocalCount = () => {
+      if (!currentUser?._id) {
+        setLocalFavoritesCount(0);
+        return;
+      }
+      try {
+        const postFavsRaw = localStorage.getItem(`vybe_post_favs:${currentUser._id}`);
+        const previewFavsRaw = localStorage.getItem(`vybe_post_favs_preview:${currentUser._id}`);
+        const postFavs = postFavsRaw ? JSON.parse(postFavsRaw) : [];
+        const previewFavs = previewFavsRaw ? JSON.parse(previewFavsRaw) : [];
+        const merged = new Set([
+          ...(Array.isArray(postFavs) ? postFavs : []),
+          ...(Array.isArray(previewFavs) ? previewFavs : []),
+        ]);
+        setLocalFavoritesCount(merged.size);
+      } catch (_err) {
+        void _err;
+        setLocalFavoritesCount(0);
+      }
+    };
+    updateLocalCount();
+    window.addEventListener('vybe:favoritesChanged', updateLocalCount);
+    window.addEventListener('storage', updateLocalCount);
+    return () => {
+      window.removeEventListener('vybe:favoritesChanged', updateLocalCount);
+      window.removeEventListener('storage', updateLocalCount);
+    };
+  }, [currentUser?._id]);
+
   const hasUnreadMessages = unreadTotal > 0;
-  const hasFavorites = favoritesTotalFromStore > 0;
+  const hasFavorites = favoritesTotalFromStore > 0 || localFavoritesCount > 0;
 
   const isActive = (matcher) => matcher(location.pathname);
 
@@ -91,6 +124,7 @@ const BottomNav = () => {
             const Icon = item.icon;
             const active = isActive(item.match);
             const isMessages = item.path === '/messages';
+            const isBookmark = item.path === '/favorites';
             return (
               <li key={item.label} className="flex min-w-0 flex-1">
                 <Link
@@ -115,7 +149,8 @@ const BottomNav = () => {
                       <Icon
                         size={20}
                         strokeWidth={active ? 2.35 : 2.1}
-                        fill={hasUnreadMessages ? 'currentColor' : 'none'}
+                        fill={hasUnreadMessages ? 'var(--accent)' : 'none'}
+                        color={hasUnreadMessages ? 'var(--accent)' : undefined}
                         className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
                       />
                       <span
@@ -138,7 +173,8 @@ const BottomNav = () => {
                       <Icon
                         size={20}
                         strokeWidth={active ? 2.35 : 2.1}
-                        fill={hasFavorites ? 'currentColor' : 'none'}
+                        fill={isBookmark && hasFavorites ? 'var(--accent)' : 'none'}
+                        color={isBookmark && hasFavorites ? 'var(--accent)' : undefined}
                         className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
                       />
                     </span>

@@ -143,6 +143,35 @@ export const sharePost = async (req, res, next) => {
     next(error);
   }
 };
+
+export const unsharePost = async (req, res, next) => {
+  try {
+    const postId = req.params.id;
+    const userId = req.userId;
+
+    const result = await Ispira.deleteOne({ user: userId, post: postId });
+    if (result.deletedCount === 0) {
+      return res.status(200).json({
+        success: true,
+        message: 'Not shared',
+      });
+    }
+
+    // Rimuovi userId dall'array shares legacy del post
+    await Post.findByIdAndUpdate(postId, { $pull: { shares: userId } });
+
+    engagementQueue.add('update', { postId: postId.toString() });
+    invalidateUserFeed(userId).catch(() => {});
+
+    res.status(200).json({
+      success: true,
+      message: 'Post unshared',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const votePoll = async (req, res, next) => {
   try {
     const postId = req.params.id;

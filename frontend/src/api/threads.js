@@ -10,14 +10,14 @@ export const fetchPostById = async (postId) => {
   const response = await client.get(`/posts/${postId}`, {
     headers: getAuthHeader(),
   });
-  return response.data;
+  return response.data.data;
 };
 
 export const fetchComments = async (postId) => {
   const response = await client.get(`/comments/${postId}`, {
     headers: getAuthHeader(),
   });
-  return response.data;
+  return response.data.data.comments;
 };
 
 export const createComment = async (postId, content, topic) => {
@@ -32,7 +32,7 @@ export const createComment = async (postId, content, topic) => {
 };
 
 export const toggleLikePost = async (postId) => {
-  const response = await client.post(
+  const response = await client.put(
     `/posts/${postId}/like`,
     {},
     {

@@ -463,6 +463,26 @@ const App = () => {
             }
           />
 
+          {/* Public thread route: accessible to guests (read-only) and logged-in users */}
+          <Route
+            path="/thread/:postId"
+            element={
+              <SocketProvider>
+                <MainLayout>
+                  <Suspense
+                    fallback={
+                      <div className="flex justify-center p-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
+                      </div>
+                    }
+                  >
+                    <ThreadDetail />
+                  </Suspense>
+                </MainLayout>
+              </SocketProvider>
+            }
+          />
+
           {/* Admin Routes (separate layout) */}
           <Route
             path="/admin/*"
@@ -699,20 +719,6 @@ const App = () => {
                   }
                 >
                   <TopicDetail />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/thread/:postId"
-              element={
-                <Suspense
-                  fallback={
-                    <div className="flex justify-center p-8">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent)]"></div>
-                    </div>
-                  }
-                >
-                  <ThreadDetail />
                 </Suspense>
               }
             />

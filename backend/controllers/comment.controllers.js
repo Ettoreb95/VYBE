@@ -296,11 +296,14 @@ export const getComments = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      comments,
-      totalComments,
-      hasMore: totalComments > skip + comments.length,
-      page,
-      totalPages: Math.ceil(totalComments / limit),
+      message: 'Comments retrieved successfully',
+      data: {
+        comments,
+        totalComments,
+        hasMore: totalComments > skip + comments.length,
+        page,
+        totalPages: Math.ceil(totalComments / limit),
+      },
     });
   } catch (error) {
     next(error);

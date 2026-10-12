@@ -7,6 +7,8 @@ import { configureStore } from '@reduxjs/toolkit';
 import ThreadDetail from '../ThreadDetail';
 import userReducer from '../../redux/userSlice';
 import postReducer from '../../redux/postSlice';
+import bookmarksReducer from '../../redux/bookmarksSlice';
+import { ToastProvider } from '../../components/ToastProvider';
 
 // Mock API
 vi.mock('../../api/threads', () => ({
@@ -28,6 +30,7 @@ const createMockStore = () =>
     reducer: {
       user: userReducer,
       post: postReducer,
+      bookmarks: bookmarksReducer,
     },
     preloadedState: {
       user: { currentUser: { _id: 'user1', username: 'testuser' }, isInitialized: true },
@@ -42,11 +45,13 @@ describe('ThreadDetail ID Handling', () => {
     render(
       <Provider store={store}>
         <HelmetProvider>
-          <MemoryRouter initialEntries={['/preview-thread/1']}>
-            <Routes>
-              <Route path="/preview-thread/:postId" element={<ThreadDetail />} />
-            </Routes>
-          </MemoryRouter>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/preview-thread/1']}>
+              <Routes>
+                <Route path="/preview-thread/:postId" element={<ThreadDetail />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
         </HelmetProvider>
       </Provider>,
     );
@@ -79,11 +84,13 @@ describe('ThreadDetail Regression Test', () => {
     render(
       <Provider store={store}>
         <HelmetProvider>
-          <MemoryRouter initialEntries={['/preview-thread/thread-1']}>
-            <Routes>
-              <Route path="/preview-thread/:postId" element={<ThreadDetail />} />
-            </Routes>
-          </MemoryRouter>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/preview-thread/thread-1']}>
+              <Routes>
+                <Route path="/preview-thread/:postId" element={<ThreadDetail />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
         </HelmetProvider>
       </Provider>,
     );

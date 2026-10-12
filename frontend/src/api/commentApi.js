@@ -7,7 +7,7 @@ export const createComment = async (data) => {
 
 export const getComments = async (postId, page = 1, limit = 10) => {
   const response = await client.get(`/comments/${postId}?page=${page}&limit=${limit}`);
-  return response.data;
+  return response.data.data;
 };
 
 export const deleteComment = async (commentId) => {
