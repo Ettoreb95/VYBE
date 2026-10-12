@@ -9,7 +9,7 @@ import {
   getFollowers,
   getFollowing,
 } from '../api/userApi';
-import { getAllPosts } from '../api/postApi';
+import { getAllPosts, getSharedPosts } from '../api/postApi';
 import UserListModal from '../components/UserListModal';
 import { useToast } from '../components/ToastProvider';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -205,6 +205,8 @@ const Profile = () => {
   const [stats, setStats] = useState({ postsCount: 0, followersCount: 0, followingCount: 0 });
   const [isFollowing, setIsFollowing] = useState(false);
   const [userPosts, setUserPosts] = useState([]);
+  const [sharedPosts, setSharedPosts] = useState([]);
+  const [sharedLoaded, setSharedLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [followLoading, setFollowLoading] = useState(false);
@@ -236,6 +238,8 @@ const Profile = () => {
 
   useEffect(() => {
     setActiveTab('published');
+    setSharedPosts([]);
+    setSharedLoaded(false);
   }, [targetUsername]);
 
   useEffect(() => {
@@ -299,6 +303,32 @@ const Profile = () => {
 
     fetchProfileData();
   }, [targetUsername, authLoading, t, currentUser, isDemoProfile, storedDemoProfile, dispatch]);
+
+  // Carica i post condivisi solo quando la tab "Condivisi" è attiva
+  useEffect(() => {
+    if (activeTab !== 'shared' || sharedLoaded || isDemoProfile) return;
+    if (!targetUsername) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await getSharedPosts(targetUsername);
+        if (!cancelled) {
+          setSharedPosts(Array.isArray(data.posts) ? data.posts : []);
+          setSharedLoaded(true);
+        }
+      } catch (_err) {
+        if (!cancelled) {
+          setSharedPosts([]);
+          setSharedLoaded(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, sharedLoaded, isDemoProfile, targetUsername]);
 
   const handleFollow = async () => {
     if (!currentUser || followLoading) return;
@@ -496,12 +526,16 @@ const Profile = () => {
             onTabChange={setActiveTab}
             tabCounts={{
               published: userPosts.length,
+              shared: sharedPosts.length,
               interactions: interactionPosts.length,
             }}
           />
 
           {activeTab === 'published' && (
             <ProfilePostsTab posts={userPosts} isOwnProfile={isOwnProfile} />
+          )}
+          {activeTab === 'shared' && (
+            <ProfilePostsTab posts={sharedPosts} isOwnProfile={isOwnProfile} />
           )}
           {activeTab === 'interactions' && <ProfileLikesTab interactionPosts={interactionPosts} />}
         </>

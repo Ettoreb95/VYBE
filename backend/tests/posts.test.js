@@ -42,6 +42,49 @@ describe('Post Endpoints', () => {
       expect(res.body.post.author).toBeDefined();
     });
 
+    it('should require a source post for integrazione posts and persist the relation', async () => {
+      const missingSourceRes = await request(app)
+        .post('/api/v1/posts/create')
+        .set('x-csrf-token', csrfToken)
+        .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
+        .send({
+          content: 'Nuova integrazione senza sorgente',
+          topic: 'general',
+          postType: 'integrazione',
+        });
+
+      expect(missingSourceRes.statusCode).toBe(400);
+      expect(missingSourceRes.body.message).toMatch(/integrare/i);
+
+      const sourceRes = await request(app)
+        .post('/api/v1/posts/create')
+        .set('x-csrf-token', csrfToken)
+        .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
+        .send({
+          content: 'Post sorgente integrazione',
+          topic: 'general',
+        });
+
+      expect(sourceRes.statusCode).toBe(201);
+
+      const integrationRes = await request(app)
+        .post('/api/v1/posts/create')
+        .set('x-csrf-token', csrfToken)
+        .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
+        .send({
+          content: 'Post di integrazione collegato',
+          topic: 'general',
+          postType: 'integrazione',
+          integrationSourcePost: sourceRes.body.post._id,
+        });
+
+      expect(integrationRes.statusCode).toBe(201);
+      expect(integrationRes.body.success).toBe(true);
+      expect(integrationRes.body.post.topic).toBe('integrazione');
+      expect(integrationRes.body.post.integrationSourcePost).toBeDefined();
+      expect(integrationRes.body.post.integrationSourcePost._id).toBe(sourceRes.body.post._id);
+    });
+
     it('should create a new post with media (mocked Cloudinary)', async () => {
       const uploadSpy = jest
         .spyOn(cloudinary.uploader, 'upload_stream')

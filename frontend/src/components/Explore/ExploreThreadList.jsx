@@ -47,12 +47,12 @@ const ExploreThreadList = ({
     { id: 'people', label: t('explore.people') },
   ];
   const filterBarClassName =
-    'glass-surface mb-4 flex items-center justify-start gap-2 overflow-x-auto px-2 py-2 scrollbar-hide md:justify-center';
+    'mb-5 flex items-center justify-start gap-2.5 overflow-x-auto px-3 py-1.5 scrollbar-hide md:justify-center';
   const filterButtonClassName = (active) =>
-    `whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-medium transition-all duration-200 ease-out sm:px-5 ${
+    `whitespace-nowrap rounded-full border-2 px-6 py-3.5 text-sm font-semibold transition-all duration-200 ease-out sm:px-7 sm:py-4 ${
       active
-        ? 'border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
-        : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:-translate-y-0.5 hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)]/80 hover:text-[var(--text-primary)] hover:shadow-[var(--shadow-sm)]'
+        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)]'
+        : 'border-[var(--glass-border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:-translate-y-0.5 hover:border-[var(--accent)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] hover:shadow-[var(--shadow-sm)]'
     }`;
 
   // Infinite scroll logic
@@ -86,22 +86,6 @@ const ExploreThreadList = ({
   if (activeFilter === 'people') {
     return (
       <div className="mx-auto w-full bg-transparent px-0">
-        <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
-          <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center sm:gap-3">
-            <div className="min-w-0">
-              <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
-                Explore
-              </div>
-              <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
-                Persone e thread da seguire
-              </div>
-            </div>
-            <div className="max-w-full shrink-0 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
-              Curated discovery
-            </div>
-          </div>
-        </div>
-
         <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
           {filters.map((filter) => (
             <button
@@ -194,22 +178,6 @@ const ExploreThreadList = ({
 
   return (
     <div className="mx-auto w-full bg-transparent px-0">
-      <div className="glass-surface mb-4 px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center sm:gap-3">
-          <div className="min-w-0">
-            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
-              Explore
-            </div>
-            <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
-              Scopri thread e persone rilevanti
-            </div>
-          </div>
-          <div className="max-w-full shrink-0 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
-            Discovery layer
-          </div>
-        </div>
-      </div>
-
       {/* Filter Section */}
       <div className={filterBarClassName} role="tablist" aria-label={t('explore.title')}>
         {filters.map((filter) => (

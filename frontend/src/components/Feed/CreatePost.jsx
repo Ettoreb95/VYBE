@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
 import { createPost } from '../../redux/postSlice';
-import { getLinkPreview } from '../../api/postApi';
+import { getAllPosts, getLinkPreview } from '../../api/postApi';
 import { useLanguage } from '../../contexts/LanguageContext';
 import ThreadSelectionModal from './ThreadSelectionModal';
 import PropTypes from 'prop-types';
@@ -19,6 +19,8 @@ import {
   AlignJustify,
   Globe,
   UploadCloud,
+  Search,
+  Check,
 } from 'lucide-react';
 
 const CreatePostModal = ({ isOpen, onClose }) => {
@@ -53,6 +55,10 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const [isThreadModalOpen, setIsThreadModalOpen] = useState(false);
   const [isMediaExpanded, setIsMediaExpanded] = useState(false);
   const [selectedThreads, setSelectedThreads] = useState([]);
+  const [integrationSourcePostId, setIntegrationSourcePostId] = useState('');
+  const [integrationPosts, setIntegrationPosts] = useState([]);
+  const [integrationSearch, setIntegrationSearch] = useState('');
+  const [integrationLoading, setIntegrationLoading] = useState(false);
 
   const [customLabel, setCustomLabel] = useState(t('feed.categories.insight'));
   const [isInputActive, setIsInputActive] = useState(false);
@@ -61,6 +67,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const words = content.trim().split(/\s+/).filter(Boolean);
   const wordCount = words.length;
   const isThreadMode = topic === 'thread';
+  const isIntegrationMode = topic === 'integrazione';
   const isPollMode = topic === 'domanda';
   const isOverLimit = !isThreadMode && wordCount > WORD_LIMIT;
   const displayErrorMsg =
@@ -76,6 +83,34 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     setErrorMsg('');
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || !isIntegrationMode || !currentUser?.username) return undefined;
+
+    let cancelled = false;
+
+    const loadOwnPosts = async () => {
+      try {
+        setIntegrationLoading(true);
+        const data = await getAllPosts(currentUser.username);
+        if (cancelled) return;
+        setIntegrationPosts(Array.isArray(data?.posts) ? data.posts : []);
+      } catch (_err) {
+        if (cancelled) return;
+        setIntegrationPosts([]);
+      } finally {
+        if (!cancelled) {
+          setIntegrationLoading(false);
+        }
+      }
+    };
+
+    loadOwnPosts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.username, isIntegrationMode, isOpen]);
+
   const topics = useMemo(
     () => [
       { id: 'insight', label: t('feed.categories.insight'), icon: FileText },
@@ -87,6 +122,23 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     ],
     [t],
   );
+
+  const filteredIntegrationPosts = useMemo(() => {
+    const query = integrationSearch.trim().toLowerCase();
+    if (!query) return integrationPosts;
+
+    return integrationPosts.filter((post) => {
+      const titleText = String(post?.title || '').toLowerCase();
+      const contentText = String(post?.content || '').toLowerCase();
+      return titleText.includes(query) || contentText.includes(query);
+    });
+  }, [integrationPosts, integrationSearch]);
+
+  useEffect(() => {
+    if (isIntegrationMode) return;
+    setIntegrationSourcePostId('');
+    setIntegrationSearch('');
+  }, [isIntegrationMode]);
 
   useEffect(() => {
     const t = topics.find((t) => t.id === topic);
@@ -209,13 +261,21 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     setErrorMsg('');
 
     if (!content.trim() && filesList.length === 0 && !mediaLink && !pollData.question) return;
+    if (isIntegrationMode && !integrationSourcePostId) {
+      setErrorMsg('Seleziona il post da integrare prima di pubblicare.');
+      return;
+    }
 
     const formData = new FormData();
     formData.append('content', content);
-    const effectiveTopic =
+    const accessTopic =
       selectedThreads[0] || currentUser?.topicMemberships?.[0]?.topic || 'general';
-    formData.append('topic', effectiveTopic);
+    formData.append('topic', accessTopic);
+    formData.append('postType', topic);
     if (title) formData.append('title', title);
+    if (integrationSourcePostId) {
+      formData.append('integrationSourcePost', integrationSourcePostId);
+    }
 
     if (filesList.length > 0) {
       for (const f of filesList) {
@@ -275,6 +335,9 @@ const CreatePostModal = ({ isOpen, onClose }) => {
         deadline: '',
       });
       setSelectedThreads([]);
+      setIntegrationSourcePostId('');
+      setIntegrationSearch('');
+      setIntegrationPosts([]);
       setIsMediaExpanded(false);
       setIsInputActive(false);
       setHasSubmitted(false);
@@ -308,6 +371,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const CurrentTopicIcon = topics.find((t) => t.id === topic)?.icon || FileText;
+  const selectedIntegrationPost =
+    integrationPosts.find((post) => post?._id === integrationSourcePostId) || null;
   const modalAvatarStyle = {
     width: '2.5rem',
     height: '2.5rem',
@@ -430,6 +495,106 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 autoFocus={!isInputActive && !title}
               ></textarea>
             </div>
+
+            {isIntegrationMode && (
+              <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4">
+                <div className="space-y-1">
+                  <h4 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                    <AlignJustify className="h-4 w-4 text-[var(--accent)]" />
+                    Scegli il post da integrare
+                  </h4>
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    Seleziona uno dei tuoi post pubblicati e usa la ricerca testuale per trovarlo
+                    piu velocemente.
+                  </p>
+                </div>
+
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                  <input
+                    type="text"
+                    value={integrationSearch}
+                    onChange={(e) => setIntegrationSearch(e.target.value)}
+                    placeholder="Cerca per titolo o contenuto"
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pl-10 pr-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+                  />
+                </div>
+
+                {selectedIntegrationPost && (
+                  <div className="rounded-[var(--radius-md)] border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 px-3 py-2 text-xs text-[var(--text-primary)]">
+                    Collegato a:{' '}
+                    <span className="font-semibold">
+                      {selectedIntegrationPost.title?.trim() ||
+                        String(selectedIntegrationPost.content || '').slice(0, 72) ||
+                        'Post senza titolo'}
+                    </span>
+                  </div>
+                )}
+
+                <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                  {integrationLoading ? (
+                    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-sm text-[var(--text-secondary)]">
+                      Caricamento dei tuoi post...
+                    </div>
+                  ) : integrationPosts.length === 0 ? (
+                    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-sm text-[var(--text-secondary)]">
+                      Non ci sono ancora post pubblicati da integrare.
+                    </div>
+                  ) : filteredIntegrationPosts.length === 0 ? (
+                    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-sm text-[var(--text-secondary)]">
+                      Nessun post trovato con questa ricerca.
+                    </div>
+                  ) : (
+                    filteredIntegrationPosts.map((post) => {
+                      const isSelected = integrationSourcePostId === post?._id;
+                      const titleText =
+                        post?.title?.trim() ||
+                        String(post?.content || '').slice(0, 72) ||
+                        'Post senza titolo';
+                      const previewText =
+                        String(post?.content || '').trim() || 'Nessun contenuto testuale';
+
+                      return (
+                        <button
+                          key={post._id}
+                          type="button"
+                          onClick={() => setIntegrationSourcePostId(post._id)}
+                          className={`flex w-full items-start justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-3 text-left transition-colors ${
+                            isSelected
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)]/20'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]'
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-[var(--text-primary)]">
+                              {titleText}
+                            </span>
+                            <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-[var(--text-secondary)]">
+                              {previewText}
+                            </span>
+                            <span className="mt-2 block text-[11px] text-[var(--text-muted)]">
+                              {post?.createdAt
+                                ? new Date(post.createdAt).toLocaleDateString('it-IT')
+                                : ''}
+                            </span>
+                          </span>
+
+                          <span
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              isSelected
+                                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--text-on-accent)]'
+                                : 'border-[var(--border-subtle)] text-transparent'
+                            }`}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Poll Creator */}
             {isPollMode && (
@@ -761,7 +926,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 disabled={
                   createStatus === 'loading' ||
                   (!content.trim() && !file && !mediaLink) ||
-                  isOverLimit
+                  isOverLimit ||
+                  (isIntegrationMode && !integrationSourcePostId)
                 }
                 className={`shrink-0 px-6 py-2 rounded-full font-medium text-sm transition-all shadow-sm ${
                   createStatus === 'loading'
@@ -820,81 +986,60 @@ const CreatePost = () => {
 
   return (
     <>
-      <div className="glass-shell mt-1.5 overflow-hidden px-4 py-4 sm:mt-2 sm:px-5 sm:py-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="min-w-0">
-            <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
-              Composer
-            </div>
-            <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
-              Apri un nuovo thread
-            </div>
-          </div>
-          <div className="hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] sm:block">
-            Insight, media, sondaggi
+      <div className="mx-auto flex w-full max-w-[760px] items-center gap-4 px-4 py-4 sm:gap-5 sm:px-5 sm:py-5">
+        {/* Avatar */}
+        <div className="flex-shrink-0">
+          <div
+            className="h-12 w-12 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]"
+            style={composerAvatarStyle}
+          >
+            {currentUser.profileImage ? (
+              <img
+                src={currentUser.profileImage}
+                alt={currentUser.username}
+                className="h-full w-full object-cover"
+                style={{ width: '100%', height: '100%' }}
+              />
+            ) : (
+              <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-sm font-semibold">
+                {currentUser.username?.[0]?.toUpperCase() || 'U'}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="mt-1 flex items-center gap-3 sm:gap-4">
-          {/* Avatar */}
-          <div className="flex-shrink-0">
-            <div
-              className="h-12 w-12 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)]"
-              style={composerAvatarStyle}
-            >
-              {currentUser.profileImage ? (
-                <img
-                  src={currentUser.profileImage}
-                  alt={currentUser.username}
-                  className="h-full w-full object-cover"
-                  style={{ width: '100%', height: '100%' }}
-                />
-              ) : (
-                <div className="h-full w-full flex items-center justify-center text-[var(--text-secondary)] text-sm font-semibold">
-                  {currentUser.username?.[0]?.toUpperCase() || 'U'}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Trigger Area - Imitates Form */}
-          <div className="flex-1">
-            <button
-              type="button"
-              onClick={openComposer}
-              className="group relative flex w-full cursor-pointer touch-manipulation select-none items-center justify-between gap-4 overflow-hidden rounded-[calc(var(--panel-radius)-4px)] border border-[var(--glass-border)] px-4 py-4 text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-base)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
-              style={{ backgroundImage: 'var(--surface-hero-gradient)' }}
-              aria-label={t('feed.createPost')}
-              aria-haspopup="dialog"
-              aria-expanded={isModalOpen}
-            >
-              <span
-                className="pointer-events-none absolute inset-0 opacity-80"
-                style={{ backgroundImage: 'var(--surface-hero-sheen)' }}
-              ></span>
-              <span className="pointer-events-none relative flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--accent)] shadow-[var(--shadow-sm)]">
-                  <MessageSquare className="h-5 w-5" />
+        {/* Trigger Area - Imitates Form */}
+        <div className="flex-1">
+          <button
+            type="button"
+            onClick={openComposer}
+            className="group relative flex w-full cursor-pointer touch-manipulation select-none items-center gap-5 overflow-hidden rounded-[calc(var(--panel-radius)-4px)] border border-[var(--glass-border)] px-4 py-4.5 text-left shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:ring-offset-2 focus:ring-offset-[var(--bg-base)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:py-5"
+            style={{ backgroundImage: 'var(--surface-hero-gradient)' }}
+            aria-label={t('feed.createPost')}
+            aria-haspopup="dialog"
+            aria-expanded={isModalOpen}
+          >
+            <span
+              className="pointer-events-none absolute inset-0 opacity-80"
+              style={{ backgroundImage: 'var(--surface-hero-sheen)' }}
+            ></span>
+            <span className="pointer-events-none relative flex min-w-0 items-center gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--accent)] shadow-[var(--shadow-sm)]">
+                <MessageSquare className="h-5.5 w-5.5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                  Nuovo Thread
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--text-muted)]">
-                    Nuovo Thread
-                  </span>
-                  <span className="block line-clamp-2 text-lg font-semibold leading-tight text-[var(--text-primary)]">
-                    {t('feed.newThread')}
-                  </span>
-                  <span className="hidden text-sm text-[var(--text-secondary)] sm:block">
-                    Condividi un pensiero, una fonte o una direzione.
-                  </span>
+                <span className="mt-1 block line-clamp-2 text-[19px] font-semibold leading-tight text-[var(--text-primary)] sm:text-xl">
+                  {t('feed.newThread')}
+                </span>
+                <span className="mt-1.5 hidden text-sm leading-relaxed text-[var(--text-secondary)] sm:block">
+                  Condividi un pensiero, una fonte o una direzione.
                 </span>
               </span>
-
-              <span className="pointer-events-none relative flex shrink-0 items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-transform duration-200 group-hover:translate-x-0.5">
-                <Plus className="h-4 w-4 text-[var(--accent)]" />
-                <span className="hidden sm:inline">Crea</span>
-              </span>
-            </button>
-          </div>
+            </span>
+          </button>
         </div>
       </div>
 

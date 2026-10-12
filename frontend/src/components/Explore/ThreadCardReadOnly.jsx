@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Eye, MessageCircle } from 'lucide-react';
 
 const ThreadCardReadOnly = ({ thread, className = '' }) => {
@@ -29,7 +29,9 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
 
       <div className="flex flex-col gap-3">
         <div className="flex items-start gap-3 sm:pr-32">
-          <div
+          <Link
+            to={`/profile/${author.username}`}
+            onClick={(e) => e.stopPropagation()}
             className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] shadow-[var(--shadow-sm)] sm:h-10 sm:w-10"
             style={avatarSizeStyle}
           >
@@ -45,12 +47,16 @@ const ThreadCardReadOnly = ({ thread, className = '' }) => {
                 {author.username[0]?.toUpperCase() || '?'}
               </div>
             )}
-          </div>
+          </Link>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]">
+              <Link
+                to={`/profile/${author.username}`}
+                onClick={(e) => e.stopPropagation()}
+                className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)] hover:underline"
+              >
                 {author.username}
-              </span>
+              </Link>
               <span className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 {timestamp}
               </span>

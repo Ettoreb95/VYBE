@@ -53,7 +53,7 @@ const bookmarksSlice = createSlice({
       .addCase(fetchBookmarks.fulfilled, (state, action) => {
         state.loading = false;
         state.items = action.payload;
-        state.bookmarkedIds = action.payload.map((p) => p._id);
+        state.bookmarkedIds = action.payload.map((p) => p.post?._id || p._id);
       })
       .addCase(fetchBookmarks.rejected, (state, action) => {
         state.loading = false;
@@ -68,7 +68,7 @@ const bookmarksSlice = createSlice({
           }
         } else {
           state.bookmarkedIds = state.bookmarkedIds.filter((id) => id !== postId);
-          state.items = state.items.filter((p) => p._id !== postId);
+          state.items = state.items.filter((p) => (p.post?._id || p._id) !== postId);
         }
       })
       .addCase(toggleBookmark.rejected, (state, action) => {

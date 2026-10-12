@@ -261,21 +261,49 @@ const Explore = () => {
   };
 
   const displayedThreads = searchQuery
-    ? threads.filter(
-        (t) =>
-          t.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          t.content?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          t.author?.username?.toLowerCase().includes(searchQuery.toLowerCase()),
-      )
+    ? threads.filter((t) => {
+        // Supporta ricerca multipla: termini separati da virgola (logica OR)
+        const terms = searchQuery
+          .split(',')
+          .map((term) => {
+            const raw = term.trim();
+            // Rimuovi '#' se presente, così la ricerca per hashtag funziona anche senza simbolo
+            return raw.startsWith('#') ? raw.slice(1).toLowerCase() : raw.toLowerCase();
+          })
+          .filter(Boolean);
+
+        if (terms.length === 0) return true;
+
+        return terms.some((q) => {
+          const titleMatch = t.title?.toLowerCase().includes(q);
+          const authorMatch =
+            t.author?.username?.toLowerCase().includes(q) ||
+            t.author?.name?.toLowerCase().includes(q);
+          const tagMatch =
+            Array.isArray(t.tags) && t.tags.some((tag) => tag.toLowerCase().includes(q));
+
+          return titleMatch || authorMatch || tagMatch;
+        });
+      })
     : threads;
 
   const displayedUsers = searchQuery
     ? allUsers.filter((u) => {
-        const q = searchQuery.toLowerCase();
-        return (
-          u.username?.toLowerCase().includes(q) ||
-          u.name?.toLowerCase().includes(q) ||
-          u.email?.toLowerCase().includes(q)
+        const terms = searchQuery
+          .split(',')
+          .map((term) => {
+            const raw = term.trim();
+            return raw.startsWith('#') ? raw.slice(1).toLowerCase() : raw.toLowerCase();
+          })
+          .filter(Boolean);
+
+        if (terms.length === 0) return true;
+
+        return terms.some(
+          (q) =>
+            u.username?.toLowerCase().includes(q) ||
+            u.name?.toLowerCase().includes(q) ||
+            u.email?.toLowerCase().includes(q),
         );
       })
     : allUsers;
@@ -291,7 +319,7 @@ const Explore = () => {
         onSearchClear={handleSearchClear}
       />
 
-      <div className="mx-auto w-full max-w-[1200px] px-4 py-4 lg:px-6 lg:py-6">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pt-4 pb-2 lg:px-6 lg:pt-6 lg:pb-3">
         <div className="grid grid-cols-1 gap-6">
           <div className="flex flex-col min-w-0">
             {searchQuery &&

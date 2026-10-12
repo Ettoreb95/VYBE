@@ -59,6 +59,11 @@ const postSchema = new mongoose.Schema(
         ref: 'Thread',
       },
     ],
+    integrationSourcePost: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Post',
+      default: null,
+    },
     poll: {
       question: { type: String },
       options: [

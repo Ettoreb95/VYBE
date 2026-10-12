@@ -63,6 +63,6 @@ router.get('/:id/translate', searchLimiter, translatePostController);
 router.get('/:id/comments/:commentId/translate', searchLimiter, translateCommentController);
 router.get('/:id/ai-analysis', isAuth, isAdmin, getPostAIAnalysis);
 // Share endpoint to register Ispira chain
-router.post('/:id/share', isAuth, authLimiter, requireTopicMembership('publish'), sharePost);
+router.post('/:id/share', isAuth, authLimiter, sharePost);
 
 export default router;

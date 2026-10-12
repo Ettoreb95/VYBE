@@ -1,17 +1,26 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
 import Footer from './Footer';
-import LeftSidebar from './LeftSidebar';
 import BackToTop from './BackToTop';
 import BottomNav from './BottomNav';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import useSocket from '../../hooks/useSocket';
+import { fetchBookmarks } from '../../redux/bookmarksSlice';
 import { config } from '../../config';
 import PropTypes from 'prop-types';
 
 const PageAnalyzer = lazy(() => import('../Dev/PageAnalyzer'));
 
 const MainLayout = ({ children }) => {
-  const { currentUser: _currentUser } = useCurrentUser();
+  const { currentUser } = useCurrentUser();
+  const dispatch = useDispatch();
+
+  // Carica i preferiti dal backend quando l'utente è autenticato
+  useEffect(() => {
+    if (currentUser && currentUser._id && currentUser._id !== 'mock-user-id') {
+      dispatch(fetchBookmarks());
+    }
+  }, [currentUser, dispatch]);
 
   // Inizializza socket e ottieni utenti online
   const { onlineUsers: _onlineUsers } = useSocket();
@@ -21,19 +30,15 @@ const MainLayout = ({ children }) => {
   return (
     <div className="min-h-screen bg-[var(--bg-base)] flex flex-col transition-colors duration-300">
       <div className="w-full flex-grow pt-3 sm:pt-4">
-        <div className="mx-auto grid min-h-[100vh] w-full max-w-[1240px] grid-cols-1 gap-4 px-3 pb-4 sm:px-4 sm:pb-5 md:px-5 lg:grid-cols-[236px_minmax(0,var(--content-max-width))] lg:justify-center lg:gap-6 lg:px-6">
-          {/* Left Sidebar - Sticky */}
-          <aside className="hidden lg:block lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pb-4 lg:self-start no-scrollbar">
-            <LeftSidebar />
-          </aside>
+        <div className="flex justify-center w-full px-3 pb-4 sm:px-4 sm:pb-5 md:px-5 lg:px-6">
           {/* Main Content - Fluid */}
-          <main className="content-width mx-auto w-full min-w-0 pb-[calc(var(--page-bottom-safe)+1.5rem)] md:pb-10">
+          <main className="content-width w-full min-w-0 pb-[calc(var(--page-bottom-safe)+1.5rem)] md:pb-10">
             {children}
           </main>
         </div>
       </div>
 
-      <Footer />
+      {!currentUser && <Footer />}
 
       {/* Back to Top Button */}
       <BackToTop />

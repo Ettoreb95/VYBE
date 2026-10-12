@@ -21,6 +21,22 @@ const ProfileTabs = ({ activeTab, onTabChange, tabCounts }) => {
       </button>
 
       <button
+        onClick={() => onTabChange('shared')}
+        className={`flex-1 py-3 text-center font-medium transition-colors ${
+          activeTab === 'shared'
+            ? 'text-[var(--text-primary)] border-b-2 border-[var(--accent)] font-bold'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        }`}
+      >
+        Condivisi
+        {tabCounts?.shared > 0 && (
+          <span className="ml-1 text-xs bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-full">
+            {tabCounts.shared}
+          </span>
+        )}
+      </button>
+
+      <button
         onClick={() => onTabChange('interactions')}
         className={`flex-1 py-3 text-center font-medium transition-colors ${
           activeTab === 'interactions'

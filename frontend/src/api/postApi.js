@@ -63,3 +63,13 @@ export const getLinkPreview = async (url) => {
   const response = await client.post('/posts/preview-link', { url });
   return response.data;
 };
+
+export const sharePost = async (postId) => {
+  const response = await client.post(`/posts/${postId}/share`);
+  return response.data;
+};
+
+export const getSharedPosts = async (username) => {
+  const response = await client.get(`/user/shared/${username}`);
+  return response.data;
+};

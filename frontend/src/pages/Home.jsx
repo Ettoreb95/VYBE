@@ -170,28 +170,12 @@ const Home = () => {
 
   return (
     <div className="mx-auto w-full px-2 py-3 sm:px-0 sm:py-4 lg:py-5" ref={listRef}>
+      {currentUser && <CreatePost />}
+
       <div
         className="content-width mx-auto flex min-w-0 flex-col gap-4 transition-all duration-300 ease-in-out sm:gap-5"
         style={{ fontSize: 'calc(1rem * var(--feed-font-scale))' }}
       >
-        <div className="glass-surface overflow-hidden px-4 py-3 sm:px-5">
-          <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center sm:gap-3">
-            <div className="min-w-0">
-              <div className="text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--text-muted)]">
-                Feed Live
-              </div>
-              <div className="text-sm font-semibold text-[var(--text-primary)] sm:text-[15px]">
-                Conversazioni in primo piano
-              </div>
-            </div>
-            <div className="max-w-full shrink-0 rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-medium text-[var(--text-secondary)] sm:text-[11px]">
-              {isPreviewHome ? 'Modalita preview' : 'Aggiornamento continuo'}
-            </div>
-          </div>
-        </div>
-
-        {currentUser && <CreatePost />}
-
         {isRefreshingPull && (
           <div className="glass-surface flex items-center justify-center gap-2 py-2.5 text-sm text-[var(--text-secondary)]">
             <div className="h-4 w-4 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />

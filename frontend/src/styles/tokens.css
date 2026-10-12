@@ -54,7 +54,7 @@
   --nav-height: 88px;
   --panel-radius: 24px;
   --card-radius: 20px;
-  --content-max-width: 720px;
+  --content-max-width: 760px;
 
   --bg-surface: var(--glass-surface);
   --bg-elevated: var(--glass-elevated);
@@ -218,7 +218,7 @@ html:lang(zh-CN) {
   --nav-height: 88px;
   --panel-radius: 24px;
   --card-radius: 20px;
-  --content-max-width: 720px;
+  --content-max-width: 760px;
 
   --bg-surface: var(--glass-surface);
   --bg-elevated: var(--glass-elevated);

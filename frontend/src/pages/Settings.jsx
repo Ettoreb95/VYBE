@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import useCurrentUser from '../hooks/useCurrentUser';
 import { useLanguage } from '../contexts/LanguageContext';
 import PrivacySettings from '../components/Settings/PrivacySettings';
@@ -41,6 +41,8 @@ const Settings = () => {
   const [logsLoading, setLogsLoading] = useState(false);
 
   const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [platformSuggestion, setPlatformSuggestion] = useState('');
+  const [platformBugReport, setPlatformBugReport] = useState('');
 
   useEffect(() => {
     const tab = searchParams.get('tab');
@@ -251,6 +253,27 @@ const Settings = () => {
         ),
       },
       {
+        id: 'platform',
+        label: 'Piattaforma',
+        icon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="14" rx="2"></rect>
+            <path d="M8 20h8"></path>
+            <path d="M12 18v2"></path>
+          </svg>
+        ),
+      },
+      {
         id: 'danger',
         label: t('settings.tabs.danger'),
         icon: (
@@ -347,63 +370,81 @@ const Settings = () => {
     }
   };
 
+  const handlePlatformSuggestionSubmit = () => {
+    const trimmedSuggestion = platformSuggestion.trim();
+    if (!trimmedSuggestion) return;
+
+    const subject = encodeURIComponent('Suggerimento per migliorare VYBE');
+    const body = encodeURIComponent(trimmedSuggestion);
+    window.location.href = `mailto:support@vybe.com?subject=${subject}&body=${body}`;
+  };
+
+  const handlePlatformBugReportSubmit = () => {
+    const trimmedBugReport = platformBugReport.trim();
+    if (!trimmedBugReport) return;
+
+    const subject = encodeURIComponent('Segnalazione bug VYBE');
+    const body = encodeURIComponent(trimmedBugReport);
+    window.location.href = `mailto:support@vybe.com?subject=${subject}&body=${body}`;
+  };
+
   const renderContent = () => {
     switch (activeTab) {
       case 'account':
         return (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-xl font-bold mb-2 text-[var(--text-primary)]">
+          <div className="space-y-10">
+            <div className="mb-4">
+              <h2 className="text-xl font-bold mb-3 text-[var(--text-primary)]">
                 {t('settings.account.title')}
               </h2>
-              <p className="text-[var(--text-secondary)] mb-6">{t('settings.account.subtitle')}</p>
+              <p className="text-[var(--text-secondary)]">{t('settings.account.subtitle')}</p>
             </div>
 
-            <div className="border-b border-[var(--border-subtle)] pb-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-4">
+            <div className="border-b border-[var(--border-subtle)] pb-10">
+              <h3 className="font-medium text-[var(--text-primary)] mb-5">
                 {t('settings.account.changeEmail')}
               </h3>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                 }}
-                className="space-y-4 max-w-md"
+                className="space-y-4 max-w-lg"
               >
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t('auth.emailPlaceholder')}
-                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                  className="block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm px-4 py-3 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
               </form>
             </div>
 
-            <div className="border-b border-[var(--border-subtle)] pb-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-4">
+            <div className="border-b border-[var(--border-subtle)] pb-10">
+              <h3 className="font-medium text-[var(--text-primary)] mb-5">
                 {t('settings.account.changeUsername')}
               </h3>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                 }}
-                className="space-y-2 max-w-md"
+                className="space-y-3 max-w-lg"
               >
                 <div className="relative">
                   <input
                     type="text"
                     value={username}
                     onChange={(e) => onUsernameInput(e.target.value)}
-                    className={`mt-1 block w-full bg-[var(--bg-elevated)] border ${usernameAvailable ? 'border-[var(--border-subtle)]' : 'border-[var(--error)]'} rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all`}
+                    className={`block w-full bg-[var(--bg-elevated)] border ${usernameAvailable ? 'border-[var(--border-subtle)]' : 'border-[var(--error)]'} rounded-[var(--radius-md)] shadow-sm px-4 py-3 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all`}
                   />
                   {checkingUsername && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2">
                       <div className="w-4 h-4 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   )}
                 </div>
                 {!usernameAvailable && (
-                  <p className="text-[var(--error)] text-xs">
+                  <p className="text-[var(--error)] text-sm">
                     {t('settings.account.usernameUnavailable')}
                   </p>
                 )}
@@ -411,38 +452,40 @@ const Settings = () => {
             </div>
 
             <div>
-              <h3 className="font-medium text-[var(--text-primary)] mb-4">
+              <h3 className="font-medium text-[var(--text-primary)] mb-5">
                 {t('settings.account.changePassword')}
               </h3>
-              <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
+              <form onSubmit={handlePasswordChange} className="space-y-5 max-w-lg">
                 <input
                   type="password"
                   placeholder={t('accountSecurity.currentPassword')}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                  className="block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm px-4 py-3 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
                 <input
                   type="password"
                   placeholder={t('accountSecurity.newPassword')}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                  className="block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm px-4 py-3 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
                 <input
                   type="password"
                   placeholder={t('accountSecurity.confirmPassword')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="mt-1 block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
+                  className="block w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm px-4 py-3 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all"
                 />
-                <button
-                  type="submit"
-                  disabled={!currentPassword || !newPassword || newPassword !== confirmPassword}
-                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)] disabled:opacity-50"
-                >
-                  {t('common.save')}
-                </button>
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={!currentPassword || !newPassword || newPassword !== confirmPassword}
+                    className="px-6 py-3 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)] disabled:opacity-50"
+                  >
+                    {t('common.save')}
+                  </button>
+                </div>
               </form>
             </div>
           </div>
@@ -451,16 +494,16 @@ const Settings = () => {
         return <PrivacySettings />;
       case 'security':
         return (
-          <div className="space-y-8">
-            <div className="space-y-4">
+          <div className="space-y-12">
+            <div className="space-y-6">
               <h2 className="text-xl font-bold text-[var(--text-primary)]">
                 {t('settings.security.title')}
               </h2>
               <TwoFactorSetup />
             </div>
 
-            <div className="border-t border-[var(--border-subtle)] pt-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-2">
+            <div className="border-t border-[var(--border-subtle)] pt-10">
+              <h3 className="font-medium text-[var(--text-primary)] mb-6">
                 {t('accountSecurity.sessions')}
               </h3>
               {sessionsLoading ? (
@@ -472,7 +515,7 @@ const Settings = () => {
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)]">
                   {sessions.map((s) => (
-                    <li key={s.id} className="py-3 flex items-center justify-between">
+                    <li key={s.id} className="py-4 flex items-center justify-between">
                       <div className="text-[var(--text-primary)]">
                         <div className="font-medium">
                           {s.device || t('settings.security.device')}
@@ -483,7 +526,7 @@ const Settings = () => {
                       </div>
                       <button
                         onClick={() => handleRevokeSession(s.id)}
-                        className="px-3 py-1.5 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
+                        className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
                       >
                         {t('settings.security.revoke')}
                       </button>
@@ -491,18 +534,18 @@ const Settings = () => {
                   ))}
                 </ul>
               )}
-              <div className="mt-4">
+              <div className="mt-6">
                 <button
                   onClick={handleLogoutAll}
-                  className="px-4 py-2 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
+                  className="px-5 py-2.5 border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-all shadow-[var(--shadow-sm)]"
                 >
                   {t('accountSecurity.logoutAll')}
                 </button>
               </div>
             </div>
 
-            <div className="border-t border-[var(--border-subtle)] pt-6">
-              <h3 className="font-medium text-[var(--text-primary)] mb-2">
+            <div className="border-t border-[var(--border-subtle)] pt-10">
+              <h3 className="font-medium text-[var(--text-primary)] mb-6">
                 {t('settings.security.accessLogs')}
               </h3>
               {logsLoading ? (
@@ -514,7 +557,7 @@ const Settings = () => {
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)]">
                   {accessLogs.map((l) => (
-                    <li key={l.id} className="py-3">
+                    <li key={l.id} className="py-4">
                       <div className="text-[var(--text-primary)]">
                         {l.date} • {l.ip}
                       </div>
@@ -530,23 +573,197 @@ const Settings = () => {
         return <NotificationSettings />;
       case 'appearance':
         return <UiPreferences />;
+      case 'platform':
+        return (
+          <div className="flex flex-col items-center py-2">
+            <div className="w-full max-w-xl space-y-8">
+              <div className="space-y-1 text-center">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                  Risorse
+                </div>
+                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                  Accessi rapidi ai documenti essenziali della piattaforma.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3.5">
+                <Link
+                  to="/privacy"
+                  className="flex w-full items-center justify-between rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-3 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                      </svg>
+                    </span>
+                    <span className="text-[var(--text-primary)]">{t('footer.links.privacy')}</span>
+                  </span>
+                  <span className="text-[var(--text-muted)]" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+                <Link
+                  to="/terms"
+                  className="flex w-full items-center justify-between rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-3 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <path d="M14 2v6h6"></path>
+                        <path d="M16 13H8"></path>
+                        <path d="M16 17H8"></path>
+                        <path d="M10 9H8"></path>
+                      </svg>
+                    </span>
+                    <span className="text-[var(--text-primary)]">{t('footer.links.terms')}</span>
+                  </span>
+                  <span className="text-[var(--text-muted)]" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+                <Link
+                  to="/contact"
+                  className="flex w-full items-center justify-between rounded-[var(--radius-lg)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-3 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                      </svg>
+                    </span>
+                    <span className="text-[var(--text-primary)]">{t('footer.links.contact')}</span>
+                  </span>
+                  <span className="text-[var(--text-muted)]" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1 text-center">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                    Suggerimenti
+                  </div>
+                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Invia una proposta concreta su come migliorare la piattaforma.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <textarea
+                    value={platformSuggestion}
+                    onChange={(e) => setPlatformSuggestion(e.target.value)}
+                    placeholder="Scrivi qui il tuo suggerimento..."
+                    className="min-h-[128px] w-full rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+                  />
+
+                  <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+                    <button
+                      type="button"
+                      onClick={handlePlatformSuggestionSubmit}
+                      disabled={!platformSuggestion.trim()}
+                      className="rounded-full border border-[var(--accent-soft)] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)]/80 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Invia suggerimento
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1 text-center">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                    Segnala bug
+                  </div>
+                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Descrivi un problema tecnico o un comportamento anomalo riscontrato.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <textarea
+                    value={platformBugReport}
+                    onChange={(e) => setPlatformBugReport(e.target.value)}
+                    placeholder="Spiega cosa non funziona e, se vuoi, aggiungi i passaggi per riprodurlo..."
+                    className="min-h-[128px] w-full rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+                  />
+
+                  <div className="flex justify-center">
+                    <button
+                      type="button"
+                      onClick={handlePlatformBugReportSubmit}
+                      disabled={!platformBugReport.trim()}
+                      className="rounded-full border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Invia segnalazione
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
       case 'danger':
         return (
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold text-[var(--error)]">{t('settings.tabs.danger')}</h2>
-            <p className="text-[var(--text-secondary)]">{t('settings.danger.subtitle')}</p>
-            <div className="max-w-md space-y-3">
+          <div className="space-y-16 pt-6 text-center">
+            <h2 className="text-2xl font-bold text-[var(--error)]">{t('settings.tabs.danger')}</h2>
+            <div className="space-y-8 max-w-lg mx-auto">
+              <p className="text-base text-[var(--text-secondary)] leading-relaxed">
+                {t('settings.danger.subtitle')}
+              </p>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                Digita{' '}
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {currentUser?.username}
+                </span>{' '}
+                per confermare l'eliminazione dell'account.
+              </p>
+            </div>
+            <div className="mx-auto flex max-w-md flex-col items-center space-y-8">
               <input
                 type="text"
                 placeholder={currentUser?.username}
                 value={deleteConfirm}
                 onChange={(e) => setDeleteConfirm(e.target.value)}
-                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] p-2 text-[var(--text-primary)] focus:outline-none"
+                className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3.5 text-center text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
               />
               <button
                 onClick={handleDeleteAccount}
                 disabled={deleteConfirm !== currentUser?.username}
-                className="px-4 py-2 bg-[var(--error)] text-white rounded-[var(--radius-md)] font-bold hover:bg-red-700 disabled:opacity-50"
+                className="px-8 py-3.5 bg-[var(--error)] text-white rounded-[var(--radius-md)] font-bold hover:bg-red-700 disabled:opacity-50 transition-colors"
               >
                 {t('settings.danger.deleteAccount')}
               </button>
@@ -560,26 +777,36 @@ const Settings = () => {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-4 md:mb-8">
+      <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-6 md:mb-10">
         {t('settings.title')}
       </h1>
 
       {/* Mobile Tabs */}
-      <div className="flex overflow-x-auto gap-2 pb-2 md:hidden scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => handleTabChange(tab.id)}
-            className={`flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors border border-transparent ${
-              activeTab === tab.id
-                ? 'bg-[var(--accent)] text-white shadow-md'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-            }`}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-          </button>
-        ))}
+      <div className="overflow-x-auto pb-2 md:hidden scrollbar-hide">
+        <div className="grid min-w-full grid-flow-col auto-cols-[minmax(9.5rem,1fr)] gap-2.5">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => handleTabChange(tab.id)}
+              className={`flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-2xl border px-4 py-2.5 text-[15px] font-semibold transition-all shadow-[var(--shadow-sm)] ${
+                activeTab === tab.id
+                  ? 'border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                  activeTab === tab.id
+                    ? 'bg-[var(--bg-surface)]/80 text-[var(--accent)]'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                }`}
+              >
+                {tab.icon}
+              </span>
+              <span className="whitespace-nowrap leading-none">{tab.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row gap-6">
@@ -608,7 +835,13 @@ const Settings = () => {
 
         {/* Main Content Area */}
         <div className="flex-1">
-          <div className="bg-[var(--bg-surface)] p-6 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] min-h-[500px]">
+          <div
+            className={
+              activeTab === 'platform' || activeTab === 'danger'
+                ? 'min-h-[500px]'
+                : 'bg-[var(--bg-surface)] p-8 md:p-10 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] min-h-[500px]'
+            }
+          >
             {renderContent()}
           </div>
         </div>

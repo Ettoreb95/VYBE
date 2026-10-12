@@ -244,7 +244,7 @@ const ThreadDetail = () => {
     }
 
     try {
-      const newComment = await createComment(postId, replyContent);
+      const newComment = await createComment(postId, replyContent, post?.topic);
 
       // Optimistic update: add new comment to the top
       setComments((prev) => [newComment, ...prev]);

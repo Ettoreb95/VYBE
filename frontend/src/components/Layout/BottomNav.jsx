@@ -85,18 +85,17 @@ const BottomNav = () => {
         bottom: 'max(0.25rem, env(safe-area-inset-bottom, 0px))',
       }}
     >
-      <div className="glass-shell pb-safe px-2 py-1.5">
-        <ul className="mx-auto flex w-full items-stretch justify-between gap-1">
+      <div className="glass-shell pb-safe px-2.5 py-2">
+        <ul className="mx-auto flex w-full items-stretch justify-between gap-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.match);
             const isMessages = item.path === '/messages';
-            const isFavorites = item.path === '/favorites';
             return (
               <li key={item.label} className="flex min-w-0 flex-1">
                 <Link
                   to={item.path}
-                  className={`group flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-[calc(var(--card-radius)-6px)] border px-1 py-2.5 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)] ${
+                  className={`group flex min-h-[92px] w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[calc(var(--card-radius)-6px)] border px-3.5 py-4 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)] ${
                     active
                       ? 'border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
                       : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)]/75 hover:text-[var(--text-primary)]'
@@ -107,14 +106,14 @@ const BottomNav = () => {
                 >
                   {isMessages ? (
                     <span
-                      className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-200 ${
+                      className={`relative flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-200 ${
                         active
                           ? 'border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] group-hover:border-[var(--glass-border)]'
                       }`}
                     >
                       <Icon
-                        size={18}
+                        size={20}
                         strokeWidth={active ? 2.35 : 2.1}
                         fill={hasUnreadMessages ? 'currentColor' : 'none'}
                         className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
@@ -130,21 +129,21 @@ const BottomNav = () => {
                     </span>
                   ) : (
                     <span
-                      className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-200 ${
+                      className={`relative flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-200 ${
                         active
                           ? 'border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] group-hover:border-[var(--glass-border)]'
                       }`}
                     >
                       <Icon
-                        size={18}
+                        size={20}
                         strokeWidth={active ? 2.35 : 2.1}
-                        fill={isFavorites && hasFavorites ? 'currentColor' : 'none'}
+                        fill={hasFavorites ? 'currentColor' : 'none'}
                         className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}
                       />
                     </span>
                   )}
-                  <span className="max-w-full truncate text-[10px] font-medium leading-none tracking-tight max-[430px]:hidden">
+                  <span className="max-w-full truncate px-2.5 text-[11px] font-medium leading-tight tracking-tight max-[430px]:hidden">
                     {item.label}
                   </span>
                 </Link>

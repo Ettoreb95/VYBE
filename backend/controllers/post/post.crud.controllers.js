@@ -28,9 +28,11 @@ export const createPost = async (req, res, next) => {
     const {
       content,
       topic,
+      postType,
       targetThreads,
       title,
       poll,
+      integrationSourcePost,
       mediaUrl: bodyMediaUrl,
       mediaType: bodyMediaType,
     } = req.body;
@@ -60,6 +62,8 @@ export const createPost = async (req, res, next) => {
     let parsedTargetThreads = [];
     let parsedPoll = null;
     let parsedAiDeclaration = null;
+    let integrationSourceDoc = null;
+    const normalizedPostType = postType || topic || 'insight';
 
     if (targetThreads) {
       try {
@@ -81,6 +85,35 @@ export const createPost = async (req, res, next) => {
         logger.warn(`Invalid poll format: ${poll}`);
       }
     }
+
+    if (normalizedPostType === 'integrazione' && !integrationSourcePost) {
+      return next(
+        new AppError(
+          'Seleziona un tuo post da integrare prima di pubblicare.',
+          400,
+          ErrorCodes.VALIDATION_ERROR,
+        ),
+      );
+    }
+
+    if (normalizedPostType === 'integrazione' && integrationSourcePost) {
+      integrationSourceDoc = await Post.findOne({
+        _id: integrationSourcePost,
+        author: userId,
+        status: 'published',
+      }).select('_id author');
+
+      if (!integrationSourceDoc) {
+        return next(
+          new AppError(
+            'Il post selezionato per l’integrazione non esiste o non ti appartiene.',
+            400,
+            ErrorCodes.VALIDATION_ERROR,
+          ),
+        );
+      }
+    }
+
     if (req.body?.aiDeclaration) {
       try {
         const raw =
@@ -143,9 +176,10 @@ export const createPost = async (req, res, next) => {
       const newPost = await Post.create({
         author: userId,
         content,
-        topic: topic || 'general',
+        topic: normalizedPostType,
         title: title || undefined,
         poll: poll || undefined,
+        integrationSourcePost: integrationSourceDoc?._id || null,
         mediaUrl: null,
         mediaType: null,
         link: null,
@@ -254,7 +288,7 @@ export const createPost = async (req, res, next) => {
     }
 
     const aiResult = await detectAIContent(content || '');
-    const context = getContextFromPost({ content: content || '', topic: topic || 'insight' });
+    const context = getContextFromPost({ content: content || '', topic: normalizedPostType });
     const moderation = await moderateContent(content || '', {
       language: 'auto',
       context,
@@ -264,7 +298,7 @@ export const createPost = async (req, res, next) => {
     const newPost = new Post({
       author: userId,
       content,
-      topic: topic || 'insight',
+      topic: normalizedPostType,
       mediaUrl,
       mediaPublicId,
       mediaType,
@@ -272,6 +306,7 @@ export const createPost = async (req, res, next) => {
       title,
       poll: parsedPoll,
       targetThreads: parsedTargetThreads,
+      integrationSourcePost: integrationSourceDoc?._id || null,
       aiLabel: aiResult.label,
       aiScore: aiResult.score,
       aiDeclaration: parsedAiDeclaration || undefined,
@@ -325,7 +360,7 @@ export const createPost = async (req, res, next) => {
         .catch(() => {});
     });
 
-    await track('post_created', userId, { topic: topic || 'insight' }, req);
+    await track('post_created', userId, { topic: normalizedPostType }, req);
 
     await UserThreadStatus.create({
       user: userId,
@@ -335,6 +370,11 @@ export const createPost = async (req, res, next) => {
     });
 
     await newPost.populate('author', 'username profileImage');
+    await newPost.populate({
+      path: 'integrationSourcePost',
+      select: 'title content createdAt author',
+      populate: { path: 'author', select: 'username profileImage' },
+    });
 
     invalidateCachePattern('cache:GET:/feed:*').catch(() => {});
     try {

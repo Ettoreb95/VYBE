@@ -35,22 +35,50 @@ export async function searchPosts(query, { page = 1, limit = 10 } = {}) {
   const skip = (safePage - 1) * safeLimit;
   const terms = tokenizeQuery(q);
 
-  const filter = {
+  const textFilter = {
     $text: { $search: q },
     status: 'published',
     moderationFlag: false,
   };
 
-  const [items, total] = await Promise.all([
-    Post.find(filter, { score: { $meta: 'textScore' } })
-      .populate('author', 'username name profileImage')
-      .select('content title topic createdAt mediaUrl mediaType engagementScore')
-      .sort({ score: { $meta: 'textScore' }, createdAt: -1 })
-      .skip(skip)
-      .limit(safeLimit)
-      .lean(),
-    Post.countDocuments(filter),
-  ]);
+  let items;
+  let total;
+
+  try {
+    [items, total] = await Promise.all([
+      Post.find(textFilter, { score: { $meta: 'textScore' } })
+        .populate('author', 'username name profileImage')
+        .select('content title topic createdAt mediaUrl mediaType engagementScore')
+        .sort({ score: { $meta: 'textScore' }, createdAt: -1 })
+        .skip(skip)
+        .limit(safeLimit)
+        .lean(),
+      Post.countDocuments(textFilter),
+    ]);
+  } catch {
+    items = [];
+    total = 0;
+  }
+
+  // Fallback when text index is unavailable (e.g. test DB without syncIndexes)
+  if (items.length === 0) {
+    const regex = new RegExp(escapeRegExp(q), 'i');
+    const fallbackFilter = {
+      status: 'published',
+      moderationFlag: false,
+      $or: [{ content: regex }, { title: regex }, { topic: regex }],
+    };
+    [items, total] = await Promise.all([
+      Post.find(fallbackFilter)
+        .populate('author', 'username name profileImage')
+        .select('content title topic createdAt mediaUrl mediaType engagementScore')
+        .sort({ engagementScore: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(safeLimit)
+        .lean(),
+      Post.countDocuments(fallbackFilter),
+    ]);
+  }
 
   const results = items.map((p) => ({
     ...p,

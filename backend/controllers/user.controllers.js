@@ -10,6 +10,8 @@ import { deleteFromCloudinary } from '../services/media.service.js';
 import UserRepository from '../repositories/user.repository.js';
 import userService from '../services/user.service.js';
 import { computeShadowScore } from '../services/shadowScore.service.js';
+import Ispira from '../models/ispira.model.js';
+import Post from '../models/post.model.js';
 
 export const uploadProfileImage = async (req, res, next) => {
   try {
@@ -259,6 +261,32 @@ export const removeFavorite = async (req, res, next) => {
     const { postId } = req.params;
     const result = await userService.removeFavorite({ userId: req.userId, postId });
     res.status(result.statusCode).json({ success: true, message: result.message });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Recupera i post condivisi (Ispira) da un utente
+export const getSharedPosts = async (req, res, next) => {
+  try {
+    const { username } = req.params;
+    const user = await UserRepository.findByUsername(username);
+    if (!user) {
+      return next(new AppError('Utente non trovato', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const ispiraDocs = await Ispira.find({ user: user._id }).sort({ createdAt: -1 }).lean();
+
+    const postIds = ispiraDocs.map((d) => d.post);
+    const posts = await Post.find({ _id: { $in: postIds }, status: 'published' })
+      .populate('author', 'username profileImage')
+      .sort({ _id: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      posts,
+    });
   } catch (error) {
     next(error);
   }

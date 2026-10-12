@@ -3,11 +3,17 @@ import { vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createTestStore, renderWithProviders } from '../../../tests/testUtils.jsx';
+import * as favoritesApi from '../../api/favoritesApi';
 import PostCard from '../Post/PostCard.jsx';
 
 vi.mock('../../api/favoritesApi', () => ({
   addFavorite: vi.fn().mockResolvedValue({ success: true }),
   removeFavorite: vi.fn().mockResolvedValue({ success: true }),
+  getFavorites: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock('../../api/postApi', () => ({
+  sharePost: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 describe('PostCard Component - like, share, bookmark', () => {
@@ -71,16 +77,33 @@ describe('PostCard Component - like, share, bookmark', () => {
 
   test('toggles bookmark state on click', async () => {
     const user = userEvent.setup();
-    const utils = renderWithProviders(<PostCard post={post} />, { preloadedState: preloaded });
+    const { store, container } = renderWithProviders(<PostCard post={post} />, {
+      preloadedState: preloaded,
+    });
 
     // Bookmark is the last action button in the row
-    const btns = utils.container.querySelectorAll('button');
+    const btns = container.querySelectorAll('button');
     const bookmarkBtn = btns[btns.length - 1];
     await user.click(bookmarkBtn);
 
-    // Bookmarked class should be applied
+    // API should be called
     await waitFor(() => {
-      expect(bookmarkBtn.className).toMatch(/text-\[var\(--accent\)\]/);
+      expect(favoritesApi.addFavorite).toHaveBeenCalledWith('p1');
     });
+
+    // Store should have the bookmarked id
+    await waitFor(() => {
+      expect(store.getState().bookmarks.bookmarkedIds).toContain('p1');
+    });
+
+    // Bookmarked class should be applied
+    await waitFor(
+      () => {
+        const btnsAfter = container.querySelectorAll('button');
+        const bookmarkBtnAfter = btnsAfter[btnsAfter.length - 1];
+        expect(bookmarkBtnAfter.className).toMatch(/text-\[var\(--accent\)\]/);
+      },
+      { timeout: 3000 },
+    );
   });
 });

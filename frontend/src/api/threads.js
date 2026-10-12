@@ -14,16 +14,16 @@ export const fetchPostById = async (postId) => {
 };
 
 export const fetchComments = async (postId) => {
-  const response = await client.get(`/posts/${postId}/comments`, {
+  const response = await client.get(`/comments/${postId}`, {
     headers: getAuthHeader(),
   });
   return response.data;
 };
 
-export const createComment = async (postId, content) => {
+export const createComment = async (postId, content, topic) => {
   const response = await client.post(
-    `/posts/${postId}/comments`,
-    { content },
+    `/comments/create`,
+    { postId, content, topic: topic || 'generale' },
     {
       headers: getAuthHeader(),
     },
@@ -43,8 +43,8 @@ export const toggleLikePost = async (postId) => {
 };
 
 export const toggleLikeComment = async (postId, commentId) => {
-  const response = await client.post(
-    `/posts/${postId}/comments/${commentId}/like`,
+  const response = await client.put(
+    `/comments/${commentId}/like`,
     {},
     {
       headers: getAuthHeader(),

@@ -509,6 +509,30 @@ const UiPreferences = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] pb-4">
           <div className="mb-2 md:mb-0">
             <h3 className="font-medium text-[var(--text-primary)]">
+              {t('uiPreferences.language')}
+            </h3>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t('uiPreferences.languageDesc')}
+            </p>
+          </div>
+
+          <select
+            value={prefs.language || language || 'it'}
+            onChange={(e) => handlePrefChange('language', e.target.value)}
+            className="mt-1 block w-full max-w-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+          >
+            {supportedLanguages.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {(opt.flag ? `${opt.flag} ` : '') +
+                  t(`language.names.${opt.code}`, undefined, opt.nativeLabel || opt.label)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+          <div className="mb-2 md:mb-0">
+            <h3 className="font-medium text-[var(--text-primary)]">
               {t('uiPreferences.feedLayout')}
             </h3>
             <p className="text-sm text-[var(--text-secondary)]">
@@ -556,30 +580,6 @@ const UiPreferences = () => {
               <span className="text-sm font-bold">{t('uiPreferences.feedLayoutList')}</span>
             </button>
           </div>
-        </div>
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--border-subtle)] pb-4">
-          <div className="mb-2 md:mb-0">
-            <h3 className="font-medium text-[var(--text-primary)]">
-              {t('uiPreferences.language')}
-            </h3>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {t('uiPreferences.languageDesc')}
-            </p>
-          </div>
-
-          <select
-            value={prefs.language || language || 'it'}
-            onChange={(e) => handlePrefChange('language', e.target.value)}
-            className="mt-1 block w-full max-w-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] shadow-sm p-2 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
-          >
-            {supportedLanguages.map((opt) => (
-              <option key={opt.code} value={opt.code}>
-                {(opt.flag ? `${opt.flag} ` : '') +
-                  t(`language.names.${opt.code}`, undefined, opt.nativeLabel || opt.label)}
-              </option>
-            ))}
-          </select>
         </div>
 
         <ToggleSwitch

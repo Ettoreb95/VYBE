@@ -18,6 +18,12 @@ export const createPostValidator = [
     .trim()
     .isLength({ max: 500 })
     .withMessage('Il contenuto non può superare 500 caratteri'),
+  body('postType')
+    .optional({ nullable: true })
+    .isString()
+    .bail()
+    .isIn(['insight', 'integrazione', 'visione', 'domanda', 'fonte', 'thread'])
+    .withMessage('Tipo post non valido'),
   body('mediaType')
     .optional({ nullable: true })
     .isString()
@@ -30,6 +36,12 @@ export const createPostValidator = [
     .if((value, { req }) => (req.body?.mediaType || '').toLowerCase() === 'link')
     .isURL({ require_protocol: true })
     .withMessage('URL non valido'),
+  body('integrationSourcePost')
+    .optional({ nullable: true })
+    .isString()
+    .bail()
+    .isMongoId()
+    .withMessage('Post sorgente integrazione non valido'),
   body('files')
     .optional({ nullable: true })
     .custom((_val, { req }) => {

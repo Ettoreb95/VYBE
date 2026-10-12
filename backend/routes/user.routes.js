@@ -18,6 +18,7 @@ import {
   getFavorites,
   addFavorite,
   removeFavorite,
+  getSharedPosts,
   discoverUsers,
   uploadProfileImage,
 } from '../controllers/user.controllers.js';
@@ -55,6 +56,7 @@ router.get('/discover', discoverUsers);
 router.get('/favorites', getFavorites);
 router.post('/favorites', addFavorite);
 router.delete('/favorites/:postId', removeFavorite);
+router.get('/shared/:username', getSharedPosts);
 router.get('/:username', cacheRoute(60), getUserProfile);
 router.delete('/me', isAuth, deleteAccount);
 

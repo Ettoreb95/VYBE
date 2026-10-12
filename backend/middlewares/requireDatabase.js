@@ -5,6 +5,8 @@ import { ErrorCodes } from '../utils/errorCodes.js';
 const DB_OPTIONAL_PATHS = [
   '/api/health',
   '/api/v1/health',
+  '/api/v1/health/db',
+  '/api/v1/health/deep',
   '/api/v1/auth/csrf-token',
   '/health/deep',
   '/metrics',
@@ -14,7 +16,7 @@ const DB_OPTIONAL_PATHS = [
   '/.well-known/security.txt',
 ];
 
-const DB_OPTIONAL_PREFIXES = ['/api-docs/', '/public/'];
+const DB_OPTIONAL_PREFIXES = ['/api/v1/health/', '/api-docs/', '/public/'];
 
 const isDatabaseOptionalPath = (path) => {
   if (!path) return false;

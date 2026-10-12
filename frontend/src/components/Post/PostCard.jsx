@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { toggleLike } from '../../redux/postSlice';
-import * as favoritesApi from '../../api/favoritesApi';
+import { toggleBookmark } from '../../redux/bookmarksSlice';
+import { sharePost as sharePostApi } from '../../api/postApi';
+import { createComment } from '../../api/threads';
 import { Heart, MessageCircle, Share2, Bookmark, Send } from 'lucide-react';
 import PropTypes from 'prop-types';
 
@@ -38,9 +40,9 @@ const countLocalCommentItems = (comments) =>
 
 const PostCard = ({ post, className = '' }) => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useSelector((s) => s.user);
+  const bookmarkedIds = useSelector((s) => s.bookmarks?.bookmarkedIds || []);
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [isContentExpanded, setIsContentExpanded] = useState(false);
@@ -51,6 +53,9 @@ const PostCard = ({ post, className = '' }) => {
   const [replyDrafts, setReplyDrafts] = useState({});
   const [demoLiked, setDemoLiked] = useState(false);
   const [demoLikeCount, setDemoLikeCount] = useState(post.likesCount ?? post.likes?.length ?? 0);
+  const [commentError, setCommentError] = useState('');
+  const [isSharing, setIsSharing] = useState(false);
+  const [hasShared, setHasShared] = useState(false);
   const avatarSizeStyle = { width: '2.25rem', height: '2.25rem' };
   const canExpandContent =
     typeof post.content === 'string' &&
@@ -99,16 +104,21 @@ const PostCard = ({ post, className = '' }) => {
       setBookmarked(false);
       return;
     }
-    try {
-      const key = `vybe_post_favs:${currentUser._id}`;
-      const raw = localStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      setBookmarked(Array.isArray(parsed) ? parsed.includes(post._id) : false);
-    } catch (_err) {
-      void _err;
-      setBookmarked(false);
+    if (isLocalInteractionMode) {
+      try {
+        const key = `vybe_post_favs:${currentUser._id}`;
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        setBookmarked(Array.isArray(parsed) ? parsed.includes(post._id) : false);
+      } catch (_err) {
+        void _err;
+        setBookmarked(false);
+      }
+    } else {
+      // Real mode: leggi dallo store Redux (allineato con il backend)
+      setBookmarked(bookmarkedIds.includes(post._id));
     }
-  }, [currentUser, post._id]);
+  }, [currentUser, post._id, bookmarkedIds, isLocalInteractionMode]);
 
   useEffect(() => {
     setDemoLiked(isLiked);
@@ -143,32 +153,47 @@ const PostCard = ({ post, className = '' }) => {
   };
 
   const handleCommentClick = () => {
-    if (isLocalInteractionMode) {
-      setIsCommentsOpen((prev) => !prev);
-      setIsContentExpanded(true);
-      return;
-    }
-    navigate(`/thread/${post._id}`);
+    setIsCommentsOpen((prev) => !prev);
+    setIsContentExpanded(true);
   };
 
-  const handleLocalCommentSubmit = () => {
+  const handleCommentSubmit = async () => {
     const nextContent = replyContent.trim();
     if (!nextContent || !currentUser) return;
 
-    const nextComment = {
-      _id: `local-comment-${Date.now()}`,
-      content: nextContent,
-      author: {
-        username: currentUser.username || 'DemoUser',
-        profileImage: currentUser.profileImage || '',
-      },
-      createdAt: new Date().toISOString(),
-      replies: [],
-    };
+    if (isLocalInteractionMode) {
+      const nextComment = {
+        _id: `local-comment-${Date.now()}`,
+        content: nextContent,
+        author: {
+          username: currentUser.username || 'DemoUser',
+          profileImage: currentUser.profileImage || '',
+        },
+        createdAt: new Date().toISOString(),
+        replies: [],
+      };
+      const nextComments = [nextComment, ...localComments];
+      setReplyContent('');
+      persistLocalComments(nextComments);
+      return;
+    }
 
-    const nextComments = [nextComment, ...localComments];
-    setReplyContent('');
-    persistLocalComments(nextComments);
+    try {
+      setCommentError('');
+      const data = await createComment(post._id, nextContent, post.topic);
+      const newComment = data.comment || data;
+      if (newComment && !newComment.author) {
+        newComment.author = {
+          username: currentUser.username,
+          profileImage: currentUser.profileImage || '',
+        };
+      }
+      const nextComments = [newComment, ...localComments];
+      setReplyContent('');
+      persistLocalComments(nextComments);
+    } catch (err) {
+      setCommentError(err.response?.data?.message || 'Impossibile pubblicare il commento.');
+    }
   };
 
   const handleReplyDraftChange = (commentId, value) => {
@@ -217,42 +242,61 @@ const PostCard = ({ post, className = '' }) => {
     if (!currentUser) return;
     setIsBookmarking(true);
     try {
-      const nextBookmarked = !bookmarked;
-      if (!isLocalInteractionMode) {
-        if (bookmarked) {
-          await favoritesApi.removeFavorite(post._id);
-        } else {
-          await favoritesApi.addFavorite(post._id);
+      if (isLocalInteractionMode) {
+        const nextBookmarked = !bookmarked;
+        setBookmarked(nextBookmarked);
+        try {
+          const key = `vybe_post_favs:${currentUser._id}`;
+          const raw = localStorage.getItem(key);
+          const parsed = raw ? JSON.parse(raw) : [];
+          const set = new Set(
+            Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : [],
+          );
+          if (nextBookmarked) set.add(post._id);
+          else set.delete(post._id);
+          localStorage.setItem(key, JSON.stringify(Array.from(set)));
+        } catch (_err) {
+          void _err;
         }
+        window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+        return;
       }
-      setBookmarked(nextBookmarked);
-      try {
-        const key = `vybe_post_favs:${currentUser._id}`;
-        const raw = localStorage.getItem(key);
-        const parsed = raw ? JSON.parse(raw) : [];
-        const set = new Set(
-          Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : [],
-        );
-        if (nextBookmarked) set.add(post._id);
-        else set.delete(post._id);
-        localStorage.setItem(key, JSON.stringify(Array.from(set)));
-      } catch (_err) {
-        void _err;
-      }
+      // Real mode: use Redux thunk which calls the API and updates the store.
+      // The `bookmarked` state is synced from `bookmarkedIds` via the useEffect,
+      // so we don't toggle it manually here (would race with the effect).
+      await dispatch(toggleBookmark(post._id)).unwrap();
       window.dispatchEvent(new CustomEvent('vybe:favoritesChanged'));
+    } catch (_err) {
+      void _err;
     } finally {
       setIsBookmarking(false);
     }
   };
 
   const handleShare = async () => {
+    if (!currentUser) return;
+    setIsSharing(true);
     try {
-      const url = isLocalInteractionMode
-        ? `${window.location.origin}${location.pathname}#post-${post._id}`
-        : `${window.location.origin}/thread/${post._id}`;
-      await navigator.clipboard.writeText(url);
-    } catch (_err) {
-      void _err;
+      // Registra la condivisione sul backend (Ispira)
+      if (!isLocalInteractionMode) {
+        try {
+          await sharePostApi(post._id);
+          setHasShared(true);
+        } catch (_err) {
+          void _err;
+        }
+      }
+      // Copia il link negli appunti (comportamento esistente)
+      try {
+        const url = isLocalInteractionMode
+          ? `${window.location.origin}${location.pathname}#post-${post._id}`
+          : `${window.location.origin}/thread/${post._id}`;
+        await navigator.clipboard.writeText(url);
+      } catch (_err) {
+        void _err;
+      }
+    } finally {
+      setIsSharing(false);
     }
   };
 
@@ -390,12 +434,19 @@ const PostCard = ({ post, className = '' }) => {
 
             <button
               onClick={handleShare}
-              className="flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1.5 text-sm text-[var(--text-secondary)] transition-all hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              disabled={isSharing}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm transition-all ${
+                hasShared
+                  ? 'border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+              }`}
             >
               <span className="rounded-full p-1.5">
-                <Share2 className="w-5 h-5" />
+                <Share2
+                  className={`w-5 h-5 ${hasShared ? 'fill-[var(--accent)] stroke-[var(--accent)]' : ''}`}
+                />
               </span>
-              <span>Condividi</span>
+              <span>{hasShared ? 'Condiviso' : 'Condividi'}</span>
             </button>
 
             <button
@@ -415,7 +466,7 @@ const PostCard = ({ post, className = '' }) => {
             </button>
           </div>
 
-          {isLocalInteractionMode && isCommentsOpen && (
+          {isCommentsOpen && (
             <div className="mt-4 rounded-[var(--card-radius)] border border-[var(--glass-border)] bg-[var(--bg-elevated)] p-3 shadow-[var(--shadow-sm)]">
               <div className="flex items-start gap-3">
                 <div
@@ -437,15 +488,21 @@ const PostCard = ({ post, className = '' }) => {
                 <div className="min-w-0 flex-1">
                   <textarea
                     value={replyContent}
-                    onChange={(e) => setReplyContent(e.target.value)}
+                    onChange={(e) => {
+                      setReplyContent(e.target.value);
+                      if (commentError) setCommentError('');
+                    }}
                     placeholder="Scrivi un commento..."
                     rows={3}
                     className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--glass-border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
                   />
+                  {commentError && (
+                    <p className="mt-2 text-xs text-[var(--danger)]">{commentError}</p>
+                  )}
                   <div className="mt-3 flex items-center justify-end">
                     <button
                       type="button"
-                      onClick={handleLocalCommentSubmit}
+                      onClick={handleCommentSubmit}
                       disabled={!replyContent.trim()}
                       className="inline-flex items-center gap-2 rounded-full border border-transparent bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white transition-all hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
