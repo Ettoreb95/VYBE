@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Compass, MessageCircle, User, Menu, Bookmark, Hash } from 'lucide-react';
+import { Home, Compass, MessageCircle, User, Settings, Bookmark, Hash } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -106,7 +106,7 @@ const BottomNav = () => {
     {
       label: t('navbar.menu'),
       path: '/settings',
-      icon: Menu,
+      icon: Settings,
       match: (path) => path.startsWith('/settings'),
     },
   ];
@@ -119,7 +119,7 @@ const BottomNav = () => {
       }}
     >
       <div className="glass-shell pb-safe px-2.5 py-2">
-        <ul className="mx-auto flex w-full items-stretch justify-between gap-1.5">
+        <ul className="mx-auto flex w-full items-stretch justify-between gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.match);
@@ -129,7 +129,7 @@ const BottomNav = () => {
               <li key={item.label} className="flex min-w-0 flex-1">
                 <Link
                   to={item.path}
-                  className={`group flex min-h-[92px] w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[calc(var(--card-radius)-6px)] border px-3.5 py-4 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)] ${
+                  className={`group flex min-h-[92px] w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[calc(var(--card-radius)-6px)] border px-2 py-4 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)] ${
                     active
                       ? 'border-[var(--glass-border)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
                       : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--glass-border)] hover:bg-[var(--bg-elevated)]/75 hover:text-[var(--text-primary)]'
@@ -179,7 +179,7 @@ const BottomNav = () => {
                       />
                     </span>
                   )}
-                  <span className="max-w-full truncate px-2.5 text-[11px] font-medium leading-tight tracking-tight max-[430px]:hidden">
+                  <span className="max-w-full truncate px-1 text-[11px] font-medium leading-tight tracking-tight max-[430px]:hidden">
                     {item.label}
                   </span>
                 </Link>

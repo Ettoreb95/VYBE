@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { X } from 'lucide-react';
 import { useToast } from '../ToastProvider';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PropTypes from 'prop-types';
 import { useFormatters } from '../../hooks/useFormatters';
 import { buildUserBadges, buildBadgesFromPosts } from '../../utils/topicBadgeAdapter';
+import { createReport } from '../../api/postApi';
 
 const TOPIC_LABELS = {
   general: 'Generale',
@@ -77,6 +79,10 @@ const ProfileHeader = ({
   const { addToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const [topicsOpen, setTopicsOpen] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportDescription, setReportDescription] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
   const menuRef = useRef(null);
   let badges = buildUserBadges(profileUser);
   if (!badges || badges.length === 0) {
@@ -109,9 +115,36 @@ const ProfileHeader = ({
   };
 
   const handleReport = () => {
-    console.log('report', profileUser._id);
-    addToast(t('accountSecurity.comingSoon'), 'info');
+    setReportReason('');
+    setReportDescription('');
     setMenuOpen(false);
+    setReportModalOpen(true);
+  };
+
+  const handleSubmitReport = async () => {
+    if (!reportReason.trim() || !profileUser._id) return;
+    setReportSubmitting(true);
+    try {
+      await createReport({
+        targetType: 'user',
+        targetId: profileUser._id,
+        reason: reportReason,
+        description: reportDescription.trim() || undefined,
+      });
+      addToast('Segnalazione inviata. Grazie per il tuo aiuto.', 'success');
+      setReportModalOpen(false);
+    } catch (err) {
+      console.error('Error submitting report:', err);
+      const msg = err?.response?.data?.message || 'Impossibile inviare la segnalazione';
+      if (msg.toLowerCase().includes('already')) {
+        addToast('Hai già segnalato questo profilo', 'info');
+        setReportModalOpen(false);
+      } else {
+        addToast(msg, 'error');
+      }
+    } finally {
+      setReportSubmitting(false);
+    }
   };
 
   return (
@@ -457,6 +490,81 @@ const ProfileHeader = ({
           </div>
         </div>
       </div>
+
+      {reportModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center"
+          onClick={() => !reportSubmitting && setReportModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-modal)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Segnala profilo</h2>
+              <button
+                type="button"
+                onClick={() => !reportSubmitting && setReportModalOpen(false)}
+                className="rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                aria-label="Chiudi"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <p className="mb-4 text-sm text-[var(--text-muted)]">
+              Seleziona il motivo della segnalazione. Il nostro team la esaminerà.
+            </p>
+            <div className="mb-4 flex flex-col gap-2">
+              {[
+                { label: 'Spam', value: 'spam' },
+                { label: 'Contenuto violento o di odio', value: 'hate_speech' },
+                { label: 'Molestie o bullismo', value: 'harassment' },
+                { label: 'Informazioni false', value: 'misinformation' },
+                { label: 'Violenza', value: 'violence' },
+                { label: 'Altro', value: 'other' },
+              ].map(({ label, value }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setReportReason(value)}
+                  className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                    reportReason === value
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <textarea
+              value={reportDescription}
+              onChange={(e) => setReportDescription(e.target.value)}
+              placeholder="Dettagli aggiuntivi (opzionale)"
+              rows={3}
+              className="mb-4 w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(false)}
+                disabled={reportSubmitting}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50"
+              >
+                Annulla
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitReport}
+                disabled={!reportReason.trim() || reportSubmitting}
+                className="rounded-lg bg-[var(--error)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {reportSubmitting ? 'Invio...' : 'Invia segnalazione'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
