@@ -82,7 +82,7 @@
     "redis": "^5.11.0",
     "resend": "^6.12.2",
     "sanitize-filename": "^1.6.4",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.5",
     "socket.io": "^4.7.2",
     "swagger-ui-express": "^5.0.1",
     "unleash-client": "^6.10.1",
