@@ -5,6 +5,7 @@ import AppError from '../../utils/AppError.js';
 import { ErrorCodes } from '../../utils/errorCodes.js';
 import { cache } from '../../config/redis.js';
 import Like from '../../models/like.model.js';
+import { buildVisibilityFilter } from '../../utils/visibility.js';
 
 export const getFollowingPosts = async (req, res, next) => {
   try {
@@ -20,10 +21,13 @@ export const getFollowingPosts = async (req, res, next) => {
 
     const followDocs = await Follow.find({ follower: userId }).select('following').lean();
     const following = followDocs.map((f) => f.following);
-    let filter = { author: { $in: following }, status: 'published' };
+    const visibilityFilter = await buildVisibilityFilter(userId);
+    let filter = {
+      $and: [{ author: { $in: following }, status: 'published' }, visibilityFilter],
+    };
 
     if (cursor) {
-      filter = { ...filter, _id: { $lt: cursor } };
+      filter = { $and: [filter, { _id: { $lt: cursor } }] };
     }
 
     const posts = await Post.find(filter)
@@ -91,7 +95,10 @@ export const getTopInteractionsPosts = async (req, res, next) => {
     const followDocs = await Follow.find({ follower: userId }).select('following').lean();
     const following = followDocs.map((f) => f.following);
 
-    const candidates = await Post.find({ author: { $in: following }, status: 'published' })
+    const visibilityFilter = await buildVisibilityFilter(userId);
+    const candidates = await Post.find({
+      $and: [{ author: { $in: following }, status: 'published' }, visibilityFilter],
+    })
       .sort({ createdAt: -1 })
       .limit(100)
       .populate('author', 'username profileImage')
@@ -151,7 +158,10 @@ export const searchPosts = async (req, res, next) => {
       );
     }
 
-    const filter = { $text: { $search: q.trim() } };
+    const visibilityFilter = await buildVisibilityFilter(req.userId);
+    const filter = {
+      $and: [{ $text: { $search: q.trim() } }, visibilityFilter],
+    };
 
     if (cursor) {
       filter._id = { $lt: cursor };

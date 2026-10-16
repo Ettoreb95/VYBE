@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
 import { createPost } from '../../redux/postSlice';
@@ -18,6 +18,9 @@ import {
   List,
   AlignJustify,
   Globe,
+  Users,
+  Network,
+  ChevronDown,
   UploadCloud,
   Search,
   Check,
@@ -59,6 +62,46 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const [integrationPosts, setIntegrationPosts] = useState([]);
   const [integrationSearch, setIntegrationSearch] = useState('');
   const [integrationLoading, setIntegrationLoading] = useState(false);
+
+  // Visibility State
+  const [visibility, setVisibility] = useState('public');
+  const [isVisibilityOpen, setIsVisibilityOpen] = useState(false);
+  const visibilityRef = useRef(null);
+
+  const VISIBILITY_OPTIONS = useMemo(
+    () => [
+      {
+        id: 'public',
+        label: t('feed.visibility.public'),
+        description: t('feed.visibility.publicDesc'),
+        icon: Globe,
+      },
+      {
+        id: 'contacts',
+        label: t('feed.visibility.contacts'),
+        description: t('feed.visibility.contactsDesc'),
+        icon: Users,
+      },
+      {
+        id: 'friends_of_friends',
+        label: t('feed.visibility.friendsOfFriends'),
+        description: t('feed.visibility.friendsOfFriendsDesc'),
+        icon: Network,
+      },
+    ],
+    [t],
+  );
+
+  useEffect(() => {
+    if (!isVisibilityOpen) return undefined;
+    const handleClickOutside = (e) => {
+      if (visibilityRef.current && !visibilityRef.current.contains(e.target)) {
+        setIsVisibilityOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isVisibilityOpen]);
 
   const [customLabel, setCustomLabel] = useState(t('feed.categories.insight'));
   const [isInputActive, setIsInputActive] = useState(false);
@@ -316,6 +359,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
       formData.append('targetThreads', JSON.stringify(selectedThreads));
     }
 
+    formData.append('visibility', visibility);
+
     const action = await dispatch(createPost(formData));
     if (createPost.fulfilled.match(action)) {
       setContent('');
@@ -342,6 +387,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
       setIsInputActive(false);
       setHasSubmitted(false);
       setErrorMsg('');
+      setVisibility('public');
       onClose();
     } else {
       const payload = action.payload;
@@ -455,17 +501,79 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 {currentUser?.username}
               </div>
 
-              {/* Thread Selection Button */}
-              <button
-                type="button"
-                onClick={() => setIsThreadModalOpen(true)}
-                className="mt-1 flex items-center gap-1.5 px-2 py-1 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors w-fit"
-              >
-                <Globe className="w-3.5 h-3.5" />
-                {selectedThreads.length > 0
-                  ? t('feed.visibleInThreads', { count: selectedThreads.length })
-                  : t('feed.publicGeneral')}
-              </button>
+              {/* Visibility Selector */}
+              <div className="relative mt-1" ref={visibilityRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsVisibilityOpen((v) => !v)}
+                  className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors w-fit"
+                >
+                  {(() => {
+                    const opt = VISIBILITY_OPTIONS.find((o) => o.id === visibility);
+                    const Icon = opt?.icon || Globe;
+                    return <Icon className="w-3.5 h-3.5" />;
+                  })()}
+                  {VISIBILITY_OPTIONS.find((o) => o.id === visibility)?.label}
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform ${isVisibilityOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {isVisibilityOpen && (
+                  <div className="absolute left-0 top-full z-30 mt-1 w-64 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-xl animate-in fade-in slide-in-from-top-1 duration-150">
+                    {VISIBILITY_OPTIONS.map((opt) => {
+                      const Icon = opt.icon;
+                      const isActive = opt.id === visibility;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setVisibility(opt.id);
+                            setIsVisibilityOpen(false);
+                          }}
+                          className={`flex w-full items-start gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-left transition-colors ${
+                            isActive ? 'bg-[var(--accent-soft)]/30' : 'hover:bg-[var(--bg-hover)]'
+                          }`}
+                        >
+                          <Icon
+                            className={`mt-0.5 h-4 w-4 shrink-0 ${isActive ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'}`}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                              {opt.label}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] leading-relaxed text-[var(--text-muted)]">
+                              {opt.description}
+                            </span>
+                          </span>
+                          {isActive && (
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                          )}
+                        </button>
+                      );
+                    })}
+
+                    <div className="my-1 h-px bg-[var(--border-subtle)]" />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsVisibilityOpen(false);
+                        setIsThreadModalOpen(true);
+                      }}
+                      className="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-3 py-2 text-left text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+                    >
+                      <span>{t('feed.manageThreads')}</span>
+                      {selectedThreads.length > 0 && (
+                        <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-on-accent)]">
+                          {selectedThreads.length}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

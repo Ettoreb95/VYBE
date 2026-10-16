@@ -100,6 +100,12 @@ const postSchema = new mongoose.Schema(
       default: 'published',
       index: true,
     },
+    visibility: {
+      type: String,
+      enum: ['public', 'contacts', 'friends_of_friends'],
+      default: 'public',
+      index: true,
+    },
     moderationFlag: { type: Boolean, default: false },
     aiLabel: { type: String, default: null },
     aiFlag: { type: Boolean, default: false },

@@ -92,6 +92,15 @@
     "createPost": "Create Post",
     "visibleInThreads": "Visible in {{count}} threads",
     "publicGeneral": "Public - General",
+    "manageThreads": "Manage threads",
+    "visibility": {
+      "public": "Public",
+      "publicDesc": "Visible to everyone on VYBE",
+      "contacts": "Only my contacts",
+      "contactsDesc": "Visible only to people who follow you or whom you follow",
+      "friendsOfFriends": "Friends of friends",
+      "friendsOfFriendsDesc": "Visible to your contacts and their contacts"
+    },
     "titleFor": "Title for",
     "thinking": "What's on your mind, {{username}}?",
     "createPoll": "Create Poll",

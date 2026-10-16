@@ -13,6 +13,7 @@ import {
 import logger from '../utils/logger.js';
 import redisClient from '../config/redis.js';
 import { cache } from '../config/redis.js';
+import { buildVisibilityFilter } from '../utils/visibility.js';
 
 function normalizePythonBaseUrl() {
   const raw =
@@ -227,13 +228,14 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
         { author: userId },
       ],
     };
+    const postVisibilityFilter = await buildVisibilityFilter(userId);
     const viewerObjectId =
       typeof userId === 'string' ? new mongoose.Types.ObjectId(userId) : userId;
     const interactionHistoryCollection =
       InteractionHistory?.collection?.name || 'interactionhistories';
 
     const pipeline = [
-      { $match: { $and: [visibilityCondition, { status: 'published' }] } },
+      { $match: { $and: [visibilityCondition, postVisibilityFilter, { status: 'published' }] } },
       {
         $lookup: {
           from: interactionHistoryCollection,
@@ -427,6 +429,7 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
           comments: 1,
           shares: 1,
           engagementScore: 1,
+          visibility: 1,
           aiLabel: 1,
           aiFlag: 1,
           aiScore: 1,
@@ -458,6 +461,7 @@ export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {
           comments: 1,
           shares: 1,
           engagementScore: 1,
+          visibility: 1,
           aiLabel: 1,
           aiScore: 1,
           diversityScore: 1,
@@ -501,6 +505,8 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
       ],
     };
 
+    const postVisibilityFilter = await buildVisibilityFilter(userId);
+
     // Decode cursor: "score|createdAtISO|id"
     let scoreCursor = null;
     let createdAtCursor = null;
@@ -532,7 +538,7 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
 
     const pipeline = [
       // 1) Filtra visibilità e stato published
-      { $match: { $and: [visibilityCondition, { status: 'published' }] } },
+      { $match: { $and: [visibilityCondition, postVisibilityFilter, { status: 'published' }] } },
       {
         $lookup: {
           from: interactionHistoryCollection,
@@ -728,6 +734,7 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
           comments: 1,
           shares: 1,
           engagementScore: 1,
+          visibility: 1,
           aiLabel: 1,
           aiFlag: 1,
           aiScore: 1,
@@ -760,6 +767,7 @@ export async function buildAntiCartelFeedCursor(userId, { cursor = null, limit =
           comments: 1,
           shares: 1,
           engagementScore: 1,
+          visibility: 1,
           aiLabel: 1,
           aiFlag: 1,
           aiScore: 1,

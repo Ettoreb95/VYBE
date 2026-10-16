@@ -21,6 +21,7 @@ import Like from '../../models/like.model.js';
 import Comment from '../../models/comment.model.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
 import { updateShadowScore } from '../../services/shadowScore.service.js';
+import { normalizeVisibility, buildVisibilityFilter } from '../../utils/visibility.js';
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -36,8 +37,10 @@ export const createPost = async (req, res, next) => {
       integrationSourcePost,
       mediaUrl: bodyMediaUrl,
       mediaType: bodyMediaType,
+      visibility: rawVisibility,
     } = req.body;
     const userId = req.userId;
+    const visibility = normalizeVisibility(rawVisibility);
 
     const filesA = Array.isArray(req.files?.files) ? req.files.files : [];
     const filesB = Array.isArray(req.files?.file) ? req.files.file : [];
@@ -185,6 +188,7 @@ export const createPost = async (req, res, next) => {
         mediaType: null,
         link: null,
         aiDeclaration: parsedAiDeclaration || undefined,
+        visibility,
       });
 
       const job = await mediaUploadQueue.add(
@@ -311,6 +315,7 @@ export const createPost = async (req, res, next) => {
       aiLabel: aiResult.label,
       aiScore: aiResult.score,
       aiDeclaration: parsedAiDeclaration || undefined,
+      visibility,
     });
     if (typeof newPost.mediaGallery !== 'undefined' && Array.isArray(newPost.mediaGallery)) {
       if (mediaGallery && mediaGallery.length > 0) {
@@ -400,11 +405,15 @@ export const createPost = async (req, res, next) => {
 /**
  * Recupera un singolo post per ID (pubblico, senza auth).
  * Usato per permettere agli ospiti di visualizzare i thread condivisi.
+ * Rispetta la visibilità del post: gli ospiti vedono solo i post pubblici.
  */
 export const getPostById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const post = await Post.findById(id)
+    const visibilityFilter = await buildVisibilityFilter(req.userId || null);
+    const post = await Post.findOne({
+      $and: [{ _id: id }, visibilityFilter],
+    })
       .populate('author', 'username profileImage')
       .populate({
         path: 'comments',
@@ -475,7 +484,10 @@ export const getPosts = async (req, res, next) => {
       if (!user) {
         return next(new AppError('User not found', 404, ErrorCodes.NOT_FOUND));
       }
-      const posts = await Post.find({ author: user._id, status: 'published' })
+      const visibilityFilter = await buildVisibilityFilter(req.userId);
+      const posts = await Post.find({
+        $and: [{ author: user._id, status: 'published' }, visibilityFilter],
+      })
         .sort({ _id: -1 })
         .limit(limit + 1)
         .populate('author', 'username profileImage')

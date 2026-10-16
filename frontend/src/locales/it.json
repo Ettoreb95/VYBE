@@ -92,6 +92,15 @@
     "createPost": "Crea Post",
     "visibleInThreads": "Visibile in {{count}} thread",
     "publicGeneral": "Pubblico - Generale",
+    "manageThreads": "Gestisci thread",
+    "visibility": {
+      "public": "Pubblico",
+      "publicDesc": "Visibile a tutti su VYBE",
+      "contacts": "Solo i miei contatti",
+      "contactsDesc": "Visibile solo alle persone che ti seguono o che segui",
+      "friendsOfFriends": "Contatti dei contatti",
+      "friendsOfFriendsDesc": "Visibile ai tuoi contatti e ai loro contatti"
+    },
     "titleFor": "Titolo per",
     "thinking": "A cosa stai pensando, {{username}}?",
     "createPoll": "Crea Sondaggio",
