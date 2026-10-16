@@ -136,6 +136,22 @@
     "newPost": "New Post",
     "placeholder": "What's on your mind?",
     "mediaLinkPlaceholder": "Paste a link (YouTube, Vimeo, SoundCloud...)",
+    "noWordLimit": "No word limit",
+    "loadingPreview": "Loading preview...",
+    "vision": {
+      "sectionTitle": "Time horizon",
+      "hint": "How far ahead does your vision look?",
+      "h6m": "6 months",
+      "h1y": "1 year",
+      "h3y": "3 years",
+      "h5y": "5+ years"
+    },
+    "source": {
+      "sectionTitle": "External source",
+      "hint": "Paste the source URL: it is required for Source posts.",
+      "placeholder": "https://...",
+      "error": "Add the source URL before publishing."
+    },
     "labelPlaceholder": "Label",
     "like": {
       "one": "{{count}} like",

@@ -11,6 +11,9 @@ import {
   Bookmark,
   Flag,
   X,
+  Link2,
+  ChevronRight,
+  Telescope,
 } from 'lucide-react';
 import useCurrentUser from '../hooks/useCurrentUser';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -24,6 +27,7 @@ import {
   createReport,
 } from '../api/postApi';
 import { getThreadById, getThreadComments } from '../utils/mockExploreAlgorithms';
+import { getVisionHorizonOption } from '../utils/visionHorizon';
 import PollDisplay from '../components/Feed/PollDisplay';
 import MediaDisplay from '../components/Feed/MediaDisplay';
 import { useDispatch, useSelector } from 'react-redux';
@@ -76,6 +80,25 @@ const ThreadDetail = () => {
     location.pathname.startsWith('/preview-') || (postId && String(postId).startsWith('thread-'));
   const favoriteStorageKey = `vybe_post_favs_preview:${currentUser?._id || 'anon'}`;
   const likeStorageKey = `vybe_liked_posts_preview:${currentUser?._id || 'anon'}`;
+  // Post sorgente di un'integrazione: può arrivare popolato (oggetto) o come id grezzo.
+  const integrationSourceRaw = post?.integrationSourcePost;
+  const integrationSource = !integrationSourceRaw
+    ? null
+    : typeof integrationSourceRaw === 'string'
+      ? { _id: integrationSourceRaw }
+      : integrationSourceRaw._id
+        ? integrationSourceRaw
+        : null;
+  const integrationSourceLabel = integrationSource
+    ? integrationSource.title?.trim() ||
+      String(integrationSource.content || '')
+        .trim()
+        .slice(0, 90) ||
+      'Thread originale'
+    : '';
+  // Orizzonte temporale dei post "visione" (es. "1 anno").
+  const visionHorizonOption =
+    post?.topic === 'visione' ? getVisionHorizonOption(post.visionHorizon) : null;
 
   const fetchThreadData = useCallback(async () => {
     setLoading(true);
@@ -890,9 +913,57 @@ const ThreadDetail = () => {
               </div>
             </div>
 
+            {(post.topic === 'visione' || post.topic === 'fonte') && (
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                {post.topic === 'visione' && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
+                    <Telescope className="h-3 w-3" />
+                    {t('feed.categories.visione', 'Visione')}
+                    {visionHorizonOption && (
+                      <span className="normal-case tracking-normal opacity-80">
+                        · {t(visionHorizonOption.labelKey, visionHorizonOption.fallback)}
+                      </span>
+                    )}
+                  </span>
+                )}
+                {post.topic === 'fonte' && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
+                    <Link2 className="h-3 w-3" />
+                    {t('feed.categories.fonte', 'Fonte')}
+                  </span>
+                )}
+              </div>
+            )}
+
             <div className="mb-4 whitespace-pre-wrap text-base text-[var(--text-primary)] sm:text-lg">
               {post.content}
             </div>
+
+            {/* Collegamento al thread originale (post integrazione) */}
+            {integrationSource && (
+              <Link
+                to={`/thread/${integrationSource._id}`}
+                className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 px-3 py-2.5 transition-colors hover:bg-[var(--accent-soft)]/35"
+              >
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[var(--accent)]">
+                  <Link2 className="h-3.5 w-3.5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                    Integrato da
+                  </span>
+                  <span className="mt-0.5 block truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {integrationSourceLabel}
+                  </span>
+                  {integrationSource.author?.username && (
+                    <span className="mt-0.5 block truncate text-xs text-[var(--text-secondary)]">
+                      @{integrationSource.author.username}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+              </Link>
+            )}
 
             {/* Tags Section */}
             {post.tags && post.tags.length > 0 && (

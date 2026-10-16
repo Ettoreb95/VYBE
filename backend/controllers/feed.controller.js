@@ -133,6 +133,11 @@ export const getFeed = async (req, res, next) => {
         .limit(limit + 1)
         .populate('author', 'username profileImage')
         .populate({
+          path: 'integrationSourcePost',
+          select: 'title content createdAt author',
+          populate: { path: 'author', select: 'username profileImage' },
+        })
+        .populate({
           path: 'comments',
           options: { sort: { createdAt: -1 }, limit: 2 },
           populate: { path: 'author', select: 'username profileImage' },
@@ -219,6 +224,15 @@ export const getFeed = async (req, res, next) => {
 
     recordMlUsage(usedMl);
     logger.info('feed.rank_source', { userId: req.userId, usedMl, interactionCount });
+
+    // Le integrazioni espongono il post sorgente per il collegamento al thread originale.
+    if (feed.length > 0) {
+      await Post.populate(feed, {
+        path: 'integrationSourcePost',
+        select: 'title content createdAt author',
+        populate: { path: 'author', select: 'username profileImage' },
+      });
+    }
 
     const processedPosts = await Promise.all(
       feed.map(async (post) => {

@@ -1,9 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPortal } from 'react-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { createPost } from '../../redux/postSlice';
+import { setCurrentUser } from '../../redux/userSlice';
 import { getAllPosts, getLinkPreview } from '../../api/postApi';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { VISION_HORIZON_OPTIONS, DEFAULT_VISION_HORIZON } from '../../utils/visionHorizon';
 import ThreadSelectionModal from './ThreadSelectionModal';
 import PropTypes from 'prop-types';
 import {
@@ -17,6 +20,7 @@ import {
   Calendar,
   List,
   AlignJustify,
+  Telescope,
   Globe,
   Users,
   Network,
@@ -31,6 +35,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const { currentUser } = useSelector((state) => state.user);
   const { createStatus } = useSelector((state) => state.posts);
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
@@ -62,6 +68,8 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const [integrationPosts, setIntegrationPosts] = useState([]);
   const [integrationSearch, setIntegrationSearch] = useState('');
   const [integrationLoading, setIntegrationLoading] = useState(false);
+  const [integrationError, setIntegrationError] = useState('');
+  const [visionHorizon, setVisionHorizon] = useState(DEFAULT_VISION_HORIZON);
 
   // Visibility State
   const [visibility, setVisibility] = useState('public');
@@ -112,7 +120,10 @@ const CreatePostModal = ({ isOpen, onClose }) => {
   const isThreadMode = topic === 'thread';
   const isIntegrationMode = topic === 'integrazione';
   const isPollMode = topic === 'domanda';
-  const isOverLimit = !isThreadMode && wordCount > WORD_LIMIT;
+  const isVisionMode = topic === 'visione';
+  const isSourceMode = topic === 'fonte';
+  // Visione e Thread sono formati lunghi: nessun limite di parole.
+  const isOverLimit = !isThreadMode && !isVisionMode && wordCount > WORD_LIMIT;
   const displayErrorMsg =
     errorMsg === 'Backend unavailable' ||
     errorMsg.toLowerCase().includes('backend unavailable') ||
@@ -126,8 +137,28 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     setErrorMsg('');
   }, [isOpen]);
 
+  // Modalità demo/ospite/preview: l'utente corrente è un mock senza sessione reale,
+  // quindi non ha post sul backend da poter integrare.
+  const isLocalInteractionMode = useMemo(() => {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/preview-')) {
+      return true;
+    }
+    if (currentUser?._id === 'mock-user-id' || currentUser?._id === 'mock-user-1') {
+      return true;
+    }
+    try {
+      return localStorage.getItem('isDemo') === 'true';
+    } catch (_err) {
+      void _err;
+      return false;
+    }
+  }, [currentUser?._id]);
+
   useEffect(() => {
-    if (!isOpen || !isIntegrationMode || !currentUser?.username) return undefined;
+    if (!isOpen || !isIntegrationMode) return undefined;
+
+    setIntegrationError('');
+    if (isLocalInteractionMode || !currentUser?.username) return undefined;
 
     let cancelled = false;
 
@@ -136,10 +167,16 @@ const CreatePostModal = ({ isOpen, onClose }) => {
         setIntegrationLoading(true);
         const data = await getAllPosts(currentUser.username);
         if (cancelled) return;
+        if (!data?.success) {
+          setIntegrationPosts([]);
+          setIntegrationError('Impossibile caricare i tuoi post.');
+          return;
+        }
         setIntegrationPosts(Array.isArray(data?.posts) ? data.posts : []);
       } catch (_err) {
         if (cancelled) return;
         setIntegrationPosts([]);
+        setIntegrationError('Impossibile caricare i tuoi post. Riprova.');
       } finally {
         if (!cancelled) {
           setIntegrationLoading(false);
@@ -152,13 +189,26 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     return () => {
       cancelled = true;
     };
-  }, [currentUser?.username, isIntegrationMode, isOpen]);
+  }, [currentUser?.username, isIntegrationMode, isOpen, isLocalInteractionMode]);
+
+  const handleGoToLogin = () => {
+    // Esce dalla modalità ospite: altrimenti PublicRoute rimbalza /login e
+    // getCurrentUser continuerebbe a restituire l'utente mock.
+    try {
+      localStorage.removeItem('isDemo');
+    } catch (_err) {
+      void _err;
+    }
+    dispatch(setCurrentUser(null));
+    onClose?.();
+    navigate('/login', { state: { from: location.pathname } });
+  };
 
   const topics = useMemo(
     () => [
       { id: 'insight', label: t('feed.categories.insight'), icon: FileText },
       { id: 'integrazione', label: t('feed.categories.integrazione'), icon: AlignJustify },
-      { id: 'visione', label: t('feed.categories.visione'), icon: AlignJustify },
+      { id: 'visione', label: t('feed.categories.visione'), icon: Telescope },
       { id: 'domanda', label: t('feed.categories.domanda'), icon: BarChart2 },
       { id: 'fonte', label: t('feed.categories.fonte'), icon: LinkIcon },
       { id: 'thread', label: t('feed.categories.thread'), icon: MessageSquare },
@@ -182,6 +232,17 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     setIntegrationSourcePostId('');
     setIntegrationSearch('');
   }, [isIntegrationMode]);
+
+  // Un post "fonte" è per definizione un link esterno: forza il media link e
+  // chiude il pannello media generico (la fonte ha la sua sezione dedicata).
+  useEffect(() => {
+    if (!isSourceMode) return;
+    setMediaType('link');
+    setFile(null);
+    setFilesList([]);
+    setPreview(null);
+    setIsMediaExpanded(false);
+  }, [isSourceMode]);
 
   useEffect(() => {
     const t = topics.find((t) => t.id === topic);
@@ -308,6 +369,10 @@ const CreatePostModal = ({ isOpen, onClose }) => {
       setErrorMsg('Seleziona il post da integrare prima di pubblicare.');
       return;
     }
+    if (isSourceMode && !mediaLink.trim()) {
+      setErrorMsg(t('feed.source.error', 'Inserisci l’URL della fonte prima di pubblicare.'));
+      return;
+    }
 
     const formData = new FormData();
     formData.append('content', content);
@@ -318,6 +383,9 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     if (title) formData.append('title', title);
     if (integrationSourcePostId) {
       formData.append('integrationSourcePost', integrationSourcePostId);
+    }
+    if (isVisionMode) {
+      formData.append('visionHorizon', visionHorizon);
     }
 
     if (filesList.length > 0) {
@@ -383,6 +451,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
       setIntegrationSourcePostId('');
       setIntegrationSearch('');
       setIntegrationPosts([]);
+      setVisionHorizon(DEFAULT_VISION_HORIZON);
       setIsMediaExpanded(false);
       setIsInputActive(false);
       setHasSubmitted(false);
@@ -595,7 +664,7 @@ const CreatePostModal = ({ isOpen, onClose }) => {
               )}
 
               <textarea
-                className={`w-full bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] text-base resize-none focus:outline-none transition-all duration-300 ease-in-out ${isThreadMode ? 'min-h-[400px]' : 'min-h-[120px]'}`}
+                className={`w-full bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] text-base resize-none focus:outline-none transition-all duration-300 ease-in-out ${isThreadMode || isVisionMode ? 'min-h-[400px]' : 'min-h-[120px]'}`}
                 placeholder={t('feed.thinking', { username: currentUser?.username })}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
@@ -640,9 +709,25 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                 )}
 
                 <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                  {integrationLoading ? (
+                  {isLocalInteractionMode ? (
+                    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-sm text-[var(--text-secondary)]">
+                      Stai usando l&apos;accesso ospite: accedi con il tuo account per selezionare i
+                      tuoi post.{' '}
+                      <button
+                        type="button"
+                        onClick={handleGoToLogin}
+                        className="font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)]"
+                      >
+                        Accedi
+                      </button>
+                    </div>
+                  ) : integrationLoading ? (
                     <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-sm text-[var(--text-secondary)]">
                       Caricamento dei tuoi post...
+                    </div>
+                  ) : integrationError ? (
+                    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-sm text-[var(--text-secondary)]">
+                      {integrationError}
                     </div>
                   ) : integrationPosts.length === 0 ? (
                     <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-sm text-[var(--text-secondary)]">
@@ -701,6 +786,114 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                     })
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Orizzonte temporale (topic Visione) */}
+            {isVisionMode && (
+              <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 animate-in fade-in zoom-in-95 duration-200">
+                <div className="space-y-1">
+                  <h4 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                    <Telescope className="h-4 w-4 text-[var(--accent)]" />
+                    {t('feed.vision.sectionTitle', 'Orizzonte temporale')}
+                  </h4>
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {t('feed.vision.hint', 'A che distanza temporale si colloca la tua visione?')}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {VISION_HORIZON_OPTIONS.map((option) => {
+                    const isActive = visionHorizon === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setVisionHorizon(option.id)}
+                        className={`rounded-[var(--radius-sm)] border px-3 py-2 text-sm font-medium transition-colors ${
+                          isActive
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)]/30 text-[var(--accent)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        {t(option.labelKey, option.fallback)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Fonte esterna (topic Fonte) */}
+            {isSourceMode && (
+              <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 animate-in fade-in zoom-in-95 duration-200">
+                <div className="space-y-1">
+                  <h4 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                    <LinkIcon className="h-4 w-4 text-[var(--accent)]" />
+                    {t('feed.source.sectionTitle', 'Fonte esterna')}
+                  </h4>
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {t(
+                      'feed.source.hint',
+                      'Incolla l’URL della fonte: è obbligatorio per i post di tipo Fonte.',
+                    )}
+                  </p>
+                </div>
+
+                <div className="relative">
+                  <LinkIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                  <input
+                    type="url"
+                    value={mediaLink}
+                    onChange={handleMediaLinkChange}
+                    placeholder={t('feed.source.placeholder', 'https://...')}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pl-10 pr-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)]"
+                  />
+                </div>
+
+                {isLinkLoading && (
+                  <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent"></div>
+                    {t('feed.loadingPreview', 'Caricamento anteprima...')}
+                  </div>
+                )}
+
+                {!isLinkLoading && linkPreview && (
+                  <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                    {linkPreview.image && (
+                      <div className="h-32 overflow-hidden bg-[var(--bg-elevated)]">
+                        <img
+                          src={linkPreview.image}
+                          alt={linkPreview.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="p-3">
+                      <div className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)]">
+                        {linkPreview.title}
+                      </div>
+                      {linkPreview.description && (
+                        <p className="mt-1 line-clamp-2 text-xs text-[var(--text-secondary)]">
+                          {linkPreview.description}
+                        </p>
+                      )}
+                      <div className="mt-1 flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                        <Globe size={10} />
+                        <span className="break-all">{linkPreview.url || mediaLink}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {!isLinkLoading && !linkPreview && preview && (
+                  <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-subtle)]">
+                    <img
+                      src={preview}
+                      alt="Anteprima fonte"
+                      className="h-auto w-full max-h-48 object-cover"
+                    />
+                  </div>
+                )}
               </div>
             )}
 
@@ -977,25 +1170,27 @@ const CreatePostModal = ({ isOpen, onClose }) => {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
               <div className="flex flex-wrap items-center gap-2">
-                {/* Media Upload Trigger */}
-                <button
-                  type="button"
-                  onClick={() => setIsMediaExpanded(!isMediaExpanded)}
-                  className={`p-2 rounded-full hover:bg-[var(--bg-hover)] transition-colors relative group ${isMediaExpanded ? 'text-[var(--accent)] bg-[var(--bg-elevated)]' : 'text-[var(--text-secondary)] hover:text-[var(--accent)]'}`}
-                  aria-label="Aggiungi media"
-                >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs bg-[var(--bg-tooltip)] text-[var(--text-inverse)] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-                    Aggiungi media
-                  </span>
-                </button>
+                {/* Media Upload Trigger: nascosto per "Fonte", che accetta solo un URL esterno */}
+                {!isSourceMode && (
+                  <button
+                    type="button"
+                    onClick={() => setIsMediaExpanded(!isMediaExpanded)}
+                    className={`p-2 rounded-full hover:bg-[var(--bg-hover)] transition-colors relative group ${isMediaExpanded ? 'text-[var(--accent)] bg-[var(--bg-elevated)]' : 'text-[var(--text-secondary)] hover:text-[var(--accent)]'}`}
+                    aria-label="Aggiungi media"
+                  >
+                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                      />
+                    </svg>
+                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-xs bg-[var(--bg-tooltip)] text-[var(--text-inverse)] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+                      Aggiungi media
+                    </span>
+                  </button>
+                )}
 
                 {/* Topic Selector & Editor */}
                 <div className="relative flex max-w-full items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-1.5 transition-all cursor-pointer hover:border-[var(--accent-soft)] focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent-soft)]">
@@ -1035,12 +1230,15 @@ const CreatePostModal = ({ isOpen, onClose }) => {
                   createStatus === 'loading' ||
                   (!content.trim() && !file && !mediaLink) ||
                   isOverLimit ||
-                  (isIntegrationMode && !integrationSourcePostId)
+                  (isIntegrationMode && !integrationSourcePostId) ||
+                  (isSourceMode && !mediaLink.trim())
                 }
                 className={`shrink-0 px-6 py-2 rounded-full font-medium text-sm transition-all shadow-sm ${
                   createStatus === 'loading'
                     ? 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-wait'
-                    : (content.trim() || file || mediaLink) && !isOverLimit
+                    : (content.trim() || file || mediaLink) &&
+                        !isOverLimit &&
+                        (!isSourceMode || mediaLink.trim())
                       ? 'bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)] hover:shadow-md'
                       : 'bg-[var(--bg-disabled)] text-[var(--text-disabled)] cursor-not-allowed'
                 }`}
@@ -1050,9 +1248,11 @@ const CreatePostModal = ({ isOpen, onClose }) => {
             </div>
             <div className="flex justify-end mt-2">
               <span
-                className={`text-xs transition-colors duration-300 ${isOverLimit ? 'text-[var(--error)] font-bold' : isThreadMode ? 'text-[var(--accent)] font-medium' : 'text-[var(--text-secondary)]'}`}
+                className={`text-xs transition-colors duration-300 ${isOverLimit ? 'text-[var(--error)] font-bold' : isThreadMode || isVisionMode ? 'text-[var(--accent)] font-medium' : 'text-[var(--text-secondary)]'}`}
               >
-                {isThreadMode ? 'Nessun limite di parole' : `${wordCount}/${WORD_LIMIT} parole`}
+                {isThreadMode || isVisionMode
+                  ? t('feed.noWordLimit', 'Nessun limite di parole')
+                  : `${wordCount}/${WORD_LIMIT} parole`}
               </span>
             </div>
           </form>

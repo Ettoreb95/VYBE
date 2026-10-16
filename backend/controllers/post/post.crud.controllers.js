@@ -22,6 +22,10 @@ import Comment from '../../models/comment.model.js';
 import { uploadToCloudinary } from '../../services/media.service.js';
 import { updateShadowScore } from '../../services/shadowScore.service.js';
 import { normalizeVisibility, buildVisibilityFilter } from '../../utils/visibility.js';
+
+// Orizzonti temporali ammessi per i post di tipo "visione".
+const VISION_HORIZONS = ['6m', '1y', '3y', '5y+'];
+
 /**
  * Crea un nuovo post con contenuti e media.
  */
@@ -35,6 +39,7 @@ export const createPost = async (req, res, next) => {
       title,
       poll,
       integrationSourcePost,
+      visionHorizon,
       mediaUrl: bodyMediaUrl,
       mediaType: bodyMediaType,
       visibility: rawVisibility,
@@ -68,6 +73,7 @@ export const createPost = async (req, res, next) => {
     let parsedAiDeclaration = null;
     let integrationSourceDoc = null;
     const normalizedPostType = postType || topic || 'insight';
+    const normalizedVisionHorizon = VISION_HORIZONS.includes(visionHorizon) ? visionHorizon : null;
 
     if (targetThreads) {
       try {
@@ -116,6 +122,16 @@ export const createPost = async (req, res, next) => {
           ),
         );
       }
+    }
+
+    if (normalizedPostType === 'fonte' && !bodyMediaUrl) {
+      return next(
+        new AppError(
+          'Inserisci l’URL della fonte prima di pubblicare.',
+          400,
+          ErrorCodes.VALIDATION_ERROR,
+        ),
+      );
     }
 
     if (req.body?.aiDeclaration) {
@@ -184,6 +200,7 @@ export const createPost = async (req, res, next) => {
         title: title || undefined,
         poll: poll || undefined,
         integrationSourcePost: integrationSourceDoc?._id || null,
+        visionHorizon: normalizedVisionHorizon,
         mediaUrl: null,
         mediaType: null,
         link: null,
@@ -312,6 +329,7 @@ export const createPost = async (req, res, next) => {
       poll: parsedPoll,
       targetThreads: parsedTargetThreads,
       integrationSourcePost: integrationSourceDoc?._id || null,
+      visionHorizon: normalizedVisionHorizon,
       aiLabel: aiResult.label,
       aiScore: aiResult.score,
       aiDeclaration: parsedAiDeclaration || undefined,
@@ -415,6 +433,11 @@ export const getPostById = async (req, res, next) => {
       $and: [{ _id: id }, visibilityFilter],
     })
       .populate('author', 'username profileImage')
+      .populate({
+        path: 'integrationSourcePost',
+        select: 'title content createdAt author',
+        populate: { path: 'author', select: 'username profileImage' },
+      })
       .populate({
         path: 'comments',
         options: { sort: { createdAt: -1 }, limit: 2 },

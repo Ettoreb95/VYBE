@@ -35,6 +35,11 @@ export const getFollowingPosts = async (req, res, next) => {
       .limit(limit + 1)
       .populate('author', 'username profileImage')
       .populate({
+        path: 'integrationSourcePost',
+        select: 'title content createdAt author',
+        populate: { path: 'author', select: 'username profileImage' },
+      })
+      .populate({
         path: 'comments',
         options: { sort: { createdAt: -1 }, limit: 2 },
         populate: { path: 'author', select: 'username profileImage' },
@@ -102,6 +107,11 @@ export const getTopInteractionsPosts = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .limit(100)
       .populate('author', 'username profileImage')
+      .populate({
+        path: 'integrationSourcePost',
+        select: 'title content createdAt author',
+        populate: { path: 'author', select: 'username profileImage' },
+      })
       .populate({
         path: 'comments',
         options: { sort: { createdAt: -1 }, limit: 2 },

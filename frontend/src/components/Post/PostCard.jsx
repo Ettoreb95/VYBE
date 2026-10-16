@@ -1,11 +1,27 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useLocation } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { toggleLike } from '../../redux/postSlice';
 import { toggleBookmark } from '../../redux/bookmarksSlice';
-import { sharePost as sharePostApi, unsharePost as unsharePostApi } from '../../api/postApi';
+import {
+  sharePost as sharePostApi,
+  unsharePost as unsharePostApi,
+  votePoll,
+  exportPollToCSV,
+} from '../../api/postApi';
 import { createComment } from '../../api/threads';
-import { Heart, MessageCircle, Share2, Bookmark, Send } from 'lucide-react';
+import PollDisplay from '../Feed/PollDisplay';
+import { getVisionHorizonOption } from '../../utils/visionHorizon';
+import {
+  Heart,
+  MessageCircle,
+  Share2,
+  Bookmark,
+  Send,
+  Link2,
+  ChevronRight,
+  Telescope,
+} from 'lucide-react';
 import PropTypes from 'prop-types';
 
 const timeAgo = (iso) => {
@@ -56,6 +72,7 @@ const PostCard = ({ post, className = '' }) => {
   const [commentError, setCommentError] = useState('');
   const [isSharing, setIsSharing] = useState(false);
   const [hasShared, setHasShared] = useState(false);
+  const [pollData, setPollData] = useState(post.poll || null);
   const avatarSizeStyle = { width: '2.25rem', height: '2.25rem' };
   const canExpandContent =
     typeof post.content === 'string' &&
@@ -80,6 +97,24 @@ const PostCard = ({ post, className = '' }) => {
       return false;
     }
   }, [location.pathname, currentUser?._id]);
+  // Post sorgente di un'integrazione: può arrivare popolato (oggetto) o come id grezzo.
+  const integrationSource = useMemo(() => {
+    const source = post.integrationSourcePost;
+    if (!source) return null;
+    if (typeof source === 'string') return { _id: source };
+    if (source._id) return source;
+    return null;
+  }, [post.integrationSourcePost]);
+  const integrationSourceLabel = integrationSource
+    ? integrationSource.title?.trim() ||
+      String(integrationSource.content || '')
+        .trim()
+        .slice(0, 90) ||
+      'Thread originale'
+    : '';
+  // Orizzonte temporale dei post "visione" (es. "1 anno").
+  const visionHorizonOption =
+    post.topic === 'visione' ? getVisionHorizonOption(post.visionHorizon) : null;
   const displayedLikeCount = isLocalInteractionMode
     ? demoLikeCount
     : (post.likesCount ?? post.likes?.length ?? 0);
@@ -124,6 +159,11 @@ const PostCard = ({ post, className = '' }) => {
     setDemoLiked(isLiked);
     setDemoLikeCount(post.likesCount ?? post.likes?.length ?? 0);
   }, [isLiked, post.likesCount, post.likes]);
+
+  // Il post può arrivare aggiornato dopo un refresh del feed.
+  useEffect(() => {
+    setPollData(post.poll || null);
+  }, [post.poll]);
 
   useEffect(() => {
     if (!isLocalInteractionMode) {
@@ -307,6 +347,44 @@ const PostCard = ({ post, className = '' }) => {
     }
   };
 
+  const handlePollVote = async (optionId) => {
+    try {
+      // Aggiornamento ottimistico: il conteggio risponde subito al tap.
+      setPollData((prev) =>
+        prev
+          ? {
+              ...prev,
+              options: prev.options.map((opt) =>
+                opt._id === optionId
+                  ? { ...opt, votes: [...(opt.votes || []), { user: currentUser?._id }] }
+                  : opt,
+              ),
+            }
+          : prev,
+      );
+      await votePoll(post._id, optionId);
+    } catch (_err) {
+      void _err;
+      setPollData(post.poll || null);
+    }
+  };
+
+  const handlePollExport = async () => {
+    try {
+      const blob = await exportPollToCSV(post._id);
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `sondaggio_results_${post._id}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (_err) {
+      void _err;
+    }
+  };
+
   return (
     <div
       id={`post-${post._id}`}
@@ -349,6 +427,23 @@ const PostCard = ({ post, className = '' }) => {
                       : 'Post'}
               </span>
             )}
+            {post.topic === 'visione' && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
+                <Telescope className="h-2.5 w-2.5" />
+                Visione
+                {visionHorizonOption && (
+                  <span className="normal-case tracking-normal opacity-80">
+                    · {visionHorizonOption.fallback}
+                  </span>
+                )}
+              </span>
+            )}
+            {post.topic === 'fonte' && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
+                <Link2 className="h-2.5 w-2.5" />
+                Fonte
+              </span>
+            )}
           </div>
           {post.title && (
             <div className="mt-2.5 text-[16px] font-semibold leading-tight text-[var(--text-primary)] sm:text-[17px]">
@@ -374,6 +469,44 @@ const PostCard = ({ post, className = '' }) => {
                 </button>
               )}
             </>
+          )}
+
+          {pollData && (
+            <div className="mt-4">
+              <PollDisplay
+                poll={pollData}
+                postId={post._id}
+                currentUser={currentUser}
+                onVote={handlePollVote}
+                onExport={handlePollExport}
+                isAuthor={currentUser?._id === post.author?._id}
+              />
+            </div>
+          )}
+
+          {integrationSource && (
+            <Link
+              to={`/thread/${integrationSource._id}`}
+              className="mt-3 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent-soft)] bg-[var(--accent-soft)]/20 px-3 py-2.5 transition-colors hover:bg-[var(--accent-soft)]/35"
+            >
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[var(--accent)]">
+                <Link2 className="h-3.5 w-3.5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Integrato da
+                </span>
+                <span className="mt-0.5 block truncate text-sm font-semibold text-[var(--text-primary)]">
+                  {integrationSourceLabel}
+                </span>
+                {integrationSource.author?.username && (
+                  <span className="mt-0.5 block truncate text-xs text-[var(--text-secondary)]">
+                    @{integrationSource.author.username}
+                  </span>
+                )}
+              </span>
+              <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+            </Link>
           )}
 
           {post.mediaType === 'video' && post.mediaUrl && (

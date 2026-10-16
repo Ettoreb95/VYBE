@@ -136,6 +136,22 @@
     "newPost": "Nuovo Post",
     "placeholder": "A cosa stai pensando?",
     "mediaLinkPlaceholder": "Incolla qui il link (YouTube, Vimeo, SoundCloud...)",
+    "noWordLimit": "Nessun limite di parole",
+    "loadingPreview": "Caricamento anteprima...",
+    "vision": {
+      "sectionTitle": "Orizzonte temporale",
+      "hint": "A che distanza temporale si colloca la tua visione?",
+      "h6m": "6 mesi",
+      "h1y": "1 anno",
+      "h3y": "3 anni",
+      "h5y": "5+ anni"
+    },
+    "source": {
+      "sectionTitle": "Fonte esterna",
+      "hint": "Incolla l’URL della fonte: è obbligatorio per i post di tipo Fonte.",
+      "placeholder": "https://...",
+      "error": "Inserisci l’URL della fonte prima di pubblicare."
+    },
     "labelPlaceholder": "Etichetta",
     "like": {
       "one": "{{count}} like",

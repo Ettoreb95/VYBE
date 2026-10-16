@@ -64,6 +64,12 @@ const postSchema = new mongoose.Schema(
       ref: 'Post',
       default: null,
     },
+    // Orizzonte temporale dei post di tipo "visione" (6 mesi, 1 anno, 3 anni, 5+ anni).
+    visionHorizon: {
+      type: String,
+      enum: ['6m', '1y', '3y', '5y+', null],
+      default: null,
+    },
     poll: {
       question: { type: String },
       options: [
