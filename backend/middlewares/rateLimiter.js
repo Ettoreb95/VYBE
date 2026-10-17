@@ -34,8 +34,20 @@ export const LIMITS = {
   search: { windowMs: 60 * 1000, max: 30 }, // 30 search/min
 };
 
+// Bypass dei rate limit: ammesso SOLO fuori dalla produzione (test/E2E).
+// In produzione la variabile viene ignorata (e loggata) così una
+// configurazione errata non può spegnere silenziosamente la protezione.
+const bypassRequested = String(process.env.DISABLE_RATE_LIMIT || '').toLowerCase() === 'true';
+const rateLimitDisabled = process.env.NODE_ENV !== 'production' && bypassRequested;
+
+if (bypassRequested && process.env.NODE_ENV === 'production') {
+  logger.error('[RateLimit] DISABLE_RATE_LIMIT ignorato: non è ammesso in production');
+} else if (rateLimitDisabled && process.env.NODE_ENV !== 'test') {
+  logger.warn(`[RateLimit] DISABLE_RATE_LIMIT attivo in NODE_ENV=${process.env.NODE_ENV}`);
+}
+
 function buildLimiter(key, options = {}) {
-  if (process.env.DISABLE_RATE_LIMIT === 'true') {
+  if (rateLimitDisabled) {
     const mw = (_req, _res, next) => next();
     mw.resetKey = () => {};
     return mw;
