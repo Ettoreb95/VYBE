@@ -12,6 +12,7 @@ export default defineConfig({
     storageState: 'e2e/storageState.json',
     extraHTTPHeaders: { 'cache-control': 'no-cache' },
     trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
     headless: true,
   },
   expect: { timeout: 10 * 1000 },
