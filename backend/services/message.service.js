@@ -17,6 +17,7 @@ import { computeSharedSecretInitiator, generateEphemeralKeyPair } from '../utils
 import crypto from 'crypto';
 import { ratchetEncrypt, ratchetDecrypt } from '../utils/doubleRatchet.js';
 import { deriveAttachmentKey, uploadEncryptedBlobToCloudinary } from './media.service.js';
+import logger from '../utils/logger.js';
 
 function getMasterKeyHex() {
   const raw = process.env.MASTER_ENCRYPTION_KEY;
@@ -506,13 +507,16 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
     try {
       const decrypted = decryptRatchetStateFromDb(conversation.ratchetState);
       if (decrypted?.rootKeyHex) {
-        const { sendingChainKeyHex, receivingChainKeyHex } = deriveInitialChainKeys(
-          decrypted.rootKeyHex,
-        );
+        // Lo stato ratchet è condiviso per conversazione e la cifratura avanza
+        // sempre la "sending chain" (ratchetEncrypt usa sendingChainKeyHex).
+        // Il reader deve quindi avanzare la STESSA catena dal suo inizio: usare
+        // la receiving chain (derivata con un'etichetta HKDF diversa, 'DR:CKR')
+        // produce message key diverse e nessun messaggio è decifrabile.
+        const { sendingChainKeyHex } = deriveInitialChainKeys(decrypted.rootKeyHex);
         let st = {
           rootKeyHex: decrypted.rootKeyHex,
           sendingChainKeyHex,
-          receivingChainKeyHex,
+          receivingChainKeyHex: sendingChainKeyHex,
           localKeyPair: {
             publicKeyBase64: String(conversation.ephemeralPublicKey || ''),
             privateKeyBase64: '',
@@ -546,12 +550,25 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
             });
             st = out.nextRatchetState;
             ratchetTextById.set(String(m._id), out.plaintext);
-          } catch {
+          } catch (err) {
+            // Non inghiottire l'errore: un fallimento di ratchetDecrypt indica
+            // disallineamento di chain/indice ed è un segnale critico di integrità.
+            logger.error('ratchetDecrypt failed', {
+              conversationId: String(conversationId),
+              messageId: String(m._id),
+              messageIndex: m?.ratchetHeader?.messageIndex,
+              error: String(err?.message || err),
+            });
             ratchetTextById.set(String(m._id), null);
           }
         }
       }
-    } catch {}
+    } catch (err) {
+      logger.error('ratchetState init failed', {
+        conversationId: String(conversationId),
+        error: String(err?.message || err),
+      });
+    }
   }
 
   const serialized = messages.map((m) => {
