@@ -256,6 +256,7 @@
     "hasAccount": "すでにアカウントがありますか？",
     "rememberMe": "ログイン状態を保持",
     "guestAccess": "ゲストアクセス",
+    "testCredentials": "テスト用認証情報",
     "welcomeBack": "VYBEへようこそ",
     "createAccount": "アカウントを作成",
     "invalidEmail": "メールアドレスが正しくありません",

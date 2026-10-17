@@ -256,6 +256,7 @@
     "hasAccount": "Already have an account?",
     "rememberMe": "Remember me",
     "guestAccess": "Guest access",
+    "testCredentials": "Test credentials",
     "welcomeBack": "Welcome back to VYBE",
     "createAccount": "Create your account",
     "invalidEmail": "Invalid email",

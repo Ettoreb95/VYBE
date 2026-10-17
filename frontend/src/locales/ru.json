@@ -256,6 +256,7 @@
     "hasAccount": "Уже есть аккаунт?",
     "rememberMe": "Запомнить меня",
     "guestAccess": "Гостевой доступ",
+    "testCredentials": "Тестовые учётные данные",
     "welcomeBack": "С возвращением в VYBE",
     "createAccount": "Создайте аккаунт",
     "invalidEmail": "Некорректный email",

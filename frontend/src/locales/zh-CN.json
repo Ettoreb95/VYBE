@@ -256,6 +256,7 @@
     "hasAccount": "已有账号？",
     "rememberMe": "记住我",
     "guestAccess": "访客访问",
+    "testCredentials": "测试凭据",
     "welcomeBack": "欢迎回到 VYBE",
     "createAccount": "创建账号",
     "invalidEmail": "邮箱格式不正确",
