@@ -11,6 +11,19 @@ describe('Notification Endpoints', () => {
   let userB;
   let csrfToken;
 
+  // La creazione della notifica è fire-and-forget nel controller dei like:
+  // attendiamo che sia persistita invece di assumere che sia già pronta.
+  const waitForNotifications = async (cookie, { attempts = 25, delayMs = 60 } = {}) => {
+    for (let i = 0; i < attempts; i += 1) {
+      const res = await request(app).get('/api/v1/notifications').set('Cookie', cookie);
+      const notifications = res.body?.data?.notifications || [];
+      if (notifications.length > 0) return { res, notifications };
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+    const res = await request(app).get('/api/v1/notifications').set('Cookie', cookie);
+    return { res, notifications: res.body?.data?.notifications || [] };
+  };
+
   beforeEach(async () => {
     csrfToken = await getCsrfToken(app);
     userA = await createUserAndLogin({
@@ -35,11 +48,10 @@ describe('Notification Endpoints', () => {
       .set('x-csrf-token', csrfToken)
       .set('Cookie', `${userA.token}; csrf-token=${csrfToken}`);
     expect(likeRes.statusCode).toBe(200);
-    const listRes = await request(app).get('/api/v1/notifications').set('Cookie', userB.token);
+    const { res: listRes, notifications } = await waitForNotifications(userB.token);
     expect(listRes.statusCode).toBe(200);
-    expect(Array.isArray(listRes.body.data.notifications)).toBe(true);
-    const notif = listRes.body.data.notifications[0];
-    expect(notif.type).toBe('like');
+    expect(Array.isArray(notifications)).toBe(true);
+    expect(notifications[0].type).toBe('like');
   });
 
   it('mark notification as read and check unread count', async () => {
@@ -53,8 +65,8 @@ describe('Notification Endpoints', () => {
       .put(`/api/v1/posts/${postId}/like`)
       .set('x-csrf-token', csrfToken)
       .set('Cookie', `${userA.token}; csrf-token=${csrfToken}`);
-    const listRes = await request(app).get('/api/v1/notifications').set('Cookie', userB.token);
-    const notifId = listRes.body.data.notifications[0]._id;
+    const { notifications } = await waitForNotifications(userB.token);
+    const notifId = notifications[0]._id;
     const markRes = await request(app)
       .patch(`/api/v1/notifications/${notifId}/read`)
       .set('x-csrf-token', csrfToken)
@@ -98,9 +110,9 @@ describe('Notification Endpoints', () => {
       .put(`/api/v1/posts/${postId}/like`)
       .set('x-csrf-token', csrfToken)
       .set('Cookie', `${userA.token}; csrf-token=${csrfToken}`);
-    const listRes = await request(app).get('/api/v1/notifications').set('Cookie', userB.token);
+    const { res: listRes, notifications } = await waitForNotifications(userB.token);
     expect(listRes.statusCode).toBe(200);
-    expect(listRes.body.data.notifications.length).toBeGreaterThan(0);
+    expect(notifications.length).toBeGreaterThan(0);
   });
 
   afterAll(async () => {
