@@ -63,6 +63,32 @@ function deriveInitialChainKeys(rootKeyHex) {
   return { sendingChainKeyHex: sending, receivingChainKeyHex: receiving };
 }
 
+/**
+ * Cursore composito per la paginazione dei messaggi: "<createdAt ISO>_<_id>".
+ * createdAt da solo non è univoco, quindi due messaggi con lo stesso timestamp
+ * a cavallo del limite verrebbero saltati o duplicati.
+ * Accetta anche il formato legacy (solo createdAt ISO) per retrocompatibilità.
+ * Ritorna null se il cursore è assente o non valido.
+ */
+function parseMessageCursor(cursor) {
+  if (!cursor || typeof cursor !== 'string') return null;
+
+  const sepIndex = cursor.lastIndexOf('_');
+  const hasId = sepIndex > 0;
+  const rawDate = hasId ? cursor.slice(0, sepIndex) : cursor;
+  const rawId = hasId ? cursor.slice(sepIndex + 1) : null;
+
+  const createdAt = new Date(rawDate);
+  if (isNaN(createdAt.getTime())) return null;
+
+  if (rawId) {
+    if (!mongoose.isValidObjectId(rawId)) return null;
+    return { createdAt, id: new mongoose.Types.ObjectId(rawId) };
+  }
+
+  return { createdAt, id: null };
+}
+
 function decryptRatchetStateFromDb(ratchetState) {
   if (!ratchetState) return null;
   const rootKeyHex = ratchetState.rootKey ? decryptField(String(ratchetState.rootKey)) : null;
@@ -488,17 +514,29 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
     conversationId,
     deletedAt: { $exists: false },
   };
-  if (cursor) {
-    const c = new Date(cursor);
-    if (!isNaN(c.getTime())) {
-      query.createdAt = { $lt: c };
-    }
+
+  // Cursore composito (createdAt, _id): replica la comparazione "tuple" così
+  // i messaggi con createdAt identico non vengono né saltati né duplicati.
+  const parsedCursor = parseMessageCursor(cursor);
+  if (parsedCursor) {
+    query.$or = parsedCursor.id
+      ? [
+          { createdAt: { $lt: parsedCursor.createdAt } },
+          { createdAt: parsedCursor.createdAt, _id: { $lt: parsedCursor.id } },
+        ]
+      : [{ createdAt: { $lt: parsedCursor.createdAt } }];
   }
 
-  const messages = await MessageRepository.find(query).sort({ createdAt: -1 }).limit(limit);
+  const messages = await MessageRepository.find(query)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(limit);
 
   const hasMore = messages.length === limit;
-  const nextCursor = hasMore ? messages[messages.length - 1].createdAt.toISOString() : null;
+  const lastMessage = messages[messages.length - 1];
+  const nextCursor =
+    hasMore && lastMessage
+      ? `${new Date(lastMessage.createdAt).toISOString()}_${String(lastMessage._id)}`
+      : null;
 
   const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
 
