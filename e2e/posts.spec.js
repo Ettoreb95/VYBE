@@ -52,7 +52,9 @@ test.describe('Post', () => {
 
     const post = feed.postByText(marker);
     await expect(post).toBeVisible();
-    const likeButton = post.locator('div.mt-auto').locator('button').first();
+    /* FIXED: la barra azioni della card della home (PostCard) non usa più
+     * `div.mt-auto`; il like è il pulsante che contiene l'icona Heart. */
+    const likeButton = post.locator('button:has(svg.lucide-heart)').first();
     const count = likeButton.locator('span').last();
     const before = parseInt((await count.textContent()) || '0', 10);
     await likeButton.click();
