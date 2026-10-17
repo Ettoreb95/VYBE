@@ -40,4 +40,6 @@ export const config = {
       : String(import.meta.env.VITE_I18N_PREFETCH)
           .toLowerCase()
           .trim(),
+  // Cloudflare Turnstile: se vuota, il widget anti-bot non viene mostrato.
+  turnstileSiteKey: String(import.meta.env.VITE_TURNSTILE_SITE_KEY || '').trim(),
 };

@@ -477,6 +477,75 @@ describe('AuthService', () => {
     }
   });
 
+  it('signin blocca la email non verificata quando REQUIRE_EMAIL_VERIFICATION=true', async () => {
+    await authService.signup({
+      username,
+      email,
+      password,
+      name: 'Test',
+      surname: 'User',
+      age: 30,
+      country: 'IT',
+      sex: 'M',
+      bio: 'bio',
+      profession: 'dev',
+      userAgent: 'jest',
+    });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
+    user.isVerified = false;
+    await user.save();
+
+    const prev = process.env.REQUIRE_EMAIL_VERIFICATION;
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+    try {
+      const res = await authService.signin({
+        email,
+        password,
+        ip: '127.0.0.1',
+        userAgent: 'jest',
+      });
+      expect(res.statusCode).toBe(403);
+      expect(res.body.code).toBe('EMAIL_NOT_VERIFIED');
+    } finally {
+      if (prev === undefined) delete process.env.REQUIRE_EMAIL_VERIFICATION;
+      else process.env.REQUIRE_EMAIL_VERIFICATION = prev;
+    }
+  });
+
+  it('signin consente la email non verificata quando REQUIRE_EMAIL_VERIFICATION=false', async () => {
+    await authService.signup({
+      username,
+      email,
+      password,
+      name: 'Test',
+      surname: 'User',
+      age: 30,
+      country: 'IT',
+      sex: 'M',
+      bio: 'bio',
+      profession: 'dev',
+      userAgent: 'jest',
+    });
+    const user = await User.findOne({ emailHash: hashSha256Lowercase(email) });
+    user.isVerified = false;
+    await user.save();
+
+    const prev = process.env.REQUIRE_EMAIL_VERIFICATION;
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'false';
+    try {
+      const res = await authService.signin({
+        email,
+        password,
+        ip: '127.0.0.1',
+        userAgent: 'jest',
+      });
+      expect(res.statusCode).toBe(200);
+    } finally {
+      if (prev === undefined) delete process.env.REQUIRE_EMAIL_VERIFICATION;
+      else process.env.REQUIRE_EMAIL_VERIFICATION = prev;
+    }
+  });
+
   it('signin con 2FA attivo: OTP scaduta viene rifiutata', async () => {
     await authService.signup({
       username,

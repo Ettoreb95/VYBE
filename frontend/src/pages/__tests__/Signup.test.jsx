@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../../tests/testUtils.jsx';
@@ -89,6 +89,32 @@ describe('Signup Page - validation and submission', () => {
     });
     expect(typeof payload.age).toBe('number');
     expect(payload.age).toBeGreaterThanOrEqual(18);
+    // Campi anti-bot trasmessi al backend.
+    expect(payload.hp).toBe('');
+    expect(typeof payload.formStartedAt).toBe('number');
+  }, 15000);
+
+  test('invia il valore honeypot quando un bot compila il campo nascosto', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<Signup />);
+
+    authApi.signup.mockResolvedValueOnce({ success: true });
+
+    const honeypot = container.querySelector('input[name="website"]');
+    expect(honeypot).not.toBeNull();
+    fireEvent.change(honeypot, { target: { value: 'http://spam.example' } });
+
+    await fillMinimalValidForm(user);
+    await user.click(screen.getByRole('button', { name: /registrati/i }));
+
+    await waitFor(
+      () => {
+        expect(authApi.signup).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 12000 },
+    );
+
+    expect(authApi.signup.mock.calls[0][0].hp).toBe('http://spam.example');
   }, 15000);
 
   test('displays field error from API (username taken)', async () => {

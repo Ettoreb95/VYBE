@@ -16,6 +16,7 @@ export default [
         fetch: 'readonly',
         process: 'readonly',
         URL: 'readonly',
+        URLSearchParams: 'readonly',
         setImmediate: 'readonly',
         setInterval: 'readonly',
         setTimeout: 'readonly',

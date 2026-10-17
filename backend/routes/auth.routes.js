@@ -47,16 +47,33 @@ import {
   emailConfirmLimiter,
 } from '../middlewares/rateLimiter.js';
 import { antiBrigadingMiddleware as antiCartelloMiddleware } from '../middlewares/antiCartello.js';
+import {
+  verifySignupAntiBot,
+  verifyTurnstile,
+  verifyEmailDeliverability,
+} from '../middlewares/signupGuard.js';
 
 const router = express.Router();
 
 router.get('/csrf-token', getCsrfToken);
-router.post('/signup', registerValidator, validateRequest, antiCartelloMiddleware, signUp);
+router.post(
+  '/signup',
+  verifySignupAntiBot,
+  registerValidator,
+  validateRequest,
+  verifyTurnstile,
+  verifyEmailDeliverability,
+  antiCartelloMiddleware,
+  signUp,
+);
 router.post(
   '/register',
   emailConfirmLimiter,
+  verifySignupAntiBot,
   registerValidator,
   validateRequest,
+  verifyTurnstile,
+  verifyEmailDeliverability,
   antiCartelloMiddleware,
   register,
 );

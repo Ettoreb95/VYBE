@@ -27,6 +27,21 @@ const SELECT_LOGIN =
   '+password +loginAttempts +loginLockedUntil +twoFactorEnabled +twoFactorSecret +isBanned +isVerified +lastLoginDate +loginStreak';
 const SELECT_EXISTS_ONLY = 'username email emailHash';
 
+/**
+ * Decide se il login deve essere bloccato per email non verificata.
+ * - REQUIRE_EMAIL_VERIFICATION=true  -> blocco in tutti gli ambienti
+ * - REQUIRE_EMAIL_VERIFICATION=false -> nessun blocco (sconsigliato in produzione)
+ * - non impostata                    -> blocco solo in produzione (comportamento storico)
+ */
+const requireEmailVerification = () => {
+  const raw = String(process.env.REQUIRE_EMAIL_VERIFICATION || '')
+    .trim()
+    .toLowerCase();
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return process.env.NODE_ENV === 'production';
+};
+
 async function issueTokens(userId, userAgent) {
   const accessToken = genToken(userId);
   const refreshToken = crypto.randomBytes(64).toString('hex');
@@ -268,7 +283,7 @@ export async function signin({ email, password, ip, userAgent, correlationId, ot
     };
   }
 
-  if (!user.isVerified && process.env.NODE_ENV === 'production') {
+  if (!user.isVerified && requireEmailVerification()) {
     logger.warn(`[AUTH] Login tentato da account non verificato: userId=${user._id}`);
     await saveAuditLog({
       action: 'LOGIN_BLOCKED',

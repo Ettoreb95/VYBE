@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/authApi';
@@ -6,6 +7,7 @@ import { checkUsernameAvailability } from '../api/userApi';
 import { resetAuthStatus } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
 import { countries } from '../data/countries';
+import { config } from '../config';
 
 const EYE_BUTTON_STYLE = {
   width: '30px',
@@ -192,6 +194,77 @@ const EyeClosedIcon = () => (
   </svg>
 );
 
+const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script';
+const TURNSTILE_SCRIPT_SRC =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+// Carica lo script Turnstile una sola volta per l'intera pagina.
+const loadTurnstileScript = () => {
+  if (typeof document === 'undefined') return Promise.resolve(null);
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+
+  return new Promise((resolve, reject) => {
+    const existing = document.getElementById(TURNSTILE_SCRIPT_ID);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.turnstile || null), { once: true });
+      existing.addEventListener('error', () => reject(new Error('turnstile_load_failed')), {
+        once: true,
+      });
+      return;
+    }
+    const script = document.createElement('script');
+    script.id = TURNSTILE_SCRIPT_ID;
+    script.src = TURNSTILE_SCRIPT_SRC;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(window.turnstile || null);
+    script.onerror = () => reject(new Error('turnstile_load_failed'));
+    document.head.appendChild(script);
+  });
+};
+
+const TurnstileWidget = ({ siteKey, onToken }) => {
+  const containerRef = useRef(null);
+  const widgetIdRef = useRef(null);
+
+  useEffect(() => {
+    if (!siteKey) return undefined;
+    let cancelled = false;
+
+    loadTurnstileScript()
+      .then((turnstile) => {
+        if (cancelled || !turnstile || !containerRef.current || widgetIdRef.current !== null)
+          return;
+        widgetIdRef.current = turnstile.render(containerRef.current, {
+          sitekey: siteKey,
+          callback: (token) => onToken(token || ''),
+          'expired-callback': () => onToken(''),
+          'error-callback': () => onToken(''),
+        });
+      })
+      .catch(() => onToken(''));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [siteKey, onToken]);
+
+  if (!siteKey) return null;
+  return (
+    <div
+      ref={containerRef}
+      className="flex justify-center"
+      data-testid="turnstile-widget"
+      aria-label="Verifica anti-bot"
+    />
+  );
+};
+
+TurnstileWidget.propTypes = {
+  siteKey: PropTypes.string,
+  onToken: PropTypes.func.isRequired,
+};
+
 const Signup = () => {
   const { t, language } = useLanguage();
   const dispatch = useDispatch();
@@ -215,7 +288,13 @@ const Signup = () => {
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  // Anti-bot: honeypot (invisibile agli utenti) e timestamp di apertura form.
+  const [honeypot, setHoneypot] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const formStartedAtRef = useRef(Date.now());
   const previousLanguageRef = useRef(language);
+
+  const handleTurnstileToken = useCallback((token) => setTurnstileToken(token || ''), []);
 
   const handleEnterToNextField = (e) => {
     if (e.key !== 'Enter' || e.shiftKey) return;
@@ -224,6 +303,7 @@ const Signup = () => {
     if (!form) return;
     const fields = Array.from(form.querySelectorAll('input, textarea, select')).filter((el) => {
       if (!el || el.disabled) return false;
+      if (el.getAttribute('tabindex') === '-1') return false;
       if (el.tagName === 'INPUT') {
         const t = String(el.getAttribute('type') || '').toLowerCase();
         if (t === 'hidden' || t === 'checkbox' || t === 'radio') return false;
@@ -496,6 +576,12 @@ const Signup = () => {
     e.preventDefault();
     setErrorMessage('');
     if (!validate()) return;
+
+    if (config.turnstileSiteKey && !turnstileToken) {
+      setErrorMessage('Completa la verifica anti-bot per continuare.');
+      return;
+    }
+
     const parsedBirthDate = validateBirthDateInput(birthDateInput);
     if (!parsedBirthDate.valid || !parsedBirthDate.iso) return;
 
@@ -517,6 +603,9 @@ const Signup = () => {
         username: username.trim(),
         email: email.trim(),
         password,
+        hp: honeypot,
+        formStartedAt: formStartedAtRef.current,
+        ...(turnstileToken ? { turnstileToken } : {}),
       });
 
       navigate('/confirm-pending', { state: { email: email.trim() } });
@@ -599,6 +688,28 @@ const Signup = () => {
       )}
 
       <form className="mt-6 space-y-6" onSubmit={onSubmit} noValidate>
+        {/* Honeypot: invisibile agli utenti reali, i bot tendono a compilarlo. */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '-9999px',
+            width: '1px',
+            height: '1px',
+            overflow: 'hidden',
+          }}
+        >
+          <label htmlFor="signup-website">Website</label>
+          <input
+            id="signup-website"
+            name="website"
+            type="text"
+            value={honeypot}
+            onChange={(e) => setHoneypot(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+          />
+        </div>
         <div className="space-y-4">
           <div>
             <input
@@ -893,6 +1004,8 @@ const Signup = () => {
             )}
           </div>
         </div>
+
+        <TurnstileWidget siteKey={config.turnstileSiteKey} onToken={handleTurnstileToken} />
 
         <div>
           <button
