@@ -61,6 +61,7 @@ import webhookRoutes from './routes/webhook.routes.js';
 import flagsRouter from './routes/flagsRouter.js';
 import pushRoutes from './routes/push.routes.js';
 import oauthRoutes from './routes/oauth.routes.js';
+import topicRoutes from './routes/topic.routes.js';
 import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
@@ -397,6 +398,7 @@ app.use('/api/v1/conversations', conversationRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/media', mediaRoutes);
 app.use('/api/v1/moderation', moderationRoutes);
+app.use('/api/v1/topics', topicRoutes);
 
 app.use(sentryErrorHandler());
 
