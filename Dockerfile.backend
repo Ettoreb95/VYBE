@@ -1,19 +1,39 @@
-FROM node:20-alpine
+# syntax=docker/dockerfile:1
+# ---------------------------------------------------------------------------
+# VYBE backend — multi-stage, dipendenze di produzione, utente non-root.
+# Il layout del repo viene preservato (backend/ + scripts/) perché il codice
+# risolve `../../scripts/validate-env.js` risalendo alla root del repository.
+# ---------------------------------------------------------------------------
+
+# ---- Stage 1: dipendenze di produzione ------------------------------------
+FROM node:20-alpine AS deps
+WORKDIR /app/backend
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+# ---- Stage 2: runtime ------------------------------------------------------
+FROM node:20-alpine AS runtime
+
+ENV NODE_ENV=production \
+    PORT=5001
+
+# curl: usato dall'healthcheck. tini: init corretto come PID 1.
+RUN apk add --no-cache curl tini
 
 WORKDIR /app/backend
 
-# Copia i file di dipendenze
-COPY backend/package.json ./
-COPY backend/package-lock.json ./
+# Layout del repository preservato: /app/backend + /app/scripts.
+COPY --from=deps --chown=node:node /app/backend/node_modules ./node_modules
+COPY --chown=node:node backend/ ./
+COPY --chown=node:node scripts/ /app/scripts/
 
-# Installa solo le dipendenze di produzione
-RUN npm ci --omit=dev # deterministic build
+# Utente non privilegiato (uid 1000) fornito dall'immagine ufficiale.
+USER node
 
-# Copia il codice sorgente
-COPY backend/ .
-
-# Espone la porta del backend
 EXPOSE 5001
 
-# Avvia l'applicazione con PM2 in cluster mode
-CMD ["./node_modules/.bin/pm2-runtime", "start", "ecosystem.config.cjs", "--env", "production"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:${PORT}/healthz || exit 1
+
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "index.js"]

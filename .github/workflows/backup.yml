@@ -1,33 +1,81 @@
 name: Scheduled Backup
 
+# Backup MongoDB giornaliero con verifica automatica:
+#  1. dump compresso del database di produzione;
+#  2. checksum sha256 + verifica integrità dell'archivio;
+#  3. restore di prova su un database temporaneo (poi eliminato) per
+#     dimostrare che l'archivio è realmente ripristinabile;
+#  4. rotazione con retention configurabile;
+#  5. notifica Telegram dell'esito.
+#
+# Il job viene saltato se i secret del VPS non sono configurati, così la
+# pipeline non fallisce in ambienti senza infrastruttura.
+
 on:
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-backup
+  cancel-in-progress: false
+
 jobs:
-  backup:
+  mongodb-backup:
+    name: MongoDB • backup + restore verification
     runs-on: ubuntu-latest
     environment: production
+    if: ${{ secrets.VPS_HOST != '' }}
     steps:
-      - name: Run MongoDB Backup via SSH
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Upload backup scripts to host
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          source: 'scripts/backup/*.sh'
+          target: '/opt/vybe/'
+          overwrite: true
+
+      - name: Run verified backup
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script_stop: true
           script: |
+            set -euo pipefail
             export MONGO_URI="${{ secrets.MONGO_URI }}"
             export DB_NAME="vybe"
-            export RETENTION_DAYS=7
+            export BACKUP_DIR="/var/backups/vybe/mongodb"
+            export RETENTION_DAYS=14
+            export VERIFY_RESTORE="true"
+            chmod +x /opt/vybe/scripts/backup/*.sh
             bash /opt/vybe/scripts/backup/mongodb-backup.sh
 
       - name: Notify backup result via Telegram
         if: always()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOB_STATUS: ${{ job.status }}
         run: |
-          STATUS="${{ job.status }}"
-          if [ "$STATUS" = "success" ]; then EMOJI="✅"; else EMOJI="❌"; fi
-          curl -s "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
-            -d "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
-            -d "text=${EMOJI} VYBE Backup ${STATUS} - $(date '+%Y-%m-%d %H:%M')"
-
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+            echo "Telegram non configurato: notifica saltata."
+            exit 0
+          fi
+          if [ "$JOB_STATUS" = "success" ]; then EMOJI="✅"; else EMOJI="❌"; fi
+          curl -s -X POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${TELEGRAM_CHAT_ID}" \
+            -d "text=${EMOJI} VYBE Backup ${JOB_STATUS} - $(date -u '+%Y-%m-%d %H:%M UTC')"

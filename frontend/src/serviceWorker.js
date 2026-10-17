@@ -15,8 +15,11 @@ const CURRENT_VYBE_CACHES = new Set([API_CACHE, ASSETS_CACHE]);
 const LEGACY_VYBE_CACHE_PREFIXES = ['vybe-api-', 'vybe-assets-'];
 
 // #region debug-point C:reporter
-const reportDebug = (hypothesisId, msg, data = {}) =>
-  fetch(DEBUG_SERVER_URL, {
+// Il collector di debug è locale: in build di produzione il reporter è inerte.
+const DEBUG_ENABLED = import.meta.env.DEV === true;
+const reportDebug = (hypothesisId, msg, data = {}) => {
+  if (!DEBUG_ENABLED) return Promise.resolve();
+  return fetch(DEBUG_SERVER_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -29,6 +32,7 @@ const reportDebug = (hypothesisId, msg, data = {}) =>
       ts: Date.now(),
     }),
   }).catch(() => {});
+};
 // #endregion
 
 self.addEventListener('install', (event) => {

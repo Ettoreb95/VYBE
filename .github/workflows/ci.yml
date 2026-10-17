@@ -2,15 +2,54 @@ name: CI
 on:
   pull_request:
     branches: [ main ]
+  # Il push su main/develop è necessario affinché `deploy.yml` (workflow_run)
+  # possa attendere il completamento dei check prima di distribuire.
   push:
-    branches: [ develop ]
+    branches: [ main, develop ]
   workflow_dispatch:
 concurrency:
-  group: ci-${{ github.event.pull_request.head.sha }}
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  lint:
+    name: Lint • backend + frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend deps
+        run: npm ci --legacy-peer-deps
+        working-directory: backend
+      - name: Lint backend (ESLint)
+        run: npm run lint
+        working-directory: backend
+      - name: Install frontend deps
+        run: npm ci --legacy-peer-deps
+        working-directory: frontend
+      - name: Lint frontend (ESLint)
+        run: npm run lint
+        working-directory: frontend
+  secret-scan:
+    name: Security • secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: TruffleHog (solo segreti verificati)
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
+          head: ${{ github.event.pull_request.head.sha || github.sha }}
+          extra_args: --only-verified
   backend-tests:
     name: Backend • Jest
     runs-on: ubuntu-latest
@@ -122,8 +161,13 @@ jobs:
       - name: Install frontend deps
         run: npm ci --legacy-peer-deps
         working-directory: frontend
-      - name: npm audit (backend)
-        run: npm audit --audit-level=high || true
+      # Informativo: il backend ha ancora vulnerabilità high su dipendenze
+      # transitive (OpenTelemetry/gaxios/uuid). La build non viene bloccata
+      # finché il debito non è chiuso, ma l'output resta visibile nel log.
+      - name: npm audit (backend, incluso prod)
+        run: |
+          npm audit --audit-level=high || true
+          npm audit --omit=dev --audit-level=high || true
         working-directory: backend
       - name: npm audit (frontend)
         run: npm audit --audit-level=high || true
@@ -278,3 +322,50 @@ jobs:
           JWT_ACCESS_SECRET: test-jwt-access
           JWT_REFRESH_SECRET: test-jwt-refresh
           REDIS_PASSWORD: ""
+  docker-build:
+    name: Docker • build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            file: Dockerfile.backend
+          - name: frontend
+            file: Dockerfile.frontend
+          - name: python-ai
+            file: Dockerfile.python
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.name }} image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: false
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+  compose-validate:
+    name: Docker • validate prod compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate docker-compose.prod.yml
+        env:
+          MONGO_ROOT_PASSWORD: ci-password
+          REDIS_PASSWORD: ci-password
+          JWT_ACCESS_SECRET: ci-access-secret-value-0123456789
+          JWT_REFRESH_SECRET: ci-refresh-secret-value-0123456789
+          MASTER_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          LOG_IP_SALT: ci-log-ip-salt-value-0123456789
+          INTERNAL_PYTHON_TOKEN: ci-internal-token
+          CORS_ORIGIN: https://ci.example.com
+          FRONTEND_URL: https://ci.example.com
+          BACKEND_URL: https://api.ci.example.com
+        run: docker compose -f docker-compose.prod.yml config --quiet

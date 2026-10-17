@@ -62,7 +62,12 @@ import flagsRouter from './routes/flagsRouter.js';
 import pushRoutes from './routes/push.routes.js';
 import oauthRoutes from './routes/oauth.routes.js';
 import topicRoutes from './routes/topic.routes.js';
-import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
+import {
+  getHealth,
+  getDeepHealth,
+  getLiveness,
+  getReadiness,
+} from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
 import { checkTokenRevocation } from './middlewares/checkTokenRevocation.js';
@@ -147,6 +152,11 @@ app.use((req, res, next) => {
 
 app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
+
+// Probe per orchestratori/reverse proxy: registrate prima di bot protection,
+// rate limiting e requireDatabase per non dipendere da middleware di dominio.
+app.get('/healthz', getLiveness);
+app.get('/readyz', getReadiness);
 
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {

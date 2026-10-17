@@ -1,0 +1,69 @@
+# ---------------------------------------------------------------------------
+# .dockerignore — contesto di build = root del repository.
+# Esclude segreti, artefatti locali e file non necessari alle immagini.
+# ---------------------------------------------------------------------------
+
+# ---- Segreti e file d'ambiente (MAI nelle immagini) ----
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+*.crt
+secrets/
+
+# ---- VCS / CI / editor ----
+.git
+.gitignore
+.github
+.husky
+.vscode
+.editorconfig
+.dbg
+.local
+.vercel
+.vercel-home
+
+# ---- Dipendenze e artefatti di build ----
+**/node_modules
+frontend/dist
+frontend/dev-dist
+frontend/stats.html
+**/coverage
+.nyc_output
+**/*.log
+
+# ---- Dati e volumi locali ----
+.mongodb-data
+data/
+backend/data/
+backend/public/uploads
+
+# ---- Report, test e documentazione non necessari a runtime ----
+playwright-report
+test-results
+e2e
+docs
+monitoring
+load-tests
+*.md
+!backend/README.md
+REPORT_FIX.md
+TEST_REPORT_*.md
+
+# ---- Python ----
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.venv
+venv
+.pytest_cache
+
+# ---- Varie ----
+.DS_Store
+**/.DS_Store
+*.tar.gz
+*~
+*.tmp

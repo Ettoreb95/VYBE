@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -17,6 +18,10 @@ from utils.rate_limit import limiter
 
 app = FastAPI(title="VYBE Python Service", version="1.0.0")
 
+# Origini CORS consentite: il sidecar è raggiunto server-to-server dal backend
+# Node, quindi in produzione la lista resta vuota salvo necessità esplicite.
+_cors_origins = [o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()]
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("vybe.python")
 
@@ -32,7 +37,7 @@ app.add_exception_handler(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

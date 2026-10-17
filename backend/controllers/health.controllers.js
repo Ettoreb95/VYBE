@@ -135,3 +135,99 @@ export const getSocketHealthStatus = (req, res) => {
     data: socketHealth,
   });
 };
+
+const TRUE_VALUES = /^(1|true|yes|on)$/i;
+
+/**
+ * Liveness probe (`/healthz`): risponde 200 finché il processo è vivo.
+ * Non deve dipendere da servizi esterni, altrimenti l'orchestratore
+ * riavvierebbe il container durante un'indisponibilità transitoria.
+ */
+export const getLiveness = (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    check: 'liveness',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+  });
+};
+
+/**
+ * Readiness probe (`/readyz`): verifica le dipendenze necessarie a servire
+ * traffico (MongoDB, Redis, servizio AI). Fallisce con 503 e l'elenco
+ * esplicito dei check in errore così che l'orchestratore non instradi
+ * richieste su un'istanza non pronta.
+ */
+export const getReadiness = async (req, res) => {
+  const checks = {};
+
+  // MongoDB — sempre richiesto.
+  try {
+    const startedAt = Date.now();
+    if (mongoose.connection.readyState !== 1) {
+      throw new Error(`MongoDB non connesso (readyState=${mongoose.connection.readyState})`);
+    }
+    await withTimeout(mongoose.connection.db.admin().ping(), 3000);
+    checks.mongodb = { status: 'ok', required: true, latencyMs: Date.now() - startedAt };
+  } catch (err) {
+    checks.mongodb = { status: 'error', required: true, error: err.message };
+  }
+
+  // Redis — richiesto salvo bypass esplicito.
+  if (TRUE_VALUES.test(String(process.env.REDIS_DISABLED || ''))) {
+    checks.redis = { status: 'disabled', required: false, reason: 'REDIS_DISABLED=true' };
+  } else {
+    try {
+      const startedAt = Date.now();
+      if (!redisClient.isOpen && process.env.NODE_ENV !== 'test') {
+        await withTimeout(redisClient.connect(), 2000);
+      }
+      await withTimeout(redisClient.ping(), 1000);
+      checks.redis = { status: 'ok', required: true, latencyMs: Date.now() - startedAt };
+    } catch (err) {
+      checks.redis = { status: 'error', required: true, error: err.message };
+    }
+  }
+
+  // Servizio AI (sidecar Python) — richiesto quando la moderazione è attiva.
+  try {
+    const { checkAiModerationHealth, getAiModerationConfig } =
+      await import('../services/aiModeration.service.js');
+    const config = getAiModerationConfig();
+    if (config.mode === 'disabled') {
+      checks.aiService = {
+        status: 'disabled',
+        required: false,
+        reason: 'AI_MODERATION_MODE=disabled',
+      };
+    } else {
+      const ai = await checkAiModerationHealth();
+      checks.aiService =
+        ai.status === 'ok'
+          ? { status: 'ok', required: true, mode: ai.mode, latencyMs: ai.latencyMs }
+          : {
+              status: 'error',
+              required: true,
+              mode: ai.mode,
+              reason: ai.reason || 'unavailable',
+            };
+    }
+  } catch (err) {
+    logger.warn({ msg: 'AI service readiness check failed', error: err.message });
+    checks.aiService = { status: 'error', required: true, error: err.message };
+  }
+
+  const failing = Object.entries(checks)
+    .filter(([, check]) => check.status === 'error')
+    .map(([name]) => name);
+  const ready = failing.length === 0;
+
+  return res.status(ready ? 200 : 503).json({
+    status: ready ? 'ready' : 'not_ready',
+    check: 'readiness',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    failing,
+    checks,
+  });
+};

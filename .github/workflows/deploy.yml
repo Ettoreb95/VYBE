@@ -1,9 +1,15 @@
 name: Deploy
+
+# Il deploy parte SOLO quando il workflow CI è concluso con successo sul
+# branch interessato: lint, secret scanning, Jest, Vitest, build frontend,
+# npm audit, Docker build e validazione del compose devono essere tutti verdi.
 on:
-  push:
+  workflow_run:
+    workflows: [ "CI" ]
+    types: [ completed ]
     branches: [ main, develop ]
 concurrency:
-  group: deploy-${{ github.ref_name }}
+  group: deploy-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -12,12 +18,15 @@ jobs:
   build-and-push:
     name: Build & Push Images
     runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
     outputs:
       backend-tag: ${{ steps.meta-backend.outputs.tags }}
       frontend-tag: ${{ steps.meta-frontend.outputs.tags }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -31,7 +40,7 @@ jobs:
       - name: Set environment tag
         id: env-tag
         run: |
-          if [ "${{ github.ref_name }}" = "main" ]; then
+          if [ "${{ github.event.workflow_run.head_branch }}" = "main" ]; then
             echo "tag=latest" >> $GITHUB_OUTPUT
             echo "env=production" >> $GITHUB_OUTPUT
           else
@@ -50,7 +59,7 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ steps.owner.outputs.owner }}/vybe-backend:${{ steps.env-tag.outputs.tag }}
-            ghcr.io/${{ steps.owner.outputs.owner }}/vybe-backend:sha-${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.owner }}/vybe-backend:sha-${{ github.event.workflow_run.head_sha }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
       - name: Build & Push Frontend image
@@ -62,14 +71,14 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ steps.owner.outputs.owner }}/vybe-frontend:${{ steps.env-tag.outputs.tag }}
-            ghcr.io/${{ steps.owner.outputs.owner }}/vybe-frontend:sha-${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.owner }}/vybe-frontend:sha-${{ github.event.workflow_run.head_sha }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
   deploy-staging:
     name: Deploy to Staging
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.ref_name == 'develop'
+    if: github.event.workflow_run.head_branch == 'develop'
     environment:
       name: staging
     steps:
@@ -113,12 +122,14 @@ jobs:
     name: Deploy to Production
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.ref_name == 'main'
+    if: github.event.workflow_run.head_branch == 'main'
     environment:
       name: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - name: Deploy to Production via SSH
         uses: appleboy/ssh-action@v1.0.3
         continue-on-error: true

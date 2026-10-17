@@ -1,19 +1,52 @@
-FROM python:3.11-slim
+# syntax=docker/dockerfile:1
+# ---------------------------------------------------------------------------
+# VYBE Python AI sidecar — multi-stage, utente non-root.
+# ---------------------------------------------------------------------------
+
+# ---- Stage 1: build delle dipendenze Python -------------------------------
+FROM python:3.11-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gcc g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/python/requirements.txt ./
+# Le ruote CPU di torch riducono drasticamente peso e tempo di build.
+RUN pip install --upgrade pip \
+    && pip install --prefix=/install \
+       --extra-index-url https://download.pytorch.org/whl/cpu \
+       -r requirements.txt
+
+# ---- Stage 2: runtime ------------------------------------------------------
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8000
+
+# curl: usato dall'healthcheck del container.
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/backend/python
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential curl ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
+COPY --from=builder /install /usr/local
+COPY backend/python/ ./
 
-COPY backend/python/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY backend/python/ .
+# Utente non privilegiato dedicato.
+RUN useradd --create-home --uid 1001 vybe \
+    && chown -R vybe:vybe /app
+USER vybe
 
 EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:${PORT}/health || exit 1
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

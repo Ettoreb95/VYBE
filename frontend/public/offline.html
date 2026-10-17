@@ -129,8 +129,11 @@
       const OFFLINE_PAGE_VERSION = 'offline-tt-debug-1';
 
       // #region debug-point A:reporter
-      const reportDebug = (hypothesisId, msg, data = {}) =>
-        fetch(DEBUG_SERVER_URL, {
+      // Il collector di debug è locale: attivo solo in sviluppo.
+      const DEBUG_ENABLED = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      const reportDebug = (hypothesisId, msg, data = {}) => {
+        if (!DEBUG_ENABLED) return Promise.resolve();
+        return fetch(DEBUG_SERVER_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -143,6 +146,7 @@
             ts: Date.now(),
           }),
         }).catch(() => {});
+      };
       // #endregion
 
       const byId = (id) => document.getElementById(id);

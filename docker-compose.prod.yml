@@ -1,0 +1,252 @@
+# ---------------------------------------------------------------------------
+# VYBE — stack di produzione.
+#
+#   docker compose --env-file .env -f docker-compose.prod.yml up -d --build
+#
+# Segreti: forniti via variabili d'ambiente / file .env non versionato.
+# Le variabili marcate con `:?` sono obbligatorie e bloccano l'avvio se assenti.
+# Nessuna porta interna (Mongo/Redis/AI) è pubblicata sull'host.
+# ---------------------------------------------------------------------------
+
+name: vybe-prod
+
+services:
+  # ── Database ─────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: vybe-prod-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD è obbligatoria}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - vybe-internal
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mongosh --quiet --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep -q 1",
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ── Cache / code ─────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: vybe-prod-redis
+    restart: unless-stopped
+    environment:
+      # Usata solo dall'healthcheck: la password è passata a redis-server via CLI.
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD è obbligatoria}
+    command:
+      [
+        "redis-server",
+        "--requirepass",
+        "${REDIS_PASSWORD:?REDIS_PASSWORD è obbligatoria}",
+        "--appendonly",
+        "yes",
+      ]
+    volumes:
+      - redis_data:/data
+    networks:
+      - vybe-internal
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ── Servizio AI (moderazione cyberbullismo + NSFW) ───────────────────────
+  python-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    image: vybe-python-ai:${VYBE_IMAGE_TAG:-local}
+    container_name: vybe-prod-python-ai
+    restart: unless-stopped
+    environment:
+      PORT: "8000"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_DB: "1"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD è obbligatoria}
+      INTERNAL_PYTHON_SECRET: ${INTERNAL_PYTHON_TOKEN:?INTERNAL_PYTHON_TOKEN è obbligatoria}
+      CYBERBULLY_THRESHOLD: ${CYBERBULLY_THRESHOLD:-0.85}
+      NSFW_THRESHOLD: ${NSFW_THRESHOLD:-0.85}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    networks:
+      - vybe-internal
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ── Backend Node/Express ─────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: vybe-backend:${VYBE_IMAGE_TAG:-local}
+    container_name: vybe-prod-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "5001"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME:-admin}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-vybe}?authSource=admin
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD è obbligatoria}
+
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET è obbligatoria}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET è obbligatoria}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY:?MASTER_ENCRYPTION_KEY è obbligatoria}
+      LOG_IP_SALT: ${LOG_IP_SALT:?LOG_IP_SALT è obbligatoria}
+
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN è obbligatoria}
+      FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL è obbligatoria}
+      BACKEND_URL: ${BACKEND_URL:?BACKEND_URL è obbligatoria}
+
+      ACCESS_TOKEN_EXPIRY: ${ACCESS_TOKEN_EXPIRY:-900}
+      REFRESH_TOKEN_EXPIRY: ${REFRESH_TOKEN_EXPIRY:-604800}
+
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      MAX_IMAGE_SIZE_MB: ${MAX_IMAGE_SIZE_MB:-10}
+      MAX_VIDEO_SIZE_MB: ${MAX_VIDEO_SIZE_MB:-100}
+
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-brevo}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+
+      PYTHON_SIDECAR_URL: http://python-ai:8000
+      INTERNAL_PYTHON_SECRET: ${INTERNAL_PYTHON_TOKEN:?INTERNAL_PYTHON_TOKEN è obbligatoria}
+      INTERNAL_PYTHON_TOKEN: ${INTERNAL_PYTHON_TOKEN:?INTERNAL_PYTHON_TOKEN è obbligatoria}
+
+      AI_MODERATION_MODE: ${AI_MODERATION_MODE:-strict}
+      AI_MODERATION_TIMEOUT_MS: ${AI_MODERATION_TIMEOUT_MS:-3000}
+      AI_MODERATION_RETRIES: ${AI_MODERATION_RETRIES:-2}
+      AI_MODERATION_BACKOFF_MS: ${AI_MODERATION_BACKOFF_MS:-250}
+      AI_MODERATION_CIRCUIT_FAILURES: ${AI_MODERATION_CIRCUIT_FAILURES:-5}
+      AI_MODERATION_CIRCUIT_OPEN_MS: ${AI_MODERATION_CIRCUIT_OPEN_MS:-30000}
+      AI_MODERATION_HEALTH_CACHE_MS: ${AI_MODERATION_HEALTH_CACHE_MS:-30000}
+      CYBERBULLY_THRESHOLD: ${CYBERBULLY_THRESHOLD:-0.85}
+      NSFW_THRESHOLD: ${NSFW_THRESHOLD:-0.85}
+
+      SWAGGER_USER: ${SWAGGER_USER:-}
+      SWAGGER_PASS: ${SWAGGER_PASS:-}
+
+      # Anti-bot signup: se TURNSTILE_SECRET_KEY è vuota il CAPTCHA è saltato.
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      DISABLE_CAPTCHA: ${DISABLE_CAPTCHA:-false}
+      SIGNUP_MIN_FILL_MS: ${SIGNUP_MIN_FILL_MS:-2500}
+
+    networks:
+      - vybe-internal
+      - vybe-public
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      python-ai:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5001/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ── Frontend (build statica servita da Nginx non-root) ───────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
+        VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-}
+    image: vybe-frontend:${VYBE_IMAGE_TAG:-local}
+    container_name: vybe-prod-frontend
+    restart: unless-stopped
+    networks:
+      - vybe-public
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ── Reverse proxy (unico punto d'ingresso) ───────────────────────────────
+  reverse-proxy:
+    image: nginx:1.27-alpine
+    container_name: vybe-prod-proxy
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - vybe-public
+    depends_on:
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  mongo_data:
+  redis_data:
+
+networks:
+  # Esposta solo tra proxy, frontend e backend.
+  vybe-public:
+    driver: bridge
+  # Isolata: DB, cache e AI non sono raggiungibili dall'esterno.
+  vybe-internal:
+    driver: bridge
+    internal: true
