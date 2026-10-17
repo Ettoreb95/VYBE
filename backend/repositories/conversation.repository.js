@@ -7,6 +7,9 @@ class ConversationRepository {
   findOne(filter, projection = null, options = {}) {
     return Conversation.findOne(filter, projection, options);
   }
+  findOneAndUpdate(filter, update, options = { new: true }) {
+    return Conversation.findOneAndUpdate(filter, update, options);
+  }
   find(filter, projection = null, options = {}) {
     return Conversation.find(filter, projection, options);
   }

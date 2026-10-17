@@ -686,45 +686,76 @@ export async function sendMessageService({
           throw new Error('E2E_KEY_UNAVAILABLE: conversation key could not be decrypted');
         }
         if (conversation.keyAgreementType === 'x3dh') {
-          let st = null;
-          try {
-            st = decryptRatchetStateFromDb(conversation.ratchetState);
-          } catch {}
+          const eph = String(conversation.ephemeralPublicKey || '');
+          // Avanzamento atomico dello stato ratchet (CAS su messageIndex).
+          // Un read-modify-write semplice perde gli update in concorrenza e
+          // riusa lo stesso messageIndex, producendo indici duplicati.
+          const MAX_RATCHET_ATTEMPTS = 50;
+          let out = null;
+          let current = conversation;
 
-          if (!st?.rootKeyHex) {
-            const rootKeyHex = deriveRootKeyHexFromConversationKeyHex(ck);
-            const { sendingChainKeyHex, receivingChainKeyHex } = deriveInitialChainKeys(rootKeyHex);
-            st = {
-              rootKeyHex,
-              sendingChainKeyHex,
-              receivingChainKeyHex,
-              sendingMessageIndex: 0,
-              receivingMessageIndex: 0,
-              messageIndex: 0,
-              previousChainLength: 0,
-              skippedKeys: [],
-            };
+          for (let attempt = 0; attempt < MAX_RATCHET_ATTEMPTS; attempt += 1) {
+            let st = null;
+            try {
+              st = decryptRatchetStateFromDb(current.ratchetState);
+            } catch {}
+
+            if (!st?.rootKeyHex) {
+              const rootKeyHex = deriveRootKeyHexFromConversationKeyHex(ck);
+              const { sendingChainKeyHex, receivingChainKeyHex } =
+                deriveInitialChainKeys(rootKeyHex);
+              st = {
+                rootKeyHex,
+                sendingChainKeyHex,
+                receivingChainKeyHex,
+                sendingMessageIndex: 0,
+                receivingMessageIndex: 0,
+                messageIndex: 0,
+                previousChainLength: 0,
+                skippedKeys: [],
+              };
+            }
+
+            const expectedIndex = Number(st.sendingMessageIndex || 0);
+            const candidate = ratchetEncrypt({
+              ratchetState: {
+                ...st,
+                localKeyPair: { publicKeyBase64: eph, privateKeyBase64: '' },
+                remotePublicKeyBase64: eph,
+              },
+              plaintext: normalizedText,
+            });
+
+            const nextDb = encryptRatchetStateForDb(candidate.nextRatchetState);
+            // Se lo stato non è ancora persistito, il CAS deve matchare l'assenza
+            // di rootKey; altrimenti matcha l'indice atteso.
+            const hasPersisted = Boolean(current.ratchetState?.rootKey);
+            const filter = hasPersisted
+              ? { _id: conversationId, 'ratchetState.messageIndex': expectedIndex }
+              : { _id: conversationId, 'ratchetState.rootKey': null };
+
+            const updated = await ConversationRepository.findOneAndUpdate(filter, {
+              $set: { ratchetState: nextDb },
+            });
+
+            if (updated) {
+              out = candidate;
+              break;
+            }
+
+            // CAS fallito: un writer concorrente ha già avanzato lo stato. Rileggi e ritenta.
+            current = await ConversationRepository.findById(conversationId).select(
+              'participants encryptedKey keyVersion keyAgreementType ratchetState ephemeralPublicKey',
+            );
           }
 
-          const eph = String(conversation.ephemeralPublicKey || '');
-          const out = ratchetEncrypt({
-            ratchetState: {
-              ...st,
-              localKeyPair: { publicKeyBase64: eph, privateKeyBase64: '' },
-              remotePublicKeyBase64: eph,
-            },
-            plaintext: normalizedText,
-          });
+          if (!out) {
+            throw new Error('RATCHET_STATE_CONFLICT: impossibile avanzare lo stato ratchet');
+          }
+
           content = { ciphertext: out.ciphertext, iv: out.iv, authTag: out.authTag };
           ratchetHeader = out.ratchetHeader;
           isEncrypted = true;
-
-          const nextDb = encryptRatchetStateForDb(out.nextRatchetState);
-          if (nextDb) {
-            await ConversationRepository.updateById(conversationId, {
-              $set: { ratchetState: nextDb },
-            });
-          }
         } else {
           const { ciphertext, iv, authTag } = encMsg(normalizedText, ck);
           content = { ciphertext, iv, authTag };
