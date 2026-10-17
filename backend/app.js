@@ -196,7 +196,12 @@ app.use(
       ) {
         return callback(null, true);
       }
-      if (/^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)) return callback(null, true);
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        /^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)
+      ) {
+        return callback(null, true);
+      }
       return callback(null, false);
     },
     credentials: true,

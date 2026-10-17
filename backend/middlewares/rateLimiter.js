@@ -2,6 +2,7 @@ import rateLimit from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
 import redisClient from '../config/redis.js';
 import logger from '../utils/logger.js';
+import { hashIp } from '../utils/crypto.js';
 
 /**
  * Crea un'istanza RedisStore compatibile con express-rate-limit v7.
@@ -61,7 +62,7 @@ function buildLimiter(key, options = {}) {
     store: createStore(key),
     handler: (req, res) => {
       const retryAfter = Math.ceil(windowMs / 1000);
-      logger.warn(`[RateLimit] ${key} limit reached for IP ${req.ip}`);
+      logger.warn(`[RateLimit] ${key} limit reached`, { ipHash: hashIp(req.ip) });
       res.status(429).set('Retry-After', String(retryAfter)).json({
         success: false,
         message: 'Troppe richieste. Riprova più tardi.',

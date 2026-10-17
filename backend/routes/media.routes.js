@@ -34,6 +34,10 @@ router.get('/transform', async (req, res, next) => {
   }
 });
 
+// Tutti gli endpoint di upload/gestione media richiedono autenticazione.
+// /transform resta pubblico: è una pura riscrittura di URL, non accede a risorse utente.
+router.use(isAuth);
+
 router.post('/upload/image', uploadImage, async (req, res, next) => {
   try {
     const file = req.file;
@@ -78,7 +82,7 @@ router.post('/upload/video', uploadVideo, async (req, res, next) => {
   }
 });
 
-router.delete('/:publicId', isAuth, async (req, res, next) => {
+router.delete('/:publicId', async (req, res, next) => {
   try {
     const publicId = String(req.params.publicId || '').trim();
     if (!publicId) {
@@ -95,7 +99,6 @@ router.delete('/:publicId', isAuth, async (req, res, next) => {
   }
 });
 
-router.use(isAuth);
 router.get('/status/:jobId', getMediaStatus);
 
 export default router;

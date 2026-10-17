@@ -4,6 +4,7 @@ import { createClient } from 'redis';
 import jwt from 'jsonwebtoken';
 import { cache } from '../config/redis.js';
 import redisClient from '../config/redis.js';
+import { isRevoked } from '../services/tokenBlacklist.js';
 import logger from '../utils/logger.js';
 import { wsConnectionsActive } from '../middlewares/metrics.js';
 import { registerPresenceHandlers } from './handlers/presence.js';
@@ -75,7 +76,12 @@ const createSocketServerOptions = () => {
         ) {
           return callback(null, true);
         }
-        if (/^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)) return callback(null, true);
+        if (
+          process.env.NODE_ENV !== 'production' &&
+          /^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)
+        ) {
+          return callback(null, true);
+        }
         return callback(new Error('CORS not allowed'), false);
       },
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
@@ -315,15 +321,28 @@ const registerSocketAuth = (ioInstance) => {
       const secret = process.env.JWT_ACCESS_SECRET;
       if (!secret) return next(new Error('Server misconfiguration'));
 
+      let decoded;
       try {
-        const isBlacklisted = await cache.get(`blacklist:${token}`);
-        if (isBlacklisted) return next(new Error('Token revoked'));
+        decoded = jwt.verify(token, secret);
+      } catch (err) {
+        return next(
+          new Error(err?.name === 'TokenExpiredError' ? 'Token expired' : 'Invalid token'),
+        );
+      }
+      if (!decoded?.userId) return next(new Error('Invalid token structure'));
+
+      // Revoca: chiave JTI (allineata a tokenBlacklist) con fallback legacy per-token.
+      let revoked = false;
+      try {
+        revoked = await isRevoked(decoded.jti);
+        if (!revoked) {
+          const legacyRevoked = await cache.get(`blacklist:${token}`);
+          revoked = Boolean(legacyRevoked);
+        }
       } catch {
         logger.warn('[Socket.IO] Redis check failed during auth');
       }
-
-      const decoded = jwt.verify(token, secret);
-      if (!decoded?.userId) return next(new Error('Invalid token structure'));
+      if (revoked) return next(new Error('Token revoked'));
 
       socket.userId = String(decoded.userId);
       next();

@@ -4,6 +4,8 @@ import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import authService from '../services/auth.service.js';
 import { cache } from '../config/redis.js';
+import { isRevoked } from '../services/tokenBlacklist.js';
+import { hashIp } from '../utils/crypto.js';
 
 /** Estrae il JWT dai cookie httpOnly: priorità 'token', fallback 'access-token' */
 function extractToken(req) {
@@ -62,7 +64,7 @@ export const isAuth = async (req, res, next) => {
       if (err.name !== 'TokenExpiredError') {
         logger.warn('isAuth: invalid token detected', {
           error: err.message,
-          ip: req.ip,
+          ipHash: hashIp(req.ip),
           path: req.path,
         });
         return res.status(401).json({ success: false, message: 'Invalid token' });
@@ -122,6 +124,16 @@ export const isAuth = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: 'Invalid token structure',
+      });
+    }
+
+    // Revoca per JTI: allineata alla chiave realmente scritta da tokenBlacklist.
+    // (Il controllo legacy per-token sopra resta per compatibilità.)
+    if (await isRevoked(decoded.jti)) {
+      return res.status(401).json({
+        success: false,
+        code: ErrorCodes.TOKEN_REVOKED,
+        message: 'Token revoked',
       });
     }
 
