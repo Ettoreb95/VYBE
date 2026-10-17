@@ -96,6 +96,24 @@ export const getDeepHealth = async (req, res) => {
     checks.pythonQueue = { status: 'error', error: err.message };
   }
 
+  try {
+    const { checkAiModerationHealth } = await import('../services/aiModeration.service.js');
+    const ai = await checkAiModerationHealth();
+    // Un servizio AI non disponibile degrada ma non deve rendere unhealthy la piattaforma.
+    const aiStatus = ai.status === 'ok' ? 'ok' : ai.status === 'disabled' ? 'disabled' : 'degraded';
+    checks.aiModeration = {
+      status: aiStatus,
+      mode: ai.mode,
+      latencyMs: ai.latencyMs,
+      circuit: ai.circuit?.state || 'closed',
+      ...(ai.model ? { model: ai.model } : {}),
+      ...(ai.reason ? { reason: ai.reason } : {}),
+    };
+  } catch (err) {
+    logger.warn({ msg: 'AI moderation health check failed', error: err.message });
+    checks.aiModeration = { status: 'degraded', error: err.message };
+  }
+
   const hasError = Object.values(checks).some((c) => c.status === 'error');
   const hasDegraded = Object.values(checks).some((c) => c.status === 'degraded');
   const overallStatus = hasError ? 'error' : hasDegraded ? 'degraded' : 'ok';

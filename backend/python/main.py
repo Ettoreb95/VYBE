@@ -9,6 +9,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from starlette.responses import JSONResponse
 
 from routes.ai_scoring_routes import router as ai_scoring_router
+from routes.moderation_routes import router as moderation_router
 from routes.recommendation_routes import router as recommendation_router
 from routes.shadow_score_routes import router as shadow_score_router
 from routes.translation_routes import router as translation_router
@@ -70,3 +71,4 @@ app.include_router(translation_router)
 app.include_router(recommendation_router)
 app.include_router(ai_scoring_router)
 app.include_router(shadow_score_router)
+app.include_router(moderation_router)

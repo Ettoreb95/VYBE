@@ -40,11 +40,25 @@ export const pythonQueue = redisDisabled
 export const PYTHON_JOB_TYPES = {
   TRANSLATE_THREAD: 'translate_thread',
   UPDATE_USER_LANGUAGE: 'update_user_language',
+  MODERATE_CONTENT: 'moderate_content',
 };
 
 export const enqueuePythonJob = async (jobType, payload, opts = {}) => {
   return pythonQueue.add(jobType, payload, {
     ...opts,
     jobId: opts.jobId || `${jobType}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  });
+};
+
+/**
+ * Accoda l'analisi AI differita di un contenuto (modalità AI_MODERATION_MODE=async).
+ * Il worker aggiorna lo stato del contenuto dopo l'esito.
+ */
+export const enqueueAiModeration = async ({ targetType, targetId, text, imageUrls = [] }) => {
+  return enqueuePythonJob(PYTHON_JOB_TYPES.MODERATE_CONTENT, {
+    targetType,
+    targetId: String(targetId),
+    text,
+    imageUrls,
   });
 };

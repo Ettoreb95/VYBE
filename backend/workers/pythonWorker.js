@@ -2,6 +2,9 @@ import { Worker } from 'bullmq';
 import { redisConnection } from '../config/redis.js';
 import logger from '../utils/logger.js';
 import { PYTHON_JOB_TYPES } from '../queues/pythonQueue.js';
+import Post from '../models/post.model.js';
+import Comment from '../models/comment.model.js';
+import { moderateTextWithAi, moderateImageWithAi } from '../services/aiModeration.service.js';
 
 const { AbortController } = globalThis;
 
@@ -28,6 +31,42 @@ const callPythonSidecar = async (endpoint, payload) => {
   }
 
   return res.json();
+};
+
+/** Riassunto non sensibile del job, per i log di errore. */
+const jobSummary = (job) => ({
+  jobType: job?.name,
+  attempts: job?.attemptsMade,
+  targetType: job?.data?.targetType,
+  targetId: job?.data?.targetId,
+  threadId: job?.data?.threadId,
+});
+
+/**
+ * Applica l'esito della moderazione AI differita al contenuto accodato.
+ * blocked -> resta nascosto in revisione; warn/flag -> pubblicato con flag;
+ * allow -> pubblicato.
+ */
+const applyModerationOutcome = async ({ targetType, targetId, verdicts }) => {
+  const blocked = verdicts.some((verdict) => verdict.blocked);
+  const needsReview = !blocked && verdicts.some((verdict) => verdict.review);
+
+  const update = blocked
+    ? { status: 'hidden_pending_review', moderationFlag: true }
+    : needsReview
+      ? { status: 'published', moderationFlag: true }
+      : { status: 'published' };
+
+  const Model = targetType === 'comment' ? Comment : Post;
+  await Model.findByIdAndUpdate(targetId, { $set: update });
+
+  logger.info('[PythonWorker] Esito moderazione AI applicato', {
+    targetType,
+    targetId,
+    action: blocked ? 'blocked' : needsReview ? 'review' : 'allowed',
+  });
+
+  return { targetType, targetId, action: blocked ? 'blocked' : needsReview ? 'review' : 'allowed' };
 };
 
 export const startPythonWorker = () => {
@@ -58,6 +97,18 @@ export const startPythonWorker = () => {
           return result;
         }
 
+        case PYTHON_JOB_TYPES.MODERATE_CONTENT: {
+          const { targetType, targetId, text, imageUrls } = job.data;
+          const verdicts = [];
+          if (text && String(text).trim().length > 0) {
+            verdicts.push(await moderateTextWithAi(text));
+          }
+          for (const imageUrl of imageUrls || []) {
+            verdicts.push(await moderateImageWithAi(imageUrl));
+          }
+          return applyModerationOutcome({ targetType, targetId, verdicts });
+        }
+
         default:
           logger.warn(`[PythonWorker] Unknown job type: ${job.name}`);
           return null;
@@ -76,9 +127,7 @@ export const startPythonWorker = () => {
   worker.on('failed', (job, err) => {
     logger.error(`[PythonWorker] Job ${job?.id} failed`, {
       error: err.message,
-      jobType: job?.name,
-      attempts: job?.attemptsMade,
-      payload: job?.data,
+      ...jobSummary(job),
     });
   });
 
