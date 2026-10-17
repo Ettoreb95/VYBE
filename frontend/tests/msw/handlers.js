@@ -179,6 +179,11 @@ export const handlers = [
     return HttpResponse.json({ csrfToken: 'test-csrf-token' });
   }),
 
+  // Logout
+  http.post('*/v1/auth/logout', () => {
+    return HttpResponse.json({ success: true, message: 'ok' });
+  }),
+
   // FIX: bookmark/favorites — causa il fallimento del test PostCard
   http.post('http://localhost:5001/api/v1/user/favorites', () => {
     return HttpResponse.json({ success: true, favorited: true });

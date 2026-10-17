@@ -1,16 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Home, Compass, MessageCircle, User, Settings, Bookmark, Hash, Bell } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Home,
+  Compass,
+  MessageCircle,
+  User,
+  Settings,
+  Bookmark,
+  Hash,
+  Bell,
+  LogOut,
+} from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { fetchUnreadCount, selectUnreadCount } from '../../redux/notificationsSlice';
+import { logoutUser, setCurrentUser } from '../../redux/userSlice';
 
 const BottomNav = () => {
   const { currentUser } = useCurrentUser();
   const { t } = useLanguage();
   const dispatch = useDispatch();
   const location = useLocation();
+  const navigate = useNavigate();
   const unreadTotalFromStore = useSelector((s) => s.messages?.unreadTotal || 0);
   const unreadNotifications = useSelector(selectUnreadCount);
   const isDemoMode = import.meta.env.VITE_DEMO === '1';
@@ -73,6 +85,19 @@ const BottomNav = () => {
   const hasFavorites = favoritesTotalFromStore > 0 || localFavoritesCount > 0;
 
   const isActive = (matcher) => matcher(location.pathname);
+
+  const handleLogout = async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      await dispatch(logoutUser()).unwrap();
+    } catch (_err) {
+      void _err;
+    } finally {
+      dispatch(setCurrentUser(null));
+      navigate('/login', { replace: true });
+    }
+  };
 
   if (!currentUser) return null;
 
@@ -142,6 +167,7 @@ const BottomNav = () => {
             const isMessages = item.path === '/messages';
             const isNotifications = item.path === '/notifications';
             const isBookmark = item.path === '/favorites';
+            const isProfile = item.path.startsWith('/profile/');
             // Icona piena quando c'è attività da leggere (messaggi/notifiche) o preferiti salvati.
             const highlight = isMessages
               ? hasUnreadMessages
@@ -150,7 +176,7 @@ const BottomNav = () => {
                 : isBookmark && hasFavorites;
             const badgeCount = isMessages ? unreadTotal : isNotifications ? unreadNotifications : 0;
             return (
-              <li key={item.label} className="flex min-w-0 flex-1">
+              <li key={item.label} className="relative flex min-w-0 flex-1">
                 <Link
                   to={item.path}
                   className={`group flex min-h-[92px] w-full min-w-0 flex-col items-center justify-center gap-3 rounded-[calc(var(--card-radius)-6px)] border px-2 py-4 text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)] ${
@@ -184,6 +210,18 @@ const BottomNav = () => {
                     {item.label}
                   </span>
                 </Link>
+                {isProfile && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    aria-label={t('navbar.logout')}
+                    title={t('navbar.logout')}
+                    data-testid="bottom-nav-logout"
+                    className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-sm)] transition-colors duration-200 hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] max-[430px]:h-6 max-[430px]:w-6"
+                  >
+                    <LogOut size={14} strokeWidth={2.2} />
+                  </button>
+                )}
               </li>
             );
           })}
