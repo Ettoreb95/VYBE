@@ -60,7 +60,11 @@ export const getCsrfToken = async (app) => {
  * @param {object} customData - Dati opzionali per sovrascrivere i defaults
  * @returns {object} { token, rawSetCookie, cookies, userId, userData, csrfToken, username, email }
  */
-export const createUserAndLogin = async (customData = {}) => {
+export const createUserAndLogin = async (customData = {}, options = {}) => {
+  // `options.server` permette di riusare un http.Server condiviso del file di
+  // test, evitando l'app.listen(0) per-request di supertest (vedi isAuth.test.js).
+  const target = options.server || app;
+
   // Suffix casuale a 6 caratteri alfanumerici → garantisce unicità per run
   const suffix = crypto.randomBytes(3).toString('hex'); // es. "a3f91c"
 
@@ -97,10 +101,10 @@ export const createUserAndLogin = async (customData = {}) => {
     password: signupPayload.password,
   };
 
-  const csrf = await getCsrfToken(app);
+  const csrf = await getCsrfToken(target);
 
   // Signup
-  const signupRes = await request(app)
+  const signupRes = await request(target)
     .post('/api/v1/auth/signup')
     .set('x-csrf-token', csrf)
     .set('Cookie', `csrf-token=${csrf}`)
@@ -114,7 +118,7 @@ export const createUserAndLogin = async (customData = {}) => {
   }
 
   // Signin
-  const res = await request(app)
+  const res = await request(target)
     .post('/api/v1/auth/signin')
     .set('x-csrf-token', csrf)
     .set('Cookie', `csrf-token=${csrf}`)

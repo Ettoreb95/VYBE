@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import OffensiveTerm from '../models/offensiveTerm.model.js';
 import { moderateContent, markFalsePositive } from '../services/contentModerator.js';
 import request from 'supertest';
@@ -10,6 +10,23 @@ import { createUserAndLogin, getCsrfToken } from './helpers.js';
 import User from '../models/user.model.js';
 import { detectAIContent } from '../services/aiDetector.js';
 import { getUserTier } from '../services/engagementScore.js';
+
+// Server HTTP condiviso per l'intero file: supertest farebbe app.listen(0) a ogni
+// request, con riuso non deterministico delle porte effimere che nelle run lunghe
+// della suite completa può restituire risposte spurie (404) non generate dall'app.
+// Stessa mitigazione già applicata in isAuth.test.js.
+let httpServer;
+
+beforeAll((done) => {
+  httpServer = app.listen(0, '127.0.0.1', done);
+});
+
+afterAll(async () => {
+  await new Promise((resolve) => {
+    httpServer.close(resolve);
+    httpServer.closeAllConnections?.();
+  });
+});
 
 describe('Content Moderator', () => {
   it('normalizza leet e rileva "h4t3 th1s" con termine "hate"', async () => {
@@ -69,13 +86,16 @@ describe('Admin Moderation Endpoints', () => {
         reportCount: 5,
       },
     ]);
-    const csrf = await getCsrfToken(app);
-    const { token, userId } = await createUserAndLogin({
-      email: 'admin@example.com',
-      username: 'admin_user',
-    });
+    const csrf = await getCsrfToken(httpServer);
+    const { token, userId } = await createUserAndLogin(
+      {
+        email: 'admin@example.com',
+        username: 'admin_user',
+      },
+      { server: httpServer },
+    );
     await User.findByIdAndUpdate(userId, { role: 'admin' });
-    const res = await request(app)
+    const res = await request(httpServer)
       .get('/api/v1/admin/moderation/pending')
       .set('x-csrf-token', csrf)
       .set('Cookie', `${token}; csrf-token=${csrf}`);
