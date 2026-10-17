@@ -155,12 +155,16 @@ export const handlers = [
   http.get('*/v1/notifications', () => {
     return HttpResponse.json({ data: notifications });
   }),
+  http.get('*/v1/notifications/unread-count', () => {
+    const count = notifications.filter((n) => !n.read).length;
+    return HttpResponse.json({ success: true, message: 'ok', data: { count } });
+  }),
   http.patch('*/v1/notifications/:id/read', ({ params }) => {
     const { id } = params;
     notifications = notifications.map((n) => (String(n.id) === String(id) ? { ...n, read: true } : n));
     return HttpResponse.json({ success: true });
   }),
-  http.post('*/v1/notifications/read-all', () => {
+  http.patch('*/v1/notifications/read-all', () => {
     notifications = notifications.map((n) => ({ ...n, read: true }));
     return HttpResponse.json({ success: true });
   }),

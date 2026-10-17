@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { config } from '../services';
 import { logoutUser } from '../redux/userSlice';
 import { useToast } from '../components/ToastProvider';
-import { incrementNotificationCount, setNotificationCount } from '../redux/userSlice';
+import { addNotification } from '../redux/notificationsSlice';
 import { fetchConversations, receiveSocketMessage, clearMessages } from '../redux/messagesSlice';
 import PropTypes from 'prop-types';
 import { useCrypto } from './useCrypto';
@@ -94,7 +94,7 @@ export const SocketProvider = ({ children }) => {
 
         socket.on('newNotification', (notification) => {
           addToast(notification.message || 'Nuova notifica', 'info');
-          dispatch(incrementNotificationCount());
+          dispatch(addNotification(notification));
           showNotificationIfBackground({
             title: 'VYBE',
             body: notification.message || 'Nuova notifica',
@@ -157,14 +157,6 @@ export const SocketProvider = ({ children }) => {
             });
           };
           run();
-        });
-
-        socket.on('notificationRead', (payload) => {
-          if (typeof payload?.count === 'number') {
-            dispatch(setNotificationCount(payload.count));
-          } else {
-            dispatch(setNotificationCount(0));
-          }
         });
 
         socket.on('connect_error', (err) => {

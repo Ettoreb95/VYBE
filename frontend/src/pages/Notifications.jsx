@@ -2,16 +2,13 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { setNotificationCount } from '../redux/userSlice';
 import { useLanguage } from '../contexts/LanguageContext';
-import { useSocket } from '../hooks/useSocket';
 import { useFormatters } from '../hooks/useFormatters';
 import { deleteNotification as deleteNotificationApi } from '../api/notificationsApi';
 import {
   fetchNotifications,
   markAsRead,
   markAllRead,
-  addNotification,
   selectNotifications,
   selectUnreadCount,
 } from '../redux/notificationsSlice';
@@ -22,7 +19,6 @@ const Notifications = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { socket } = useSocket() || {};
   const storeNotifications = useSelector(selectNotifications);
   const storeUnreadCount = useSelector(selectUnreadCount);
   const [localNotifications, setLocalNotifications] = useState([]);
@@ -39,7 +35,7 @@ const Notifications = () => {
     ? localNotifications.filter((n) => !n.read).length
     : storeUnreadCount;
 
-  // Fetch notifications and reset badge on mount
+  // Carica le notifiche reali all'apertura della pagina
   React.useEffect(() => {
     let mounted = true;
     if (isDemoNotifications) {
@@ -67,33 +63,16 @@ const Notifications = () => {
       if (mounted) setLocalNotifications(list);
     } else {
       dispatch(fetchNotifications());
-      dispatch(setNotificationCount(0));
-      if (socket) {
-        socket.emit('notificationRead', { all: true });
-      }
     }
     return () => {
       mounted = false;
     };
-  }, [dispatch, socket, isDemoNotifications]);
+  }, [dispatch, isDemoNotifications]);
 
   React.useEffect(() => {
     if (isDemoNotifications) return;
     setLocalNotifications(storeNotifications);
   }, [storeNotifications, isDemoNotifications]);
-
-  // Live updates via Socket.IO
-  React.useEffect(() => {
-    if (!socket) return;
-    const handler = (notif) => {
-      if (isDemoNotifications) return;
-      dispatch(addNotification(notif));
-    };
-    socket.on('newNotification', handler);
-    return () => {
-      socket.off('newNotification', handler);
-    };
-  }, [socket, dispatch, isDemoNotifications]);
 
   const deleteNotification = async (e, id) => {
     e.stopPropagation();
@@ -124,25 +103,24 @@ const Notifications = () => {
       );
       return;
     }
-    // Mark as read if unread
-    try {
-      if (notification && !notification.read && (notification._id || notification.id)) {
-        dispatch(markAsRead(notification._id || notification.id));
-      }
-    } catch (_err) {
-      void _err;
+    const id = notification._id || notification.id;
+    if (notification && !notification.read && id) {
+      dispatch(markAsRead(id));
     }
 
-    const targetType = notification?.target?.type || notification?.targetType;
-    const targetId = notification?.target?.id || notification?.targetId;
-    if (targetType === 'post' && targetId) {
-      if (location.pathname.startsWith('/preview-')) {
-        navigate(`/preview-thread/${targetId}`);
-      } else {
-        navigate(`/thread/${targetId}`);
-      }
-    } else if (targetType === 'user' && (notification.user || targetId)) {
-      navigate(`/profile/${notification.user || targetId}`);
+    // Il backend usa `type` (like/comment/mention/reply/follow/message) + `ref`/`refModel`.
+    const type = notification?.type;
+    const refId = notification?.ref;
+    const senderName = notification?.sender?.username;
+
+    if (refId && ['like', 'comment', 'mention', 'reply'].includes(type)) {
+      navigate(
+        location.pathname.startsWith('/preview-') ? `/preview-thread/${refId}` : `/thread/${refId}`,
+      );
+    } else if (type === 'follow' && senderName) {
+      navigate(`/profile/${senderName}`);
+    } else if (type === 'message') {
+      navigate('/messages');
     }
   };
 

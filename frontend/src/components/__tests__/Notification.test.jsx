@@ -15,7 +15,7 @@ vi.mock('react-router-dom', async (orig) => {
 
 describe('Notifications - mark read and delete', () => {
   const preloaded = {
-    user: { currentUser: { _id: 'u1', username: 'DemoUser' }, notificationCount: 0 },
+    user: { currentUser: { _id: 'u1', username: 'DemoUser' } },
   };
 
   test('navigates on item click and marks as read via API', async () => {

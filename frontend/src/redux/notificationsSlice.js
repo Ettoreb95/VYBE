@@ -6,8 +6,23 @@ export const fetchNotifications = createAsyncThunk(
   'notifications/fetchNotifications',
   async (_, { rejectWithValue }) => {
     try {
-      const data = await notificationsApi.getNotifications();
-      return Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+      const body = await notificationsApi.getNotifications();
+      // Il backend risponde { data: { notifications, nextCursor, hasMore } }
+      const payload = body?.data?.notifications ?? body?.data ?? body;
+      return Array.isArray(payload) ? payload : [];
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
+    }
+  },
+);
+
+export const fetchUnreadCount = createAsyncThunk(
+  'notifications/fetchUnreadCount',
+  async (_, { rejectWithValue }) => {
+    try {
+      const body = await notificationsApi.getUnreadCount();
+      const count = body?.data?.count;
+      return typeof count === 'number' ? count : 0;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || err.message || 'Errore');
     }
@@ -75,6 +90,10 @@ const notificationsSlice = createSlice({
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+      // fetchUnreadCount
+      .addCase(fetchUnreadCount.fulfilled, (state, action) => {
+        state.unreadCount = action.payload;
       })
       // markAsRead
       .addCase(markAsRead.fulfilled, (state, action) => {

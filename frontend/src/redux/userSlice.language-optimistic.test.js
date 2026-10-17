@@ -10,7 +10,6 @@ describe('userSlice updateUserSettings optimistic merge', () => {
         uiPrefs: { language: 'it', density: 'comfortable', feedLayout: 'card' },
       },
       onlineUsers: [],
-      notificationCount: 0,
       loading: false,
       error: null,
       isInitialized: true,
