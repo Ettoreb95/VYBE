@@ -25,8 +25,6 @@ const PostItem = ({ post }) => {
     title,
     likesCount,
     commentsCount,
-    interactionScore,
-    engagementScore,
     isLikedByMe,
     poll,
     link,
@@ -91,14 +89,6 @@ const PostItem = ({ post }) => {
   // Display counts
   const displayLikesCount = likesCount ?? likes?.length ?? 0;
   const displayCommentsCount = commentsCount ?? comments?.length ?? 0;
-
-  // Determine score to display (support both legacy interactionScore and new engagementScore)
-  const displayScore =
-    interactionScore !== undefined
-      ? interactionScore
-      : typeof engagementScore === 'number'
-        ? parseFloat(engagementScore.toFixed(1))
-        : null;
 
   const categories = [
     { id: 'integrazione', label: t('feed.categories.integrazione') },
@@ -253,32 +243,12 @@ const PostItem = ({ post }) => {
             </span>
           </div>
         </div>
-        {/* Interaction Score Indicator */}
+        {/* Topic badge */}
         <div className="flex items-center gap-2">
           {displayTopic && (
             <span className="bg-[var(--bg-elevated)] px-2.5 py-1 rounded-[var(--radius-full)] text-xs font-medium text-[var(--text-secondary)] border border-[var(--border-subtle)] capitalize">
               {displayTopic}
             </span>
-          )}
-          {displayScore !== null && (
-            <div
-              className="flex items-center gap-1 bg-[var(--accent-soft)]/50 px-2 py-1 rounded-[var(--radius-md)] border border-[var(--accent-soft)]"
-              title={t('feed.interactionScore')}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-3.5 w-3.5 text-[var(--accent)]"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span className="text-xs font-bold text-[var(--accent)]">{displayScore}</span>
-            </div>
           )}
         </div>
       </div>
