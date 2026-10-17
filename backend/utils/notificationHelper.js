@@ -94,7 +94,14 @@ export const createNotification = async (
       return persistAndEmitNotification({ type, senderId, receiverId, refId, refModel });
     }
     try {
-      const { enqueueNotification } = await import('../queues/notificationQueue.js');
+      const { enqueueNotification, notificationQueueDisabled } = await import(
+        '../queues/notificationQueue.js'
+      );
+      // Queue mock (REDIS_DISABLED): nessun worker consumerebbe il job, quindi
+      // l'enqueue "riuscirebbe" senza persistere nulla. Persistiamo direttamente.
+      if (notificationQueueDisabled) {
+        return persistAndEmitNotification({ type, senderId, receiverId, refId, refModel });
+      }
       await enqueueNotification({ type, senderId, receiverId, refId, refModel });
       return null;
     } catch (_err) {
