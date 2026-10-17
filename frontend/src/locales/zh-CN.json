@@ -92,6 +92,15 @@
     "createPost": "发布",
     "visibleInThreads": "在 {{count}} 个帖子中可见",
     "publicGeneral": "公开 - 通用",
+    "manageThreads": "管理帖子",
+    "visibility": {
+      "public": "公开",
+      "publicDesc": "对 VYBE 上的所有人可见",
+      "contacts": "仅我的联系人",
+      "contactsDesc": "仅对关注你或你关注的人可见",
+      "friendsOfFriends": "好友的好友",
+      "friendsOfFriendsDesc": "对你的联系人及其联系人可见"
+    },
     "titleFor": "标题",
     "thinking": "{{username}}，你在想什么？",
     "createPoll": "创建投票",
@@ -127,6 +136,22 @@
     "newPost": "新帖子",
     "placeholder": "你在想什么？",
     "mediaLinkPlaceholder": "在此粘贴链接（YouTube、Vimeo、SoundCloud...）",
+    "noWordLimit": "不限字数",
+    "loadingPreview": "正在加载预览...",
+    "vision": {
+      "sectionTitle": "时间范围",
+      "hint": "你的愿景处于什么时间跨度？",
+      "h6m": "6 个月",
+      "h1y": "1 年",
+      "h3y": "3 年",
+      "h5y": "5 年以上"
+    },
+    "source": {
+      "sectionTitle": "外部来源",
+      "hint": "粘贴来源 URL：来源类型的帖子必填。",
+      "placeholder": "https://...",
+      "error": "发布前请添加来源 URL。"
+    },
     "labelPlaceholder": "标签",
     "like": {
       "one": "{{count}} 赞",
@@ -168,7 +193,6 @@
     "topics": {
       "insight": "Insight"
     },
-    "interactionScore": "互动得分",
     "openDiscussion": "打开讨论",
     "removeFromFavorites": "从收藏中移除",
     "addToFavorites": "加入收藏",
@@ -254,10 +278,10 @@
       "email_invalid": "邮箱格式不正确",
       "password_short": "密码太短（至少 8 位）",
       "password_mismatch": "两次密码不一致",
-      "password_complexity": "密码需包含大写字母和数字",
       "username_min": "用户名太短（至少 3 位）",
       "username_max": "用户名太长（最多 20 位）",
-      "username_pattern": "仅支持字母、数字和下划线"
+      "username_pattern": "仅支持字母、数字和下划线",
+      "password_complexity": "密码需包含大写字母和数字"
     },
     "emailPlaceholder": "you@email.com",
     "forgot": {
@@ -400,7 +424,8 @@
     "noPosts": "暂无帖子",
     "createFirstPost": "发布你的第一条帖子",
     "noThreads": "暂无帖子",
-    "userBlocked": "该用户已被拉黑"
+    "userBlocked": "该用户已被拉黑",
+    "noInteractions": "暂无互动。"
   },
   "explore": {
     "title": "发现",
@@ -447,7 +472,10 @@
     "title": "通知",
     "subtitle": "及时了解你的动态。",
     "markAllRead": "全部标为已读",
-    "unread": "未读",
+    "unread": {
+      "one": "{{count}} 条未读通知",
+      "other": "{{count}} 条未读通知"
+    },
     "empty": "暂无通知",
     "muteAll": "静音所有通知",
     "muteAllDesc": "临时暂停所有通知。",
@@ -472,7 +500,9 @@
       "follow": "关注了你",
       "mention": "提到了你",
       "repost": "转发了你的帖子"
-    }
+    },
+    "mobilePushDesc": "在移动设备上接收通知。",
+    "securityAlertsDesc": "关于账户安全的重要更新。"
   },
   "messages": {
     "title": "消息",
@@ -513,7 +543,8 @@
       "nobody": "无人",
       "requireApproval": "需要审核",
       "allowAlways": "始终允许"
-    }
+    },
+    "tagApprovalDesc": "在标记显示在你的个人资料之前进行审核"
   },
   "uiPreferences": {
     "title": "界面偏好",
@@ -582,7 +613,9 @@
         "followedEmpty": "你还没有关注任何话题。",
         "exploreTopics": "探索话题",
         "noTopics": "暂无话题。"
-      }
+      },
+      "trendingSortAria": "排序热门话题",
+      "view": "打开"
     },
     "items": {
       "tech": {
@@ -664,7 +697,8 @@
     "toast": {
       "removed": "已取消收藏",
       "removeError": "取消收藏时出错"
-    }
+    },
+    "add": "加入收藏"
   },
   "threads": {
     "hideConfirm": "要隐藏这个帖子吗？",
@@ -727,12 +761,52 @@
     }
   },
   "footer": {
+    "copyright": "© {{year}} VYBE Inc.",
     "links": {
       "privacy": "隐私政策",
       "terms": "服务条款",
       "contact": "联系我们"
-    },
-    "copyright": "© {{year}} VYBE Inc."
+    }
+  },
+  "terms": {
+    "pageTitle": "服务条款",
+    "pageMeta": "最后更新：2026年3月",
+    "documentLines": [
+      "H2|**使用条款（摘要）**",
+      "SUB|VYBE 平台",
+      "P|**版本：** 1.0 **生效日期：** 03/03/2026 **最后更新：** 04/03/2026",
+      "SUB|1. 引言与接受",
+      "P|本条款规定了对 VYBE（**平台**、**服务**）的访问与使用规则，以及相关部署[1]。",
+      "P|平台由 **[运营方名称]** 运营，地址：**[地址]**，税/VAT：**[代码]**（**运营方**、**我们**）。",
+      "P|⚠️ **注册并使用 VYBE 即表示你完全接受本条款、隐私政策与 Cookie 政策。** 若不同意任何条款，请立即停止使用服务。",
+      "SUB|2. 定义（简要）",
+      "P|用户：已注册个人。内容：帖子/评论/媒体。账户：登录凭据。动态：内容流。JWT：保存在 httpOnly Cookie 中的认证令牌。",
+      "SUB|3. 账户与安全",
+      "P|注册需年满 **16 岁**（GDPR 第 8 条）[2]，并提供**真实且最新**的信息。",
+      "P|禁止共享凭据、冒充他人、使用未授权的机器人/抓取、转售或转让账户。",
+      "P|⚠️ 如发现异常登录，请及时联系 **[安全邮箱]**。",
+      "SUB|4. 平台使用",
+      "P|你可以发布文字与图片/视频、评论、点赞、关注他人，并接收实时通知（Socket.IO）。",
+      "P|严禁发布违法内容（暴力/恐怖主义/CSAM）、歧视/诽谤、恶意软件、垃圾信息/钓鱼，或未经同意公开第三方个人数据[3]。",
+      "SUB|5. 知识产权",
+      "P|发布内容即授予运营方在平台内展示与提供服务所需的全球、非独占、免版税许可。删除内容后许可终止，但技术备份可能保留 **30 天**。",
+      "P|源代码、设计、标识与数据库归运营方所有；未经授权禁止复制或逆向工程[4]。",
+      "SUB|6. 责任限制",
+      "P|VYBE 按“现状”与“可用性”提供，不保证持续可用或完全无错误。",
+      "P|在法律允许范围内，我们不对第三方内容或间接损失负责；总责任上限为 **€100**。",
+      "SUB|7. 变更与中断",
+      "P|我们可能更新条款；重大变更会在应用内和/或通过邮件通知。通知后 **30 天**继续使用视为接受[6]。",
+      "P|📦 如服务关闭，你可在 60 天内导出数据（JSON/CSV）。",
+      "SUB|8. 赔偿",
+      "P|因你违反条款或发布内容导致的索赔，你同意向运营方进行赔偿。",
+      "SUB|9. 适用法律",
+      "P|本条款受意大利法律管辖；对消费者，管辖法院为消费者居住地法院（Art. 66-bis）[7]。",
+      "SUB|10. 联系方式",
+      "P|支持：[支持邮箱] • 隐私：[EMAIL PRIVACY] • DMCA：[EMAIL DMCA] • 安全：[安全邮箱] • 地址：[街道、邮编、城市]",
+      "SUB|技术附录（简要）",
+      "P|前端: React 18 + Vite • 后端: Node.js + Express • 数据库: MongoDB • 认证: JWT • 实时: Socket.IO • 媒体: Cloudinary • 上传: Multer"
+    ],
+    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
   },
   "rightSidebar": {
     "newsTitle": "VYBE 资讯",
@@ -787,46 +861,6 @@
     "pageTitle": "隐私政策",
     "pageMeta": "最后更新：2026年3月3日",
     "document": "H2|**VYBE 隐私政策**\nP|VYBE（**我们**、**本平台**）致力于保护你的隐私。本隐私政策说明我们如何根据 GDPR（欧盟条例 2016/679）及适用的意大利法律收集、使用、存储并保护个人数据。\nH2|1. 数据控制者\nP|数据控制者为 **VYBE Social Network**。\nP|注册地址：**[FULL ADDRESS]** — VAT/税号：**[VAT]** — Email：**privacy@vybe.social** — PEC：**[PEC ADDRESS]**。\nH2|2. 我们收集的个人数据\nSUB|2.1 你提供的数据\nP|注册信息：用户名、邮箱地址、密码（哈希）。\nP|资料信息：头像、简介以及你选择公开的任何信息。\nP|用户生成内容：帖子、评论、媒体、互动。\nP|社交互动：关注/粉丝列表。\nSUB|2.2 自动收集的数据\nP|技术数据：IP 地址、浏览器类型、操作系统、屏幕分辨率。\nP|使用数据：访问时间、访问页面、会话时长、交互记录。\nP|Cookies 与类似技术：会话标识、偏好设置、认证令牌（存储在 httpOnly Cookies 中的 JWT）。\nP|实时连接数据：通过 Socket.IO 管理的在线/离线状态。\nSUB|2.3 特殊类别数据\nP|除非你自愿发布，否则我们不会故意收集特殊类别的个人数据。\nH2|3. 处理目的与法律依据\nP|我们处理个人数据用于提供服务、用户认证、安全保障、社交功能（关注/点赞/评论）、发送服务通知以及改进平台。\nP|法律依据可能包括合同履行（GDPR 第 6(1)(b) 条）、合法利益（第 6(1)(f) 条）、法律义务（第 6(1)(c) 条）以及必要时的同意（第 6(1)(a) 条）。\nH2|4. 安全措施\nP|我们采取与风险相适应的技术与组织措施，包括密码哈希、JWT 认证、生产环境安全 Cookies、CORS 白名单、输入校验、监控、备份与访问控制。\nH2|5. 数据共享\nP|我们可能在符合 GDPR 的协议下向授权人员与可信处理方共享数据。\nP|示例：**Cloudinary**（媒体托管）、**MongoDB Atlas**（数据库）、**[Hosting Provider]**（基础设施）。\nH2|6. 国际传输\nP|如需将数据传输至 EEA 以外，我们将使用标准合同条款或充分性决定等适当保障。\nH2|7. 数据保留\nP|我们仅在实现目的所需及法律要求的期限内保留数据；期限可能因数据类别而异。\nH2|8. 你的权利\nP|你可以行使访问、更正、删除、限制处理、可携带与反对等权利，并在适用情况下撤回同意。\nP|行使权利请联系 **privacy@vybe.social**。\nH2|9. Cookies\nP|我们使用 Cookies 与类似技术来提供并保护服务。你可以在浏览器设置中管理偏好。\nH2|10. 联系方式\nP|隐私相关请求请联系 **privacy@vybe.social**。"
-  },
-  "terms": {
-    "pageTitle": "服务条款",
-    "pageMeta": "最后更新：2026年3月",
-    "documentLines": [
-      "H2|**使用条款（摘要）**",
-      "SUB|VYBE 平台",
-      "P|**版本：** 1.0 **生效日期：** 03/03/2026 **最后更新：** 04/03/2026",
-      "SUB|1. 引言与接受",
-      "P|本条款规定了对 VYBE（**平台**、**服务**）的访问与使用规则，以及相关部署[1]。",
-      "P|平台由 **[运营方名称]** 运营，地址：**[地址]**，税/VAT：**[代码]**（**运营方**、**我们**）。",
-      "P|⚠️ **注册并使用 VYBE 即表示你完全接受本条款、隐私政策与 Cookie 政策。** 若不同意任何条款，请立即停止使用服务。",
-      "SUB|2. 定义（简要）",
-      "P|用户：已注册个人。内容：帖子/评论/媒体。账户：登录凭据。动态：内容流。JWT：保存在 httpOnly Cookie 中的认证令牌。",
-      "SUB|3. 账户与安全",
-      "P|注册需年满 **16 岁**（GDPR 第 8 条）[2]，并提供**真实且最新**的信息。",
-      "P|禁止共享凭据、冒充他人、使用未授权的机器人/抓取、转售或转让账户。",
-      "P|⚠️ 如发现异常登录，请及时联系 **[安全邮箱]**。",
-      "SUB|4. 平台使用",
-      "P|你可以发布文字与图片/视频、评论、点赞、关注他人，并接收实时通知（Socket.IO）。",
-      "P|严禁发布违法内容（暴力/恐怖主义/CSAM）、歧视/诽谤、恶意软件、垃圾信息/钓鱼，或未经同意公开第三方个人数据[3]。",
-      "SUB|5. 知识产权",
-      "P|发布内容即授予运营方在平台内展示与提供服务所需的全球、非独占、免版税许可。删除内容后许可终止，但技术备份可能保留 **30 天**。",
-      "P|源代码、设计、标识与数据库归运营方所有；未经授权禁止复制或逆向工程[4]。",
-      "SUB|6. 责任限制",
-      "P|VYBE 按“现状”与“可用性”提供，不保证持续可用或完全无错误。",
-      "P|在法律允许范围内，我们不对第三方内容或间接损失负责；总责任上限为 **€100**。",
-      "SUB|7. 变更与中断",
-      "P|我们可能更新条款；重大变更会在应用内和/或通过邮件通知。通知后 **30 天**继续使用视为接受[6]。",
-      "P|📦 如服务关闭，你可在 60 天内导出数据（JSON/CSV）。",
-      "SUB|8. 赔偿",
-      "P|因你违反条款或发布内容导致的索赔，你同意向运营方进行赔偿。",
-      "SUB|9. 适用法律",
-      "P|本条款受意大利法律管辖；对消费者，管辖法院为消费者居住地法院（Art. 66-bis）[7]。",
-      "SUB|10. 联系方式",
-      "P|支持：[支持邮箱] • 隐私：[EMAIL PRIVACY] • DMCA：[EMAIL DMCA] • 安全：[安全邮箱] • 地址：[街道、邮编、城市]",
-      "SUB|技术附录（简要）",
-      "P|前端: React 18 + Vite • 后端: Node.js + Express • 数据库: MongoDB • 认证: JWT • 实时: Socket.IO • 媒体: Cloudinary • 上传: Multer"
-    ],
-    "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
   },
   "nav": {
     "home": "Home",

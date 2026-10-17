@@ -28,6 +28,9 @@ const AUTH_FIELD_STYLE = {
   boxSizing: 'border-box',
 };
 
+// Account di test locale: compilato dal pulsante dev in fondo al form.
+const TEST_ACCOUNT = { email: 'test@vybe.com', password: 'Password123!' };
+
 const PASSWORD_INPUT_STYLE = {
   height: '100%',
   boxSizing: 'border-box',
@@ -315,6 +318,14 @@ const LoginPage = () => {
     );
   };
 
+  const handleFillTestCredentials = () => {
+    setEmail(TEST_ACCOUNT.email);
+    setPassword(TEST_ACCOUNT.password);
+    setErrorMessage('');
+    setResendMessage('');
+    setSubmitStatus('idle');
+  };
+
   return (
     <>
       <div className="space-y-5">
@@ -482,6 +493,14 @@ const LoginPage = () => {
                   className="flex w-full justify-center rounded-[18px] border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-4 py-4 text-sm font-bold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-hover)] hover:shadow-[var(--shadow-hover)]"
                 >
                   {t('auth.guestAccess')}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleFillTestCredentials}
+                  className="mt-3 flex w-full justify-center rounded-[18px] border border-dashed border-[var(--glass-border)] bg-transparent px-4 py-3 text-xs font-medium text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]"
+                >
+                  {t('auth.testCredentials', 'Credenziali di test')}
                 </button>
               </>
             )}

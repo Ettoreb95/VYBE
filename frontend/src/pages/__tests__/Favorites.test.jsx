@@ -69,6 +69,9 @@ const createMockStore = () =>
 describe('Favorites Page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Isola i test: il componente persiste i preferiti in localStorage,
+    // che altrimenti inquinerebbe i test successivi (fallback local su errore API).
+    localStorage.clear();
     // Setup default mock return
     favoritesApi.getFavorites.mockResolvedValue(mockFavorites);
     // Setup default location

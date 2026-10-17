@@ -92,6 +92,15 @@
     "createPost": "Beitrag erstellen",
     "visibleInThreads": "Sichtbar in {{count}} Threads",
     "publicGeneral": "Öffentlich – Allgemein",
+    "manageThreads": "Threads verwalten",
+    "visibility": {
+      "public": "Öffentlich",
+      "publicDesc": "Für alle auf VYBE sichtbar",
+      "contacts": "Nur meine Kontakte",
+      "contactsDesc": "Nur für Personen sichtbar, denen du folgst oder die dir folgen",
+      "friendsOfFriends": "Freunde von Freunden",
+      "friendsOfFriendsDesc": "Sichtbar für deine Kontakte und deren Kontakte"
+    },
     "titleFor": "Titel für",
     "thinking": "Was geht dir durch den Kopf, {{username}}?",
     "createPoll": "Umfrage erstellen",
@@ -127,6 +136,22 @@
     "newPost": "Neuer Beitrag",
     "placeholder": "Was geht dir durch den Kopf?",
     "mediaLinkPlaceholder": "Link hier einfügen (YouTube, Vimeo, SoundCloud...)",
+    "noWordLimit": "Keine Wortbegrenzung",
+    "loadingPreview": "Vorschau wird geladen...",
+    "vision": {
+      "sectionTitle": "Zeithorizont",
+      "hint": "In welcher zeitlichen Entfernung liegt deine Vision?",
+      "h6m": "6 Monate",
+      "h1y": "1 Jahr",
+      "h3y": "3 Jahre",
+      "h5y": "5+ Jahre"
+    },
+    "source": {
+      "sectionTitle": "Externe Quelle",
+      "hint": "Füge die URL der Quelle ein: Sie ist für Beiträge vom Typ Quelle erforderlich.",
+      "placeholder": "https://...",
+      "error": "Füge vor dem Veröffentlichen die URL der Quelle hinzu."
+    },
     "labelPlaceholder": "Bezeichnung",
     "like": {
       "one": "{{count}} Like",
@@ -168,7 +193,6 @@
     "topics": {
       "insight": "Insight"
     },
-    "interactionScore": "Interaktionsscore",
     "openDiscussion": "Diskussion öffnen",
     "removeFromFavorites": "Aus Favoriten entfernen",
     "addToFavorites": "Zu Favoriten hinzufügen",
@@ -254,10 +278,10 @@
       "email_invalid": "Ungültige E-Mail",
       "password_short": "Passwort zu kurz (mind. 8 Zeichen)",
       "password_mismatch": "Passwörter stimmen nicht überein",
-      "password_complexity": "Passwort muss einen Großbuchstaben und eine Zahl enthalten",
       "username_min": "Benutzername zu kurz (mind. 3 Zeichen)",
       "username_max": "Benutzername zu lang (max. 20 Zeichen)",
-      "username_pattern": "Nur Buchstaben, Zahlen und Unterstriche"
+      "username_pattern": "Nur Buchstaben, Zahlen und Unterstriche",
+      "password_complexity": "Passwort muss einen Großbuchstaben und eine Zahl enthalten"
     },
     "emailPlaceholder": "du@email.com",
     "forgot": {
@@ -400,7 +424,8 @@
     "noPosts": "Keine Beiträge vorhanden",
     "createFirstPost": "Erstelle deinen ersten Beitrag",
     "noThreads": "Keine Threads vorhanden",
-    "userBlocked": "Dieser Benutzer ist blockiert"
+    "userBlocked": "Dieser Benutzer ist blockiert",
+    "noInteractions": "Noch keine Interaktionen verfügbar."
   },
   "explore": {
     "title": "Entdecken",
@@ -447,7 +472,10 @@
     "title": "Benachrichtigungen",
     "subtitle": "Bleib über deine Aktivitäten auf dem Laufenden.",
     "markAllRead": "Alle als gelesen markieren",
-    "unread": "Ungelesen",
+    "unread": {
+      "one": "{{count}} ungelesene Benachrichtigung",
+      "other": "{{count}} ungelesene Benachrichtigungen"
+    },
     "empty": "Keine Benachrichtigungen",
     "muteAll": "Alle Benachrichtigungen stummschalten",
     "muteAllDesc": "Alle Benachrichtigungen vorübergehend pausieren.",
@@ -472,7 +500,9 @@
       "follow": "folgt dir jetzt",
       "mention": "hat dich erwähnt",
       "repost": "hat deinen Beitrag repostet"
-    }
+    },
+    "mobilePushDesc": "Erhalte Benachrichtigungen auf deinem Mobilgerät.",
+    "securityAlertsDesc": "Wichtige Updates zur Sicherheit deines Kontos."
   },
   "messages": {
     "title": "Nachrichten",
@@ -513,7 +543,8 @@
       "nobody": "Niemand",
       "requireApproval": "Freigabe erforderlich",
       "allowAlways": "Immer erlauben"
-    }
+    },
+    "tagApprovalDesc": "Überprüfe Tags, bevor sie in deinem Profil erscheinen"
   },
   "uiPreferences": {
     "title": "Oberflächen-Einstellungen",
@@ -582,7 +613,9 @@
         "followedEmpty": "Du folgst noch keinen Themen.",
         "exploreTopics": "Themen entdecken",
         "noTopics": "Keine Themen verfügbar."
-      }
+      },
+      "trendingSortAria": "Trendthemen sortieren",
+      "view": "Öffnen"
     },
     "items": {
       "tech": {
@@ -664,7 +697,8 @@
     "toast": {
       "removed": "Aus Favoriten entfernt",
       "removeError": "Fehler beim Entfernen"
-    }
+    },
+    "add": "Zu Favoriten hinzufügen"
   },
   "threads": {
     "hideConfirm": "Möchtest du diesen Thread ausblenden?",
@@ -727,66 +761,12 @@
     }
   },
   "footer": {
+    "copyright": "© {{year}} VYBE Inc.",
     "links": {
       "privacy": "Datenschutzerklärung",
       "terms": "Nutzungsbedingungen",
       "contact": "Kontakt"
-    },
-    "copyright": "© {{year}} VYBE Inc."
-  },
-  "rightSidebar": {
-    "newsTitle": "VYBE News",
-    "newsSubtitle": "Tritt VYBE bei, um Themen zu folgen, Threads zu speichern und dich mit Menschen zu vernetzen.",
-    "whoToFollowTitle": "Wem folgen"
-  },
-  "languageSettings": {
-    "platformLanguage": "Plattformsprache",
-    "platformLanguageDesc": "Wähle die Sprache, die in der gesamten Oberfläche verwendet wird.",
-    "saving": "Wird gespeichert…",
-    "saveSuccess": "Gespeichert",
-    "saveError": "Speichern nicht möglich. Bitte erneut versuchen."
-  },
-  "offline": {
-    "title": "Du bist offline",
-    "description": "Keine Internetverbindung. Einige Funktionen sind möglicherweise nicht verfügbar.",
-    "backHome": "Zurück zur Startseite",
-    "retry": "Erneut versuchen",
-    "banner": "⚡ Du bist offline — einige Funktionen sind nicht verfügbar"
-  },
-  "notFound": {
-    "title": "Seite nicht gefunden",
-    "description": "Sorry, wir können die Seite nicht finden, die du suchst.",
-    "backHome": "Zurück zur Startseite"
-  },
-  "cookieBanner": {
-    "textBefore": "Wir verwenden technische Cookies, damit der Dienst funktioniert. Siehe unsere",
-    "privacyLink": "Datenschutzerklärung",
-    "textAfter": ".",
-    "decline": "Ablehnen",
-    "accept": "Akzeptieren"
-  },
-  "activityIndicator": {
-    "dnd": "Nicht stören: neuen Thread verfassen",
-    "active": "Aktivität erkannt",
-    "idle": "Inaktiv"
-  },
-  "contact": {
-    "pageTitle": "Kontakt",
-    "subtitle": "Hast du Fragen oder Vorschläge? Wir helfen gerne.",
-    "channelsTitle": "Du erreichst uns über diese Kanäle:",
-    "channels": {
-      "emailLabel": "E-Mail:",
-      "twitterLabel": "Twitter/X:",
-      "addressLabel": "Adresse:",
-      "addressValue": "Via dell'Innovazione 42, 20100 Mailand, Italien"
-    },
-    "supportHoursTitle": "Supportzeiten",
-    "supportHoursBody": "Unser Support-Team ist Montag–Freitag, 9:00–18:00 MEZ verfügbar."
-  },
-  "privacyPolicy": {
-    "pageTitle": "Datenschutzerklärung",
-    "pageMeta": "Zuletzt aktualisiert: 3. März 2026",
-    "document": "H2|**VYBE DATENSCHUTZERKLÄRUNG**\nP|VYBE (**wir**, **uns** oder die **Plattform**) verpflichtet sich, deine Privatsphäre zu schützen. Diese Datenschutzerklärung erläutert, wie wir personenbezogene Daten gemäß der DSGVO (EU-Verordnung 2016/679) und anwendbarem italienischem Recht erheben, nutzen, speichern und schützen.\nH2|1. Verantwortlicher\nP|Der Verantwortliche ist **VYBE Social Network**.\nP|Sitz: **[FULL ADDRESS]** — USt-IdNr./Steuernr.: **[VAT]** — E-Mail: **privacy@vybe.social** — PEC: **[PEC ADDRESS]**.\nH2|2. Welche Daten wir erheben\nSUB|2.1 Von dir bereitgestellte Daten\nP|Registrierungsdaten: Benutzername, E-Mail-Adresse, Passwort (gehasht).\nP|Profildaten: Profilbild, Bio und weitere öffentliche Informationen, die du teilst.\nP|Nutzergenerierte Inhalte: Posts, Kommentare, Medien, Reaktionen.\nP|Soziale Interaktionen: Following-/Follower-Listen.\nSUB|2.2 Automatisch erhobene Daten\nP|Technische Daten: IP-Adresse, Browsertyp, Betriebssystem, Bildschirmauflösung.\nP|Nutzungsdaten: Zugriffszeiten, besuchte Seiten, Sitzungsdauer, Interaktionen.\nP|Cookies und ähnliche Technologien: Sitzungs-IDs, Präferenzen, Authentifizierungs-Tokens (JWT in httpOnly-Cookies).\nP|Realtime-Verbindungsdaten: Online-/Offline-Status über Socket.IO.\nSUB|2.3 Besondere Kategorien\nP|Wir erheben besondere Kategorien personenbezogener Daten nicht absichtlich, es sei denn, du veröffentlichst sie freiwillig.\nH2|3. Zwecke und Rechtsgrundlagen\nP|Wir verarbeiten personenbezogene Daten, um den Dienst bereitzustellen, Nutzer zu authentifizieren, Sicherheit zu gewährleisten, soziale Funktionen (Follow/Like/Kommentare) zu ermöglichen, Service-Mitteilungen zu senden und die Plattform zu verbessern.\nP|Rechtsgrundlagen können Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO), berechtigtes Interesse (Art. 6 Abs. 1 lit. f), rechtliche Verpflichtungen (Art. 6 Abs. 1 lit. c) und Einwilligung (Art. 6 Abs. 1 lit. a) sein.\nH2|4. Sicherheitsmaßnahmen\nP|Wir setzen angemessene technische und organisatorische Maßnahmen ein, u. a. Passwort-Hashing, JWT-Authentifizierung, sichere Cookies in Produktion, CORS-Allowlist, Eingabevalidierung, Monitoring, Backups und Zugriffskontrollen.\nH2|5. Datenweitergabe\nP|Wir können Daten an autorisiertes Personal und vertrauenswürdige Auftragsverarbeiter unter DSGVO-konformen Vereinbarungen weitergeben.\nP|Beispiele: **Cloudinary** (Medienhosting), **MongoDB Atlas** (Datenbank), **[Hosting Provider]** (Infrastruktur).\nH2|6. Internationale Übermittlungen\nP|Bei Übermittlungen außerhalb des EWR nutzen wir geeignete Garantien wie Standardvertragsklauseln oder Angemessenheitsbeschlüsse.\nH2|7. Aufbewahrung\nP|Wir speichern Daten nur so lange, wie es für die genannten Zwecke erforderlich ist und wie gesetzlich vorgeschrieben; Aufbewahrungsfristen können je Datenkategorie variieren.\nH2|8. Deine Rechte\nP|Du kannst Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch ausüben und Einwilligungen jederzeit widerrufen, sofern anwendbar.\nP|Zur Ausübung deiner Rechte kontaktiere **privacy@vybe.social**.\nH2|9. Cookies\nP|Wir verwenden Cookies und ähnliche Technologien, um den Dienst bereitzustellen und zu sichern. Du kannst Präferenzen in den Browser-Einstellungen verwalten.\nH2|10. Kontakt\nP|Für Datenschutzanfragen kontaktiere **privacy@vybe.social**."
+    }
   },
   "terms": {
     "pageTitle": "Nutzungsbedingungen",
@@ -967,6 +947,60 @@
       "P|[NOCH UMZUSETZEN] express-rate-limit auf kritischen Endpunkten"
     ],
     "document": "H2|**TERMS AND CONDITIONS OF USE**\nSUB|VYBE PLATFORM\nP|**Version:** 1.0 **Effective date:** 03/03/2026 **Last updated:** 04/03/2026\nSUB|1. INTRODUCTION AND ACCEPTANCE\nP|These Terms and Conditions of Use (**Terms**) govern access to and use of the VYBE platform (**Platform**, **Service**), accessible via the GitHub repository Ettoreb95/VYBE and related deployments[1].\nP|The Platform is operated by **[OWNER NAME]**, with registered office at **[ADDRESS]**, VAT/Tax ID **[CODE]** (**Owner**, **we**).\nP|⚠️ **By registering and using VYBE, you fully accept these Terms, the Privacy Policy and the Cookie Policy.** If you do not accept even one clause, you must immediately stop using the Service.\nSUB|2. DEFINITIONS\nSUB|Term\nSUB|Definition\nP|User\nP|A natural person registered on the Platform through a personal account\nP|Content\nP|Posts, comments, images, videos, and profile data uploaded by Users\nP|Account\nP|Unique credentials (username, email, password) to access the Service\nP|Feed\nP|An aggregated stream of content visible to Users (global or following)\nP|JWT Token\nP|Encrypted authentication token stored in an httpOnly cookie\nP|Cloudinary\nP|Third-party service for media hosting and management (images/videos)\nP|Socket.IO\nP|WebSocket protocol for realtime communications (notifications, online status)\nH2|**Table 1: Definitions of key terms used in this document**\nSUB|3. REGISTRATION AND ACCOUNT MANAGEMENT\nSUB|3.1 Access Requirements\nP|To register on VYBE you must:\nP|Be at least **16 years old** (minimum age under GDPR Art. 8)[2]\nP|Provide **real, accurate and up-to-date** information\nP|Create a strong password (minimum 8 characters)\nP|Accept the Privacy Policy and Cookie Policy\nSUB|3.2 Account Responsibility\nP|You are **solely responsible** for all activities carried out through your Account. It is **PROHIBITED** to:\nP|Share credentials with third parties\nP|Create fake accounts or impersonate other people/entities\nP|Use bots, automated scripts or unauthorized scraping techniques\nP|Resell, transfer or assign your Account\nP|⚠️ In case of unauthorized or suspicious access, you must notify us immediately at **[SECURITY EMAIL]**.\nSUB|3.3 Suspension and Deletion\nP|We may **suspend or delete** your Account without prior notice in case of:\nH2|**Violation of these Terms**\nP|Fraudulent activities or activities harmful to the Platform\nP|Inactivity for more than **24 consecutive months**\nP|Request by competent authorities\nSUB|4. USE OF THE PLATFORM\nSUB|4.1 Services Offered\nP|VYBE allows you to:\nP|Create and publish posts with text, images and videos\nP|Comment on and like other Users' content\nP|Follow/unfollow profiles\nP|View personalized feeds (global or following)\nP|Receive realtime notifications (via Socket.IO)\nSUB|4.2 Prohibited Conduct\nP|It is **STRICTLY PROHIBITED** to publish or transmit Content that:\nP|Violates third-party rights (copyright, trademarks, privacy)\nP|Is defamatory, obscene, threatening or discriminatory\nP|Promotes violence, terrorism, child sexual abuse material, or illegal activities\nP|Contains viruses, malware or harmful code\nP|Constitutes spam, phishing or scams\nP|Violates GDPR rules (e.g. publishing third-party personal data without consent)[3]\nSUB|4.3 Moderation\nP|We reserve the right (but **not the obligation**) to monitor, edit or remove Content that violates these Terms, without notice. Removal does not preclude legal action.\nSUB|5. INTELLECTUAL PROPERTY\nSUB|5.1 License on Your Content\nP|By publishing Content on VYBE, you grant the Owner a **worldwide, non-exclusive, royalty-free, transferable and sub-licensable license** to:\nP|Use, reproduce, modify and adapt the Content\nP|Distribute it publicly on the Platform\nP|Create derivative works for technical purposes (e.g. image resizing, video transcoding)\nP|📌 This license ends when you permanently delete the Content, except for technical backup copies retained for **30 days**.\nSUB|5.2 Ownership of the Platform\nP|The source code, design, logo, databases and all elements of the Platform are the **exclusive property of the Owner**, protected by:\nP|Copyright (Law 633/1941)\nP|EU copyright rules\nP|Directive 2019/790/EU (Copyright DSM)\nP|Reproduction, distribution or reverse engineering is prohibited without written authorization[4].\nSUB|5.3 Copyright Infringement Reports (DMCA)\nP|If you believe Content infringes your copyright, send a notice to **[DMCA EMAIL]** with:\nP|Identification of the protected work\nP|URL of the disputed Content\nP|Good faith statement\nP|Electronic/digital signature\nSUB|6. LIMITATION OF LIABILITY\nSUB|6.1 Service Provision\nP|VYBE is provided **AS IS** and **AS AVAILABLE**. We **DO NOT** guarantee:\nP|Uninterrupted or error-free operation\nP|24/7 availability (scheduled maintenance may occur)\nP|Absence of bugs, vulnerabilities or data loss\nSUB|6.2 Exclusions\nP|To the extent permitted by applicable law, the Owner is **NOT liable** for:\nP|Content published by third-party Users\nP|Indirect, incidental or consequential damages (e.g. loss of profits, data, reputation)\nP|Unauthorized access to your Account due to negligent credential handling\nP|Malfunctions of third-party services (Cloudinary, MongoDB Atlas, Socket.IO)\nSUB|6.3 Liability Cap\nP|The maximum aggregate liability of the Owner for any claim is limited to **€100 (one hundred euros)**.\nSUB|7. CHANGES AND SERVICE INTERRUPTION\nH2|**7.1 Changes to the Terms**\nP|We may update these Terms at any time. Material changes will be notified through:\nP|An in-app banner visible for 30 days\nP|Email to the registered address\nP|Continued use of the Platform after **30 days** from notice constitutes acceptance of the changes[6].\nSUB|7.2 Service Interruption\nP|We reserve the right to suspend or permanently discontinue VYBE with **90 days' notice** via email notification.\nP|📦 In case of shutdown, you may **export your data** within 60 days (JSON/CSV format).\nSUB|8. INDEMNITY\nP|You agree to indemnify the Owner, its employees, partners and suppliers from any claim, damage, loss, liability, cost (including legal fees) arising from:\nH2|**Your violation of these Terms**\nP|Content you publish that infringes third-party rights\nP|Improper or unlawful use of the Platform\nSUB|9. GOVERNING LAW AND JURISDICTION\nH2|**These Terms are governed by Italian law.**\nSUB|9.1 For Consumer Users\nP|For disputes between consumer Users and the Owner, jurisdiction lies with the **court of the consumer's place of residence/domicile** (Art. 66-bis Consumer Code)[7].\nSUB|9.2 Alternative Dispute Resolution (ADR)\nP|Before going to court, you may attempt **mediation** (Legislative Decree 28/2010) or contact:\nP|**Co.Re.Com** (Regional Communications Committee) of your Region\nP|**EU ODR Platform** for online disputes: https://ec.europa.eu/consumers/odr[8]\nSUB|10. SEVERABILITY AND ENTIRE AGREEMENT\nP|If a clause of these Terms is declared invalid or unenforceable, the remaining clauses remain in full force.\nP|These Terms, together with the Privacy Policy and Cookie Policy, constitute the **entire agreement** between you and the Owner regarding the use of VYBE.\nSUB|11. CONTACTS\nSUB|Type\nSUB|Contact\nP|General\nP|[SUPPORT EMAIL]\nP|Privacy/GDPR/DPO\nP|[PRIVACY EMAIL]\nP|Copyright/DMCA\nP|[DMCA EMAIL]\nP|Security\nP|[SECURITY EMAIL]\nP|Postal address\nP|[STREET, ZIP, CITY]\nP|Table 2: Available contact channels\nSUB|TECHNICAL APPENDIX\nSUB|A. VYBE Technology Stack\nSUB|Component\nSUB|Technology\nSUB|Function\nP|Frontend\nP|React 18 + Vite\nP|SPA user interface\nP|Backend\nP|Node.js 18 + Express 4\nP|RESTful API + WebSocket\nP|Database\nP|MongoDB + Mongoose ODM\nP|Structured data persistence\nP|Authentication\nP|JWT + bcryptjs\nP|httpOnly cookie token (7-day validity)\nP|Realtime\nP|Socket.IO 4\nP|Push notifications, online status\nP|Media Storage\nP|Cloudinary\nP|Image/video hosting (global CDN)\nP|Upload\nP|Multer\nP|multipart/form-data handling\nP|Table 3: Full platform technology stack\nSUB|B. Implemented Security Measures\nSUB|Category\nSUB|Measure\nP|Authentication\nP|bcryptjs password hashing (salt 10 rounds), HS256-signed JWT\nP|Cookies\nP|httpOnly (no JS access), Secure (HTTPS prod), SameSite=None/Lax\nP|CORS\nP|Frontend domain allowlist in CORS_ORIGIN variable\nP|Rate Limiting\nP|[TO BE IMPLEMENTED] express-rate-limit on critical endpoints"
+  },
+  "rightSidebar": {
+    "newsTitle": "VYBE News",
+    "newsSubtitle": "Tritt VYBE bei, um Themen zu folgen, Threads zu speichern und dich mit Menschen zu vernetzen.",
+    "whoToFollowTitle": "Wem folgen"
+  },
+  "languageSettings": {
+    "platformLanguage": "Plattformsprache",
+    "platformLanguageDesc": "Wähle die Sprache, die in der gesamten Oberfläche verwendet wird.",
+    "saving": "Wird gespeichert…",
+    "saveSuccess": "Gespeichert",
+    "saveError": "Speichern nicht möglich. Bitte erneut versuchen."
+  },
+  "offline": {
+    "title": "Du bist offline",
+    "description": "Keine Internetverbindung. Einige Funktionen sind möglicherweise nicht verfügbar.",
+    "backHome": "Zurück zur Startseite",
+    "retry": "Erneut versuchen",
+    "banner": "⚡ Du bist offline — einige Funktionen sind nicht verfügbar"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "description": "Sorry, wir können die Seite nicht finden, die du suchst.",
+    "backHome": "Zurück zur Startseite"
+  },
+  "cookieBanner": {
+    "textBefore": "Wir verwenden technische Cookies, damit der Dienst funktioniert. Siehe unsere",
+    "privacyLink": "Datenschutzerklärung",
+    "textAfter": ".",
+    "decline": "Ablehnen",
+    "accept": "Akzeptieren"
+  },
+  "activityIndicator": {
+    "dnd": "Nicht stören: neuen Thread verfassen",
+    "active": "Aktivität erkannt",
+    "idle": "Inaktiv"
+  },
+  "contact": {
+    "pageTitle": "Kontakt",
+    "subtitle": "Hast du Fragen oder Vorschläge? Wir helfen gerne.",
+    "channelsTitle": "Du erreichst uns über diese Kanäle:",
+    "channels": {
+      "emailLabel": "E-Mail:",
+      "twitterLabel": "Twitter/X:",
+      "addressLabel": "Adresse:",
+      "addressValue": "Via dell'Innovazione 42, 20100 Mailand, Italien"
+    },
+    "supportHoursTitle": "Supportzeiten",
+    "supportHoursBody": "Unser Support-Team ist Montag–Freitag, 9:00–18:00 MEZ verfügbar."
+  },
+  "privacyPolicy": {
+    "pageTitle": "Datenschutzerklärung",
+    "pageMeta": "Zuletzt aktualisiert: 3. März 2026",
+    "document": "H2|**VYBE DATENSCHUTZERKLÄRUNG**\nP|VYBE (**wir**, **uns** oder die **Plattform**) verpflichtet sich, deine Privatsphäre zu schützen. Diese Datenschutzerklärung erläutert, wie wir personenbezogene Daten gemäß der DSGVO (EU-Verordnung 2016/679) und anwendbarem italienischem Recht erheben, nutzen, speichern und schützen.\nH2|1. Verantwortlicher\nP|Der Verantwortliche ist **VYBE Social Network**.\nP|Sitz: **[FULL ADDRESS]** — USt-IdNr./Steuernr.: **[VAT]** — E-Mail: **privacy@vybe.social** — PEC: **[PEC ADDRESS]**.\nH2|2. Welche Daten wir erheben\nSUB|2.1 Von dir bereitgestellte Daten\nP|Registrierungsdaten: Benutzername, E-Mail-Adresse, Passwort (gehasht).\nP|Profildaten: Profilbild, Bio und weitere öffentliche Informationen, die du teilst.\nP|Nutzergenerierte Inhalte: Posts, Kommentare, Medien, Reaktionen.\nP|Soziale Interaktionen: Following-/Follower-Listen.\nSUB|2.2 Automatisch erhobene Daten\nP|Technische Daten: IP-Adresse, Browsertyp, Betriebssystem, Bildschirmauflösung.\nP|Nutzungsdaten: Zugriffszeiten, besuchte Seiten, Sitzungsdauer, Interaktionen.\nP|Cookies und ähnliche Technologien: Sitzungs-IDs, Präferenzen, Authentifizierungs-Tokens (JWT in httpOnly-Cookies).\nP|Realtime-Verbindungsdaten: Online-/Offline-Status über Socket.IO.\nSUB|2.3 Besondere Kategorien\nP|Wir erheben besondere Kategorien personenbezogener Daten nicht absichtlich, es sei denn, du veröffentlichst sie freiwillig.\nH2|3. Zwecke und Rechtsgrundlagen\nP|Wir verarbeiten personenbezogene Daten, um den Dienst bereitzustellen, Nutzer zu authentifizieren, Sicherheit zu gewährleisten, soziale Funktionen (Follow/Like/Kommentare) zu ermöglichen, Service-Mitteilungen zu senden und die Plattform zu verbessern.\nP|Rechtsgrundlagen können Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO), berechtigtes Interesse (Art. 6 Abs. 1 lit. f), rechtliche Verpflichtungen (Art. 6 Abs. 1 lit. c) und Einwilligung (Art. 6 Abs. 1 lit. a) sein.\nH2|4. Sicherheitsmaßnahmen\nP|Wir setzen angemessene technische und organisatorische Maßnahmen ein, u. a. Passwort-Hashing, JWT-Authentifizierung, sichere Cookies in Produktion, CORS-Allowlist, Eingabevalidierung, Monitoring, Backups und Zugriffskontrollen.\nH2|5. Datenweitergabe\nP|Wir können Daten an autorisiertes Personal und vertrauenswürdige Auftragsverarbeiter unter DSGVO-konformen Vereinbarungen weitergeben.\nP|Beispiele: **Cloudinary** (Medienhosting), **MongoDB Atlas** (Datenbank), **[Hosting Provider]** (Infrastruktur).\nH2|6. Internationale Übermittlungen\nP|Bei Übermittlungen außerhalb des EWR nutzen wir geeignete Garantien wie Standardvertragsklauseln oder Angemessenheitsbeschlüsse.\nH2|7. Aufbewahrung\nP|Wir speichern Daten nur so lange, wie es für die genannten Zwecke erforderlich ist und wie gesetzlich vorgeschrieben; Aufbewahrungsfristen können je Datenkategorie variieren.\nH2|8. Deine Rechte\nP|Du kannst Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch ausüben und Einwilligungen jederzeit widerrufen, sofern anwendbar.\nP|Zur Ausübung deiner Rechte kontaktiere **privacy@vybe.social**.\nH2|9. Cookies\nP|Wir verwenden Cookies und ähnliche Technologien, um den Dienst bereitzustellen und zu sichern. Du kannst Präferenzen in den Browser-Einstellungen verwalten.\nH2|10. Kontakt\nP|Für Datenschutzanfragen kontaktiere **privacy@vybe.social**."
   },
   "nav": {
     "home": "Home",

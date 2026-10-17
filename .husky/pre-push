@@ -2,4 +2,5 @@
 . "$(dirname -- "$0")/_/husky.sh"
 set -e
 
-cd backend && npm test -- --ci --passWithNoTests
+(cd backend && npm test -- --ci --passWithNoTests)
+(cd frontend && npx vitest run)

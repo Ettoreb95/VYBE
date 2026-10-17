@@ -193,7 +193,6 @@
     "topics": {
       "insight": "Insight"
     },
-    "interactionScore": "Punteggio interazione",
     "openDiscussion": "Apri discussione",
     "removeFromFavorites": "Rimuovi dai preferiti",
     "addToFavorites": "Aggiungi ai preferiti",
@@ -425,7 +424,8 @@
     "noPosts": "Nessun post da mostrare",
     "createFirstPost": "Crea il tuo primo post",
     "noThreads": "Nessun thread da mostrare",
-    "userBlocked": "Questo utente è bloccato"
+    "userBlocked": "Questo utente è bloccato",
+    "noInteractions": "Nessuna interazione ancora disponibile."
   },
   "explore": {
     "title": "Esplora",
@@ -500,7 +500,9 @@
       "follow": "ha iniziato a seguirti",
       "mention": "ti ha menzionato",
       "repost": "ha ripubblicato il tuo post"
-    }
+    },
+    "mobilePushDesc": "Ricevi notifiche sul tuo dispositivo mobile.",
+    "securityAlertsDesc": "Aggiornamenti importanti sulla sicurezza del tuo account."
   },
   "messages": {
     "title": "Messaggi",
@@ -541,7 +543,8 @@
       "nobody": "Nessuno",
       "requireApproval": "Richiedi approvazione",
       "allowAlways": "Consenti sempre"
-    }
+    },
+    "tagApprovalDesc": "Rivedi i tag prima che compaiano sul tuo profilo"
   },
   "uiPreferences": {
     "title": "Preferenze Interfaccia",
@@ -610,7 +613,9 @@
         "followedEmpty": "Non segui ancora nessun topic.",
         "exploreTopics": "Esplora i topic",
         "noTopics": "Nessun topic disponibile."
-      }
+      },
+      "trendingSortAria": "Ordina i topic in tendenza",
+      "view": "Apri"
     },
     "items": {
       "tech": {
@@ -692,7 +697,8 @@
     "toast": {
       "removed": "Rimosso dai preferiti",
       "removeError": "Errore durante la rimozione"
-    }
+    },
+    "add": "Aggiungi ai preferiti"
   },
   "threads": {
     "hideConfirm": "Vuoi nascondere questa discussione?",

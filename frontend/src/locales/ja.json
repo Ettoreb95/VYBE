@@ -90,21 +90,17 @@
     "noRelevantContent": "おすすめのスレッドが見つかりませんでした。",
     "seenAll": "すべて表示しました",
     "createPost": "投稿する",
-    "pollResultsFilename": "poll",
-    "topics": {
-      "insight": "インサイト"
-    },
     "visibleInThreads": "{{count}} 件のスレッドに表示",
     "publicGeneral": "公開 - 一般",
-    "interactionScore": "エンゲージメントスコア",
-    "openDiscussion": "オープンディスカッション",
-    "removeFromFavorites": "お気に入りから削除",
-    "addToFavorites": "お気に入りに追加",
-    "postOptions": "投稿オプション",
-    "commentCategory": "コメントカテゴリ",
-    "commentPlaceholder": "コメントを書く...",
-    "sendComment": "送信",
-    "noCommentsYet": "まだコメントがありません",
+    "manageThreads": "スレッドを管理",
+    "visibility": {
+      "public": "公開",
+      "publicDesc": "VYBE の全員に表示されます",
+      "contacts": "自分の連絡先のみ",
+      "contactsDesc": "あなたをフォローしている人、またはあなたがフォローしている人だけに表示されます",
+      "friendsOfFriends": "友だちの友だち",
+      "friendsOfFriendsDesc": "あなたの連絡先とその連絡先に表示されます"
+    },
     "titleFor": "タイトル",
     "thinking": "{{username}}さん、今なにしてる？",
     "createPoll": "投票を作成",
@@ -140,6 +136,22 @@
     "newPost": "新規投稿",
     "placeholder": "今なにしてる？",
     "mediaLinkPlaceholder": "リンクを貼り付け（YouTube、Vimeo、SoundCloud...）",
+    "noWordLimit": "文字数制限なし",
+    "loadingPreview": "プレビューを読み込み中...",
+    "vision": {
+      "sectionTitle": "時間軸",
+      "hint": "あなたのビジョンはどのくらい先を描いていますか？",
+      "h6m": "6 か月",
+      "h1y": "1 年",
+      "h3y": "3 年",
+      "h5y": "5 年以上"
+    },
+    "source": {
+      "sectionTitle": "外部ソース",
+      "hint": "ソースの URL を貼り付けてください。ソースタイプの投稿には必須です。",
+      "placeholder": "https://...",
+      "error": "公開する前にソースの URL を入力してください。"
+    },
     "labelPlaceholder": "ラベル",
     "like": {
       "one": "いいね {{count}}",
@@ -176,7 +188,19 @@
       "submit": "投稿",
       "success": "投稿しました！",
       "cancel": "キャンセル"
-    }
+    },
+    "pollResultsFilename": "poll",
+    "topics": {
+      "insight": "インサイト"
+    },
+    "openDiscussion": "オープンディスカッション",
+    "removeFromFavorites": "お気に入りから削除",
+    "addToFavorites": "お気に入りに追加",
+    "postOptions": "投稿オプション",
+    "commentCategory": "コメントカテゴリ",
+    "commentPlaceholder": "コメントを書く...",
+    "sendComment": "送信",
+    "noCommentsYet": "まだコメントがありません"
   },
   "threadModal": {
     "title": "スレッドを選択",
@@ -185,6 +209,8 @@
     "unknownUser": "不明なユーザー"
   },
   "common": {
+    "metaTitle": "VYBE",
+    "metaDescription": "VYBEでつながり、共有し、成長しよう。",
     "save": "保存",
     "cancel": "キャンセル",
     "delete": "削除",
@@ -203,11 +229,6 @@
     "seeAll": "すべて表示",
     "required": "必須",
     "optional": "任意",
-    "views": "閲覧数",
-    "posted_by": "投稿者",
-    "date_format": "{{date}} {{time}}",
-    "metaTitle": "VYBE",
-    "metaDescription": "VYBEでつながり、共有し、成長しよう。",
     "backToTop": "ページ上部へ",
     "online": "オンライン",
     "offline": "オフライン",
@@ -215,7 +236,10 @@
     "thread": "スレッド",
     "terms": "利用規約",
     "cookies": "クッキー",
-    "available": "利用可能"
+    "available": "利用可能",
+    "views": "閲覧数",
+    "posted_by": "投稿者",
+    "date_format": "{{date}} {{time}}"
   },
   "validation": {
     "emailRequired": "メールアドレスは必須です"
@@ -254,12 +278,32 @@
       "email_invalid": "メールアドレスが正しくありません",
       "password_short": "パスワードが短すぎます（8文字以上）",
       "password_mismatch": "パスワードが一致しません",
-      "password_complexity": "大文字と数字を含めてください",
       "username_min": "ユーザー名が短すぎます（3文字以上）",
       "username_max": "ユーザー名が長すぎます（20文字以内）",
-      "username_pattern": "英数字とアンダースコアのみ"
+      "username_pattern": "英数字とアンダースコアのみ",
+      "password_complexity": "大文字と数字を含めてください"
     },
     "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "パスワードを再設定",
+      "instructions": "メールアドレスを入力すると再設定リンクを送信します。",
+      "mode": {
+        "email": "メール",
+        "securityQuestions": "秘密の質問"
+      },
+      "sending": "送信中...",
+      "continue": "続ける",
+      "sendLink": "リンクを送信",
+      "success": "メールを確認してください。",
+      "recoverAccount": "アカウントを復旧",
+      "sqUnavailable": "このアカウントでは秘密の質問による復旧は利用できません。メールでの復旧を使用してください。",
+      "sqExpired": "復旧セッションの有効期限が切れました。もう一度お試しください。",
+      "passwordMismatch": "パスワードが一致しません。",
+      "completeAllAnswers": "すべての質問に回答してください。",
+      "newPasswordLabel": "新しいパスワード",
+      "confirmPasswordLabel": "パスワード（確認）",
+      "errorGeneric": "エラーが発生しました。後でもう一度お試しください。"
+    },
     "securityQuestions": {
       "questions": {
         "birth_city": "生まれた都市はどこですか？",
@@ -269,26 +313,6 @@
         "childhood_nickname": "子どもの頃のあだ名は？",
         "first_job": "最初の仕事は何でしたか？"
       }
-    },
-    "forgot": {
-      "title": "パスワードを再設定",
-      "instructions": "メールアドレスを入力すると再設定リンクを送信します。",
-      "mode": {
-        "email": "メール",
-        "securityQuestions": "秘密の質問"
-      },
-      "continue": "続ける",
-      "recoverAccount": "アカウントを復旧",
-      "sqUnavailable": "このアカウントでは秘密の質問による復旧は利用できません。メールでの復旧を使用してください。",
-      "sqExpired": "復旧セッションの有効期限が切れました。もう一度お試しください。",
-      "passwordMismatch": "パスワードが一致しません。",
-      "completeAllAnswers": "すべての質問に回答してください。",
-      "newPasswordLabel": "新しいパスワード",
-      "confirmPasswordLabel": "パスワード（確認）",
-      "sending": "送信中...",
-      "sendLink": "リンクを送信",
-      "success": "メールを確認してください。",
-      "errorGeneric": "エラーが発生しました。後でもう一度お試しください。"
     }
   },
   "accountSecurity": {
@@ -400,13 +424,14 @@
     "noPosts": "表示できる投稿はありません",
     "createFirstPost": "最初の投稿を作成",
     "noThreads": "表示できるスレッドはありません",
-    "userBlocked": "このユーザーはブロックされています"
+    "userBlocked": "このユーザーはブロックされています",
+    "noInteractions": "まだインタラクションがありません。"
   },
   "explore": {
     "title": "探索",
+    "subtitle": "スレッド、トピック、ユーザーを見つけよう。",
     "trending": "トレンド",
     "suggested": "おすすめ",
-    "subtitle": "スレッド、トピック、ユーザーを見つけよう。",
     "searchPlaceholder": "VYBE を検索",
     "topics": "トピック",
     "people": "ユーザー",
@@ -445,9 +470,13 @@
   },
   "notifications": {
     "title": "通知",
-    "markAllRead": "すべて既読にする",
     "subtitle": "アクティビティを最新の状態に保ちます。",
-    "unread": "未読",
+    "markAllRead": "すべて既読にする",
+    "unread": {
+      "one": "未読の通知 {{count}} 件",
+      "other": "未読の通知 {{count}} 件"
+    },
+    "empty": "通知はありません",
     "muteAll": "すべての通知をミュート",
     "muteAllDesc": "通知を一時的に停止します。",
     "pushTitle": "プッシュ通知",
@@ -465,22 +494,23 @@
     },
     "followRequests": "フォローリクエスト",
     "followedPosts": "フォロー中のユーザーの投稿",
-    "empty": "通知はありません",
     "types": {
       "like": "あなたの投稿にいいねしました",
       "comment": "あなたの投稿にコメントしました",
       "follow": "あなたをフォローしました",
       "mention": "あなたをメンションしました",
       "repost": "あなたの投稿をリポストしました"
-    }
+    },
+    "mobilePushDesc": "モバイル端末で通知を受け取ります。",
+    "securityAlertsDesc": "アカウントのセキュリティに関する重要な更新。"
   },
   "messages": {
     "title": "メッセージ",
     "newMessage": "新規メッセージ",
     "searchConversations": "会話を検索...",
+    "typing": "入力中…",
     "typeMessage": "メッセージを入力...",
     "send": "送信",
-    "typing": "入力中…",
     "empty": "メッセージはありません",
     "noConversationSelected": "会話を選択してください",
     "online": "オンライン",
@@ -513,7 +543,8 @@
       "nobody": "誰も",
       "requireApproval": "承認が必要",
       "allowAlways": "常に許可"
-    }
+    },
+    "tagApprovalDesc": "タグがプロフィールに表示される前に確認します"
   },
   "uiPreferences": {
     "title": "表示設定",
@@ -582,7 +613,9 @@
         "followedEmpty": "まだトピックをフォローしていません。",
         "exploreTopics": "トピックを探す",
         "noTopics": "利用可能なトピックはありません。"
-      }
+      },
+      "trendingSortAria": "トレンドのトピックを並べ替え",
+      "view": "開く"
     },
     "items": {
       "tech": {
@@ -664,7 +697,8 @@
     "toast": {
       "removed": "お気に入りから削除しました",
       "removeError": "削除中にエラーが発生しました"
-    }
+    },
+    "add": "お気に入りに追加"
   },
   "threads": {
     "hideConfirm": "このスレッドを非表示にしますか？",
@@ -727,12 +761,12 @@
     }
   },
   "footer": {
+    "copyright": "© {{year}} VYBE Inc.",
     "links": {
       "privacy": "プライバシーポリシー",
       "terms": "利用規約",
       "contact": "お問い合わせ"
-    },
-    "copyright": "© {{year}} VYBE Inc."
+    }
   },
   "terms": {
     "pageTitle": "利用規約",

@@ -6,6 +6,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import Login from '../Login';
 import { LanguageProvider } from '../../contexts/LanguageContext';
+import * as authApi from '../../api/authApi';
+import { setCurrentUser } from '../../redux/userSlice';
 
 // Mock react-redux hooks
 vi.mock('react-redux', () => ({
@@ -13,10 +15,19 @@ vi.mock('react-redux', () => ({
   useSelector: vi.fn(),
 }));
 
-// Mock actions
+// Mock actions usate da LoginPage
 vi.mock('../../redux/userSlice', () => ({
-  loginUser: vi.fn(),
-  resetAuthStatus: vi.fn(),
+  setCurrentUser: vi.fn((payload) => ({ type: 'user/setCurrentUser', payload })),
+  resetAuthStatus: vi.fn(() => ({ type: 'user/resetAuthStatus' })),
+}));
+
+// Mock del livello API: LoginPage chiama direttamente authApi.login
+vi.mock('../../api/authApi', () => ({
+  login: vi.fn(),
+  getCurrentUser: vi.fn(),
+  verifyLoginOtp: vi.fn(),
+  confirmLogin2FA: vi.fn(),
+  resendLoginOtp: vi.fn(),
 }));
 
 // Mock react-router-dom hooks
@@ -34,6 +45,7 @@ describe('Login Page', () => {
   const mockDispatch = vi.fn();
 
   beforeEach(() => {
+    localStorage.clear();
     useDispatch.mockReturnValue(mockDispatch);
     useSelector.mockReturnValue({
       currentUser: null,
@@ -42,6 +54,8 @@ describe('Login Page', () => {
     });
     mockedNavigate.mockClear();
     mockDispatch.mockClear();
+    setCurrentUser.mockClear();
+    authApi.login.mockReset();
   });
 
   const renderLogin = () => {
@@ -52,6 +66,12 @@ describe('Login Page', () => {
         </LanguageProvider>
       </BrowserRouter>,
     );
+  };
+
+  const submitWithCredentials = async (user, email, password) => {
+    await user.type(screen.getByLabelText(/^email$/i), email);
+    await user.type(screen.getByLabelText(/^password$/i), password);
+    await user.click(screen.getByRole('button', { name: /accedi/i }));
   };
 
   it('renders login form', () => {
@@ -70,31 +90,48 @@ describe('Login Page', () => {
 
     const requiredErrors = await screen.findAllByText(/campo obbligatorio/i);
     expect(requiredErrors.length).toBeGreaterThanOrEqual(1);
+    expect(authApi.login).not.toHaveBeenCalled();
   });
 
-  it('shows error message when authStatus is failed', () => {
-    useSelector.mockReturnValue({
-      currentUser: null,
-      authStatus: 'failed',
-      authError: { message: 'Invalid credentials' },
+  it('shows the backend error message when login fails', async () => {
+    authApi.login.mockRejectedValue({
+      response: { data: { message: 'Credenziali non valide' } },
     });
 
+    const user = userEvent.setup();
     renderLogin();
-    expect(screen.getByText(/invalid credentials/i)).toBeInTheDocument();
+    await submitWithCredentials(user, 'test@example.com', 'wrongpassword');
+
+    expect(await screen.findByText('Credenziali non valide')).toBeInTheDocument();
+    expect(setCurrentUser).not.toHaveBeenCalled();
   });
 
-  it('dispatches loginUser action on valid submission', async () => {
+  it('calls the auth API and dispatches setCurrentUser on valid submission', async () => {
+    authApi.login.mockResolvedValue({ user: { _id: 'u1', username: 'TestUser' } });
+
+    const user = userEvent.setup();
+    renderLogin();
+    await submitWithCredentials(user, 'test@example.com', 'password123');
+
+    await waitFor(() => {
+      expect(authApi.login).toHaveBeenCalledWith({
+        email: 'test@example.com',
+        password: 'password123',
+        rememberMe: false,
+      });
+    });
+    expect(setCurrentUser).toHaveBeenCalledWith({ _id: 'u1', username: 'TestUser' });
+  });
+
+  it('fills the local test account from the dev helper button', async () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText(/^email$/i), 'test@example.com');
-    await user.type(screen.getByLabelText(/^password$/i), 'password123');
+    const fillButton = screen.getByRole('button', { name: /credenziali di test/i });
+    await user.click(fillButton);
 
-    const submitButton = screen.getByRole('button', { name: /accedi/i });
-    await user.click(submitButton);
-
-    await waitFor(() => {
-      expect(mockDispatch).toHaveBeenCalled();
-    });
+    expect(screen.getByLabelText(/^email$/i)).toHaveValue('test@vybe.com');
+    expect(screen.getByLabelText(/^password$/i)).toHaveValue('Password123!');
+    expect(authApi.login).not.toHaveBeenCalled();
   });
 });

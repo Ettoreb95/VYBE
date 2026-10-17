@@ -1,6 +1,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import CreatePost from '../CreatePost';
 import { createPost } from '../../../redux/postSlice';
@@ -48,20 +49,23 @@ describe('CreatePost Component', () => {
 
   test('renders the "New thread" button with icons', () => {
     render(
-      <Provider store={store}>
-        <LanguageProvider>
-          <CreatePost />
-        </LanguageProvider>
-      </Provider>,
+      <MemoryRouter>
+        <Provider store={store}>
+          <LanguageProvider>
+            <CreatePost />
+          </LanguageProvider>
+        </Provider>
+      </MemoryRouter>,
     );
 
     // Check button text
     expect(screen.getByText('Nuovo thread')).toBeInTheDocument();
 
     // Check supporting trigger copy
-    expect(screen.getByText('Composer')).toBeInTheDocument();
-    expect(screen.getByText('Apri un nuovo thread')).toBeInTheDocument();
-    expect(screen.getByText('Insight, media, sondaggi')).toBeInTheDocument();
+    expect(screen.getByText('Nuovo Thread')).toBeInTheDocument();
+    expect(
+      screen.getByText('Condividi un pensiero, una fonte o una direzione.'),
+    ).toBeInTheDocument();
 
     // Check accessibility
     const button = screen.getByRole('button', { name: /crea post/i });
@@ -70,11 +74,13 @@ describe('CreatePost Component', () => {
 
   test('opens modal when clicking the button', () => {
     render(
-      <Provider store={store}>
-        <LanguageProvider>
-          <CreatePost />
-        </LanguageProvider>
-      </Provider>,
+      <MemoryRouter>
+        <Provider store={store}>
+          <LanguageProvider>
+            <CreatePost />
+          </LanguageProvider>
+        </Provider>
+      </MemoryRouter>,
     );
 
     const button = screen.getByRole('button', { name: /crea post/i });
@@ -87,11 +93,13 @@ describe('CreatePost Component', () => {
 
   test('opens modal when clicking inner trigger text', () => {
     render(
-      <Provider store={store}>
-        <LanguageProvider>
-          <CreatePost />
-        </LanguageProvider>
-      </Provider>,
+      <MemoryRouter>
+        <Provider store={store}>
+          <LanguageProvider>
+            <CreatePost />
+          </LanguageProvider>
+        </Provider>
+      </MemoryRouter>,
     );
 
     fireEvent.click(screen.getByText('Nuovo thread'));
@@ -102,11 +110,13 @@ describe('CreatePost Component', () => {
 
   test('updates word count and validates limit', async () => {
     render(
-      <Provider store={store}>
-        <LanguageProvider>
-          <CreatePost />
-        </LanguageProvider>
-      </Provider>,
+      <MemoryRouter>
+        <Provider store={store}>
+          <LanguageProvider>
+            <CreatePost />
+          </LanguageProvider>
+        </Provider>
+      </MemoryRouter>,
     );
 
     // Open modal
@@ -136,11 +146,13 @@ describe('CreatePost Component', () => {
 
   test('submits valid content', async () => {
     render(
-      <Provider store={store}>
-        <LanguageProvider>
-          <CreatePost />
-        </LanguageProvider>
-      </Provider>,
+      <MemoryRouter>
+        <Provider store={store}>
+          <LanguageProvider>
+            <CreatePost />
+          </LanguageProvider>
+        </Provider>
+      </MemoryRouter>,
     );
 
     // Open modal
@@ -160,11 +172,13 @@ describe('CreatePost Component', () => {
 
   test('removes word limit and expands UI when "Thread" topic is selected', () => {
     render(
-      <Provider store={store}>
-        <LanguageProvider>
-          <CreatePost />
-        </LanguageProvider>
-      </Provider>,
+      <MemoryRouter>
+        <Provider store={store}>
+          <LanguageProvider>
+            <CreatePost />
+          </LanguageProvider>
+        </Provider>
+      </MemoryRouter>,
     );
 
     // Open modal

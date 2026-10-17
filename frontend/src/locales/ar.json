@@ -90,21 +90,17 @@
     "noRelevantContent": "لم يتم العثور على مواضيع ذات صلة.",
     "seenAll": "لقد شاهدت كل شيء",
     "createPost": "إنشاء منشور",
-    "pollResultsFilename": "poll",
-    "topics": {
-      "insight": "رؤى"
-    },
     "visibleInThreads": "ظاهر في {{count}} مواضيع",
     "publicGeneral": "عام - عام",
-    "interactionScore": "درجة التفاعل",
-    "openDiscussion": "نقاش مفتوح",
-    "removeFromFavorites": "إزالة من المفضلة",
-    "addToFavorites": "إضافة إلى المفضلة",
-    "postOptions": "خيارات المنشور",
-    "commentCategory": "فئة التعليق",
-    "commentPlaceholder": "اكتب تعليقًا...",
-    "sendComment": "إرسال",
-    "noCommentsYet": "لا توجد تعليقات بعد",
+    "manageThreads": "إدارة المواضيع",
+    "visibility": {
+      "public": "عام",
+      "publicDesc": "مرئي للجميع على VYBE",
+      "contacts": "جهات اتصالي فقط",
+      "contactsDesc": "مرئي فقط للأشخاص الذين يتابعونك أو الذين تتابعهم",
+      "friendsOfFriends": "أصدقاء الأصدقاء",
+      "friendsOfFriendsDesc": "مرئي لجهات اتصالك وجهات اتصالهم"
+    },
     "titleFor": "عنوان لـ",
     "thinking": "بماذا تفكر يا {{username}}؟",
     "createPoll": "إنشاء استطلاع",
@@ -140,6 +136,22 @@
     "newPost": "منشور جديد",
     "placeholder": "بماذا تفكر؟",
     "mediaLinkPlaceholder": "الصق الرابط هنا (YouTube، Vimeo، SoundCloud...)",
+    "noWordLimit": "بدون حد للكلمات",
+    "loadingPreview": "جارٍ تحميل المعاينة...",
+    "vision": {
+      "sectionTitle": "الأفق الزمني",
+      "hint": "إلى أي مدى زمني تتطلع رؤيتك؟",
+      "h6m": "6 أشهر",
+      "h1y": "سنة واحدة",
+      "h3y": "3 سنوات",
+      "h5y": "5 سنوات أو أكثر"
+    },
+    "source": {
+      "sectionTitle": "مصدر خارجي",
+      "hint": "الصق رابط المصدر: فهو مطلوب لمنشورات نوع المصدر.",
+      "placeholder": "https://...",
+      "error": "أضف رابط المصدر قبل النشر."
+    },
     "labelPlaceholder": "تسمية",
     "like": {
       "one": "إعجاب {{count}}",
@@ -176,7 +188,19 @@
       "submit": "نشر",
       "success": "تم نشر المنشور!",
       "cancel": "إلغاء"
-    }
+    },
+    "pollResultsFilename": "poll",
+    "topics": {
+      "insight": "رؤى"
+    },
+    "openDiscussion": "نقاش مفتوح",
+    "removeFromFavorites": "إزالة من المفضلة",
+    "addToFavorites": "إضافة إلى المفضلة",
+    "postOptions": "خيارات المنشور",
+    "commentCategory": "فئة التعليق",
+    "commentPlaceholder": "اكتب تعليقًا...",
+    "sendComment": "إرسال",
+    "noCommentsYet": "لا توجد تعليقات بعد"
   },
   "threadModal": {
     "title": "اختر موضوعًا",
@@ -185,6 +209,8 @@
     "unknownUser": "مستخدم غير معروف"
   },
   "common": {
+    "metaTitle": "VYBE",
+    "metaDescription": "تواصل وشارك وتطوّر مع VYBE.",
     "save": "حفظ",
     "cancel": "إلغاء",
     "delete": "حذف",
@@ -203,11 +229,6 @@
     "seeAll": "عرض الكل",
     "required": "مطلوب",
     "optional": "اختياري",
-    "views": "مشاهدات",
-    "posted_by": "نُشر بواسطة",
-    "date_format": "{{date}} في {{time}}",
-    "metaTitle": "VYBE",
-    "metaDescription": "تواصل وشارك وتطوّر مع VYBE.",
     "backToTop": "العودة إلى الأعلى",
     "online": "متصل",
     "offline": "غير متصل",
@@ -215,7 +236,10 @@
     "thread": "نقاش",
     "terms": "الشروط",
     "cookies": "ملفات تعريف الارتباط",
-    "available": "متاح"
+    "available": "متاح",
+    "views": "مشاهدات",
+    "posted_by": "نُشر بواسطة",
+    "date_format": "{{date}} في {{time}}"
   },
   "validation": {
     "emailRequired": "البريد الإلكتروني مطلوب"
@@ -254,12 +278,32 @@
       "email_invalid": "بريد إلكتروني غير صالح",
       "password_short": "كلمة المرور قصيرة جدًا (الحد الأدنى 8 أحرف)",
       "password_mismatch": "كلمتا المرور غير متطابقتين",
-      "password_complexity": "يجب أن تحتوي كلمة المرور على حرف كبير ورقم",
       "username_min": "اسم المستخدم قصير جدًا (الحد الأدنى 3 أحرف)",
       "username_max": "اسم المستخدم طويل جدًا (الحد الأقصى 20 حرفًا)",
-      "username_pattern": "أحرف وأرقام وشرطة سفلية فقط"
+      "username_pattern": "أحرف وأرقام وشرطة سفلية فقط",
+      "password_complexity": "يجب أن تحتوي كلمة المرور على حرف كبير ورقم"
     },
     "emailPlaceholder": "you@email.com",
+    "forgot": {
+      "title": "استعادة كلمة المرور",
+      "instructions": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.",
+      "mode": {
+        "email": "البريد الإلكتروني",
+        "securityQuestions": "أسئلة الأمان"
+      },
+      "sending": "جارٍ الإرسال...",
+      "continue": "متابعة",
+      "sendLink": "إرسال رابط الاستعادة",
+      "success": "تحقق من بريدك الإلكتروني للحصول على رابط الاستعادة.",
+      "recoverAccount": "استعادة الحساب",
+      "sqUnavailable": "استعادة الحساب عبر أسئلة الأمان غير متاحة لهذا الحساب. استخدم الاستعادة عبر البريد الإلكتروني.",
+      "sqExpired": "انتهت جلسة الاستعادة. يرجى المحاولة مرة أخرى.",
+      "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+      "completeAllAnswers": "يرجى الإجابة على جميع الأسئلة.",
+      "newPasswordLabel": "كلمة مرور جديدة",
+      "confirmPasswordLabel": "تأكيد كلمة المرور",
+      "errorGeneric": "حدث خطأ. حاول مرة أخرى لاحقًا."
+    },
     "securityQuestions": {
       "questions": {
         "birth_city": "في أي مدينة وُلدت؟",
@@ -269,26 +313,6 @@
         "childhood_nickname": "ما لقبك في الطفولة؟",
         "first_job": "ما كانت وظيفتك الأولى؟"
       }
-    },
-    "forgot": {
-      "title": "استعادة كلمة المرور",
-      "instructions": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.",
-      "mode": {
-        "email": "البريد الإلكتروني",
-        "securityQuestions": "أسئلة الأمان"
-      },
-      "continue": "متابعة",
-      "recoverAccount": "استعادة الحساب",
-      "sqUnavailable": "استعادة الحساب عبر أسئلة الأمان غير متاحة لهذا الحساب. استخدم الاستعادة عبر البريد الإلكتروني.",
-      "sqExpired": "انتهت جلسة الاستعادة. يرجى المحاولة مرة أخرى.",
-      "passwordMismatch": "كلمتا المرور غير متطابقتين.",
-      "completeAllAnswers": "يرجى الإجابة على جميع الأسئلة.",
-      "newPasswordLabel": "كلمة مرور جديدة",
-      "confirmPasswordLabel": "تأكيد كلمة المرور",
-      "sending": "جارٍ الإرسال...",
-      "sendLink": "إرسال رابط الاستعادة",
-      "success": "تحقق من بريدك الإلكتروني للحصول على رابط الاستعادة.",
-      "errorGeneric": "حدث خطأ. حاول مرة أخرى لاحقًا."
     }
   },
   "accountSecurity": {
@@ -400,13 +424,14 @@
     "noPosts": "لا توجد منشورات لعرضها",
     "createFirstPost": "أنشئ أول منشور لك",
     "noThreads": "لا توجد نقاشات لعرضها",
-    "userBlocked": "هذا المستخدم محظور"
+    "userBlocked": "هذا المستخدم محظور",
+    "noInteractions": "لا توجد تفاعلات بعد."
   },
   "explore": {
     "title": "استكشاف",
+    "subtitle": "اكتشف النقاشات والمواضيع والأشخاص.",
     "trending": "الأكثر رواجًا",
     "suggested": "مقترح لك",
-    "subtitle": "اكتشف النقاشات والمواضيع والأشخاص.",
     "searchPlaceholder": "ابحث في VYBE",
     "topics": "المواضيع",
     "people": "الأشخاص",
@@ -445,9 +470,13 @@
   },
   "notifications": {
     "title": "الإشعارات",
-    "markAllRead": "تحديد الكل كمقروء",
     "subtitle": "ابقَ على اطلاع بنشاطك.",
-    "unread": "غير مقروء",
+    "markAllRead": "تحديد الكل كمقروء",
+    "unread": {
+      "one": "{{count}} إشعار غير مقروء",
+      "other": "{{count}} إشعارات غير مقروءة"
+    },
+    "empty": "لا توجد إشعارات",
     "muteAll": "كتم كل الإشعارات",
     "muteAllDesc": "إيقاف الإشعارات مؤقتًا.",
     "pushTitle": "إشعارات الدفع",
@@ -465,22 +494,23 @@
     },
     "followRequests": "طلبات المتابعة",
     "followedPosts": "منشورات من تتابعهم",
-    "empty": "لا توجد إشعارات",
     "types": {
       "like": "أعجب بمنشورك",
       "comment": "علّق على منشورك",
       "follow": "بدأ بمتابعتك",
       "mention": "ذكرك",
       "repost": "أعاد نشر منشورك"
-    }
+    },
+    "mobilePushDesc": "تلقَّ الإشعارات على جهازك المحمول.",
+    "securityAlertsDesc": "تحديثات مهمة حول أمان حسابك."
   },
   "messages": {
     "title": "الرسائل",
     "newMessage": "رسالة جديدة",
     "searchConversations": "ابحث في المحادثات...",
+    "typing": "يكتب…",
     "typeMessage": "اكتب رسالة...",
     "send": "إرسال",
-    "typing": "يكتب…",
     "empty": "لا توجد رسائل",
     "noConversationSelected": "اختر محادثة",
     "online": "متصل",
@@ -513,7 +543,8 @@
       "nobody": "لا أحد",
       "requireApproval": "يتطلب موافقة",
       "allowAlways": "السماح دائمًا"
-    }
+    },
+    "tagApprovalDesc": "راجع الإشارات قبل ظهورها في ملفك الشخصي"
   },
   "uiPreferences": {
     "title": "تفضيلات الواجهة",
@@ -582,7 +613,9 @@
         "followedEmpty": "لا تتابع أي موضوع بعد.",
         "exploreTopics": "استكشف المواضيع",
         "noTopics": "لا توجد مواضيع متاحة."
-      }
+      },
+      "trendingSortAria": "ترتيب المواضيع الرائجة",
+      "view": "فتح"
     },
     "items": {
       "tech": {
@@ -664,7 +697,8 @@
     "toast": {
       "removed": "تمت الإزالة من المفضلة",
       "removeError": "حدث خطأ أثناء الإزالة"
-    }
+    },
+    "add": "إضافة إلى المفضلة"
   },
   "threads": {
     "hideConfirm": "هل تريد إخفاء هذا الموضوع؟",
@@ -727,12 +761,12 @@
     }
   },
   "footer": {
+    "copyright": "© {{year}} VYBE Inc.",
     "links": {
       "privacy": "سياسة الخصوصية",
       "terms": "شروط الخدمة",
       "contact": "اتصل بنا"
-    },
-    "copyright": "© {{year}} VYBE Inc."
+    }
   },
   "terms": {
     "pageTitle": "شروط الخدمة",

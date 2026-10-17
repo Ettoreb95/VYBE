@@ -1,4 +1,4 @@
-import { describe, it, expect, jest } from '@jest/globals';
+import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
 import request from 'supertest';
 import { app } from '../app.js';
 import jwt from 'jsonwebtoken';
@@ -9,6 +9,23 @@ import RefreshToken from '../models/RefreshToken.js';
 describe('isAuth middleware', () => {
   const secret = 'test-secret';
   const userId = '507f1f77bcf86cd799439011';
+
+  // Server HTTP condiviso per l'intero file: evita il bind effimero per ogni
+  // richiesta (app.listen(0) chiamato da supertest a ogni request), riducendo il
+  // riuso non deterministico delle porte che può generare errori di parsing HTTP
+  // nelle run lunghe della suite completa. Chiusura deterministica in afterAll.
+  let httpServer;
+
+  beforeAll((done) => {
+    httpServer = app.listen(0, '127.0.0.1', done);
+  });
+
+  afterAll(async () => {
+    await new Promise((resolve) => {
+      httpServer.close(resolve);
+      httpServer.closeAllConnections?.();
+    });
+  });
 
   const makeRes = () => ({
     _status: null,
@@ -26,19 +43,23 @@ describe('isAuth middleware', () => {
 
   it('restituisce 401 senza cookie', async () => {
     process.env.JWT_ACCESS_SECRET = secret;
-    const res = await request(app).get('/api/users/me');
+    const res = await request(httpServer).get('/api/users/me');
     expect(res.status).toBe(401);
   });
 
   it('accetta token valido in cookie access-token', async () => {
     const token = jwt.sign({ userId }, secret, { expiresIn: '1h', jwtid: 'route-jti-1' });
-    const res = await request(app).get('/api/users/me').set('Cookie', `access-token=${token}`);
+    const res = await request(httpServer)
+      .get('/api/users/me')
+      .set('Cookie', `access-token=${token}`);
     expect(res.status).not.toBe(401);
   });
 
   it('rifiuta token expired senza refresh cookie', async () => {
     const token = jwt.sign({ userId }, secret, { expiresIn: '-1s' });
-    const res = await request(app).get('/api/users/me').set('Cookie', `access-token=${token}`);
+    const res = await request(httpServer)
+      .get('/api/users/me')
+      .set('Cookie', `access-token=${token}`);
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('SESSION_EXPIRED');
   });
@@ -60,14 +81,16 @@ describe('isAuth middleware', () => {
       profession: 'dev',
       userAgent: 'jest',
     });
-    const loginRes = await request(app).post('/api/v1/auth/signin').send({ email, password });
+    const loginRes = await request(httpServer)
+      .post('/api/v1/auth/signin')
+      .send({ email, password });
     const setCookies = loginRes.headers['set-cookie'] || [];
     const refreshCookieBefore = setCookies.find((c) => c.startsWith('refresh-token='));
     expect(refreshCookieBefore).toBeDefined();
     const refreshValue = refreshCookieBefore.split(';')[0];
     // Access token scaduto
     const expiredAccess = jwt.sign({ userId: userId }, secret, { expiresIn: '-1s' });
-    const res = await request(app)
+    const res = await request(httpServer)
       .get('/api/users/me')
       .set('Cookie', `access-token=${expiredAccess}; ${refreshValue}`);
     expect(res.status).not.toBe(401);
@@ -172,7 +195,7 @@ describe('isAuth middleware', () => {
 
   it('senza cookie né header ritorna 401 "Authentication token missing"', async () => {
     process.env.JWT_ACCESS_SECRET = secret;
-    const res = await request(app).get('/api/users/me');
+    const res = await request(httpServer).get('/api/users/me');
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('AUTH_MISSING');
     expect(res.body.message).toBe('Authentication token missing');
@@ -180,7 +203,9 @@ describe('isAuth middleware', () => {
 
   it('Authorization Bearer non è accettato (fallback disabilitato)', async () => {
     const token = jwt.sign({ userId }, secret, { expiresIn: '1h' });
-    const res = await request(app).get('/api/users/me').set('Authorization', `Bearer ${token}`);
+    const res = await request(httpServer)
+      .get('/api/users/me')
+      .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('AUTH_MISSING');
   });

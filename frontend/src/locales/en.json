@@ -193,7 +193,6 @@
     "topics": {
       "insight": "Insight"
     },
-    "interactionScore": "Engagement score",
     "openDiscussion": "Open discussion",
     "removeFromFavorites": "Remove from favorites",
     "addToFavorites": "Add to favorites",
@@ -279,10 +278,10 @@
       "email_invalid": "Invalid email",
       "password_short": "Password too short (min 8 chars)",
       "password_mismatch": "Passwords do not match",
-      "password_complexity": "Password must contain an uppercase letter and a number",
       "username_min": "Username too short (min 3 chars)",
       "username_max": "Username too long (max 20 chars)",
-      "username_pattern": "Letters, numbers and underscores only"
+      "username_pattern": "Letters, numbers and underscores only",
+      "password_complexity": "Password must contain an uppercase letter and a number"
     },
     "emailPlaceholder": "you@email.com",
     "forgot": {
@@ -425,7 +424,8 @@
     "noPosts": "No posts to show",
     "createFirstPost": "Create your first post",
     "noThreads": "No threads to show",
-    "userBlocked": "This user is blocked"
+    "userBlocked": "This user is blocked",
+    "noInteractions": "No interactions yet."
   },
   "explore": {
     "title": "Explore",
@@ -500,7 +500,9 @@
       "follow": "started following you",
       "mention": "mentioned you",
       "repost": "reposted your post"
-    }
+    },
+    "mobilePushDesc": "Receive notifications on your mobile device.",
+    "securityAlertsDesc": "Important updates about your account security."
   },
   "messages": {
     "title": "Messages",
@@ -541,7 +543,8 @@
       "nobody": "Nobody",
       "requireApproval": "Require approval",
       "allowAlways": "Always allow"
-    }
+    },
+    "tagApprovalDesc": "Review tags before they appear on your profile"
   },
   "uiPreferences": {
     "title": "Interface Preferences",
@@ -610,7 +613,9 @@
         "followedEmpty": "You don't follow any topics yet.",
         "exploreTopics": "Explore topics",
         "noTopics": "No topics available."
-      }
+      },
+      "trendingSortAria": "Sort trending topics",
+      "view": "Open"
     },
     "items": {
       "tech": {
@@ -692,7 +697,8 @@
     "toast": {
       "removed": "Removed from favorites",
       "removeError": "Error while removing"
-    }
+    },
+    "add": "Add to favorites"
   },
   "threads": {
     "hideConfirm": "Do you want to hide this thread?",

@@ -23,6 +23,7 @@ const swaggerPath = path.resolve(__dirname, 'swagger.yaml');
 const swaggerDocument = YAML.load(fs.readFileSync(swaggerPath, 'utf8'));
 
 import logger from './utils/logger.js';
+import { ErrorCodes } from './utils/errorCodes.js';
 import requestLogger from './middlewares/requestLogger.js';
 import { correlationIdMiddleware } from './middlewares/correlationId.js';
 import { metricsMiddleware, metricsAuth, metricsHandler } from './middlewares/metrics.js';
@@ -401,7 +402,21 @@ app.use(sentryErrorHandler());
 
 // ─── 7. Global Error Handler ──────────────────────────────────────────
 // eslint-disable-next-line no-unused-vars
-app.use((err, req, res, next) => {
+export const globalErrorHandler = (err, req, res, next) => {
+  // Normalizza gli errori Mongoose a 400 Bad Request (shape coerente con AppError)
+  if (err?.name === 'CastError') {
+    err.statusCode = 400;
+    err.status = 'fail';
+    err.code = ErrorCodes.VALIDATION_ERROR;
+    err.message = 'Identificativo non valido';
+    err.isOperational = true;
+  } else if (err?.name === 'ValidationError') {
+    err.statusCode = 400;
+    err.status = 'fail';
+    err.code = ErrorCodes.VALIDATION_ERROR;
+    err.isOperational = true;
+  }
+
   err.statusCode = err.statusCode || 500;
   err.status = err.status || 'error';
 
@@ -461,7 +476,9 @@ app.use((err, req, res, next) => {
   return res
     .status(500)
     .json({ success: false, code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
-});
+};
+
+app.use(globalErrorHandler);
 
 export { app };
 export default app;

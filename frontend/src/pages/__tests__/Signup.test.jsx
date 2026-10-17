@@ -31,7 +31,7 @@ describe('Signup Page - validation and submission', () => {
     );
     await user.type(await screen.findByLabelText(/^nome$/i), 'Mario');
     await user.type(await screen.findByLabelText(/^cognome$/i), 'Rossi');
-    await user.type(await screen.findByLabelText(/data di nascita/i), '1990-01-01');
+    await user.type(await screen.findByLabelText(/data di nascita/i), '01/01/1990');
     await user.selectOptions(await screen.findByLabelText(/sesso/i), 'M');
     const countrySelect = await screen.findByLabelText(/paese|nazione/i);
     await user.selectOptions(countrySelect, countrySelect.querySelectorAll('option')[1].value);
@@ -108,7 +108,7 @@ describe('Signup Page - validation and submission', () => {
     );
     await user.type(await screen.findByLabelText(/^nome$/i), 'Mario');
     await user.type(await screen.findByLabelText(/^cognome$/i), 'Rossi');
-    await user.type(await screen.findByLabelText(/data di nascita/i), '1990-01-01');
+    await user.type(await screen.findByLabelText(/data di nascita/i), '01/01/1990');
     await user.selectOptions(await screen.findByLabelText(/sesso/i), 'M');
     const countrySelect = await screen.findByLabelText(/paese|nazione/i);
     await user.selectOptions(countrySelect, countrySelect.querySelectorAll('option')[1].value);

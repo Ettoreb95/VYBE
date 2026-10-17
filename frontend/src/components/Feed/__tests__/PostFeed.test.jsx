@@ -92,7 +92,7 @@ describe('PostFeed Component', () => {
         </LanguageProvider>
       </MemoryRouter>,
     );
-    expect(screen.getByTestId('feed-pillbar').className).toContain('fixed');
+    expect(screen.getByTestId('feed-pillbar').className).toContain('scrollbar-hide');
     expect(screen.getAllByTestId('post-item')).toHaveLength(2);
     expect(screen.getByText('Post 1')).toBeInTheDocument();
     expect(screen.getByText('Post 2')).toBeInTheDocument();
