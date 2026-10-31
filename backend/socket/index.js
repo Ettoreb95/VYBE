@@ -7,7 +7,7 @@ import redisClient from '../config/redis.js';
 import { isRevoked } from '../services/tokenBlacklist.js';
 import logger from '../utils/logger.js';
 import { wsConnectionsActive } from '../middlewares/metrics.js';
-import { registerPresenceHandlers } from './handlers/presence.js';
+import { registerPresenceHandlers, setPresenceServer } from './handlers/presence.js';
 
 const DEFAULT_CORS_ORIGIN = 'http://localhost:5173,http://localhost:5174';
 const DEFAULT_RETRY_BASE_MS = 1000;
@@ -395,6 +395,50 @@ export async function initSocketServer(httpServer) {
   await setupRedisAdapter(io);
 
   return io;
+}
+
+/**
+ * Emitter standalone per processi che NON ospitano client Socket.IO
+ * (es. il worker BullMQ delle notifiche).
+ *
+ * Crea un'istanza Socket.IO senza server HTTP e vi applica lo stesso adapter
+ * Redis usato dal processo API. In questo modo `io.to(room).emit(...)` pubblica
+ * sul canale Redis dell'adapter e vengono i nodi che ospitano realmente i
+ * socket (il processo API) a consegnare l'evento ai browser connessi.
+ * `getUserSocketIds` funziona cross-process grazie al meccanismo di
+ * request/response dell'adapter.
+ *
+ * Nota: `Server#close()` non è utilizzabile senza server HTTP (dereferenzia
+ * `this.engine`); la chiusura passa da `closeSocketEmitter`.
+ */
+export async function initSocketEmitter() {
+  shuttingDown = false;
+  io = new Server({ serveClient: false });
+  setPresenceServer(io);
+  await setupRedisAdapter(io);
+  return io;
+}
+
+/** Chiude l'emitter standalone e le connessioni pub/sub dell'adapter. */
+export async function closeSocketEmitter() {
+  shuttingDown = true;
+  clearReconnectTimer();
+
+  const instance = io;
+  io = undefined;
+
+  if (instance) {
+    try {
+      // Chiude solo la subscription dell'adapter: `instance.close()` richiede
+      // un server HTTP e solleverebbe TypeError su un emitter standalone.
+      instance.of('/').adapter.close();
+    } catch {}
+    try {
+      instance.removeAllListeners();
+    } catch {}
+  }
+
+  await closeRedisAdapterClients();
 }
 
 export { io as default };

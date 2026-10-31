@@ -105,10 +105,16 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: vybe-backend:${VYBE_IMAGE_TAG:-local}
+    # BACKEND_IMAGE permette al rilascio (deploy.yml) di puntare a un'immagine
+    # immutabile (ghcr.io/<owner>/vybe-backend:sha-<sha>). Se non impostata,
+    # resta il comportamento locale basato su VYBE_IMAGE_TAG.
+    image: ${BACKEND_IMAGE:-vybe-backend:${VYBE_IMAGE_TAG:-local}}
     container_name: vybe-prod-backend
     restart: unless-stopped
-    environment:
+    # Anchor condiviso con il servizio notification-worker: stesse credenziali,
+    # stesso database e stessa coda. Le var sono definite una sola volta per
+    # evitare drift tra processo API e processo worker.
+    environment: &backend-env
       NODE_ENV: production
       PORT: "5001"
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -117,6 +123,9 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD è obbligatoria}
+      # Necessario perché un worker in un processo separato possa consegnare gli
+      # eventi realtime ai browser connessi al processo API (pub/sub Redis).
+      REDIS_SOCKET_ADAPTER: "true"
 
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET è obbligatoria}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET è obbligatoria}
@@ -180,6 +189,41 @@ services:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5001/healthz || exit 1"]
       interval: 30s
       timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ── Worker notifiche BullMQ (processo separato dall'API) ─────────────────
+  # Consuma la coda `notifications`: stesso DB e stessa coda del backend, ma
+  # nessuna porta esposta. La consegna realtime cross-process passa dall'adapter
+  # Redis di Socket.IO (REDIS_SOCKET_ADAPTER=true nell'env condiviso).
+  notification-worker:
+    # Stessa immagine del backend: nessun artefatto aggiuntivo da costruire.
+    image: ${BACKEND_IMAGE:-vybe-backend:${VYBE_IMAGE_TAG:-local}}
+    container_name: vybe-prod-notification-worker
+    restart: unless-stopped
+    # Override del CMD dell'immagine (index.js): l'ENTRYPOINT tini resta.
+    command: ["node", "scripts/notificationWorker.js"]
+    # Allineato a WORKER_SHUTDOWN_TIMEOUT_MS (15s): SIGTERM → arresto ordinato.
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-env
+      WORKER_STARTUP_TIMEOUT_MS: ${WORKER_STARTUP_TIMEOUT_MS:-30000}
+      WORKER_SHUTDOWN_TIMEOUT_MS: ${WORKER_SHUTDOWN_TIMEOUT_MS:-15000}
+    networks:
+      - vybe-internal
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Salute del WORKER (heartbeat + Mongo + Redis), non un ping all'API.
+    healthcheck:
+      test: ["CMD-SHELL", "node scripts/notificationWorkerHealth.js"]
+      interval: 30s
+      timeout: 10s
       retries: 5
       start_period: 60s
     logging:
