@@ -339,9 +339,8 @@ describe('message.service (QA suite)', () => {
     const conversationId = conv.body.data._id;
     const conversationObjectId = new mongoose.Types.ObjectId(String(conversationId));
 
-    const conversation = await Conversation.findById(conversationObjectId).select(
-      'encryptedKey keyVersion',
-    );
+    const conversation =
+      await Conversation.findById(conversationObjectId).select('encryptedKey keyVersion');
     // Crittografia reale: ogni messaggio seedato è cifrato con la conversazione key.
     const conversationKeyHex = decryptConversationKey(
       conversation.encryptedKey,
@@ -413,7 +412,9 @@ describe('message.service (QA suite)', () => {
 
     const list = await getMessagesAs(userA, conversationId);
     expect(list.status).toBe(200);
-    expect(list.body.data.messages.find((m) => String(m._id) === String(messageId))).toBeUndefined();
+    expect(
+      list.body.data.messages.find((m) => String(m._id) === String(messageId)),
+    ).toBeUndefined();
   });
 
   // ─────────────────────────────────────────────────────────────
@@ -429,7 +430,9 @@ describe('message.service (QA suite)', () => {
     });
 
     it('9a. tutti i messaggi concorrenti sono decifrabili', async () => {
-      const results = await Promise.all(TEXTS.map((text) => sendAs(userA, conversationId, { text })));
+      const results = await Promise.all(
+        TEXTS.map((text) => sendAs(userA, conversationId, { text })),
+      );
       expect(results.map((r) => r.status)).toEqual(Array(10).fill(201));
 
       const list = await getMessagesAs(userB, conversationId);
