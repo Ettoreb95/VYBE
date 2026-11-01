@@ -183,7 +183,7 @@ async function boot() {
 
   if (!socketHealth?.adapter?.enabled) {
     fatal(
-      'adapter Redis Socket.IO non abilitato: senza di esso il worker non può consegnare gli eventi realtime ai browser connessi all\'API. Impostare REDIS_SOCKET_ADAPTER=true (o REDIS_URL)',
+      "adapter Redis Socket.IO non abilitato: senza di esso il worker non può consegnare gli eventi realtime ai browser connessi all'API. Impostare REDIS_SOCKET_ADAPTER=true (o REDIS_URL)",
     );
   }
   if (!socketHealth.adapter.connected) {
@@ -221,7 +221,10 @@ async function boot() {
     void writeHeartbeat();
   }, HEARTBEAT_INTERVAL_MS);
 
-  log('info', `pronto pid=${process.pid} queue=notifications adapter=${socketHealth.adapter.status}`);
+  log(
+    'info',
+    `pronto pid=${process.pid} queue=notifications adapter=${socketHealth.adapter.status}`,
+  );
 }
 
 async function shutdown(signal) {
