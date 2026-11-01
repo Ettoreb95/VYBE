@@ -1,0 +1,942 @@
+# VYBE — Matrice Funzionale Core (QA Baseline)
+
+> **Scopo**: inventario riproducibile dei percorsi utente realmente supportati dal codice,
+> come punto di partenza per il collaudo. Documento di ricognizione, **non** una dichiarazione
+> di qualità o di prontezza al rilascio.
+>
+> **Nessuna dichiarazione "production-ready" è espressa o implicita in questo documento.**
+
+- **Data ricognizione**: 2026-10-18
+- **Branch**: `fix/qa-p0-p1`
+- **HEAD**: `4cc9deac77a9126ec0c5f6404c8e7c3e46477c5e`
+- **Working tree**: **sporco** (vedi §1). Vincolo operativo: nessun branch/commit finché non è
+  concordato un consolidamento esplicito.
+- **Metodo**: lettura diretta di route/controller/model frontend+backend e delle configurazioni
+  di test. Nessuna funzionalità è stata inferita o aggiunta: ogni riga cita il file sorgente.
+
+---
+
+## Legenda di stato
+
+| Stato | Significato |
+|---|---|
+| **IMPLEMENTED** | Percorso completo presente (UI + API/socket + persistenza) e raggiungibile. |
+| **INCOMPLETE** | Esiste una parte (es. model o endpoint) ma manca il flusso utente end-to-end. |
+| **NOT PRESENT** | Non esiste alcuna implementazione nel codice. |
+| **DISABLED BY CONFIG** | Implementato ma inattivo con la configurazione corrente / per default. |
+
+---
+
+## 1. Stato Git (verificato)
+
+| Voce | Valore |
+|---|---|
+| Branch corrente | `fix/qa-p0-p1` |
+| HEAD | `4cc9deac77a9126ec0c5f6404c8e7c3e46477c5e` — *"chore: production deployment, health checks, backup and rollback readiness"* |
+| Ahead / Behind vs `origin/HEAD` | `0` avanti / `17` indietro |
+| Stash presenti | `16` |
+| Working tree | **SPORCO** |
+
+**File modificati (tracked, non committati):**
+
+| File | Modifiche | Sprint |
+|---|---|---|
+| `.github/workflows/ci.yml` | gate CI hardening | hardening |
+| `playwright.config.js` | config E2E / cleanup porte | hardening |
+| `backend/tests/rateLimiter.isolated.test.js` | test rate limiter | hardening |
+| `frontend/package-lock.json` | lockfile | dipendenze |
+| `frontend/package.json` | versione react-dom | dipendenze |
+| `backend/services/tokenBlacklist.js` | **fail-closed** su revoca | auth/sessione |
+| `backend/middlewares/isAuth.js` | rimozione chiave legacy morta + 503 controllato | auth/sessione |
+| `backend/middlewares/checkTokenRevocation.js` | 503 vs 500 | auth/sessione |
+| `backend/socket/index.js` | handshake fail-closed | auth/sessione |
+| `backend/tests/middlewares/isAuth.unit.test.js` | test revoca aggiornati + recupero Redis | auth/sessione |
+| `backend/tests/middlewares/checkTokenRevocation.test.js` | test 503 | auth/sessione |
+| `backend/utils/cookie.helper.js` | `SameSite` configurabile (§4) | auth/sessione |
+| `frontend/src/redux/store.js` | reset slice account-scoped al cambio utente | auth/sessione |
+| `backend/utils/sanitizeUser.js` | rimozione estesa dei campi sensibili dal payload utente (§12.2) | auth/sessione |
+| `backend/tests/auth.controllers.test.js` | test di regressione "signup non espone campi interni" (§12.2) | auth/sessione |
+
+**File untracked:**
+
+| File | Natura | Contiene segreti? |
+|---|---|---|
+| `RAPPORTO_DUE_DILIGENCE_VYBE.pdf` | Report DD (sessione precedente) | No (scansione `strings` già eseguita) |
+| `REPORT_FIX.md` | Report di fix QA | Da rivalidare prima del commit |
+| `TEST_REPORT_BACKEND.md` | Report test backend | No (conteggi) |
+| `TEST_REPORT_E2E.md` | Report test E2E | **Sì: credenziali di test in chiaro** (righe ~177/179) — non segreti di produzione, ma da dichiarare/redigere prima del versionamento |
+| `scripts/frontend-runtime-smoke.mjs` | Smoke test runtime frontend | No |
+| `docs/qa/` | questa matrice | No |
+| `e2e/auth-signup-flow.spec.js` | E2E percorso registrazione (nuovo) | No (email sintetiche) |
+| `frontend/src/redux/store.switch-user.test.js` | test reset slice al cambio utente | No |
+| `frontend/src/redux/userSlice.bootstrap.test.js` | test bootstrap `/me` | No |
+
+> **Azione imposta (task 4)**: Il working tree è sporco → **stop**. Non creare branch e non
+> committare. Vedi §8 per la proposta di consolidamento.
+
+---
+
+## 2. Preparazione ambienti (isolamento QA)
+
+### 2.1 Variabili e flag rilevanti (solo nomi, nessun valore)
+
+| Variabile | Ruolo | Note di collaudo |
+|---|---|---|
+| `NODE_ENV` | Ambiente backend | `test` disattiva CAPTCHA e abilita mock Redis |
+| `MONGO_URI` | Database | **Deve puntare a un DB dedicato per run** |
+| `REDIS_DISABLED` | Spegne Redis/queue | `true` in unit test |
+| `DISABLE_RATE_LIMIT` | Disattiva rate limit | **Ignorato in production** ([rateLimiter.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/middlewares/rateLimiter.js)) |
+| `DISABLE_CAPTCHA` | Salta Turnstile | Solo dev/test |
+| `DISABLE_SIGNUP_GUARD` | Salta guardie signup | Solo dev/test |
+| `DISABLE_EMAIL_DELIVERABILITY` | Salta check email | Solo dev/test |
+| `TURNSTILE_SECRET_KEY` | CAPTCHA Cloudflare | Attivo **solo se valorizzata** ([signupGuard.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/middlewares/signupGuard.js)) |
+| `TOPIC_ACCESS_TEST_BYPASS` | Bypassa accesso topic | **Solo profilo `core`** di Playwright |
+| `MASTER_ENCRYPTION_KEY` | Chiave crypto | Non toccare (crypto in standby) |
+| `AI_MODERATION_MODE` | Moderazione AI | `strict` in prod, `disabled` in dev/test |
+| `FEED_CACHE_ENABLED` | Cache feed | Default `true` |
+| `FEATURE_FLAGS_DEFAULT_TRUE` | Flag locali | Fallback se `UNLEASH_URL` assente |
+
+### 2.2 Profili di collaudo
+
+| Profilo | NODE_ENV | Bypass attivi | Uso |
+|---|---|---|---|
+| **Unit/Integration** | `test` | mock Redis, CAPTCHA, guardie | Solo unit/integration (mock ammessi) |
+| **E2E `core`** (Playwright :5173/:5001) | `test` | `TOPIC_ACCESS_TEST_BYPASS=true`, `DISABLE_RATE_LIMIT=true`, `REDIS_DISABLED=true` | Regressione funzionale |
+| **E2E `security`** (Playwright :5174/:5002) | `development` | **anti-bot ATTIVI** | Anti-bot / guardie |
+| **Collaudo production-like** (definizione, §9) | `production`-like | **nessun bypass** | Verifica finale |
+
+---
+
+## 3. Inventario funzionale core
+
+### A. Registrazione, Login e Account
+
+| # | Funzionalità | Percorso UI | Endpoint / Socket.IO | Prerequisiti | Test esistenti | Gap | Stato |
+|---|---|---|---|---|---|---|---|
+| A1 | Registrazione | `/signup` | `POST /api/v1/auth/signup` (`/register` alias) | Email valida, CAPTCHA (se configurato) | `signup-antibot.spec.js`, `signupGuard.test.js` | — | IMPLEMENTED |
+| A2 | Verifica email | `/verify-email`, `/confirm-*` | `POST /api/v1/auth/verify-email`, `/resend-verification`, `/confirm` | Token email | `auth.spec.js` | — | IMPLEMENTED |
+| A3 | Login | `/login` | `POST /api/v1/auth/signin` | Account attivo | `auth.spec.js`, `global-setup.js` | — | IMPLEMENTED |
+| A4 | OTP login | `/login` | `POST /api/v1/auth/verify-otp`, `/resend-otp` | — | `auth.spec.js` | — | IMPLEMENTED |
+| A5 | Logout | UI menù utente | `POST`/`DELETE /api/v1/auth/logout` | Sessione | `logout.spec.js` | — | IMPLEMENTED |
+| A6 | Refresh sessione | trasparente (axios) | `POST /api/v1/auth/refresh-token` | Cookie refresh | — | — | IMPLEMENTED |
+| A7 | Logout globale (tutti i device) | `/settings` | `POST /api/v1/auth/logout-all-devices` | Sessione | — | — | IMPLEMENTED |
+| A8 | Recupero password | `/login` → reset | `POST /api/v1/auth/forgot-password`, `/resend-reset`, `/reset-password` | Email | — | — | IMPLEMENTED |
+| A9 | Recupero via domande sicurezza | — | `POST /api/v1/auth/recovery/security-questions/challenge`, `/reset` | Domande configurate | — | Nessun entry-point UI verificato | INCOMPLETE |
+| A10 | 2FA (email + TOTP) | `/settings` | `POST /api/v1/auth/2fa/*` (`enable`,`disable-email`,`setup`,`verify`,`disable`,`confirm`) | — | `tests/auth/twoFactor.test.js` | — | IMPLEMENTED |
+| A11 | Blocco account | — | `POST /api/v1/auth/lock-account` | — | — | Endpoint presente, flusso UI non verificato | INCOMPLETE |
+| A12 | Profilo (edit) | `/settings`, `/profile/:username` | `GET /api/v1/users/*` | Sessione | `profile.spec.js` | — | IMPLEMENTED |
+| A13 | CSRF token | trasparente | `GET /api/v1/auth/csrf-token` | — | — | — | IMPLEMENTED |
+
+### B. Pubblicazioni (tipi realmente implementati)
+
+Origine: tipi UI in [CreatePost.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/components/Feed/CreatePost.jsx) (`topic` selector) e schema [post.model.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/models/post.model.js).
+
+| # | Tipo pubblicazione | Percorso UI | Endpoint / Socket.IO | Prerequisiti | Test esistenti | Gap | Stato |
+|---|---|---|---|---|---|---|---|
+| B1 | Post testuale (`insight`) | Feed → Crea → testo | `POST /api/v1/posts/create` | Auth | `posts.spec.js`, `test:posts` | — | IMPLEMENTED |
+| B2 | Post media — immagine | Crea → allega file | `POST /api/v1/posts/create` (+ queue upload) | Auth, Cloudinary | `posts.spec.js` | — | IMPLEMENTED |
+| B3 | Post media — video | idem | idem | idem | — | — | IMPLEMENTED |
+| B4 | Post media — audio/file | idem (`mediaGallery[].type` = `audio`/`file`) | idem | idem | — | — | IMPLEMENTED |
+| B5 | Galleria multi-file | Crea → più file | `POST /api/v1/posts/create` | Max 10 file / 50 MB (limite frontend) | — | — | IMPLEMENTED |
+| B6 | Poll — testo (`text`) | Crea → categoria `domanda` | `POST /api/v1/posts/create`, `POST /api/v1/posts/:id/poll/vote` | Auth | — | — | IMPLEMENTED |
+| B7 | Poll — scelta multipla (`multiple`) | idem | idem | Auth | — | — | IMPLEMENTED |
+| B8 | Poll — scala (`scale`) | idem | idem | Auth | — | — | IMPLEMENTED |
+| B9 | Export poll | Thread detail | `GET /api/v1/posts/:id/poll/export` | Auth | — | — | IMPLEMENTED |
+| B10 | Post con link (`fonte`) | Crea → categoria `fonte` | `POST /api/v1/posts/preview-link` | Auth | — | SSRF risk noto ([urlMetadata.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/utils/urlMetadata.js)) | IMPLEMENTED |
+| B11 | Post `integrazione` | Crea → categoria `integrazione` | `POST /api/v1/posts/create` (`integrationSourcePost`) | Post sorgente | — | — | IMPLEMENTED |
+| B12 | Post `visione` (orizzonte) | Crea → categoria `visione` | `POST /api/v1/posts/create` (`visionHorizon`) | — | — | — | IMPLEMENTED |
+| B13 | Post `thread` (multi-topic) | Crea → categoria `thread` | `POST /api/v1/posts/create` (`targetThreads`) | Thread esistenti | `ThreadSelectionModal` | — | IMPLEMENTED |
+| B14 | Visibilità post | Crea → selettore visibilità | campo `visibility` (`public`/`contacts`/`friends_of_friends`) | — | `visibility.spec.js` | — | IMPLEMENTED |
+| B15 | Dichiarazione contenuto AI | Crea | `aiDeclaration` nel body | — | — | — | IMPLEMENTED |
+| B16 | Stories | — | model `story.model.js` | — | — | Nessun controller/route/UI | INCOMPLETE |
+| B17 | Gruppi | — | model `group.model.js` | — | — | Nessun controller/route/UI | INCOMPLETE |
+| B18 | VYBE (core entity) | — | model `vybe.model.js` | — | — | Nessun controller/route/UI | INCOMPLETE |
+
+### C. Interazioni
+
+| # | Interazione | Percorso UI | Endpoint / Socket.IO | Prerequisiti | Test esistenti | Gap | Stato |
+|---|---|---|---|---|---|---|---|
+| C1 | Like post | Feed / Thread detail | `PUT /api/v1/posts/:id/like` | Auth | `tests/models/like.model.unit.test.js` | — | IMPLEMENTED |
+| C2 | Lista like post | Thread detail | `GET /api/v1/posts/:id/likes` | Auth | — | — | IMPLEMENTED |
+| C3 | Commento | Thread detail (box sticky) e `PostItem` | `POST /api/v1/comments/create`, `GET /api/v1/comments/:postId` | Auth | `comments.spec.js` (2/2) | — | IMPLEMENTED |
+| C4 | Edit commento | `CommentItem` (profilo/discussioni) | `PUT /api/v1/comments` | Proprietario | `comments.test.js` (autore 200 / non-autore 403) | — | IMPLEMENTED |
+| C5 | Delete commento | `CommentItem` (profilo/discussioni) | `DELETE /api/v1/comments/:commentId` | Proprietario | `comments.test.js` (autore 200 / non-autore 403), `comments.spec.js` | — | IMPLEMENTED |
+| C6 | Like commento | Thread detail | `PUT /api/v1/comments/:commentId/like` | Auth | — | — | IMPLEMENTED |
+| C7 | Follow / Unfollow | Profilo utente | `POST /api/v1/users/:id/follow`, `.../unfollow` | Auth | `profile.spec.js` | — | IMPLEMENTED |
+| C8 | Preferiti / Bookmark | `/favorites` | `GET`/`POST`/`DELETE /api/v1/users/favorites` | Auth | — | — | IMPLEMENTED |
+| C9 | Blocco utente | Profilo / Settings | `POST /api/v1/users/:id/block`, `.../unblock` | Auth | — | — | IMPLEMENTED |
+| C10 | Mute utente | Profilo / Settings | `POST /api/v1/users/:id/mute`, `.../unmute` | Auth | — | — | IMPLEMENTED |
+| C11 | Share / Ispira | Feed / Thread | `POST`/`DELETE /api/v1/posts/:id/share`, model `ispira.model.js` | Auth | — | — | IMPLEMENTED |
+| C12 | Report contenuto | Post / Comment | `POST /api/v1/posts/report`, `/api/v1/moderation/*` | Auth | — | — | IMPLEMENTED |
+| C13 | Reaction / emoji | — | — | — | — | — | NOT PRESENT |
+| C14 | Dislike / Downvote | — | — | — | — | — | NOT PRESENT |
+| C15 | Reply annidate (thread di commenti) | — | — | — | — | Solo commenti flat | NOT PRESENT |
+| C16 | Hashtag auto-extraction | — | — | — | — | — | NOT PRESENT |
+| C17 | Quote / Repost con testo | — | Share presente senza testo aggiuntivo | — | — | — | INCOMPLETE |
+
+### D. Chat (messaggistica E2E cifrata)
+
+> **Crypto in standby**: non modificare algoritmo, derivazione chiavi, ratchet, formato messaggi o chiavi.
+
+| # | Funzionalità | Percorso UI | Endpoint / Socket.IO | Prerequisiti | Test esistenti | Gap | Stato |
+|---|---|---|---|---|---|---|---|
+| D1 | Lista conversazioni | `/messages` | `GET /api/v1/messages/conversations` | Auth, E2E init | `messages.spec.js` | — | IMPLEMENTED |
+| D2 | Apri/crea conversazione | `/messages` | `POST /api/v1/messages/conversations/:userId` | Auth | `messages.spec.js` | — | IMPLEMENTED |
+| D3 | Init chiavi E2E | trasparente | `POST /api/v1/conversations/:id/init-e2e` | Crypto ready | `messages.spec.js` | — | IMPLEMENTED |
+| D4 | Invio messaggio (realtime) | `/messages` | Socket `sendMessage` (C→S), `sendMessage` (S→C) | Auth, peer autorizzato | `security.socket.test.js` | — | IMPLEMENTED |
+| D5 | Upload allegato cifrato | `/messages` | `POST /api/v1/messages/upload-encrypted` | Crypto ready | — | — | IMPLEMENTED |
+| D6 | Storico messaggi | `/messages` | `GET /api/v1/messages/:conversationId`, `POST` (send REST) | Auth | `messages.spec.js` | — | IMPLEMENTED |
+| D7 | Cancella messaggio | `/messages` | `DELETE /api/v1/messages/:conversationId/:messageId` | Proprietario | — | — | IMPLEMENTED |
+| D8 | Segna conversazione letta | `/messages` | `PUT /api/v1/messages/:conversationId/read` | Auth | — | — | IMPLEMENTED |
+| D9 | Typing indicator | `/messages` | Socket `typing` / `stopTyping` (C→S + S→C) | Peer autorizzato | — | — | IMPLEMENTED |
+| D10 | Read receipt realtime | `/messages` | S: `messageRead`; C emette `readMessages` / ascolta `messagesRead` | — | — | **Mismatch nomi evento C↔S da validare a runtime** | INCOMPLETE |
+| D11 | Presenza online | avatar/lista | Socket `getOnlineUsers` (S→C) | Auth | — | — | IMPLEMENTED |
+| D12 | Rate limit eventi socket | — | 60 eventi / 10 s per socket | — | `security.socket.test.js` | — | IMPLEMENTED |
+| D13 | Autorizzazione peer socket | — | `isPeerAuthorized` (IDOR guard) | Conversazione esistente | `security.socket.test.js` | — | IMPLEMENTED |
+
+### E. Notifiche
+
+Tipi supportati (enum in [notification.model.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/models/notification.model.js)):
+`like`, `comment`, `follow`, `mention`, `message`, `reply`.
+
+| # | Funzionalità | Percorso UI | Endpoint / Socket.IO | Prerequisiti | Test esistenti | Gap | Stato |
+|---|---|---|---|---|---|---|---|
+| E1 | Lista notifiche | `/notifications` | `GET /api/v1/notifications/` | Auth | `notifications.spec.js` | — | IMPLEMENTED |
+| E2 | Contatore non lette | badge | `GET /api/v1/notifications/unread-count` | Auth | `notifications.spec.js` | — | IMPLEMENTED |
+| E3 | Notifica realtime | toast/badge | Socket `newNotification` (S→C) | Auth | — | — | IMPLEMENTED |
+| E4 | Segna singola letta | `/notifications` | `PATCH /api/v1/notifications/:id/read` + Socket `notificationRead` | Auth | — | — | IMPLEMENTED |
+| E5 | Segna tutte lette | `/notifications` | `PATCH /api/v1/notifications/read-all` | Auth | — | — | IMPLEMENTED |
+| E6 | Elimina notifica | `/notifications` | `DELETE /api/v1/notifications/:id`, `DELETE /` | Auth | — | — | IMPLEMENTED |
+| E7 | Web push (PWA) | — | `POST /api/v1/push/*`, `usePushNotifications` | Permesso browser | — | — | IMPLEMENTED |
+| E8 | Queue notifiche (BullMQ) | — | `queue notificationQueue` + servizio `notification-worker` | Redis attivo | `qa-notification-queue-real-path.mjs` (A–H), `qa-notification-realtime-crossprocess.mjs` (C) | Disabilitata se `REDIS_DISABLED=true` | IMPLEMENTED |
+
+### F. Funzionalità di supporto (raggiungibili)
+
+| # | Funzionalità | Percorso UI | Endpoint | Test esistenti | Gap | Stato |
+|---|---|---|---|---|---|---|
+| F1 | Feed home | `/`, `/feed` | `GET /api/v1/posts/feed` | `posts.spec.js` | — | IMPLEMENTED |
+| F2 | Feed following | `/feed/following` | `GET /api/v1/posts/feed/following` | — | — | IMPLEMENTED |
+| F3 | Feed top | — | `GET /api/v1/posts/feed/top` | — | — | IMPLEMENTED |
+| F4 | Explore | `/explore` | (feed/topics) | — | — | IMPLEMENTED |
+| F5 | Ricerca | `/search` (entry point `#header-search` in `MainLayout`) | `GET /api/v1/search` | `search.spec.js` (4/4) | — | IMPLEMENTED |
+| F6 | Thread (feed) | `/thread/:postId` | `GET /api/v1/threads/*` + Socket `thread_updated` | Auth | — | — | IMPLEMENTED |
+| F7 | Topics | `/topics`, `/topics/:id` | `GET /api/v1/topics/:topicId`, `POST /:topicId/join` | Auth | — | — | IMPLEMENTED |
+| F8 | Admin (analytics, utenti, post, report, traduzioni) | `/admin/*` | `/api/v1/admin/*`, `/api/v1/admin/analytics/*` | Ruolo admin | `tests/admin.service.test.js` (1 skip, §7) | — | IMPLEMENTED |
+| F9 | Feature flags | trasparente | `GET /api/flags/:flagName` | — | — | Fallback locale se `UNLEASH_URL` assente | IMPLEMENTED |
+| F10 | Health/Ready | — | `GET /api/v1/health`, `/healthz`, `/readyz` | — | — | — | IMPLEMENTED |
+| F11 | Ads | — | `/api/v1/ads/*` | — | — | Route presente | INCOMPLETE |
+
+---
+
+## 4. Comandi di test reali disponibili
+
+Estratti da [package.json root](file:///Users/ettore/Desktop/OFFICINA/VYBE/package.json), [backend/package.json](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/package.json), [frontend/package.json](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/package.json).
+
+### Backend (Jest, ESM)
+```bash
+cd backend
+npm test                 # NODE_OPTIONS='--experimental-vm-modules' npx jest --forceExit --runInBand
+npm run test:unit
+npm run test:integration
+npm run test:auth
+npm run test:ci
+npm run test:posts
+npm run test:coverage
+```
+
+### Frontend (Vitest)
+```bash
+cd frontend
+npm test                 # vitest run
+npm run test:coverage    # vitest run --coverage
+npm run lint
+npm run i18n:check
+```
+
+### E2E (Playwright, root)
+```bash
+npx playwright test                                # tutti i project
+npx playwright test --project=core                 # regressione funzionale
+npx playwright test --project=security             # anti-bot
+npx playwright test --headed / --debug / --report
+```
+Profili webServer (Playwright): backend `core` :5001 (`NODE_ENV=test`, `TOPIC_ACCESS_TEST_BYPASS=true`) e `security` :5002 (`NODE_ENV=development`), frontend :5173 / :5174.
+
+### Smoke runtime frontend
+```bash
+node scripts/frontend-runtime-smoke.mjs
+```
+
+### Queue notifiche — percorso REALE BullMQ/worker (Redis richiesto)
+```bash
+cd backend
+# Redis reale su 127.0.0.1:6379 e Mongo reale su 127.0.0.1:27017
+QA_MODE=no-worker   MONGO_URI="mongodb://127.0.0.1:27017/vybe_qa_<RUN_ID>" node scripts/qa-notification-queue-real-path.mjs
+QA_MODE=with-worker MONGO_URI="mongodb://127.0.0.1:27017/vybe_qa_<RUN_ID>" node scripts/qa-notification-queue-real-path.mjs
+QA_MODE=redis-down REDIS_PORT=6399 MONGO_URI="mongodb://127.0.0.1:27017/vybe_qa_<RUN_ID>" node scripts/qa-notification-queue-real-path.mjs
+```
+`jest.config.cjs` mappa `bullmq`/`ioredis` ai mock → il percorso reale **non** è esercitabile
+dentro jest: per questo l'harness è uno script standalone. Se Redis non è raggiungibile esce con
+`BLOCKED`/SKIP (nessun falso verde). Dettagli e risultati in §15.3.
+
+---
+
+## 5. Registro skip / fixme esistenti
+
+| File | Riga | Tipo | Motivo |
+|---|---|---|---|
+| [e2e/posts.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/posts.spec.js#L114) | 114 | `test.fixme` | `TODO(e2e-gap)`: l'eliminazione post da parte dell'autore **non è esposta nel prodotto** (`deletePost` è admin-only). Nessuna feature inventata in QA. |
+| [e2e/chat-reconnect.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-reconnect.spec.js#L134) | 134 | `test.fixme` | `TODO(e2e-gap)`: riavvio controllato del backend QA **non orchestratabile** dall'interno di un test Playwright (il `webServer` è di proprietà del runner). |
+| [backend/tests/admin.service.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/tests/admin.service.test.js#L212) | 212 | `it.skip` | `deletePost` + `syncPostDelete` |
+
+**Totale skip/fixme censiti: 3** (2 E2E + 1 backend).
+
+Bonificati nel ciclo pubblicazioni/interazioni (fixme chiusi, **nessun nuovo skip**):
+
+| File | Prima | Ora | Note |
+|---|---|---|---|
+| [e2e/comments.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/comments.spec.js) | 2 `test.fixme` | **2 test attivi** (2/2) | creazione+persistenza nel dettaglio thread; eliminazione dalla superficie proprietario |
+| [e2e/search.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/search.spec.js) | 2 `test.fixme` | **4 test attivi** (4/4) | entry point, risultati, empty, errore API |
+
+---
+
+## 6. Ambiente QA isolato (definizione — da attuare, non ancora creato)
+
+| Requisito | Definizione |
+|---|---|
+| Database dedicato | `vybe_qa_<RUN_ID>` su Mongo locale, **mai** il DB applicativo. Nessuna cancellazione di DB/volumi esistenti. |
+| Identificatore run | `RUN_ID = $(date -u +%Y%m%dT%H%M%SZ)-<short-random>` esportato in env; prefisso su ogni dato creato |
+| Account | **A** (autore), **B** (interagente), **C** (osservatore/estraneo per test IDOR). Email sintetiche: `qa+<RUN_ID>+a@vybe.local` ecc. |
+| Dati personali reali | **Nessuno**. Solo dati sintetici, coerenti con validazione signup (`name`, `surname`, `age`, `country`, `sex`) |
+| Cleanup | Limitato ai soli documenti con `qaRunId == RUN_ID` (o al DB `vybe_qa_<RUN_ID>`), mai drop di collezioni condivise |
+| Crypto | Nessuna modifica: usare chiavi generate dalla run e scartarle a fine run |
+
+### Naming proposto
+- Account: `qa_a_<RUN_ID>`, `qa_b_<RUN_ID>`, `qa_c_<RUN_ID>`
+- Contenuti: prefisso testuale `[QA <RUN_ID>]` su titoli/contenuti per il cleanup mirato
+- Conversazioni: `participantsKey` derivato dagli utenti A/B della stessa run
+
+---
+
+## 7. Profilo di collaudo production-like (definizione)
+
+Obiettivo: verificare i percorsi reali **senza scorciatoie**.
+
+| Aspetto | Regola |
+|---|---|
+| Autorizzazione | **Nessun bypass**. `req.cookies.token` obbligatorio; verificare 401/403 reali |
+| Topic access | **`TOPIC_ACCESS_TEST_BYPASS=false`** — verificare `requireTopicMembership` reale |
+| Anti-bot | **CAPTCHA/Turnstile attivi** (`DISABLE_*` non impostate), guardie signup attive |
+| Rate limit | **Attivo** (`DISABLE_RATE_LIMIT` non impostata) |
+| Redis/BullMQ | **Attivi** (worker reali) per validare notifiche e queue |
+| Moderazione AI | `AI_MODERATION_MODE=strict` |
+| Crypto | Reale, con chiavi generate in-run (no mock di `crypto.js`) |
+| Mock | Ammessi **solo** in unit/integration. **Vietati** nel collaudo finale |
+| Config base | Partire da `.env.production.example`; nessun valore segreto versionato |
+
+**Nota onesta**: il profilo sopra è una *definizione operativa*, non un risultato. Non è ancora
+stato eseguito un giro di collaudo con questo profilo.
+
+---
+
+## 8. Proposta di consolidamento del working tree (task 4)
+
+Il working tree è sporco → **stop prima di qualsiasi branch/commit**. Consolidamento proposto,
+in attesa di approvazione, senza operazioni distruttive:
+
+1. **Classificare** i 5 file modificati per tema:
+   - *CI/hardening*: `.github/workflows/ci.yml`, `playwright.config.js`, `backend/tests/rateLimiter.isolated.test.js`
+   - *Frontend dipendenze*: `frontend/package.json`, `frontend/package-lock.json`
+2. **Rivalidare i segreti** in `TEST_REPORT_E2E.md` prima di qualunque versionamento; decidere se
+   redigere le credenziali di test o escludere il file dal commit.
+3. **Decidere** l'inclusione di `scripts/frontend-runtime-smoke.mjs` (utile alla CI) vs i report
+   (`REPORT_FIX.md`, `TEST_REPORT_*.md`, `RAPPORTO_DUE_DILIGENCE_VYBE.pdf`).
+4. **Committare su branch dedicata** (es. `qa/baseline-YYYYMMDD`, creata **dopo** il via libera)
+   con commit **atomici per tema**, **senza** `--no-verify`.
+5. Allineare o meno a `origin/HEAD` (17 commit indietro) **solo dopo** decisione esplicita.
+
+> Nessuna di queste azioni è stata eseguita. Richiede conferma dell'utente.
+
+---
+
+## 9. Sintesi per stato
+
+| Stato | Voci |
+|---|---|
+| **IMPLEMENTED** | A1–A8, A10, A12, A13; B1–B15; C1–C12; D1–D13; E1–E8; F1–F10 |
+| **INCOMPLETE** | A9, A11; B16–B18; C17; F11 |
+| **NOT PRESENT** | C13, C14, C15, C16 |
+| **DISABLED BY CONFIG** | AI moderation `disabled` in dev/test |
+
+> **Aggiornamento (2026-10-31, §15/§15.9)**: **D10** passa a **IMPLEMENTED** (read receipt realtime
+> allineato a `messageRead`, verificato a runtime in `e2e/chat-realtime.spec.js`). **E8** passa a
+> **IMPLEMENTED**: la queue BullMQ con Redis attivo è consumata dal nuovo servizio
+> `notification-worker` (processo separato, Mongo connesso prima del consumo, consegna realtime
+> via adapter Redis). Difetto §15.4 **risolto e verificato** (test A–H, §15.9).
+
+## 10. Sprint auth/sessione — esiti, remediation e test (2026-10-18)
+
+Obiettivo: percorso completo registrazione → sessione autenticata, desktop e mobile.
+Vincoli rispettati: crypto in standby, nessun push/merge/deploy, nessun bypass di auth/conferma
+email/anti-bot/topic access, nessuna asserzione indebolita, nessun nuovo skip/fixme.
+
+### 10.1 Scenario → risultato → test
+
+| # | Scenario | Risultato | Evidenza |
+|---|---|---|---|
+| 1 | Apertura pagina registrazione | **OK** | Smoke runtime: `#root` 26749 char, 8 input, nessun crash |
+| 2 | Validazione campi (form signup) | **OK (client)** | [Signup.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/pages/Signup.jsx) `validate()`; coperta indirettamente dal fill E2E |
+| 3 | Registrazione nuovo account | **OK** | `auth.spec.js` + `auth-signup-flow.spec.js` (desktop e mobile) |
+| 4 | Gestione email/username duplicati | **OK (email)** | `auth.spec.js` → resta su `/signup` |
+| 5 | Messaggi di errore comprensibili | **OK (parziale)** | `fieldErrors` per campo; nessun test dedicato per ogni ramo |
+| 6 | Conferma email | **NON VERIFICATA** | Nessun mail catcher disponibile (§10.3); non richiesta in dev/test |
+| 7 | Login corretto | **OK** | `auth.spec.js`; `auth-signup-flow.spec.js` (dopo signup reale) |
+| 8 | Login con password errata | **OK** | `auth.spec.js` → resta su `/login` |
+| 9 | Persistenza dopo refresh | **OK** | `auth-signup-flow.spec.js` step 3 (reload) |
+| 10 | Accesso diretto a route protetta | **OK** | `auth-signup-flow.spec.js` step 4 (`/notifications`) |
+| 11 | Refresh sessione (trasparente) | **OK (per codice)** | Interceptor axios; non esercitato via E2E |
+| 12 | Logout | **OK** | `logout.spec.js` + `auth-signup-flow.spec.js` step 5 |
+| 13 | Route protette dopo logout | **OK** | `auth-signup-flow.spec.js` step 6 (`/settings` → `/login`) |
+| 14 | Cambio utente senza dati Redux/socket precedenti | **OK** | `frontend/src/redux/store.switch-user.test.js` (3/3) |
+
+### 10.2 Bug corretti
+
+| Bug | File | Causa | Fix |
+|---|---|---|---|
+| JWT **fail-open** su revoca | [tokenBlacklist.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/services/tokenBlacklist.js), [isAuth.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/middlewares/isAuth.js), [checkTokenRevocation.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/middlewares/checkTokenRevocation.js), [socket/index.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/socket/index.js) | Redis non pronto ⇒ `isRevoked` restituiva `false` (autorizzazione implicita); chiave legacy `blacklist:<token>` mai scritta | Revoca **fail-closed**: token revocato ⇒ 401, servizio revoca indisponibile ⇒ 503 `SERVICE_UNAVAILABLE`; rimossa la chiave morta su HTTP e socket |
+| Dati dell'utente precedente persistevano al cambio account | [store.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/redux/store.js) | Solo `userSlice`/`messagesSlice` si azzeravano; gli 8 slice account-scoped restavano popolati | `rootReducer` che azzera gli slice account-scoped su logout/login/logout-all/delete-account |
+| `SameSite=None` indiscriminato sui cookie auth | [cookie.helper.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/utils/cookie.helper.js) | Scelta cross-site forzata anche in sviluppo | `COOKIE_SAMESITE` (lax/strict/none); default `Lax` in dev, `None`+`Secure` in produzione cross-site (documentato nel file) |
+
+### 10.3 Prerequisiti di configurazione mancanti (bloccanti il collaudo "reale")
+
+| Prerequisito | Stato rilevato | Impatto |
+|---|---|---|
+| Mail catcher (Mailpit) | **Assente**: no Docker daemon, no binario, porte 1025/8025 libere | L'invio di email di conferma/reset **non è verificato**; nessun mock usato, nessuna manipolazione del DB |
+| Mail catcher in CI | **Assente**: il servizio CI è solo MongoDB (SMTP placeholder solo per `validate-env`) | In CI l'invio email non è realmente esercitato |
+| Pulizia porte E2E | Processo **stale su :5001** (`node index.js`, `env=development`) | `reuseExistingServer` in locale riuserebbe un backend con env sbagliato → falsi risultati |
+| Provider email di produzione | Non configurato in locale | Resta demandato a sandbox/Resend/SMTP reale |
+
+### 10.4 Dipendenze esterne: reali vs simulate
+
+| Componente | Natura nel collaudo |
+|---|---|
+| MongoDB locale (:27017) | **Reale** (nessun mock) |
+| Backend Express + controller/service | **Reale** |
+| Frontend build Vite + browser Chromium | **Reale** |
+| Redis / BullMQ | **Simulato** (`REDIS_DISABLED=true` ⇒ client mock con `isReady:true`) |
+| Rate limit | **Disattivato** (`DISABLE_RATE_LIMIT`) |
+| Anti-bot signup / Turnstile | **Disattivato** (`NODE_ENV=test`) |
+| Topic access | **Bypassato** (`TOPIC_ACCESS_TEST_BYPASS=true`) — solo profilo `core` |
+| Invio email | **Non esercitato** (nessun catcher) |
+
+### 10.5 Comandi eseguiti ed esito
+
+| Comando | Esito |
+|---|---|
+| `cd backend && npm run test:auth` | **22 suite / 159 test passati** |
+| Test mirati `isAuth.unit.test.js` + `checkTokenRevocation.test.js` | **14/14 passati** |
+| `cd frontend && npx vitest run` | **52 file / 185 test passati** |
+| `cd frontend && npm run build` | **OK** |
+| `node scripts/frontend-runtime-smoke.mjs` | **OK** (6/6 PASS, nessuna pagina bianca) |
+| E2E `core` — `auth-signup-flow.spec.js` (stack isolato :5011/:5173) | **2/2 passati** (desktop + mobile) |
+| E2E `core` — `auth.spec.js` + `logout.spec.js` | **6/6 passati** |
+
+> Lo stack E2E è stato avviato a mano (backend `NODE_ENV=test` su :5011, frontend dev :5173 con
+> proxy → :5011) per **non** riusare il processo stale su :5001. Nessun processo esistente è stato
+> terminato solo perché occupava una porta.
+
+### 10.6 Divergenza d'ambiente rilevata (da non confondere con un fix)
+
+[auth.controllers.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/controllers/auth.controllers.js#L58-L62)
+imposta i cookie di sessione **solo** con `NODE_ENV=test`. Nel profilo E2E `core` questo rende
+l'utente autenticato subito dopo il signup, **mascherando** il comportamento di produzione
+(nessuna sessione finché l'email non è confermata). Documentato nel test, che azzera la sessione
+lato browser prima del login esplicito. Non modificato: è un'affordance di test dichiarata.
+
+### 10.7 Comportamento socket su indisponibilità del servizio di revoca
+
+[useSocket.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/hooks/useSocket.jsx#L162-L175)
+esegue `logoutUser()` solo per `Authentication error` / `Token missing`. Il nuovo messaggio
+`Auth service unavailable` (indisponibilità temporanea) **non** provoca logout: scelta coerente col
+fail-closed lato server e con l'assenza di loop logout/login.
+
+---
+
+## 11. Sprint pubblicazioni/interazioni — esiti (2026-10-31)
+
+Obiettivo: verificare/correggere le pubblicazioni e le interazioni **esistenti** tramite l'interfaccia
+reale. Vincoli rispettati: nessuna nuova feature, nessun redesign, nessuna modifica crypto, nessun
+push/deploy, nessuna asserzione indebolita, nessun nuovo skip.
+
+### 11.1 Superfici di commento (3 distinte) — riallineamento dei test
+
+| Superficie | Componente | Azioni presenti | Test |
+|---|---|---|---|
+| Home feed | [PostCard.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/components/Feed/PostCard.jsx) (`#post-<id>`) | commento inline (no delete) | — |
+| Profilo / discussioni | [PostItem.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/components/Feed/PostItem.jsx) → `CommentItem.jsx` | commento + **edit/delete/like** | `comments.spec.js` test 2 |
+| Dettaglio thread `/thread/:postId` | [ThreadDetail.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/pages/ThreadDetail.jsx) (box sticky) | commento + like/rispondi/segnala | `comments.spec.js` test 1 |
+
+### 11.2 Difetti di prodotto corretti
+
+| Bug | File | Causa | Fix |
+|---|---|---|---|
+| Click sulla sezione commenti della card apriva il thread | [PostItem.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/components/Feed/PostItem.jsx#L396-L404) | la root `<article>` ha `onClick` di navigazione; la sezione commenti non fermava la propagazione, quindi form/azioni commento facevano scattare la navigazione | `onClick={(e) => e.stopPropagation()}` sul wrapper della sezione commenti |
+| Like/commento: `updateInteractionHistory` falliva sempre | [engagementScore.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/services/engagementScore.js#L173-L198) | `updateOne` con `$push` **e** `$pull` sullo stesso campo `events` ⇒ Mongo error 40 *"would create a conflict at 'events'"*; l'upsert non aggiornava mai `count`/`weeklyCount`/`lastAt` | upsert e potatura (`$pull`) separati in due operazioni |
+
+### 11.3 Test aggiunti / riallineati
+
+| Test | Prima | Ora |
+|---|---|---|
+| [e2e/comments.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/comments.spec.js) (2 test) | 2 `test.fixme` | 2 attivi — **6/6** con `--repeat-each=3` |
+| [e2e/search.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/search.spec.js) (4 test) | 2 `test.fixme` | 4 attivi — **4/4** |
+| [backend/tests/comments.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/tests/comments.test.js) "non-author delete" | assente | aggiunto (**403** + documento intatto) — **8/8** |
+
+Il test di creazione commento nel thread è stato **rafforzato**: attende la reale `POST /api/v1/comments/create`,
+verifica che il box venga svuotato e cerca il contenuto nel nodo `<p>` (non nella `<textarea>`),
+eliminando un falso positivo in cui `getByText` matchava il valore dell'input.
+
+### 11.4 Comandi ed esito
+
+| Comando | Esito |
+|---|---|
+| `npx playwright test --project=core` | **30 passed, 1 skipped** (gap prodotto: delete-post autore) — +3 nuovi test authz A/B/C (§13.2) |
+| `backend` jest `engagementScore` | **6/6** |
+| `backend` jest `tests/comments.test.js` | **8/8** |
+| `backend` jest `mediaUpload.integration.test.js` | **3/3** (§13.1) |
+| `backend` jest `security.authorization.test.js` + `comments.test.js` + `urlMetadata.unit.test.js` + `moderation.unit.test.js` + `aiModeration.resilience.test.js` + `mediaUpload.integration.test.js` | **6 suite / 112 test passati** (§13.3) |
+
+### 11.5 Residui onesti (stato aggiornato al §13)
+
+- ~~Upload media su sandbox reale~~ → **parzialmente chiuso** (§13.1): provider LOCALE reale esercitato end-to-end (fs + serving + persistenza), senza mock del provider. **Resta residuo** il provider Cloudinary **reale** (richiede credenziali/account esterni, non deterministico in CI).
+- **Onboarding topic senza `TOPIC_ACCESS_TEST_BYPASS`**: il profilo E2E `core` mantiene il bypass per gli altri spec; il nuovo spec authz (§13.2) usa **l'onboarding reale** (self-join `GET /topics/:id`). Il collaudo production-like completo (§7) resta **da eseguire**.
+- ~~Autorizzazioni A/B/C end-to-end~~ → **chiuso** (§13.2): aggiunta matrice E2E dedicata con account A/B/C isolati.
+- **Eliminazione post da autore**: capability non esposta dal prodotto (gap, non regressione).
+
+---
+
+## 12. Sprint auth/sessione — re-run con mail catcher reale (2026-10-31)
+
+Obiettivo: percorso completo registrazione → sessione autenticata, desktop e mobile, con
+**verifica reale dell'email di conferma** (mail catcher locale). Vincoli rispettati: crypto in
+standby, nessun push/merge/deploy, nessun bypass di auth/conferma email/anti-bot/topic access,
+nessuna asserzione indebolita, nessun nuovo skip/fixme.
+
+La differenza principale rispetto a §10 è che questa run **chiude il residuo #6 di §10.1**: la
+conferma email è stata verificata end-to-end con un SMTP reale catturato da MailDev (nessun mock,
+nessuna modifica manuale del database).
+
+### 12.1 Scenario → risultato → test
+
+| # | Scenario | Risultato | Evidenza / test |
+|---|---|---|---|
+| 1 | Apertura pagina registrazione | **OK** | Smoke runtime `/signup` → HTTP 200, `#root` 26749 char, 8 input |
+| 2 | Validazione campi (form signup) | **OK** | [Signup.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/pages/Signup.jsx) `validate()`; E2E `auth-signup-flow.spec.js` compila tutti i campi reali |
+| 3 | Registrazione nuovo account | **OK** | E2E `auth-signup-flow.spec.js` (desktop **e** mobile) + signup HTTP reale → 201 |
+| 4 | Email duplicata | **OK** | HTTP reale → 400 `VALIDATION_ERROR`, field `email`, "Email già registrata. Prova ad accedere." |
+| 4b | Username duplicato | **OK** | HTTP reale → 400, field `username`, "Nome utente già in uso. Scegli un altro." |
+| 5 | Messaggi di errore comprensibili | **OK** | password debole → lista `data.errors[]` per regola; email malformata → field `email` "Email non valida" |
+| 6 | **Conferma email (reale)** | **OK** | MailDev: email "Conferma la tua iscrizione — VYBE" → `GET /auth/confirm?token=` → 302 `/welcome`; login post-conferma → `isVerified:true` |
+| 7 | Login corretto | **OK** | HTTP reale + E2E `auth-signup-flow.spec.js` step 2 |
+| 8 | Login con password errata | **OK** | HTTP reale → 400 `INVALID_CREDENTIALS`; E2E `auth.spec.js` resta su `/login` |
+| 9 | Persistenza dopo refresh | **OK** | E2E `auth-signup-flow.spec.js` step 3 (`page.reload`) |
+| 10 | Accesso diretto a route protetta | **OK** | E2E step 4 (`/notifications` senza rimbalzo su `/login`) |
+| 11 | Refresh sessione (trasparente) | **OK (per codice)** | interceptor axios; non esercitato via E2E |
+| 12 | Logout | **OK** | E2E `logout.spec.js` + `auth.spec.js`; HTTP reale con clear-cookie (`Expires=Thu, 01 Jan 1970`) |
+| 13 | Route protette dopo logout | **OK** | HTTP `/me` → 401 `AUTH_MISSING`; E2E step 6 (`/settings` → `/login`) |
+| 14 | Cambio utente senza dati Redux/socket precedenti | **OK** | [store.switch-user.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/redux/store.switch-user.test.js) 3/3 (reset slice su logout/login); socket: [useSocket.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/hooks/useSocket.jsx#L59-L66) disconnette su `!currentUser` |
+| 15 | Anti-bot honeypot (sviluppo) | **OK** | HTTP reale con `#signup-website` valorizzato → 400 `BOT_DETECTED` |
+| 16 | Anti-bot timing (sviluppo) | **OK** | HTTP reale con submit < `SIGNUP_MIN_FILL_MS` → 400 `BOT_DETECTED` |
+| 17 | Bootstrap frontend (no pagina bianca) | **OK** | Smoke: `#root` 26749 char, nessun crash React; [userSlice.bootstrap.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/redux/userSlice.bootstrap.test.js) 4/4 (`/me` 401/503/rete → `isInitialized:true`, nessun loading infinito) |
+
+### 12.2 Bug corretto in questo ciclo
+
+| Bug | File | Causa | Fix |
+|---|---|---|---|
+| **Leak di campi interni sensibili** nella risposta `POST /api/v1/auth/signup` (e in `GET /auth/me`) | [sanitizeUser.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/utils/sanitizeUser.js) | `sanitizeUser` rimuoveva solo `password`/`resetOtp`/`resetOtpExpires`. I campi con `select:false` del model **riappaiono** quando l'oggetto sanificato è il documento appena creato/aggiornato in memoria (es. `verifyOtp` = hash bcrypt, `verifyOtpExpires`, `emailHash`, `refreshTokenFamily`, `twoFactorSecret`, `twoFactorBackupCodes`, `securityQuestions`, `encryptedPrivateKey`). Il controllo a livello HTTP è l'unica garanzia | rimozione estesa dei campi sensibili nell'oggetto restituito |
+
+**Test di regressione aggiunto**: [auth.controllers.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/tests/auth.controllers.test.js) → `POST /api/v1/auth/signup non espone campi interni sensibili` (verifica l'assenza di 11 campi nella risposta). Verifica HTTP aggiuntiva: `SENSITIVE_LEAK: NONE` sul payload reale.
+
+> Nota di non-regressione: `email` è **mantenuta** nel payload (il frontend la usa). Il frontend non
+> consuma `emailHash`/`verifyOtp`/`refreshTokenFamily`/`securityQuestions` (grep su `frontend/src`):
+> il fix non rompe alcun consumatore.
+
+### 12.3 Prerequisiti di configurazione (per il collaudo "reale")
+
+| Prerequisito | Stato in questa run | Impatto se assente |
+|---|---|---|
+| Mail catcher SMTP locale | **Presente**: MailDev 3.0.0 (SMTP :1025, web :1080) | La conferma email non è verificabile; **non** si sostituisce con un mock |
+| API MailDev per lettura email | `GET /api/email` (in MailDev 3.x; **non** `/email`) | Lettura della casella impossibile |
+| `FORCE_REAL_MONGO=true` + Mongo locale | **Presente** (:27017) | `tests/setup.js` usa `mongodb-memory-server`, il cui download del binario può bloccarsi |
+| `FRONTEND_URL` per il redirect di conferma | Da impostare (default `http://localhost:5173`) | Il redirect post-conferma va a `FRONTEND_URL`, **non** a `CONFIRMATION_BASE_URL` (usata per il link nella mail) |
+| Env email (`EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `EMAIL_FROM`) | Da impostare esplicitamente | Senza, `SmtpProvider` tenta l'host di default e fallisce (`ENOTFOUND`) |
+
+### 12.4 Dipendenze esterne: reali vs simulate
+
+| Componente | Natura in questa run |
+|---|---|
+| MongoDB locale (:27017) | **Reale** |
+| Backend Express + controller/service | **Reale** |
+| Frontend build Vite + browser Chromium | **Reale** |
+| **Invio email di conferma (SMTP → MailDev)** | **Reale** (catturato su :1025, letto via `/api/email`) |
+| Redis / BullMQ | **Simulato** (`REDIS_DISABLED=true` ⇒ client mock `isReady:true`) |
+| Rate limit | **Disattivato** (`DISABLE_RATE_LIMIT`) |
+| Anti-bot signup / Turnstile | **Disattivato** solo nel profilo E2E `core` (`NODE_ENV=test`); **verificato attivo** via HTTP in `development` (honeypot + timing) |
+| Topic access | Bypassato **solo** nel profilo `core`; il collaudo production-like (§7) resta da eseguire |
+| Moderazione AI | `disabled` in dev/test |
+
+### 12.5 Comandi eseguiti ed esito
+
+| Comando | Esito |
+|---|---|
+| `backend` jest `--testPathPattern='auth|isAuth|checkTokenRevocation|tokenBlacklist'` | **23 suite / 164 test passati** |
+| `backend` jest `isAuth.unit.test.js` + `checkTokenRevocation.test.js` | **14/14 passati** (503 fail-closed, 401 revocato, recupero Redis) |
+| `backend` jest `auth.controllers.test.js` (regressione `sanitizeUser`) | **6/6 passati** |
+| `cd frontend && npx vitest run` | **52 file / 185 test passati** |
+| `cd frontend && npm run build` | **OK** |
+| `node scripts/frontend-runtime-smoke.mjs` | **6/6 PASS** (nessuna pagina bianca) |
+| `npx playwright test --project=core auth-signup-flow.spec.js auth.spec.js logout.spec.js` | **8/8 passati** (desktop + mobile) |
+| Verifica HTTP reale signup (leak campi) | **`SENSITIVE_LEAK: NONE`** |
+
+### 12.6 Residui onesti (non risolti / non coperti)
+
+- **Error handler in `development`/`test`** → [app.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/app.js#L452-L472) include `error` e `stack` nella risposta JSON. **Non è un leak di produzione** (il ramo `production` restituisce solo `code`/`message`/`field`); resta un'affordance di debug. Non modificato (vincolo modifiche minime).
+- **Redirect post-conferma governato da `FRONTEND_URL`**: configurazione, non bug. `CONFIRMATION_BASE_URL` costruisce il **link nella mail**; `FRONTEND_URL` costruisce la **destinazione del redirect**.
+- **Cambio utente via UI**: coperto a livello Redux (`store.switch-user.test.js`) e per codice sul socket; **manca** un E2E dedicato "logout A → login B → nessun dato di A" con due account reali.
+- **Mail nell'E2E `core`**: il backend E2E gira con `NODE_ENV=test` e SMTP placeholder → l'email fallisce ed è **gestita** (log `confirmation email failed outside production`); l'invio reale è verificato a parte (run HTTP + MailDev, §12.3/12.4), non nell'E2E.
+> **Profilo production-like (§7)** con Redis/queue reali e `TOPIC_ACCESS_TEST_BYPASS=false`: resta **da eseguire**.
+
+---
+
+## 13. Ciclo pubblicazioni/interazioni — chiusure (2026-10-31)
+
+Vincoli rispettati: nessuna nuova feature, nessun redesign, nessuna modifica crypto, nessun
+push/deploy, nessuna asserzione indebolita, **nessun nuovo skip/fixme**. Restano **2** gli
+skip/fixme censiti (§5).
+
+### 13.1 Media — upload su provider LOCALE reale (nessun mock del provider)
+
+File: [backend/tests/mediaUpload.integration.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/tests/mediaUpload.integration.test.js) — **3/3**.
+
+| # | Caso | Esito |
+|---|---|---|
+| 1 | `POST /api/v1/posts/create` multipart con JPEG reale (header `ff d8 ff`) | **201**; `mediaType=image`; `mediaUrl=/public/uploads/image_<hex>.webp`; `mediaPublicId=image_<hex>`; Post +1 |
+| 2 | L'asset è davvero scritto su disco nel provider locale e **servito** dal backend | file presente in `backend/public/uploads`, `GET` → **200** `image/webp` |
+| 3 | Persistenza | il Post riletto dal DB conserva `mediaUrl`/`mediaPublicId`/`mediaType` |
+| 4 | File non valido (`text/plain`) | **400**, nessun Post creato |
+| 5 | Dimensione eccessiva (11 MB sul percorso avatar, tetto 10 MB) | **400** |
+| 6 | Cleanup | solo gli asset QA creati dalla run (temp + upload) vengono rimossi in `afterAll` |
+
+**Limiti dichiarati (onestà di collaudo)**:
+- Il provider di storage esercitato è quello **LOCALE** (fs): **non è un mock del provider**.
+  Il provider Cloudinary **reale** **non** è esercitato (richiede account/credenziali esterne e
+  non è deterministico in CI) → **residuo**.
+- `sharp` è mockato **globalmente** da [jest.config.cjs](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/jest.config.cjs#L70)
+  (`moduleNameMapper`), quindi la **transcodifica** produce uno stub binario: **non** si
+  asserisce contenuto/qualità dell'immagine. Sono invece **reali** la MIME detection sui byte
+  d'ingresso, la scrittura sul provider, il serving HTTP e la persistenza.
+- In ESM nativo (senza `transform`) `jest.mock` **non** è hoistato e **non** può sovrascrivere
+  `moduleNameMapper`: non è possibile iniettare la `sharp` reale per-file. Documentato per non
+  dichiarare una copertura superiore a quella effettiva.
+
+### 13.2 Autorizzazioni A/B/C — nuova matrice E2E dedicata
+
+File: [e2e/authorization.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/authorization.spec.js) — **3/3** (`--project=core`).
+
+| # | Caso | Esito |
+|---|---|---|
+| 1 | B (estraneo) elimina/modifica il commento di A | **403** su `DELETE` e `PUT`; commento invariato nel `GET /comments/:postId` |
+| 2 | A elimina il **proprio** commento | **200**; il commento sparisce dalla vista (`GET /comments/:postId`) |
+| 3 | Like: contatore ≠ raddoppiato | dopo **un** like di B → `likes.length == 1`; stabile su **3 letture consecutive** (refresh); C aggiunge like → **2** utenti distinti, **nessun duplicato** |
+| 4 | C e B (non-contatti) vs post `contacts` di A | il marker **non** compare nei loro feed; l'autore A lo vede sempre |
+
+Prerequisito usato: **onboarding reale** (`GET /api/v1/topics/:topicId` → self-join level 1) —
+**non** `TOPIC_ACCESS_TEST_BYPASS`.
+
+### 13.3 Moderazione — policy mantenuta attiva
+
+Nessuna moderazione disattivata per ottenere test verdi. Copertura esistente, **verde**:
+- [backend/tests/moderation.unit.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/tests/moderation.unit.test.js) — content moderator, revisione admin, regole adattive, detection AI, tier.
+- [backend/tests/aiModeration.resilience.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/tests/aiModeration.resilience.test.js) — modalità, **AI offline** (`strict` → 503 / `async` → `pending`), timeout, retry con backoff, circuit breaker, AI online, privacy dei log.
+- `AI_MODERATION_MODE=disabled` **solo** in dev/test (log applicativo lo dichiara); `strict` in produzione.
+
+### 13.4 Comandi ed esito
+
+| Comando | Esito |
+|---|---|
+| `npx playwright test --project=core` | **30 passed, 1 skipped** (skip = gap prodotto delete-post autore) |
+| `npx playwright test --project=core authorization.spec.js` | **3/3** |
+| `backend` jest `mediaUpload.integration.test.js` | **3/3** |
+| `backend` jest `mediaUpload.integration.test.js security.authorization.test.js comments.test.js urlMetadata.unit.test.js moderation.unit.test.js aiModeration.resilience.test.js` | **6 suite / 112 test passati** |
+
+### 13.5 Residui onesti (aperti)
+
+- **Provider Cloudinary reale**: non esercitato (nessuna credenziale sandbox / non deterministico in CI).
+- **Transcodifica immagine reale**: `sharp` è stubbata globalmente dalla config Jest.
+- **Modifica/eliminazione post da autore**: capability non esposta dal prodotto (gap, non regressione).
+- **Profilo production-like completo (§7)** con Redis/queue reali e `TOPIC_ACCESS_TEST_BYPASS=false` su tutti i flussi: resta **da eseguire**.
+
+---
+
+## 14. Proposta di commit — senza push
+
+Branch proposta (da creare **solo dopo via libera**): `qa/pubblicazioni-interazioni`.
+**Nessun** `git push`, **nessun** deploy, **nessun** merge. Working tree **sporco** come da §1.
+
+Commit **atomici per tema**:
+
+| # | Messaggio proposto | File principali |
+|---|---|---|
+| 1 | `fix(ssrf): valida destinazione effettiva e redirect in urlMetadata (IP/loopback/link-local/DNS rebinding)` | `backend/utils/urlMetadata.js`, `backend/tests/urlMetadata.unit.test.js` |
+| 2 | `fix(interactions): separa $push/$pull in updateInteractionHistory e stopPropagation sulla sezione commenti` | `backend/services/engagementScore.js`, `frontend/src/components/Feed/PostItem.jsx` |
+| 3 | `feat(search): entry point #header-search nel MainLayout` | `frontend/src/components/Layout/MainLayout.jsx` |
+| 4 | `feat(topics): self-join del topic prima della publish (onboarding)` | `frontend/src/api/topicApi.js`, `frontend/src/components/Feed/CreatePost.jsx` |
+| 5 | `test(media): upload su provider locale reale (fs + serving + persistenza)` | `backend/tests/mediaUpload.integration.test.js` |
+| 6 | `test(e2e): matrice autorizzazioni A/B/C + realign commenti/ricerca/onboarding` | `e2e/authorization.spec.js`, `e2e/comments.spec.js`, `e2e/search.spec.js`, `e2e/posts.spec.js` |
+| 7 | `test(comments): IDOR delete non-autore (403 + documento intatto)` | `backend/tests/comments.test.js` |
+| 8 | `docs(qa): matrice funzionale §11/§13 e proposta di consolidamento` | `docs/qa/CORE_FUNCTIONAL_MATRIX.md` |
+
+**Avvertenze prima del commit**:
+- `TEST_REPORT_E2E.md` contiene **credenziali di test in chiaro** (§1/§8.2) → redigere o escludere dal versionamento.
+- Nessun segreto di produzione è stato aggiunto; non esiste `.env` modificato in questo ciclo.
+- Il residuo Cloudinary/sharp (§13.5) va **dichiarato**, non nascosto.
+
+---
+
+## 15. Ciclo chat/notifiche — esiti (2026-10-31)
+
+Obiettivo: verificare la chat come esperienza reale tra due utenti e la consegna delle notifiche
+collegate alle interazioni. **Crypto in standby**: nessun file crypto (`utils/crypto.js`, ratchet,
+formati cifrati, chiavi) è stato toccato; nessun fallimento è risultato attribuibile alla crypto;
+nessun messaggio in chiaro introdotto come fallback.
+
+Ambiente: 3 browser context indipendenti (A/B/C), MongoDB e Redis **reali**, DB QA dedicato
+`vybe_qa_<RUN_ID>`, dati sintetici (nessun dato personale reale), **nessun mock di Socket.IO**.
+
+### 15.1 Chat — scenari (Task 1-6)
+
+| # | Scenario | Esito | Evidenza |
+|---|---|---|---|
+| 1 | Apertura e creazione conversazione via UI | **PASS** | [e2e/chat-realtime.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-realtime.spec.js) — `openConversationWith` su `/messages` (socket reale) |
+| 2 | A→B: visibile al mittente; ricevuto da B senza refresh; persistenza dopo refresh di entrambi | **PASS** | idem |
+| 3 | B→A (simmetrico) | **PASS** | idem |
+| 4 | Ordine stabile; cronologia/paginazione senza salti/duplicati; invii rapidi concorrenti; doppio click/retry senza duplicazioni; vuoto/limiti di lunghezza; lettura/non letto; typing; presence | **PASS** | idem — **5/5** |
+| 5 | Disconnessione/riconnessione: B offline mentre A invia; recupero cronologia al ritorno; assenza di listener duplicati | **PASS** | [e2e/chat-reconnect.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-reconnect.spec.js) — 2 passed |
+| 5b | Riavvio controllato del backend QA durante la sessione | **BLOCKED** (gap infra) | `test.fixme` r.134: il `webServer` è di proprietà del runner Playwright, non orchestratabile dall'interno del test |
+| 6 | Isolamento: C non legge né entra; handshake Socket.IO senza credenziali rifiutato; logout scollega il socket; login con altro account non conserva eventi | **PASS** | [e2e/chat-isolation.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-isolation.spec.js) — **4/4** |
+
+Note di rigore: **non** è stata simulata alcuna conferma di consegna prima dell'ack reale (gli stati
+derivano dal reale `sendMessage`/`messageRead`); **non** esiste replay socket dei messaggi persi
+offline (il recupero avviene via REST, verificato in scenario 5); il rate limit socket e
+l'autorizzazione peer restano attivi (`backend/tests/security.socket.test.js`).
+
+### 15.2 Chat — difetti corretti
+
+| Bug | File | Causa | Fix |
+|---|---|---|---|
+| Read receipt realtime C↔S non allineato (**D10**) | [Messages.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/pages/Messages.jsx), [messagesSlice.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/redux/messagesSlice.js) | il client usava nomi evento diversi da quelli del server | emissione/ascolto allineati a **`messageRead`** (server: [chat.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/socket/handlers/chat.js#L160), [message.service.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/services/message.service.js#L915)) |
+| Falso positivo nel test handshake "senza credenziali" | [apiUser.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/helpers/apiUser.js) | `browser.newContext()` eredita lo `storageState` del progetto (cookie di TEST_USER) | `context.clearCookies()` prima di `addCookies`; assert cookie vuoti |
+
+### 15.3 Notifiche — eventi realmente implementati (Task 7)
+
+| Tipo | Chiamante reale | `ref` / `refModel` | Navigazione UI |
+|---|---|---|---|
+| `follow` | [user.service.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/services/user.service.js#L324) | seguace / `User` | `/profile/<sender>` |
+| `like` | [post.interaction.controllers.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/controllers/post/post.interaction.controllers.js#L43) | post / `Post` | `/thread/<postId>` |
+| `comment` | [comment.controllers.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/controllers/comment.controllers.js#L185) | post / `Post` | `/thread/<postId>` |
+| `mention`, `message`, `reply` | **nessun chiamante (DEAD CODE)** | — | (raggiungibili solo per tipo) |
+
+Per ciascuno degli eventi reali sono stati verificati: **persistenza, destinatario corretto,
+aggiornamento realtime, badge, lettura e stato dopo refresh, assenza di duplicati, navigazione**
+— [e2e/notifications.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/notifications.spec.js) **3/3 PASS**.
+
+**Bug P1 corretto:** la notifica `comment` passava `ref = newComment._id` → il click apriva
+`/thread/<commentId>` (thread inesistente). Ora `ref = post._id`, `refModel = 'Post'`.
+Nota: nel payload realtime `newNotification` il `sender` è un ObjectId non popolato → la riga
+mostra un'etichetta generica finché la lista non viene ricaricata via REST (il badge è corretto).
+
+### 15.4 Percorso BullMQ/worker REALE — **REMEDIATED (verificato su Redis+Mongo reali)**
+
+`jest.config.cjs` mappa `bullmq`/`ioredis` ai mock → dentro jest il percorso reale non è
+esercitabile. L'ho quindi esercitato con **Redis reale (7.2.5) + Mongo reale + moduli reali**
+(harness [qa-notification-queue-real-path.mjs](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/qa-notification-queue-real-path.mjs)),
+eseguendo il worker come **processo separato** (`node scripts/notificationWorker.js`).
+
+**Stato iniziale (SHA `4cc9deac`) — difetto aperto:**
+
+| # | Scenario | Esito (pre-fix) | Evidenza |
+|---|---|---|---|
+| A | Redis attivo, **nessun worker** (topologia di `docker-compose.prod.yml`) | **FAIL** | `createNotification` accoda e ritorna `null`; `bull:notifications:wait=1`, `documents=0` → **evento non persistito** |
+| B | **Worker standalone** avviato a mano | **FAIL** | il worker consuma (`active=1`) ma fallisce: `[NotificationWorker] job failed — Operation notifications.insertOne() buffering timed out after 10000ms` → `documents=0` |
+
+**Causa (doppia, con evidenza statica + runtime):**
+1. **Nessun worker viene avviato in produzione.** [index.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/index.js#L1) → [server.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/server.js#L74-L81) avvia i worker `python`/`brigading`/`cartel` ma **non** `queues/notificationWorker.js`; [docker-compose.prod.yml](file:///Users/ettore/Desktop/OFFICINA/VYBE/docker-compose.prod.yml) non aveva un servizio worker.
+2. **Il worker standalone non aveva connessione MongoDB** ([scripts/notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/notificationWorker.js) importava solo il worker): `Notification.create` restava in buffer e andava in timeout.
+
+**Remediation applicata — worker separato (nessun worker aggiuntivo nel processo API):**
+- [scripts/notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/notificationWorker.js): bootstrap riscritto con ordine obbligatorio `.env` → `validateEnv` → **Mongo connect (con timeout)** → emitter Socket.IO + adapter Redis → **solo allora** consumo. Ogni fallimento nei passi 1–3 esce con `code 1` senza consumare job. SIGTERM/SIGINT → stop consumo + chiusura worker/emitter/Redis/Mongo entro `WORKER_SHUTDOWN_TIMEOUT_MS` (default 15 s, oltre → exit 1).
+- [docker-compose.prod.yml](file:///Users/ettore/Desktop/OFFICINA/VYBE/docker-compose.prod.yml): nuovo servizio `notification-worker` (stessa immagine backend, `command: ["node","scripts/notificationWorker.js"]`), env condiviso via anchor `&backend-env` (con `REDIS_SOCKET_ADAPTER: "true"`), `depends_on` mongo+redis **healthy**, `restart: unless-stopped`, healthcheck dedicato al worker.
+- [scripts/notificationWorkerHealth.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/notificationWorkerHealth.js): healthcheck basato su **heartbeat del worker** (freschezza + `mongoReady` + `redisReady`), non un ping all'API.
+- **Consegna realtime cross-process**: l'emitter del worker pubblica sull'adapter Redis di Socket.IO; i client sono connessi al processo API. Verificato dal vivo (§15.9, caso C).
+- **Deduplicazione idempotente**: chiave `dedupeKey = notification:<jobId>` ([notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/queues/notificationWorker.js)) + indice unico parziale su [notification.model.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/models/notification.model.js) + upsert `$setOnInsert` in [notificationHelper.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/utils/notificationHelper.js). **Nessuna garanzia exactly-once** dichiarata: la dedupeKey copre il re-delivery dello *stesso* job, non due interazioni distinte.
+
+### 15.5 Errori temporanei di Redis/worker
+
+| # | Caso | Esito | Evidenza |
+|---|---|---|---|
+| C | **Redis irraggiungibile** all'enqueue (porta chiusa) | **PASS** | `enqueueNotification` rifiuta → `createNotification` cattura → `persistAndEmitNotification` → `documents=1`: l'evento **non viene perso** (latenza ~40 s, limite noto §15.9) |
+| D | **Worker assente** (Redis attivo) | **PASS (dopo fix)** | con il worker in `docker-compose.prod.yml` il job in `wait` viene consumato e persistito (§15.9 casi A→B) |
+
+**Garanzie — nessuna invenzione:** la configurazione `attempts:3` + `backoff exponential 2000 ms`
+([notificationQueue.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/queues/notificationQueue.js#L32-L40))
+prevede fino a 3 tentativi prima di finire in `failed` (`removeOnComplete:100`, `removeOnFail:50`).
+Non esistono garanzie **exactly-once**: il percorso non è transazionale. Con il worker avviato, un
+job è ri-consegnabile (stall/retry) ma la persistenza è **idempotente** sulla dedupeKey.
+
+### 15.6 File modificati / aggiunti in questo ciclo
+
+| File | Natura |
+|---|---|
+| [e2e/chat-realtime.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-realtime.spec.js) | nuovo — Task 1-4 (5 test) |
+| [e2e/chat-reconnect.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-reconnect.spec.js) | nuovo — Task 5 (2 attivi + 1 fixme infra) |
+| [e2e/chat-isolation.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-isolation.spec.js) | nuovo — Task 6 (4 test) |
+| [e2e/notifications.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/notifications.spec.js) | riscritto — Task 7-8 (3 test) |
+| [e2e/helpers/apiUser.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/helpers/apiUser.js) | `clearCookies` (isolamento context) |
+| [backend/controllers/comment.controllers.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/controllers/comment.controllers.js) | fix P1 `ref` notifica comment |
+| [frontend/src/pages/Messages.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/pages/Messages.jsx), [frontend/src/redux/messagesSlice.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/frontend/src/redux/messagesSlice.js) | fix D10 read receipt |
+| [backend/scripts/qa-notification-queue-real-path.mjs](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/qa-notification-queue-real-path.mjs) | nuovo — harness percorso queue reale (A,B,D,E,F,G,H) |
+| [backend/scripts/qa-notification-realtime-crossprocess.mjs](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/qa-notification-realtime-crossprocess.mjs) | nuovo — harness realtime cross-process (C) |
+| [backend/scripts/notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/notificationWorker.js) | bootstrap standalone riscritto (Mongo prima del consumo, realtime adapter, shutdown) |
+| [backend/scripts/notificationWorkerHealth.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/notificationWorkerHealth.js) | nuovo — healthcheck del worker (heartbeat + Mongo/Redis) |
+| [backend/queues/notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/queues/notificationWorker.js) | passa `dedupeKey = notification:<jobId>` |
+| [backend/utils/notificationHelper.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/utils/notificationHelper.js) | upsert idempotente su `dedupeKey` |
+| [backend/models/notification.model.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/models/notification.model.js) | campo `dedupeKey` + indice unico parziale |
+| [backend/socket/index.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/socket/index.js) | `initSocketEmitter`/`closeSocketEmitter` per il worker; auth socket fail-closed |
+| [docker-compose.prod.yml](file:///Users/ettore/Desktop/OFFICINA/VYBE/docker-compose.prod.yml) | servizio `notification-worker` + env anchor |
+
+### 15.7 Comandi ed esito
+
+| Comando | Esito |
+|---|---|
+| `npx playwright test --project=core chat-realtime.spec.js` | **5 passed** |
+| `npx playwright test --project=core chat-reconnect.spec.js` | **2 passed, 1 skipped** |
+| `npx playwright test --project=core chat-isolation.spec.js` | **4 passed** |
+| `npx playwright test --project=core notifications.spec.js` | **3 passed** |
+| harness `QA_MODE=no-worker` (Redis reale, no worker) | **PASS** — `wait=1`, `documents=0`, `completed` delta 0 |
+| harness `QA_MODE=with-worker` (worker standalone) | **PASS** — `documents=1`, `completed=1`, dedupeKey `notification:<id>` |
+| harness `QA_MODE=dedupe` (re-delivery stesso job) | **PASS** — 1 documento |
+| harness `QA_MODE=mongo-unreachable` | **PASS** — worker `exit 1`, `documents=0` |
+| harness `QA_MODE=mongo-flap` (outage + recupero) | **PASS** — nessun falso completamento; retry → 1 documento |
+| harness `QA_MODE=redis-down` (Redis non raggiungibile) | **PASS** — `documents=1` (fallback) |
+| harness `qa-notification-realtime-crossprocess.mjs` (caso C) | **PASS** — follow/like/commento: documento + `newNotification` cross-process + badge |
+
+### 15.8 Residui onesti (aperti)
+
+- **Percorso BullMQ/worker**: **risolto e verificato** (§15.4/§15.9). Restano i **limiti di recupero/consegna** documentati in §15.9.
+- **Riavvio backend QA** durante la sessione socket: gap infra (fixme, §15.1 5b).
+- **`mention`/`message`/`reply`**: dead code (nessun chiamante).
+- **Web push** non esercitato in questo ciclo (richiede permesso browser/PWA).
+- **`ecosystem.config.cjs`**: non aggiornato con un'app worker (la topologia di riferimento è Docker Compose).
+
+### 15.9 Remediation worker — test reali A–H (Redis 6380 + Mongo QA dedicati)
+
+Redis **reale** (con password) e MongoDB **reale** (DB `vybe_qa_<RUN_ID>` e istanza flap dedicata per i casi di outage). Worker **sempre in processo separato**; nessun worker aggiunto nel processo API.
+
+| Caso | Descrizione | Esito | Evidenza (Redis + Mongo reali) |
+|---|---|---|---|
+| A | Redis attivo, nessun worker | **PASS** | `wait=1`, `documents=0`, `completed` delta 0 (P0 riprodotto) |
+| B | Avvio worker → job precedente consumato | **PASS** | `documents=1`, `completed`, `dedupeKey=notification:<jobId>` |
+| C | Follow/like/commento → documento, badge, realtime | **PASS** | 3/3: documento persistito + `newNotification` al browser connesso all'**API** (worker in PID distinto) + `unread-count` 1→2→3 |
+| D | Riavvio/re-delivery stesso job | **PASS** | re-inject dello stesso `jobId` → 1 documento; `persistAndEmitNotification` idempotente |
+| E | Mongo indisponibile | **PASS** | avvio: worker `exit code 1`, `heartbeat=null`, `completed` delta 0; outage a runtime: `active=1`, `completed` delta 0 |
+| F | Recupero Mongo → retry | **PASS** | `completed`, 1 documento, `dedupeKey` invariata |
+| G | Redis indisponibile all'enqueue | **PASS** | fallback: `documents=1` (nessuna perdita). *Limite:* latenza ~40 s (attesa tentativi BullMQ) |
+| H | Arresto controllato | **PASS** | SIGTERM → `exit code 0`; heartbeat `shuttingDown:true`; **nessun** worker/mongod/connessione residua |
+
+**Topologia finale verificata:**
+```
+[API process]  HTTP + Socket.IO (adapter Redis)  ──┐
+                                                    ├─ Redis (adapter pub/sub) ─► consegna ai browser
+[notification-worker process]  BullMQ Worker ───────┘        ▲
+        │                                                      │
+        └─► MongoDB (persistenza notifica, idempotente su dedupeKey)
+```
+
+**Limiti di recupero/consegna (dichiarati, nessuna garanzia inventata):**
+- **Persistenza at-least-once, non exactly-once**: idempotente sulla `dedupeKey`, che ora deriva dall'**identità stabile dell'evento applicativo** (`event:<eventId>:recipient:<receiverId>`, §15.10), non dal contatore BullMQ. Copre il re-delivery dello *stesso* evento; due interazioni distinte restano due notifiche.
+- **Realtime: best-effort, NON at-least-once** (§15.10 controllo consegna): se il processo muore dopo la persistenza ma prima dell'emissione, il retry trova `alreadyPersisted` e **ritorna prima dell'emissione** → l'evento realtime non viene riprodotto. Lo stato resta recuperabile via REST (lista + badge).
+- **Push: best-effort, NON at-least-once**: inviato solo se non ci sono socket attivi e solo per `follow`/`like`/`message`; non è ritentato.
+- **Redis down all'enqueue**: il fallback diretto persiste, ma la chiamata resta in attesa dei tentativi BullMQ (~40 s) prima di degradare.
+- **Redis down a runtime nel worker**: il consumo si interrompe; i job restano in `wait` e riprendono al riavvio del worker (durabilità BullMQ). Il realtime richiede Redis attivo per l'adapter.
+- **Mongo down**: nessun job viene marcato completato senza persistenza; al recupero scattano i retry (`attempts:3`, backoff exponenziale).
+
+### 15.10 Identità dell'evento (`eventId`) — deduplicazione stabile
+
+**Problema:** la `dedupeKey` derivava dal contatore BullMQ (`notification:<jobId>`). Con Mongo popolato e coda **ricreata** (jobId che riparte da 1), un evento applicativo nuovo con lo stesso `jobId` verrebbe considerato "già persistito" → **notifica legittima soppressa** (falso negativo di deduplicazione).
+
+**Fix:** l'identità è l'**evento applicativo**.
+- [notificationHelper.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/utils/notificationHelper.js) — `createNotification(...)` genera `eventId = randomUUID()` **una sola volta prima dell'enqueue** e lo propaga identico a: payload BullMQ, fallback di persistenza diretta, dedupeKey. `persistAndEmitNotification({ ...eventId, jobId })` calcola `dedupeKey = event:<eventId>:recipient:<receiverId>` (il `recipient` nella chiave ⇒ un evento multi-destinatario non sopprime destinatari legittimi).
+- [notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/queues/notificationWorker.js) — legge `eventId` dal payload del job e lo passa alla persistenza.
+- **Compatibilità job legacy senza `eventId`**: NON scartati; mantengono l'identità job-scoped `notification:<jobId>` (una notifica per job). Nessuna migrazione/purge sui dati esistenti.
+
+**Test aggiuntivi (harness `QA_MODE=event-identity`, Redis 6380 + Mongo QA reali):**
+
+| Caso | Esito | Evidenza |
+|---|---|---|
+| A stesso eventId riconsegnato | **PASS** | `jobId=1`, `dopoPrima=1`, `dopoReDelivery=1` |
+| B due cicli di vita coda, Mongo PRESERVATO | **PASS** | `jobId ciclo1=1 ciclo2=1`, `key1=1 key2=1 tot=2` (con identità job-scoped sarebbero collassati in 1) |
+| C stesso evento, destinatari diversi | **PASS** | `recipientB=1 recipientC=1` |
+| D elaborazione concorrente stesso evento | **PASS** | `documents=1` (vincolo unico + upsert) |
+| E retry/fallback stesso eventId | **PASS** | `documents=1` |
+| Indice `dedupeKey_unique` nel DB QA | **PASS** | `{"key":{"dedupeKey":1},"unique":true,"partialFilterExpression":{"dedupeKey":{"$type":"string"}}}` |
+
+**Controllo consegna (caso morte post-persist):** `documents=1`, `stessoId=true` al retry; `replayedEvents=0` (nessun replay realtime); lista REST `containsLost=true`; badge coerente.
+
+**Indice unico parziale nel DB di rilascio:** in QA è stato verificato **nel catalogo reale** (`getIndexes`), non solo nella dichiarazione Mongoose; l'enforcement è provato dal caso D. In rilascio l'indice è creato da **Mongoose `autoIndex`** (default `true`; [server.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/server.js#L31-L34) connette senza disabilitarlo) al primo uso del modello `Notification`. Se in futuro `autoIndex` venisse disabilitato, va creato esplicitamente:
+```
+db.notifications.createIndex(
+  { dedupeKey: 1 },
+  { unique: true, name: 'dedupeKey_unique',
+    partialFilterExpression: { dedupeKey: { $type: 'string' } } }
+)
+```
+
+**Nota (nessun contratto di idempotenza a livello HTTP):** due richieste HTTP ripetute della stessa interazione (es. doppio tap su "like") generano eventi applicativi distinti se il chiamante non li ritiene la stessa operazione; non è dichiarata deduplicazione delle richieste HTTP ripetute.
+
+---
+
+## 16. Proposta di commit — ciclo chat/notifiche
+
+Branch proposta (da creare **solo dopo via libera**): `qa/chat-notifiche`.
+**Nessun** `git push`, **nessun** deploy, **nessuna** modifica crypto.
+
+### 16.1 Commit atomici proposti
+
+| # | Messaggio proposto | File principali |
+|---|---|---|
+| 1 | `fix(notifications): la notifica comment punta al post (thread), non al commento` | `backend/controllers/comment.controllers.js` |
+| 2 | `fix(chat): allinea i nomi evento del read receipt a messageRead` | `frontend/src/pages/Messages.jsx`, `frontend/src/redux/messagesSlice.js` |
+| 3 | `test(e2e): chat realtime/reconnect/isolamento e notifiche realtime con context A/B/C` | `e2e/chat-realtime.spec.js`, `e2e/chat-reconnect.spec.js`, `e2e/chat-isolation.spec.js`, `e2e/notifications.spec.js`, `e2e/helpers/apiUser.js` |
+| 4 | `test(queue): harness percorso reale BullMQ/worker su Redis+Mongo reali` | `backend/scripts/qa-notification-queue-real-path.mjs`, `backend/scripts/qa-notification-realtime-crossprocess.mjs` |
+| 5 | `fix(worker): bootstrap standalone del worker notifiche (Mongo prima del consumo, realtime, shutdown)` | `backend/scripts/notificationWorker.js`, `backend/scripts/notificationWorkerHealth.js` |
+| 6 | `fix(notifications): deduplicazione idempotente delle notifiche per identità evento` | `backend/models/notification.model.js`, `backend/utils/notificationHelper.js`, `backend/queues/notificationWorker.js` |
+| 7 | `feat(realtime): emitter Socket.IO per worker in processo separato (adapter Redis)` | `backend/socket/index.js` |
+| 8 | `chore(deploy): servizio notification-worker nel compose di produzione` | `docker-compose.prod.yml` |
+| 9 | `docs(qa): §15/§16 chat e notifiche + remediation worker BullMQ` | `docs/qa/CORE_FUNCTIONAL_MATRIX.md` |
+
+### 16.2 Remediation del difetto §15.4 — **APPLICATA (Opzione B: worker separato)**
+
+Applicata la scelta di implementazione richiesta: **worker separato**, riusando l'implementazione
+esistente, **senza** avviare un worker aggiuntivo nel processo API.
+
+- [scripts/notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/scripts/notificationWorker.js): bootstrap con ordine `.env` → `validateEnv` → `mongoose.connect` (timeout esplicito) → `initSocketEmitter` (adapter Redis richiesto) → **solo allora** consumo BullMQ; exit code non-zero su qualunque fallimento; SIGTERM/SIGINT con timeout documentato.
+- [docker-compose.prod.yml](file:///Users/ettore/Desktop/OFFICINA/VYBE/docker-compose.prod.yml): servizio `notification-worker` (immagine backend, comando dedicato, rete interna, `depends_on` healthy, `restart: unless-stopped`, healthcheck via heartbeat).
+- Test di regressione: harness `QA_MODE=with-worker` → **PASS** (prima `FAIL`). Vedi §15.9 per l'esito A–H.
+
+Nessun `git push`, nessun deploy, nessuna modifica crypto/chiavi/ratchet/formato messaggi.
+
+---
+
+**Avvertenza finale**: questa matrice descrive *cosa esiste nel codice*, non *cosa è verificato*.
+Lo stato "IMPLEMENTED" non implica copertura di test né assenza di difetti. **Nessuna
+dichiarazione di "production-ready" è espressa.** Il residuo §10.1 #6 (conferma email non
+verificata) è **superato** dalla run §12 con mail catcher reale.
