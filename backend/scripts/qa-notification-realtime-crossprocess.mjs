@@ -24,6 +24,13 @@
  *
  * Env: MONGO_URI (DB QA), REDIS_HOST/PORT/PASSWORD, REDIS_SOCKET_ADAPTER=true,
  *      JWT_ACCESS_SECRET (da backend/.env). Nessun segreto viene stampato.
+ *
+ * Exit code (contratto verificabile dal processo chiamante):
+ *   0 = almeno un caso eseguito e tutti PASS
+ *   1 = uno o più FAIL
+ *   2 = uno o più BLOCKED, senza FAIL (es. Redis/Mongo/JWT non disponibili)
+ *   3 = nessun caso eseguito (non deve risultare PASS)
+ *   4 = errore imprevisto di esecuzione
  */
 
 if (process.env.NODE_ENV === 'test' || !process.env.NODE_ENV) {
@@ -374,9 +381,35 @@ async function main() {
   }
 }
 
-await main();
+// Errore imprevisto di esecuzione: il cleanup è già stato eseguito dal finally
+// di main(); qui si registra solo per derivare l'exit code.
+let unexpectedError = null;
+try {
+  await main();
+} catch (error) {
+  unexpectedError = error;
+}
 
+const passed = results.filter((r) => r.status === 'PASS').length;
 const failed = results.filter((r) => r.status === 'FAIL').length;
 const blocked = results.filter((r) => r.status === 'BLOCKED').length;
-console.log(`\n[qa-realtime] FAIL=${failed} BLOCKED=${blocked}`);
-process.exit(failed > 0 ? 1 : 0);
+console.log(`\n[qa-realtime] PASS=${passed} FAIL=${failed} BLOCKED=${blocked}`);
+
+// Contratto exit code (verificabile dal processo chiamante, non dal solo testo):
+//   0 = almeno un caso eseguito e tutti PASS
+//   1 = uno o più FAIL
+//   2 = uno o più BLOCKED, senza FAIL
+//   3 = nessun caso eseguito (non deve risultare PASS)
+//   4 = errore imprevisto di esecuzione
+let exitCode = 0;
+if (unexpectedError) {
+  console.error(`[qa-realtime] ERRORE IMPREVISTO: ${unexpectedError?.stack || unexpectedError}`);
+  exitCode = 4;
+} else if (failed > 0) {
+  exitCode = 1;
+} else if (blocked > 0) {
+  exitCode = 2;
+} else if (passed === 0) {
+  exitCode = 3;
+}
+process.exit(exitCode);

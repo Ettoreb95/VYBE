@@ -7,11 +7,18 @@
  * Redis + MongoDB reali.
  *
  * Non è un mock del provider: Redis e Mongo devono essere reali.
- * Se Redis non è raggiungibile, l'harness termina con BLOCKED (exit 1) e non
- * produce un falso verde.
+ * Se Redis non è raggiungibile, l'harness registra BLOCKED ed esce con exit 2
+ * (nessun falso verde). Vedi "Exit code" qui sotto.
  *
  * Uso (namespace/DB QA dedicati):
  *   QA_MODE=<mode> node scripts/qa-notification-queue-real-path.mjs
+ *
+ * Exit code (contratto verificabile dal processo chiamante):
+ *   0 = almeno un caso eseguito e tutti PASS
+ *   1 = uno o più FAIL
+ *   2 = uno o più BLOCKED, senza FAIL (es. Redis/Mongo non raggiungibili)
+ *   3 = nessun caso eseguito (non deve risultare PASS)
+ *   4 = errore imprevisto di esecuzione
  *
  * Mode (mappati sui casi del task):
  *   no-worker          (A) nessun worker: job in attesa, nessuna notifica persistita
@@ -772,9 +779,35 @@ async function main() {
   }
 }
 
-await main();
+// Errore imprevisto di esecuzione: il cleanup è già stato eseguito dal finally
+// di main(); qui si registra solo per derivare l'exit code.
+let unexpectedError = null;
+try {
+  await main();
+} catch (error) {
+  unexpectedError = error;
+}
 
+const passed = results.filter((r) => r.status === 'PASS').length;
 const failed = results.filter((r) => r.status === 'FAIL').length;
 const blocked = results.filter((r) => r.status === 'BLOCKED').length;
-console.log(`\n[qa-notify] MODO=${MODE} FAIL=${failed} BLOCKED=${blocked}`);
-process.exit(failed > 0 ? 1 : 0);
+console.log(`\n[qa-notify] MODO=${MODE} PASS=${passed} FAIL=${failed} BLOCKED=${blocked}`);
+
+// Contratto exit code (verificabile dal processo chiamante, non dal solo testo):
+//   0 = almeno un caso eseguito e tutti PASS
+//   1 = uno o più FAIL
+//   2 = uno o più BLOCKED, senza FAIL
+//   3 = nessun caso eseguito (non deve risultare PASS)
+//   4 = errore imprevisto di esecuzione
+let exitCode = 0;
+if (unexpectedError) {
+  console.error(`[qa-notify] ERRORE IMPREVISTO: ${unexpectedError?.stack || unexpectedError}`);
+  exitCode = 4;
+} else if (failed > 0) {
+  exitCode = 1;
+} else if (blocked > 0) {
+  exitCode = 2;
+} else if (passed === 0) {
+  exitCode = 3;
+}
+process.exit(exitCode);
