@@ -3,6 +3,7 @@ import {
   buildApiUser,
   signupApiUser,
   createLoggedInBrowserContext,
+  ensureTopicMembership,
   csrfPost,
 } from './helpers/apiUser.js';
 
@@ -14,10 +15,11 @@ import {
  *  - il marker compaia nel feed di A (sanity: il post è stato creato),
  *  - il marker NON compaia nel feed di B.
  *
- * ⚠️ Su un server avviato con NODE_ENV=development (senza
- * TOPIC_ACCESS_TEST_BYPASS) il middleware requireTopicMembership('publish')
- * blocca la creazione con 403 LEVEL_TOO_LOW perché gli utenti fresh non hanno
- * membership di topic. Vedi TEST_REPORT_E2E.md (BUG E2E-02). */
+ * L'autore esegue l'onboarding del topic (percorso reale, GET /api/v1/topics/:id)
+ * prima di pubblicare: in un ambiente production-like, senza
+ * TOPIC_ACCESS_TEST_BYPASS, requireTopicMembership('publish') richiede una
+ * membership di topic con level >= 1. Non è un bypass: è lo stesso passaggio che
+ * il prodotto prevede al primo accesso a un topic. */
 test.describe('Visibilità — post "contacts" non visibile a un non-contatto', () => {
   test('Il post contacts non compare nel feed di un non-contatto', async ({ browser, request }) => {
     const userA = buildApiUser('e2evisA');
@@ -32,6 +34,9 @@ test.describe('Visibilità — post "contacts" non visibile a un non-contatto', 
 
     try {
       const marker = `E2E visibility contacts ${Date.now()}`;
+
+      // 0. Onboarding topic dell'autore (prerequisito reale per pubblicare)
+      await ensureTopicMembership(pageA.request, 'insight');
 
       // 1. A pubblica un post con visibilità "contacts" (A e B NON sono contatti)
       const created = await csrfPost(pageA.request, '/api/v1/posts/create', {

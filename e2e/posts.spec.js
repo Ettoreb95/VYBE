@@ -1,7 +1,18 @@
 import { test, expect } from '@playwright/test';
 import FeedPage from './pages/FeedPage.js';
+import { ensureTopicMembership } from './helpers/apiUser.js';
 
 test.describe('Post', () => {
+  /* Prerequisito reale della pubblicazione: una membership di topic con
+   * level >= 1 (requireTopicMembership('publish')). In produzione la attiva il
+   * primo accesso a un topic; nel profilo production-like il bypass NON è
+   * attivo, quindi il percorso va eseguito davvero. Il CreatePost invia come
+   * topic della pubblicazione la prima membership dell'utente
+   * (CreatePost.jsx: accessTopic = topicMemberships[0].topic). */
+  test.beforeEach(async ({ page }) => {
+    await ensureTopicMembership(page.request, 'insight');
+  });
+
   test('Crea post testo → appare nel feed', async ({ page }) => {
     /* FIXED: usa POM per creare post in modo consistente */
     const feed = new FeedPage(page);

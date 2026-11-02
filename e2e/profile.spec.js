@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { TEST_USER } from './helpers/testUser.js';
+import { ensureTopicMembership } from './helpers/apiUser.js';
 
 test.describe('Profilo', () => {
   test('Visita profilo → mostra post dell’utente', async ({ page }) => {
@@ -7,6 +8,12 @@ test.describe('Profilo', () => {
     const marker = `E2E profile post ${Date.now()}`;
 
     await page.goto('/');
+
+    /* Onboarding topic (percorso reale): in un ambiente production-like il
+     * middleware requireTopicMembership('publish') richiede membership level >= 1.
+     * Non è un bypass: è il passaggio previsto al primo accesso a un topic. */
+    await ensureTopicMembership(page.request, 'insight');
+
     const csrfRes = await page.request.get('/api/v1/auth/csrf-token');
     const csrfBody = await csrfRes.json().catch(() => null);
     const csrfToken = csrfBody?.data?.token;

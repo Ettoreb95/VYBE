@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { TEST_USER } from './helpers/testUser.js';
+import { createLoggedInApiContext } from './helpers/apiUser.js';
 import AuthPage from './pages/AuthPage.js';
 
 test.describe('Auth', () => {
@@ -17,6 +18,13 @@ test.describe('Auth', () => {
 
       await auth.gotoSignup();
       await auth.fillSignup({ username, email, password });
+      /* Anti-bot lato backend (middlewares/signupGuard.js): la guardia
+       * "tempo minimo di compilazione" (SIGNUP_MIN_FILL_MS = 2500ms) è ATTIVA
+       * fuori da NODE_ENV=test, quindi nel profilo production-like un submit
+       * immediato viene scartato con BOT_DETECTED e la pagina resta su /signup.
+       * L'attesa rende il flusso indistinguibile da un utente reale ed è la
+       * stessa convenzione già usata da e2e/signup-antibot.spec.js:34. */
+      await page.waitForTimeout(3000);
       await Promise.all([
         page.waitForURL('**/confirm-pending'),
         page.getByRole('button', { name: /registrati|signup|crea/i }).click(),
@@ -33,6 +41,11 @@ test.describe('Auth', () => {
         email: TEST_USER.email,
         password: TEST_USER.password,
       });
+      /* Senza questa attesa la guardia anti-bot (BOT_DETECTED) risponderebbe
+       * PRIMA del validator di duplicazione: il test resterebbe verde per il
+       * motivo sbagliato. L'attesa verifica davvero il ramo "email già
+       * registrata". */
+      await page.waitForTimeout(3000);
       await page.getByRole('button', { name: /registrati|signup|crea/i }).click();
       // Restiamo su /signup e compare un messaggio di errore
       await expect(page).toHaveURL(/\/signup$/);
@@ -63,8 +76,25 @@ test.describe('Auth', () => {
   });
 
   test.describe('Logged-in', () => {
+    /* Sessione DEDICATA e usa-e-getta: il logout revoca davvero il token
+     * (blacklist Redis + revoca refresh). Usare lo storageState condiviso
+     * invaliderebbe la sessione di tutti i test successivi nel profilo
+     * production-like. Lo state vuoto evita di consumare quello condiviso;
+     * i cookie vengono iniettati dal beforeEach. */
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test.beforeEach(async ({ page }) => {
+      const api = await createLoggedInApiContext(TEST_USER);
+      try {
+        const state = await api.storageState();
+        await page.context().addCookies(state.cookies);
+      } finally {
+        await api.dispose();
+      }
+    });
+
     test('Logout → redirect a /login', async ({ page }) => {
-      // Usa lo storageState seedato
+      // Sessione autenticata creata nel beforeEach
       /* FIXED: il dropdown in Header usa <button>, non role=menuitem */
       const auth = new AuthPage(page);
       await page.goto('/');

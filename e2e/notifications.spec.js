@@ -10,11 +10,12 @@ import {
  * Ci si aspetta che la notifica venga persistita e che badge + lista
  * su /notifications si aggiornino.
  *
- * ⚠️ Questo spec è atteso ROSSO sull'ambiente di sviluppo attuale:
- * con NODE_ENV=development + REDIS_DISABLED=true, createNotification()
- * accoda il job su una coda BullMQ "mocked" che scarta il payload senza
- * lanciare eccezioni, quindi il fallback di persistenza non scatta e la
- * notifica non viene mai salvata. Vedi TEST_REPORT_E2E.md (BUG E2E-01). */
+ * La persistenza è ASINCRONA quando la coda BullMQ è attiva (REDIS_DISABLED
+ * assente/false): il job viene consumato dal worker notifiche. Nel profilo
+ * production-like del collaudo QA la coda è attiva con un worker dedicato,
+ * quindi la verifica ATTENDE l'effetto invece di assumerlo sincrono.
+ * Con Redis disabilitato il fallback è la persistenza diretta
+ * (backend/utils/notificationHelper.js). */
 test.describe('Notifiche — follow genera una notifica', () => {
   test('Badge non letti e lista si aggiornano dopo un follow', async ({ page, request }) => {
     // Utente B (fresh) creato via API
@@ -36,17 +37,25 @@ test.describe('Notifiche — follow genera una notifica', () => {
       await ctxB.dispose();
     }
 
-    // 1. La notifica di follow deve essere persistita lato server
-    const listRes = await page.request.get('/api/v1/notifications');
-    const listBody = await listRes.json().catch(() => ({}));
-    const notifications = listBody?.data?.notifications || [];
-    const fromB = notifications.find(
-      (n) => n?.type === 'follow' && (n?.sender?.username || '') === userB.username,
-    );
-    expect(
-      fromB,
-      `Nessuna notifica di follow da ${userB.username}: il backend non persiste le notifiche in dev (notificationQueue.mock scarta il job)`,
-    ).toBeTruthy();
+    // 1. La notifica di follow deve essere persistita lato server.
+    //    Attesa dell'effetto del worker: la condizione verificata è la stessa,
+    //    valutata dopo che la coda asincrona ha prodotto la persistenza.
+    await expect
+      .poll(
+        async () => {
+          const listRes = await page.request.get('/api/v1/notifications');
+          const listBody = await listRes.json().catch(() => ({}));
+          const notifications = listBody?.data?.notifications || [];
+          return notifications.some(
+            (n) => n?.type === 'follow' && (n?.sender?.username || '') === userB.username,
+          );
+        },
+        {
+          message: `Nessuna notifica di follow da ${userB.username}: il backend non persiste la notifica`,
+          timeout: 15000,
+        },
+      )
+      .toBe(true);
 
     // 2. UI: badge non letti sulla BottomNav
     await page.goto('/notifications');
