@@ -283,20 +283,43 @@ dentro jest: per questo l'harness è uno script standalone. Se Redis non è ragg
 
 ## 5. Registro skip / fixme esistenti
 
+> **Riallineamento al candidato `bf844a92e8cdc9c384978a19d0b384f0f790f46f` (2026-11-01).** Le
+> tabelle storiche di questa sezione descrivono il working tree del **repo principale**
+> (`/Users/ettore/Desktop/OFFICINA/VYBE`, non versionato), **non** il checkout di questo ciclo.
+> Lo stato **effettivo** nel candidato è quello sotto; il conteggio storico ("3", "2 attivi") **non
+> è riproducibile** da `bf844a9`.
+
+**Stato effettivo nel candidato (verificato con `Grep test\.fixme` sui file E2E + ispezione):**
+
 | File | Riga | Tipo | Motivo |
 |---|---|---|---|
-| [e2e/posts.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/posts.spec.js#L114) | 114 | `test.fixme` | `TODO(e2e-gap)`: l'eliminazione post da parte dell'autore **non è esposta nel prodotto** (`deletePost` è admin-only). Nessuna feature inventata in QA. |
-| [e2e/chat-reconnect.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/chat-reconnect.spec.js#L134) | 134 | `test.fixme` | `TODO(e2e-gap)`: riavvio controllato del backend QA **non orchestratabile** dall'interno di un test Playwright (il `webServer` è di proprietà del runner). |
-| [backend/tests/admin.service.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/backend/tests/admin.service.test.js#L212) | 212 | `it.skip` | `deletePost` + `syncPostDelete` |
+| [e2e/posts.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/posts.spec.js#L77) | 77 | `test.fixme` | `TODO(e2e-gap)`: l'eliminazione post da parte dell'autore **non è esposta nel prodotto** (`deletePost` è admin-only). Nessuna feature inventata in QA. |
+| [e2e/comments.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/comments.spec.js#L12) | 12, 39 | `test.fixme` | `TODO(e2e-drift)`: la home renderizza `PostCard` (`<textarea>` + button "Invia"), i test usano `input[type=text]` + `submit`. |
+| [e2e/search.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/search.spec.js#L13) | 13, 23 | `test.fixme` | `TODO(e2e-gap)`: `#header-search` **non è montato** in nessun layout (nessun entry point di ricerca). |
+| [backend/tests/admin.service.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/admin.service.test.js#L212) | 212 | `it.skip` | `deletePost` + `syncPostDelete` |
 
-**Totale skip/fixme censiti: 3** (2 E2E + 1 backend).
+**Totale nel candidato: 5 `test.fixme` E2E** (posts ×1, comments ×2, search ×2) **+ 1 `it.skip` backend**.
+A runtime i 5 fixme valgono **2 esecuzioni saltate per profilo** (×2 profili = **10 esecuzioni skipped**,
+§17.3).
 
-Bonificati nel ciclo pubblicazioni/interazioni (fixme chiusi, **nessun nuovo skip**):
+> **Sezioni storiche — NON RIPRODUCIBILI da `bf844a9`.** Il registro sotto e le successive
+> tabelle "bonifica fixme" (§13, §15) citano file assenti in questo checkout e in ogni commit
+> (`git log --all`): `e2e/chat-reconnect.spec.js`, `e2e/authorization.spec.js`, `e2e/chat-realtime.spec.js`,
+> `e2e/chat-isolation.spec.js`, `backend/tests/mediaUpload.integration.test.js`,
+> `frontend/src/redux/store.switch-user.test.js`, `frontend/src/redux/userSlice.bootstrap.test.js`.
+> Le relative asserzioni di "fixme chiusi" **valgono solo per il working tree del repo principale**.
 
-| File | Prima | Ora | Note |
+| File (storico, repo principale) | Riga | Tipo | Motivo |
 |---|---|---|---|
-| [e2e/comments.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/comments.spec.js) | 2 `test.fixme` | **2 test attivi** (2/2) | creazione+persistenza nel dettaglio thread; eliminazione dalla superficie proprietario |
-| [e2e/search.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE/e2e/search.spec.js) | 2 `test.fixme` | **4 test attivi** (4/4) | entry point, risultati, empty, errore API |
+| `e2e/chat-reconnect.spec.js` | 134 | `test.fixme` | `TODO(e2e-gap)`: riavvio controllato del backend QA **non orchestratabile** dall'interno di un test Playwright (il `webServer` è di proprietà del runner). **File assente nel candidato.** |
+
+Bonificati nel ciclo pubblicazioni/interazioni — **solo nel repo principale, non riproducibile qui**
+(fixme chiusi, **nessun nuovo skip**):
+
+| File | Prima | Ora (repo principale) | Note |
+|---|---|---|---|
+| `e2e/comments.spec.js` | 2 `test.fixme` | 2 test attivi | **Nel candidato `bf844a9` i 2 `test.fixme` sono ancora presenti** (r. 12, 39). |
+| `e2e/search.spec.js` | 2 `test.fixme` | 4 test attivi | **Nel candidato `bf844a9` i 2 `test.fixme` sono ancora presenti** (r. 13, 23). |
 
 ---
 
@@ -936,7 +959,260 @@ Nessun `git push`, nessun deploy, nessuna modifica crypto/chiavi/ratchet/formato
 
 ---
 
+## 17. Ciclo core browser readiness — esiti (2026-11-01)
+
+Obiettivo: **chiudere il test media fallito** e rendere **riproducibile** il collaudo browser dei
+flussi fondamentali, **senza rifare** il lavoro notifiche. Baseline (detached HEAD, intenzionale):
+`bf844a92e8cdc9c384978a19d0b384f0f790f46f`. Branch di lavoro: `qa/core-browser-readiness`.
+
+Vincoli rispettati: nessun `git push`/merge/deploy; **crypto DEFERRED** (nessuna modifica a
+crypto/chiavi/ratchet/formato messaggi); nessuna asserzione indebolita; **nessun nuovo skip/fixme**;
+nessun `--force`/`--legacy-peer-deps`/bypass hook; nessuna cancellazione di dati, volumi o container.
+
+### 17.1 Test media fallito — causa e chiusura (Sotto-task 2)
+
+Test interessato: `backend/tests/posts.test.js` → `should create a new post with media (mocked Cloudinary)`.
+
+**Causa (non è un difetto di prodotto).** [media.service.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/media.service.js#L17-L34)
+risolve il provider a **runtime** in `ensureProvider()`:
+
+```js
+function isCloudinaryConfigured() {
+  if (String(process.env.CLOUDINARY_URL || '').trim()) return true;
+  const cn = String(process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+  const ak = String(process.env.CLOUDINARY_API_KEY || '').trim();
+  const as = String(process.env.CLOUDINARY_API_SECRET || '').trim();
+  return Boolean(cn && ak && as);
+}
+function ensureProvider() {
+  if (isCloudinaryConfigured()) { cloudinary.config({ secure: true }); return { provider: 'cloudinary' }; }
+  if (process.env.NODE_ENV === 'production') throw new Error('CLOUDINARY_NOT_CONFIGURED');
+  return { provider: 'local' };
+}
+```
+
+In jest (`NODE_ENV=test`) **senza** env Cloudinary il ramo effettivo è **`local`**, mentre il test
+asseriva l'URL Cloudinary → asserzione rossa *pur con upload riuscito*. Il difetto era nel test
+(ramo non dichiarato), non nel codice di prodotto.
+
+**Chiusura — contratto A/B esplicito.** In [posts.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/posts.test.js)
+il caso dichiara il proprio ramo: credenziali **sintetiche** (nessun segreto reale) impostate *prima*
+della richiesta, `cloudinary.uploader.upload_stream` **mockato** (nessuna rete), ripristino delle env
+in `finally`. Asserzioni: `201`, `mediaUrl` Cloudinary, `mediaPublicId`, `mediaType`,
+`uploadSpy` chiamato **1** volta, `mock.calls[0][0]` ⊇ `{ folder: 'vybe/posts' }`.
+
+```js
+process.env.CLOUDINARY_CLOUD_NAME = 'vybe-synthetic-qa';
+process.env.CLOUDINARY_API_KEY = '000000000000000';
+process.env.CLOUDINARY_API_SECRET = 'synthetic-not-a-real-secret';
+delete process.env.CLOUDINARY_URL;
+// … richiesta … expect(res.statusCode).toBe(201); expect(uploadSpy).toHaveBeenCalledTimes(1);
+// finally: ripristino delle 4 variabili (delete se erano undefined)
+```
+
+**Contratto dei due rami di storage (dichiarato, nessuna copertura inventata):**
+
+| Ramo | Provider risolto | Dove è esercitato | Rete esterna |
+|---|---|---|---|
+| A — Cloudinary | `provider='cloudinary'` | `tests/posts.test.js` (`upload_stream` **mockato**) | **nessuna** |
+| B — Locale (fs) | `provider='local'` (default senza env Cloudinary, non-production) | fallback di codice in `media.service.js` | **nessuna** |
+
+**Esito:** `PASS tests/posts.test.js` nella suite completa (log `backend-suite-final.log`).
+
+### 17.2 Profilo E2E isolato riproducibile (Sotto-task 3 + 4)
+
+- Alla **root**: `npm ci` → **EXIT 0**, `package-lock.json` **non modificato**; runner
+  `@playwright/test` **1.59.0**.
+- File aggiunti (non versionati nel baseline): [playwright.qa.config.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/playwright.qa.config.js),
+  [e2e/qa-global-setup.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/qa-global-setup.js).
+
+| Decisione | Valore | Motivo |
+|---|---|---|
+| Avvio database | **nessuno** | la config di default avvia `mongod --fork` su 27017 e usa il DB `vybe`: non ammesso |
+| Porte | regression `5011/5183`, prodlike `5012/5184` | esplicite e diverse dai default; nessun riuso di processi stale (`reuseExistingServer:false`) |
+| Profilo `regression` | `NODE_ENV=test` + `TOPIC_ACCESS_TEST_BYPASS=true` | regressione funzionale; bypass **dichiarato** |
+| Profilo `prodlike` | `NODE_ENV=development` | **è un profilo `development`** con alcune protezioni di produzione **dichiarate** (anti-bot, topic access, moderazione attivi) e **una deroga esplicita al rate limit**. **Non** è equivalenza completa alla produzione: `NODE_ENV` resta `development`, rate limit derogato. |
+| DB | uno per profilo (`QA_E2E_MONGO_URI_REGRESSION` / `_PRODLIKE`) | isolamento dei dati |
+| Segreti | ereditati da `process.env`, mai nella command-line dei `webServer` | non compaiono nei log/report |
+| storageState | **uno per profilo**, in `/tmp/vybe-qa-<RUN_ID>/e2e-state/` | fuori dal repo, **mai versionato** |
+
+**Deroga dichiarata (unica):** `DISABLE_RATE_LIMIT=true` **solo** nel profilo `prodlike`.
+L'harness gira interamente da `127.0.0.1` e saturerebbe il budget 20 req/15 min pensato per client
+distinti ([rateLimiter.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/rateLimiter.js#L38-L48)).
+Il flag **non** tocca accesso, autorizzazione, anti-bot o moderazione; il limiter resta coperto dai
+test backend dedicati.
+
+**`prodlike` = profilo `development`, non produzione.** Il nome indica l'intento (protezioni
+dichiarate attive), non l'equivalenza: `NODE_ENV=development`, rate limit derogato, provider email di
+default. Ciò che resta fuori dal profilo è **esplicitamente non collaudato** da questa matrice.
+
+**Bootstrap dello storageState** ([qa-global-setup.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/qa-global-setup.js)):
+percorso **reale** signup idempotente + signin via API sull'origine frontend (che proxa `/api/v1`),
+context API **anonimo** in partenza, email su dominio riservato `.local` (RFC 6761). Nessuna sessione
+reale e nessun segreto scritto nel repository.
+
+### 17.3 Matrice browser (Sotto-task 5) — esito reale
+
+Comando: `npx playwright test --config=playwright.qa.config.js` con la configurazione QA esterna.
+**Esito complessivo: 37 passed / 0 failed / 10 skipped (2.5m)**, su due profili (`regression` + `prodlike`).
+
+**Test unici vs esecuzioni (distinzione esplicita).** Lo stesso corpo di spec è eseguito **due volte**
+(una per profilo): il numero di **esecuzioni** raddoppia rispetto ai **test case distinti**. Non
+confondere i **5 `test.fixme` sorgente** (§5) con le **10 esecuzioni saltate** (5 × 2 profili).
+
+| Profilo | Esecuzioni | Passed | Skipped | Test unici |
+|---|---|---|---|---|
+| `regression` (`NODE_ENV=test`) | 23 | 18 | 5 | 23 |
+| `prodlike` (`NODE_ENV=development`) | 24 | 19 | 5 | 24 |
+| **Totale esecuzioni** | **47** | **37** | **10** | — |
+| **Test case distinti** | — | — | — | **24** |
+
+> Nota: `signup-antibot.spec.js` (1 test) gira **solo** nel profilo `prodlike` (escluso da `regression`
+> via `testIgnore`): per questo `prodlike` ha 24 esecuzioni e `regression` 23, ma i test case distinti
+> restano **24**.
+
+| Spec | Tipo di esercizio | Preparazione dati | Test | Esito |
+|---|---|---|---|---|
+| `auth.spec.js` | **UI reale** (form registrazione/login) | signup via UI; sessione `Logged-in` via API dedicata | 5 × 2 | **10 PASS** |
+| `signup-antibot.spec.js` | **UI reale** (form) | — | 1 × 1 (solo `prodlike`) | **1 PASS** |
+| `logout.spec.js` | **UI reale** (BottomNav) | sessione usa-e-getta iniettata via API | 1 × 2 | **2 PASS** |
+| `messages.spec.js` | **UI reale** (2 browser context) | utenti creati via API | 1 × 2 | **2 PASS** |
+| `notifications.spec.js` | **UI reale** (badge + lista) | follow via API (fixture) + attesa asincrona del worker | 1 × 2 | **2 PASS** |
+| `posts.spec.js` | **UI reale** (crea testo, upload immagine, like) | post via UI; onboarding topic reale | 4 × 2 | **6 PASS / 2 skipped** |
+| `profile.spec.js` | **UI reale** (profilo, modifica bio) | post creato via API (fixture) + onboarding reale | 2 × 2 | **4 PASS** |
+| `visibility.spec.js` | **API** (feed di A e B) | 2 utenti via API + onboarding reale dell'autore | 1 × 2 | **2 PASS** |
+| `offline.spec.js` | **UI reale** (pagina pubblica) | — | 2 × 2 | **4 PASS** |
+| `designPreview.spec.js` | **UI reale** (pagina pubblica) | — | 2 × 2 | **4 PASS** |
+| `comments.spec.js` | UI — **`test.fixme`** | — | 2 × 2 | **4 skipped** |
+| `search.spec.js` | UI — **`test.fixme`** | — | 2 × 2 | **4 skipped** |
+
+**Fixme residui (5 test distinti × 2 profili = 10 skipped; tutti preesistenti al baseline, nessuno aggiunto):**
+
+| Spec | Tipo | Motivo |
+|---|---|---|
+| `posts.spec.js` — "Elimina post → scompare dal feed" | `TODO(e2e-gap)` | `deletePost` è **admin-only**: l'azione non è esposta nel prodotto |
+| `comments.spec.js` — aggiungi/elimina commento | `TODO(e2e-drift)` | la home renderizza `PostCard` (`<textarea>` + button "Invia"), i test usano `input[type=text]` + `submit` |
+| `search.spec.js` — ricerca / empty | `TODO(e2e-gap)` | `#header-search` non è montato in nessun layout: nessun entry point di ricerca |
+
+**`prodlike` — comportamento atteso e non mascherato:** la guardia anti-bot di signup
+(`SIGNUP_MIN_FILL_MS = 2500`) è **attiva**; i test attendono oltre la soglia invece di disattivarla.
+Il flusso di conferma email in `prodlike` usa il provider di default, che in QA **fallisce in modo
+gestito** (`confirmation email failed outside production`) e **non** è oggetto di asserzione (§17.6).
+
+### 17.4 Latenza HTTP in scenario Redis-down (Sotto-task 6)
+
+Script: [scripts/qa-latency-http-redisdown.mjs](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/scripts/qa-latency-http-redisdown.mjs)
+(misura **separatamente** la latenza HTTP e il tempo di persistenza della notifica).
+
+| Fase | Backend | Redis | `follow` | `like` | `comment` |
+|---|---|---|---|---|---|
+| **UP** | 5011, coda isolata | reale, raggiungibile | 200 — `httpMs=27`, persist 16 ms | 200 — `httpMs=65`, persist 17 ms | 201 — `httpMs=98`, persist 16 ms |
+| **DOWN** | 5012 → `REDIS_PORT=50999` (irraggiungibile) | non raggiungibile | **200 — `httpMs=26`**, persist 21 ms (fallback diretto) | **ERR — timeout 12003 ms** | **ERR — timeout 12001 ms** |
+| **RESTORE** | 5012, Redis reale | ripristinato | 200 — `httpMs=29`, persist 16 ms | 200 — `httpMs=67`, persist 14 ms | 201 — `httpMs=85`, persist 15 ms |
+
+**Causa radice (verificata sui log, non dedotta):** con Redis **giù**, i client `node-redis` di
+[config/redis.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/config/redis.js) hanno
+la **offline-queue attiva** e **4 punti di chiamata non hanno la guardia `isReady`**, quindi la
+richiesta HTTP resta appesa:
+
+| Punto di chiamata | Effetto |
+|---|---|
+| [contentModerator.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/contentModerator.js#L32-L39) (`redis.get`) | hang su `like` |
+| [utils/cache.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/utils/cache.js#L3-L10) (`redisClient.get`) | hang |
+| [feedCache.service.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/feedCache.service.js) `invalidateUserFeed` (`scanIterator`) | hang su `posts/create` |
+| [engagementScore.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/engagementScore.js#L193-L200) `updateInteractionHistory` (`incr`) | hang su `like`/`comment` |
+
+Il `follow`, invece, risponde comunque: usa solo `cache.del` (fail-silent) e `createNotification`
+**fire-and-forget** → il fallback di persistenza diretta copre la notifica.
+In `DOWN` la creazione di un **nuovo** post è stata osservata in timeout (~30 s,
+`invalidateUserFeed`); per isolare `follow`/`like`/`comment` la fixture post è stata riusata
+(`LATENCY_POST_ID`). Nessuna modifica al codice di prodotto è stata introdotta per questa misura.
+
+### 17.5 Comandi eseguiti ed esito
+
+| Comando | Esito |
+|---|---|
+| `npm ci` (root) | **EXIT 0**; `package-lock.json` invariato |
+| `backend` jest (suite completa, run riportata) | **FAIL** — `Test Suites: 1 failed, 118 passed, 119 total`; `Tests: 1 failed, 1 skipped, 646 passed, 648 total` (1032 s) |
+| `backend` jest `tests/posts.test.js` | **PASS** (test media chiuso; riga di log `PASS tests/posts.test.js`) |
+| `npx playwright test --config=playwright.qa.config.js` | **37 passed / 0 failed / 10 skipped** |
+| `node scripts/qa-latency-http-redisdown.mjs` (UP / DOWN / RESTORE) | vedi §17.4 |
+
+**Suite backend: FAIL nella run riportata.** L'unico fallimento è `tests/discover.test.js` →
+`Discover Users Endpoint › should return users sorted by popularity…` → `Parse Error: Expected HTTP/, RTSP/ or ICE/`.
+
+**`discover.test.js` — flakiness sospetta, NON dichiarata PASS.** L'errore è un `Parse Error` del
+parser HTTP su una risposta malformata/troncata, coerente con un **flake di rete/socket** e non con
+un'asserzione di prodotto. **Tuttavia non è documentato con prove** (nessun `--repeat-each`, nessun
+log di retry, nessuna riproduzione isolata del singolo file): allo stato attuale è **flakiness
+sospetta e non riprodotta**, **non** "preesistente = verde". Non lo si classifica PASS per sola
+anteriorità. Va riprodotto in isolamento (`npx jest tests/discover.test.js --runInBand`) per decidere
+tra flake e difetto; nel frattempo la suite resta **FAIL**.
+
+### 17.6 Blocchi, deroga dichiarata e residui onesti
+
+- **BLOCKED — conferma email sul candidato (in questo ciclo).** In questo ambiente **non è disponibile**
+  un mail catcher: MailDev assente (porte `1025`/`1080` libere, nessun binario nel `PATH`) e il pull
+  dell'immagine alternativa (`axllent/mailpit`) è fallito per **rete assente**. Lo `storageState` usa
+  registrazione+login **reali** (non stati artefatti), quindi nessuno scenario §17.3 dipende dalla
+  conferma email; **ma la verifica della conferma email via mail catcher è BLOCKED** e **non**
+  collaudata su `bf844a9` in questo ciclo.
+- **Docker stack completo: NOT VERIFIED** — non avviato in questo ciclo; nessuna verifica di
+  integrazione end-to-end dei container.
+- **Crypto: DEFERRED** — nessuna modifica e nessun audit crypto in questo ciclo; perimetro escluso.
+- **Drift documentale rilevato (baseline vs documento).** Artefatti citati in §5/§13/§15 **non
+  esistono** in questo checkout né in alcun commit (`git log --all`): `e2e/authorization.spec.js`,
+  `e2e/chat-realtime.spec.js`, `e2e/chat-reconnect.spec.js`, `e2e/chat-isolation.spec.js`,
+  `backend/tests/mediaUpload.integration.test.js`, `frontend/src/redux/store.switch-user.test.js`,
+  `frontend/src/redux/userSlice.bootstrap.test.js`. Sono presenti **solo nel working tree non
+  versionato** del repo principale `/Users/ettore/Desktop/OFFICINA/VYBE`. Di conseguenza: (a) le
+  sezioni §13.x e i conteggi "bonifica fixme" di §5 **non sono riproducibili** da `bf844a9` (marcate
+  come tali in §5); (b) gli harness notifiche di §15.4/§15.9 **sono** presenti e riproducibili
+  (verificati in FASE 2). Il registro §5 è stato **riallineato** al codice effettivo: **5 `test.fixme`
+  E2E** (posts ×1, comments ×2, search ×2) **+ 1 `it.skip` backend**.
+- **Redis down — difetto funzionale aperto.** La latenza HTTP di `like`/`comment` **non è degradata
+  ma bloccata** (§17.4): 4 call-site `node-redis` senza guardia `isReady`. Punto aperto di prodotto,
+  da trattare fuori dal perimetro QA.
+
+### 17.7 Verdetto
+
+- **BASE FUNZIONALE COMPLESSIVA: INCOMPLETE** — perimetro *core browser readiness*: test media chiuso
+  con contratto esplicito (**PASS**); matrice browser **37 passed / 0 failed / 10 skipped** su due
+  profili operativi contro servizi QA reali (**PASS**); latenza HTTP misurata nelle tre fasi
+  (UP/DOWN/RESTORE). **Non sufficiente per il PASS complessivo**: (1) **suite backend FAIL** nella run
+  riportata (`discover.test.js`, flakiness **sospetta e non documentata con prove**, non classificata
+  PASS per anteriorità); (2) **Redis-down = difetto funzionale aperto** (hang su `like`/`comment`);
+  (3) **conferma email BLOCKED** sul candidato in questo ciclo; (4) **5 `fixme` preesistenti**
+  (gap/drift di prodotto, non indeboliti) e **1 `it.skip` backend**; (5) parti di §5/§13/§15
+  **dipendono dai WIP del repo principale** e **non sono riproducibili** da `bf844a9`.
+- **RILASCIO PUBBLICO: NO-GO** — Docker stack completo **NOT VERIFIED**, **crypto DEFERRED**, mail
+  catcher **BLOCKED**, suite backend **FAIL** (`discover.test.js`), difetto Redis-down **aperto**,
+  drift documentale §5/§13.
+
+**Nessuna dichiarazione di GO.**
+
+---
+
+## 18. Consolidamento locale — gruppi di commit (A/B/C)
+
+Branch: **`qa/core-browser-readiness`** (già esistente e attivo, da `bf844a9`).
+**Nessun** `git push`, **nessun** merge/deploy, **nessuna** modifica crypto. Hook Husky **attivi**,
+**nessun** `--no-verify`. Consolidamento **locale** in **3 gruppi coerenti**:
+
+| Gruppo | Messaggio proposto | File (esatti) |
+|---|---|---|
+| **A** | `test(media): dichiara il ramo Cloudinary nel test upload post (credenziali sintetiche, upload_stream mockato)` | `backend/tests/posts.test.js` |
+| **B** | `test(e2e): profilo E2E isolato, bootstrap storageState e adeguamento degli spec` | `playwright.qa.config.js`, `e2e/qa-global-setup.js`, `e2e/helpers/apiUser.js`, `e2e/auth.spec.js`, `e2e/logout.spec.js`, `e2e/notifications.spec.js`, `e2e/posts.spec.js`, `e2e/profile.spec.js`, `e2e/visibility.spec.js` |
+| **C** | `test(qa): misura di latenza HTTP in scenario Redis-down; docs §17/§18` | `scripts/qa-latency-http-redisdown.mjs`, `docs/qa/CORE_FUNCTIONAL_MATRIX.md` |
+
+Totale: **12 file** (9 modificati + 3 nuovi). Nessun file di configurazione o segreto versionato;
+nessun `storageState` nel repo; nessuna modifica al codice di prodotto in questo ciclo.
+
+---
+
 **Avvertenza finale**: questa matrice descrive *cosa esiste nel codice*, non *cosa è verificato*.
 Lo stato "IMPLEMENTED" non implica copertura di test né assenza di difetti. **Nessuna
 dichiarazione di "production-ready" è espressa.** Il residuo §10.1 #6 (conferma email non
-verificata) è **superato** dalla run §12 con mail catcher reale.
+verificata) è dichiarato "superato" dalla run §12 con mail catcher reale: **tale evidenza appartiene
+al working tree del repo principale e NON è riproducibile da `bf844a9`**; **la verifica della
+conferma email sul candidato, in questo ciclo, è BLOCKED** (mail catcher non disponibile, §17.6).
