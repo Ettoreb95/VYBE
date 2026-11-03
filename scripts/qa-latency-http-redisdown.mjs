@@ -1,20 +1,26 @@
 /* ===========================================================================
- * QA — Misura HTTP isolata per il Sotto-task 6 (latenza Redis-down).
+ * QA — Misura HTTP isolata per la degradazione Redis (fix/redis-http-degradation).
  *
- * Misura SEPARATAMENTE, contro un backend QA reale:
- *   1. la latenza della RISPOSTA HTTP di follow / like / commento;
- *   2. il tempo fino alla PERSISTENZA della notifica (poll su
+ * Misura SEPARATAMENTE, contro un backend QA reale, per ogni ripetizione:
+ *   1. la RISPOSTA HTTP di create-post / follow / like / commento
+ *      (status + latenza);
+ *   2. l'effetto su Mongo (post/comment creato, follow/like registrato);
+ *   3. il tempo fino alla PERSISTENZA della notifica (poll su
  *      GET /api/v1/notifications del destinatario).
  *
- * Non stampe segreti. Non modifica il repository. Nessun bypass: usa i
- * percorsi reali del prodotto (signup/signin, onboarding topic, publish).
+ * Lo stato di Redis è controllato ESTERNAMENTE (docker stop/start sul container
+ * QA dedicato) e dichiarato via LATENCY_RUN = up | down | restore.
  *
- * Prerequisiti: backend QA raggiungibile su LATENCY_BASE e (per la variante
- * Redis-up) un notification worker attivo sullo stesso MONGO_URI/Redis.
+ * Non stampa segreti. Non modifica il repository. Nessun bypass: usa i percorsi
+ * reali del prodotto (signup/signin, onboarding topic, publish).
+ *
+ * Prerequisiti: backend QA raggiungibile su LATENCY_BASE e, per la variante
+ * Redis-up, un notification worker attivo sullo stesso MONGO_URI/Redis.
  *
  * Uso:
- *   LATENCY_BASE=http://127.0.0.1:5011 LATENCY_RUN=up   node scripts/qa-latency-http-redisdown.mjs
- *   LATENCY_BASE=http://127.0.0.1:5011 LATENCY_RUN=down node scripts/qa-latency-http-redisdown.mjs
+ *   LATENCY_BASE=http://127.0.0.1:5011 LATENCY_RUN=up      node scripts/qa-latency-http-redisdown.mjs
+ *   LATENCY_BASE=http://127.0.0.1:5011 LATENCY_RUN=down    node scripts/qa-latency-http-redisdown.mjs
+ *   LATENCY_BASE=http://127.0.0.1:5011 LATENCY_RUN=restore node scripts/qa-latency-http-redisdown.mjs
  *
  * Exit: 0 = misura completata, 4 = errore imprevisto.
  * ========================================================================= */
@@ -23,33 +29,54 @@ import { request } from '@playwright/test';
 const BASE = process.env.LATENCY_BASE || 'http://127.0.0.1:5011';
 const RUN = (process.env.LATENCY_RUN || 'up').toLowerCase();
 const TAG = process.env.LATENCY_TAG || `${Date.now()}`;
-const PERSIST_TIMEOUT_MS = Number(process.env.LATENCY_PERSIST_TIMEOUT_MS || 20000);
-// Timeout per singola richiesta HTTP: evita che un endpoint che si blocca con
-// Redis giù blocchi l'intero harness. Il timeout viene registrato come esito.
+const REPS = Math.max(1, Number(process.env.LATENCY_REPEATS || 5));
+
+// Timeout per singola richiesta HTTP: evita che un endpoint bloccato con Redis
+// giù blocchi l'intero harness. Il timeout viene registrato come esito.
 const HTTP_TIMEOUT_MS = Number(process.env.LATENCY_HTTP_TIMEOUT_MS || 15000);
-// Fixture già esistente (es. creata in un run precedente sullo stesso DB):
-// permette di misurare like/commento anche quando la creazione del post è
-// bloccata dallo scenario (Redis giù).
-const PRESET_POST_ID = process.env.LATENCY_POST_ID || null;
+// Timeout di persistenza notifica: più corto quando Redis è down (la notifica
+// non può essere consegnata, quindi non ha senso attendere a lungo).
+const DEFAULT_PERSIST_MS = RUN === 'down' ? 3000 : 20000;
+const PERSIST_TIMEOUT_MS = Number(
+  process.env.LATENCY_PERSIST_TIMEOUT_MS || DEFAULT_PERSIST_MS,
+);
+// Soglia locale di regressione (NON uno SLO di produzione).
+const TARGET_MS = Number(process.env.LATENCY_TARGET_MS || 2000);
+
+// Id sintatticamente valido usato come target di like/commento quando non è
+// possibile creare un post (auth fail-closed): serve solo a emettere la
+// richiesta verso l'endpoint reale e misurarne la latenza degradata.
+const PLACEHOLDER_ID = '000000000000000000000000';
 
 const hr = () => Number(process.hrtime.bigint() / 1000000n);
 const r1 = (v) => Math.round(v * 10) / 10;
 
-const results = [];
-function rec(label, httpMs, persist, httpError = null) {
-  results.push({
-    label,
-    httpMs: httpMs == null ? null : r1(httpMs),
-    httpError,
-    persist,
-  });
+const ops = { 'create-post': [], follow: [], like: [], comment: [] };
+function push(op, sample) {
+  (ops[op] ||= []).push(sample);
 }
 
-async function newUser(prefix) {
+function computeStats(samples) {
+  const ms = samples
+    .filter((s) => s.httpMs != null)
+    .map((s) => s.httpMs)
+    .sort((a, b) => a - b);
+  if (!ms.length) return { n: 0, median: null, max: null, underTarget: false };
+  const mid = Math.floor(ms.length / 2);
+  const median = ms.length % 2 ? ms[mid] : (ms[mid - 1] + ms[mid]) / 2;
+  return {
+    n: ms.length,
+    median: r1(median),
+    max: r1(ms[ms.length - 1]),
+    underTarget: ms[ms.length - 1] < TARGET_MS,
+  };
+}
+
+async function newUser(prefix, i) {
   const unique = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   return {
-    email: `lat.${prefix}.${unique}@vybe.local`,
-    username: `lat_${prefix}_${unique}`,
+    email: `lat.${prefix}.${i}.${unique}@vybe.local`,
+    username: `lat_${prefix}_${i}_${unique}`,
     password: 'Playwright1!',
     name: 'Latency',
     surname: 'Probe',
@@ -78,11 +105,21 @@ async function signupAndLogin(user) {
     data: { email: user.email, password: user.password },
   });
   if (!si.ok()) throw new Error(`signin ${si.status()}: ${(await si.text()).slice(0, 200)}`);
-  const me = await ctx.get('/api/v1/auth/me');
-  const body = await me.json().catch(() => null);
-  const id = body?.user?._id || body?.data?.user?._id || body?.data?._id || body?._id;
-  if (!id) throw new Error('userId non risolto da /auth/me');
-  return { ctx, id, user };
+
+  // L'id utente arriva dal body di signin (percorso di prodotto reale). NON si
+  // dipende da /auth/me perché quella rotta è protetta da isAuth → con Redis
+  // giù risponde fail-closed (503): usarla come unica sorgente impedirebbe di
+  // misurare le operazioni autenticate nello scenario DOWN.
+  const siBody = await si.json().catch(() => null);
+  let id = siBody?.user?._id || siBody?.user?.id || null;
+
+  if (!id) {
+    const me = await ctx.get('/api/v1/auth/me');
+    const body = await me.json().catch(() => null);
+    id = body?.user?._id || body?.data?.user?._id || body?.data?._id || body?._id;
+  }
+  if (!id) throw new Error('userId non risolto (signin body + /auth/me)');
+  return { ctx, id: String(id), user };
 }
 
 async function csrf(ctx) {
@@ -117,76 +154,120 @@ async function listNotifications(ctx) {
 async function waitPersist(ctx, type, senderUsername, timeoutMs) {
   const t0 = hr();
   const deadline = t0 + timeoutMs;
-  let lastObserved = null;
   while (hr() < deadline) {
     const list = await listNotifications(ctx);
-    lastObserved = list ? list.length : 'http-error';
     if (list) {
       const hit = list.find(
         (n) => n?.type === type && (n?.sender?.username || '') === senderUsername,
       );
-      if (hit) return { found: true, ms: hr() - t0, id: String(hit._id) };
+      if (hit) return { found: true, ms: r1(hr() - t0), id: String(hit._id) };
     }
     await new Promise((res) => setTimeout(res, 150));
   }
-  return { found: false, ms: hr() - t0, lastObserved };
+  return { found: false, ms: r1(hr() - t0), timeout: true };
 }
 
-async function main() {
-  const A = await signupAndLogin(await newUser(`a${TAG}`));
-  const B = await signupAndLogin(await newUser(`b${TAG}`));
-  await onboard(B.ctx);
+/** Una ripetizione = coppia (A, B) fresca + 4 operazioni misurate. */
+async function runIteration(i) {
+  const A = await signupAndLogin(await newUser('a', i));
+  const B = await signupAndLogin(await newUser('b', i));
   await onboard(A.ctx);
-
-  let postId = PRESET_POST_ID;
-  if (!postId) {
-    const csrfB = await csrf(B.ctx);
-    const postRes = await B.ctx.post('/api/v1/posts/create', {
-      multipart: { content: `latency probe ${TAG}`, topic: 'insight', postType: 'insight' },
-      headers: csrfB ? { 'x-csrf-token': csrfB } : undefined,
-    });
-    if (!postRes.ok()) {
-      throw new Error(`publish ${postRes.status()}: ${(await postRes.text()).slice(0, 200)}`);
-    }
-    const postBody = await postRes.json().catch(() => null);
-    postId = postBody?.post?._id || postBody?.data?.post?._id || postBody?.data?._id;
-    if (!postId) throw new Error('postId non risolto');
-  }
+  await onboard(B.ctx);
 
   const csrfA = await csrf(A.ctx);
-  const hdrs = csrfA ? { 'x-csrf-token': csrfA } : undefined;
+  const csrfB = await csrf(B.ctx);
+  const hdrsA = csrfA ? { 'x-csrf-token': csrfA } : undefined;
+  const hdrsB = csrfB ? { 'x-csrf-token': csrfB } : undefined;
 
-  // 1) FOLLOW: A segue B → notifica a B
-  const follow = await timed(() => A.ctx.post(`/api/v1/users/follow/${B.id}`, { headers: hdrs }));
-  const followPersist =
-    follow.res && follow.res.status() < 400
-      ? await waitPersist(B.ctx, 'follow', A.user.username, PERSIST_TIMEOUT_MS)
-      : { skipped: true };
-  rec(`follow (status=${follow.res?.status() ?? 'ERR'})`, follow.ms, followPersist, follow.error);
-
-  // 2) LIKE: A mette like al post di B → notifica a B
-  const like = await timed(() => A.ctx.put(`/api/v1/posts/${postId}/like`, { headers: hdrs }));
-  const likePersist =
-    like.res && like.res.status() < 400
-      ? await waitPersist(B.ctx, 'like', A.user.username, PERSIST_TIMEOUT_MS)
-      : { skipped: true };
-  rec(`like (status=${like.res?.status() ?? 'ERR'})`, like.ms, likePersist, like.error);
-
-  // 3) COMMENT: A commenta il post di B → notifica a B
-  const comment = await timed(() =>
-    A.ctx.post('/api/v1/comments/create', {
-      data: { content: `latency comment ${TAG}`, postId, topic: 'insight', category: 'integrazione' },
-      headers: hdrs,
+  // 1) CREATE-POST: B pubblica un post (target per like/commento).
+  const createPost = await timed(() =>
+    B.ctx.post('/api/v1/posts/create', {
+      multipart: { content: `latency probe ${TAG} rep${i}`, topic: 'insight', postType: 'insight' },
+      headers: hdrsB,
     }),
   );
-  const commentPersist =
-    comment.res && comment.res.status() < 400
+  const postBody = createPost.res ? await createPost.res.json().catch(() => null) : null;
+  const postId =
+    postBody?.post?._id || postBody?.data?.post?._id || postBody?.data?._id || null;
+  push('create-post', {
+    rep: i,
+    status: createPost.res?.status() ?? null,
+    httpMs: r1(createPost.ms),
+    httpError: createPost.error,
+    mongoEffect: Boolean(postId),
+  });
+
+  const postOk = Boolean(postId) && createPost.res && createPost.res.status() < 400;
+
+  // 2) FOLLOW: A segue B → notifica a B.
+  const follow = await timed(() => A.ctx.post(`/api/v1/users/follow/${B.id}`, { headers: hdrsA }));
+  const followOk = follow.res && follow.res.status() < 400;
+  push('follow', {
+    rep: i,
+    status: follow.res?.status() ?? null,
+    httpMs: r1(follow.ms),
+    httpError: follow.error,
+    mongoEffect: Boolean(followOk),
+    persist: followOk
+      ? await waitPersist(B.ctx, 'follow', A.user.username, PERSIST_TIMEOUT_MS)
+      : { skipped: true },
+  });
+
+  // 3) LIKE: A mette like al post di B → notifica a B.
+  // Con Redis giù create-post è fail-closed (503) e non esiste un postId reale:
+  // la richiesta viene comunque emessa per misurare l'endpoint sotto
+  // degradazione. Il layer di auth (dipendenza obbligatoria non disponibile)
+  // risponde prima dell'handler, quindi postId non è raggiunto.
+  const likeTargetId = postId || PLACEHOLDER_ID;
+  const like = await timed(() =>
+    A.ctx.put(`/api/v1/posts/${likeTargetId}/like`, { headers: hdrsA }),
+  );
+  const likeOk = like.res && like.res.status() < 400;
+  push('like', {
+    rep: i,
+    status: like.res?.status() ?? null,
+    httpMs: r1(like.ms),
+    httpError: like.error,
+    precondition: postOk ? 'post-created' : 'no-post',
+    mongoEffect: Boolean(likeOk),
+    persist: likeOk
+      ? await waitPersist(B.ctx, 'like', A.user.username, PERSIST_TIMEOUT_MS)
+      : { skipped: true },
+  });
+
+  // 4) COMMENT: A commenta il post di B → notifica a B.
+  const comment = await timed(() =>
+    A.ctx.post('/api/v1/comments/create', {
+      data: {
+        content: `latency comment ${TAG} rep${i}`,
+        postId: likeTargetId,
+        topic: 'insight',
+        category: 'integrazione',
+      },
+      headers: hdrsA,
+    }),
+  );
+  const commentOk = comment.res && comment.res.status() < 400;
+  push('comment', {
+    rep: i,
+    status: comment.res?.status() ?? null,
+    httpMs: r1(comment.ms),
+    httpError: comment.error,
+    precondition: postOk ? 'post-created' : 'no-post',
+    mongoEffect: Boolean(commentOk),
+    persist: commentOk
       ? await waitPersist(B.ctx, 'comment', A.user.username, PERSIST_TIMEOUT_MS)
-      : { skipped: true };
-  rec(`comment (status=${comment.res?.status() ?? 'ERR'})`, comment.ms, commentPersist, comment.error);
+      : { skipped: true },
+  });
 
   await A.ctx.dispose();
   await B.ctx.dispose();
+}
+
+async function main() {
+  for (let i = 0; i < REPS; i += 1) {
+    await runIteration(i);
+  }
 }
 
 let error = null;
@@ -196,7 +277,24 @@ try {
   error = e;
 }
 
+const summary = {};
+for (const [op, samples] of Object.entries(ops)) {
+  summary[op] = { stats: computeStats(samples), samples };
+}
+
 console.log(
-  JSON.stringify({ run: RUN, tag: TAG, base: BASE, results, error: error?.message || null }, null, 2),
+  JSON.stringify(
+    {
+      run: RUN,
+      tag: TAG,
+      base: BASE,
+      repeats: REPS,
+      targetMs: TARGET_MS,
+      summary,
+      error: error?.message || null,
+    },
+    null,
+    2,
+  ),
 );
 process.exit(error ? 4 : 0);

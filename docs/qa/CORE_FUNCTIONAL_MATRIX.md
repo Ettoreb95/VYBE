@@ -1210,6 +1210,227 @@ nessun `storageState` nel repo; nessuna modifica al codice di prodotto in questo
 
 ---
 
+## 19. Ciclo degradazione Redis HTTP (`fix/redis-http-degradation`) — esiti (2026-11-02)
+
+> **Sezione nuova.** Non modifica retroattivamente §17/§18: quelle restano le prove sul candidato
+> precedente (`bf844a9`). Qui si documenta il **candidato attuale**, che estende il perimetro con la
+> mitigazione delle richieste HTTP appese quando Redis non risponde. Le prove §17 restano valide
+> solo per `bf844a9` e **non** vengono attribuite al candidato attuale.
+
+### 19.1 Stato di partenza (FASE 1 — pre-flight)
+
+| Voce | Valore |
+|---|---|
+| Directory | `/Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9` |
+| Branch | `fix/redis-http-degradation` |
+| HEAD / **SHA di partenza** | `8fdfc8bcbe57269190ac8954986a03e3f7ebecac` (= base attesa) |
+| Working tree | **16 file modificati + 1 nuovo** (untracked), **nessuno staged** |
+| Risorse QA | container `vybe-qa-…-redis` (127.0.0.1:50917), `vybe-qa-…-mongo` (127.0.0.1:50916); DB `vybe_qa_20261101T203533Z-5e09e1`; config esterna `/tmp/vybe-qa-…/qa.env` |
+
+Lo stato **coincide** con quello dichiarato nel task: nessuna divergenza rilevata.
+Le risorse con `DEL`/`SCAN`/`deleteMany` usate in questo ciclo operano solo su namespace QA dedicati
+(`bull:notifications:*` sulla Redis QA, `Notification.deleteMany` su DB QA); nessuna risorsa condivisa.
+
+### 19.2 File modificati / aggiunti
+
+| File | Ruolo |
+|---|---|
+| [backend/config/redis.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/config/redis.js) | primitiva `execRedis`/`getOrThrow`, attese limitate, limite coda comandi |
+| [backend/middlewares/isAuth.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/isAuth.js) | revoca fail-closed → **503** |
+| [backend/middlewares/checkTokenRevocation.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/checkTokenRevocation.js) | revoca fail-closed → **503** |
+| [backend/services/tokenBlacklist.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/tokenBlacklist.js) | `isRevoked` via `getOrThrow`; revoca non verificata ≠ successo |
+| [backend/middlewares/contentModerator.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/contentModerator.js) | modcache fail-open → rivalutazione autorevole |
+| [backend/middlewares/rateLimiter.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/rateLimiter.js) | `sendCommand` con attesa limitata; store memory se non pronto |
+| [backend/utils/cache.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/utils/cache.js) | invalidazione a budget + normalizzazione batch `scanIterator` |
+| [backend/services/feedCache.service.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/feedCache.service.js) | invalidazione feed a budget + normalizzazione batch |
+| [backend/services/engagementScore.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/engagementScore.js) | contatore differibile; **dichiarazione onesta** del difetto aperto |
+| [backend/utils/cacheHelpers.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/utils/cacheHelpers.js) | helper cache via `execRedis` |
+| [backend/controllers/search.controller.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/controllers/search.controller.js) | ricerca con attesa limitata |
+| [backend/services/shadowScore.service.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/shadowScore.service.js) | letture via `execRedis` |
+| [backend/tests/middlewares/isAuth.unit.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/middlewares/isAuth.unit.test.js) | unit auth fail-closed |
+| [backend/tests/socket/adapter.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/socket/adapter.test.js) | adapter Redis |
+| [backend/tests/socket.redis.adapter.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/socket.redis.adapter.test.js) | adapter Redis |
+| [scripts/qa-latency-http-redisdown.mjs](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/scripts/qa-latency-http-redisdown.mjs) | harness HTTP UP/DOWN/RESTORE |
+| **nuovo** [backend/tests/redis.degradation.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/redis.degradation.test.js) | 24 regressioni di degradazione |
+
+### 19.3 Primitiva `execRedis` — semantica dichiarata (FASE 2)
+
+`execRedis(operation, { timeoutMs, label })` ritorna `{ ok:true, value }` oppure
+`{ ok:false, reason }` con `reason ∈ 'not-ready' | 'timeout' | 'error'`.
+
+| Requisito | Esito | Evidenza |
+|---|---|---|
+| A. Completamento | `{ ok:true, value }` | test mirati |
+| B. Client non pronto | **non invoca `op`**, `{ ok:false, reason:'not-ready' }` | test mirati |
+| C. Rigetto | `{ ok:false, reason:'error' }` | test mirati |
+| D. Timeout | `{ ok:false, reason:'timeout' }` entro il budget | test mirati |
+| E. Rigetto tardivo | nessun `unhandledRejection` | `pending.catch(() => {})` collegato **subito** |
+| F. Completamento prima del timeout | timer cancellato in `finally` | `clearTimeout(timer)` |
+| G. Throw sincrono in `op` | catturato, nessun crash | `try { pending = Promise.resolve(operation(client)) } catch` |
+| H. Firma invariata | consumatori non rotti | suite verde (19.8) |
+
+**Precisazione sui limiti (nessuna falsa garanzia):**
+- `Promise.race` con timeout limita **solo l'attesa del chiamante**: **NON** annulla e **NON** cancella
+  il comando. node-redis non espone un annullamento del comando.
+- `pending.catch(() => {})` evita l'`unhandledRejection` quando il comando termina **dopo** il timeout:
+  **NON** interrompe e **NON** cancella l'operazione già inviata.
+- Il controllo `client.isReady` è **best-effort PRIMA** dell'invio: **non** elimina la race tra il
+  controllo e l'invio (la connessione può cadere subito dopo).
+- **Esito incerto**: dopo un timeout il comando può essere (a) mai inviato, (b) inviato e non applicato,
+  (c) applicato con esito perso. Provato su Redis reale: con il comando in volo, il timeout è scattato
+  ma **la scrittura è stata applicata dopo** (`effettoApplicatoDopoTimeout=true`). Il chiamante non
+  deduce quindi né successo né fallimento e **non** ritenta automaticamente operazioni non idempotenti.
+
+### 19.4 Comandi pendenti e offline queue (FASE 3) — per client
+
+| Client | Offline queue | Timeout | Dopo il timeout | Limite lavoro pendente | Rischio residuo |
+|---|---|---|---|---|---|
+| **Cache** (client condiviso `config/redis.js`) | **attiva** (default node-redis) | 500 ms (op) / 1500 ms (scan) | comando non annullato — esito incerto | `commandsQueueMaxLength` = `max(100, …)` (default 1000) → oltre soglia `Error('The queue is full')` | comandi già in volo possono applicarsi dopo il timeout |
+| **Sicurezza/revoca** (stesso client condiviso, via `getOrThrow`) | attiva | 500 ms | fail-**closed** → 503, mai autorizzazione implicita | idem | nessuno sconfinamento: "non verificabile" non diventa mai "consentito" |
+| **Producer BullMQ** ([notificationQueue.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/queues/notificationQueue.js)) | **`enableOfflineQueue:false`** + `lazyConnect:true` | — | enqueue rifiutata durante outage → fallback persistenza diretta | nessuna accodatura offline | nessuno (l'evento non viene perso) |
+| **Worker BullMQ** ([notificationWorker.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/queues/notificationWorker.js)) | policy BullMQ (non modificata) | — | job in `wait`, riprendono al riavvio | durabilità BullMQ | policy reconnection **non alterata** |
+| **Adapter pub/sub Socket.IO** ([socket/index.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/socket/index.js)) | client dedicati | — | `reconnectStrategy:false` | — | **non modificato** in questo ciclo |
+
+Versioni reali: `redis` **5.11.0** / `@redis/client` 5.11.0 (verificate in `package-lock.json`).
+
+**Prove su Redis reale (probe FASE 3):**
+1. `isReady = true`.
+2. `set/get/incr` = `{set:{ok:true,value:"OK"},get:{ok:true,value:"v"},incr:{ok:true,value:1}}`.
+3. Invalidazione su prefisso QA dedicato = `{p1:0, p2:0, otherIntact:1}` (chiavi estranee intatte).
+4. **Esito incerto**: `{outcome:{ok:false,reason:"timeout"}, effettoApplicatoDopoTimeout:true}`
+   → il timeout **non** cancella il comando; la scrittura è stata applicata **dopo**.
+5. **Limite dei pendenti** (coda max=20, 30 comandi inviati a connessione caduta):
+   `{settled:12, pending:18, rejected:12, messaggio:"The queue is full"}`
+   → limite **esplicito**: nessun accumulo illimitato; i comandi in eccesso sono **rigettati**, non accodati.
+
+### 19.5 Policy funzionali e sicurezza (FASE 4)
+
+| Punto | Policy | Verifica |
+|---|---|---|
+| Auth e revoca | Redis non verificabile → **503**; nessuna autorizzazione implicita; revoca **non registrata** → **non** si dichiara successo | codice + unit test `isAuth.unit.test.js` + HTTP DOWN |
+| Cache moderazione | cache indisponibile → rivalutazione tramite **percorso autorevole**; moderazione **non** saltata | `contentModerator.js` + test degradazione |
+| Moderazione strict | servizio obbligatorio indisponibile → comportamento **strict** previsto; nessun fail-open aggiunto per far passare i test | test degradazione |
+| Cache feed e ricerca | cache indisponibile → **fallback alla fonte autorevole**; nessun cambio silenzioso di visibilità/permessi | `feedCache` / `search` |
+| Invalidazione | dati potenzialmente **stale fino al TTL** (vedi 19.10); blocchi/visibilità/autorizzazioni **non** dipendono dalla sola cache stale | review + test |
+| Engagement | **nessuna** dichiarazione di "storia Mongo già scritta" (vedi 19.11) | commento corretto in `engagementScore.js` |
+
+### 19.6 Rate limiter a runtime (FASE 5)
+
+Backend QA su `:5012` con limiti **attivi** (nessun warning `DISABLE_RATE_LIMIT`). Limiter testato:
+`POST /api/v1/auth/signin`. Limite **effettivo osservato = 5** (la rotta è raggiunta da `signinLimiter`
+sia in `app.js` sia in `auth.routes.js` → doppio limiter: **pre-esistente**, non introdotto qui).
+
+| Fase | Richieste | Esito | Mediana / max | Errori HTTP |
+|---|---|---|---|---|
+| **UP** (Redis su) | 14 | 5×400, poi **9×429** dal #6 | 7 ms / 83 ms | 0 |
+| **OUTAGE** (Redis fermato) | 12 | **12×429** | 4 ms / 19 ms | 0 |
+| **RESTORE** (Redis riavviato) | 6 | **6×429** | 5 ms / 21 ms | 0 |
+| **Post-restart processo** | 3 | **3×400** (contatori azzerati) | 21 ms / 69 ms | 0 |
+
+- **Store: memory per-istanza.** Con Redis **su**, su Redis risultano **0 chiavi `rl:*`** → lo store
+  **non** è `RedisStore`. Motivazione: `createStore()` è valutato **una sola volta all'import del
+  modulo** (boot); in quell'istante `redisClient.isReady` è ancora `false` (connect lazy) → `undefined`
+  → `express-rate-limit` usa il `MemoryStore` di default.
+- **Protezione effettivamente presente durante l'outage** (429 anche a Redis fermo): non dipende da Redis.
+- **Nessuno swap dinamico dello store** possibile a runtime: la scelta è fissata al boot.
+- **Contatori per-istanza**: non condivisi tra istanze e **persi al riavvio del processo** (3×400 dopo
+  restart). Dimostrato.
+- `DISABLE_RATE_LIMIT` è **ignorato in `production`** ([rateLimiter.js L45-48](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/rateLimiter.js#L44-L51)): il bypass è ammesso solo fuori produzione e loggato.
+
+### 19.7 `scanIterator` e invalidazione (FASE 6)
+
+Fix mantenuto: `scanIterator` in `redis` 5.11.0 **yielda ARRAY di chiavi** per iterazione; i batch
+(array/stringhe) vengono **normalizzati** prima di `DEL` (nessun array annidato passato a `DEL`).
+
+Prove **contro Redis reale** (303 chiavi preparate: 300 target su più batch + 3 estranee):
+
+| Run | Budget | before | after | afterDelay (+800 ms) | Estranee | Elapsed |
+|---|---|---|---|---|---|---|
+| A | default **1500 ms** | target 300 / foreign 3 | **target 0** / foreign 3 | target 0 / foreign 3 | **intatte** | 8 ms |
+| B | **1 ms** (stress) | target 300 / foreign 3 | target 300 | **target 207** | **intatte** | 2 ms |
+
+- Match vuoto: **nessun errore** (`emptyMatchError:null`).
+- Più batch gestiti; estranee **mai** toccate.
+- **Scansione non prosegue in background (FASE 6, punto 3):** con budget 1 ms il chiamante riceve timeout in ~2-4 ms,
+  ma il loop interno si **ferma** entro il budget. Controllo a 3 checkpoint (0 / +1200 / +2400 ms) su due
+  ripetizioni: conteggio target **stabile** (`207,207,207` e `204,204,204`), estranee intatte.
+  → La scansione è **limitata e terminante**; può comunque applicare **un batch parziale** dopo il timeout
+  (esito incerto, coerente con 19.3). Nessun commit intermedio con invalidazione errata.
+
+### 19.8 Test eseguiti ed esito (FASE 7)
+
+| Comando | Esito |
+|---|---|
+| Suite backend completa (`NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test npx jest --runInBand --forceExit --coverage=false`) | **EXIT 0** — `Test Suites: 120 passed, 120 total`; `Tests: 1 skipped, 672 passed, 673 total`; `Time: 1039.523 s` |
+| `backend/tests/redis.degradation.test.js` (mirati) | **24/24 PASS** |
+| `backend/tests/discover.test.js` (in questa run) | **PASS** |
+| Harness notifiche `QA_MODE=with-worker` | **EXIT 0** — PASS 7 / FAIL 0 / BLOCKED 0 |
+| Harness notifiche `QA_MODE=event-identity` | **EXIT 0** — PASS 8 / FAIL 0 / BLOCKED 0 |
+| Harness HTTP `scripts/qa-latency-http-redisdown.mjs` (UP / DOWN / RESTORE) | vedi 19.9 |
+
+- La suite completa è stata rieseguita **sullo stato finale del codice** (dopo le modifiche a `cache.js`,
+  `feedCache.service.js`, `redis.js`, `engagementScore.js` e ai test): **tutta verde**.
+- **`discover.test.js`: PASS in questa run.** Un PASS **non** dimostra che la flakiness sospetta di §17.5
+  sia risolta: resta **non riprodotta** e non viene dichiarata risolta per anteriorità.
+- Harness notifiche rieseguiti perché i moduli Redis condivisi (`config/redis.js`) sono stati modificati.
+
+### 19.9 Latenze HTTP UP / DOWN / RESTORE (FASE 7.4)
+
+Harness [scripts/qa-latency-http-redisdown.mjs](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/scripts/qa-latency-http-redisdown.mjs),
+**5 ripetizioni** per scenario, backend QA reale + worker di notifica; stato Redis controllato
+esternamente (`docker stop/start` sul container QA).
+
+| Fase | `create-post` | `follow` | `like` | `comment` |
+|---|---|---|---|---|
+| **UP** | 201 (med 47 / max 91 ms) | 200 (29 / 41) | 200 (69 / 80) | 201 (91 / 100) |
+| **DOWN** | **503** (3 / 24) | **503** (3 / 3) | **503** (3 / 3) | **503** (3 / 3) |
+| **RESTORE** | 201 (42 / 62) | 200 (28 / 29) | 200 (60 / 63) | 201 (83 / 86) |
+
+- **UP / RESTORE**: effetto su Mongo presente (`mongoEffect:true`) e notifica **persistita** (~15-188 ms).
+- **DOWN**: **tutte le rotte → 503 in ~3 ms**, `mongoEffect:false`, persistenza **skipped**.
+- **Interpretazione corretta:** il DOWN con **503 auth** dimostra un **rifiuto rapido e sicuro**
+  (nessun hang, nessun effetto collaterale), **non** che la rotta prosegua con cache assente.
+  **Nessun bypass di autenticazione** è stato introdotto per ottenere successo HTTP.
+- Latenze **tutte < 2 s** (target locale) incluso lo scenario Redis-down.
+
+### 19.10 Dati potenzialmente stale e conflitto Mongo aperto
+
+- **Stale fino al TTL**: se l'invalidazione (scan) fallisce o va in timeout, le cache di
+  feed/ricerca/anti-cartello possono restare **stale fino alla scadenza del TTL**. Le decisioni di
+  **autorizzazione/revoca** restano **fail-closed** e **non** si basano su cache stale; la **moderazione
+  strict** non viene saltata.
+- **Conflitto Mongo engagement — APERTO e FUORI SCOPE.** `updateInteractionHistory`
+  ([engagementScore.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/engagementScore.js))
+  ha ancora il conflitto `$push`/`$pull` sullo stesso array `events` (**Mongo error code 40**),
+  **pre-esistente** al baseline. **Non** è stato corretto in questo task e **non** si dichiara
+  "storia Mongo già scritta".
+
+### 19.11 Limiti delle prove in questo ciclo
+
+- **Prove browser (Playwright) NON rieseguite** su questo candidato: i risultati §17.3 restano quelli di
+  `bf844a9` e **non** vengono attribuiti al candidato attuale. Il "browser smoke 4 passed / 3 skipped"
+  citato nel task **non** è stato riprodotto qui.
+- **Docker stack completo: NOT VERIFIED** in questo ciclo.
+- **Crypto: DEFERRED** — nessuna modifica e nessun audit crypto in questo ciclo; perimetro escluso.
+- **Conferma email**: invariata la condizione di §17.6 (mail catcher non disponibile) — **BLOCKED**.
+
+### 19.12 Verdetto
+
+- **BASE FUNZIONALE COMPLESSIVA: INCOMPLETE.**
+  PASS: attese limitate `execRedis` (A–H), fail-closed auth/revoca → 503, modcache fail-open con
+  rivalutazione autorevole, moderazione strict invariata, limite esplicito dei comandi pendenti,
+  invalidazione scoped con normalizzazione batch e budget, rate limiter a runtime UP/OUTAGE/RESTORE
+  senza hang, suite backend **120/120** verde, harness notifiche PASS.
+  Mancano al PASS complessivo: conflitto Mongo engagement **aperto** (fuori scope), `discover.test.js`
+  flakiness **non riprodotta**, conferma email **BLOCKED**, prove browser **non rieseguite** sul candidato.
+- **Docker stack completo: NOT VERIFIED.** · **Crypto: DEFERRED.**
+- **RILASCIO PUBBLICO: NO-GO** — permane il blocco mail catcher, il difetto Mongo engagement aperto e
+  l'assenza di verifica su stack completo/browser per il candidato attuale.
+
+**Nessuna dichiarazione di GO.**
+
+---
+
 **Avvertenza finale**: questa matrice descrive *cosa esiste nel codice*, non *cosa è verificato*.
 Lo stato "IMPLEMENTED" non implica copertura di test né assenza di difetti. **Nessuna
 dichiarazione di "production-ready" è espressa.** Il residuo §10.1 #6 (conferma email non
