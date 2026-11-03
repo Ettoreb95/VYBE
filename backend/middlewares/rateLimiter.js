@@ -1,6 +1,6 @@
 import rateLimit from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
-import redisClient from '../config/redis.js';
+import redisClient, { execRedis } from '../config/redis.js';
 import logger from '../utils/logger.js';
 import { hashIp } from '../utils/crypto.js';
 
@@ -12,10 +12,13 @@ function createStore(prefix) {
   try {
     if (!redisClient?.isReady) return undefined;
     return new RedisStore({
-      sendCommand: (...args) => {
-        if (!redisClient?.isReady) return Promise.resolve(['0', []]);
-        return redisClient.sendCommand(args);
-      },
+      sendCommand: (...args) =>
+        // Attesa limitata: durante un outage il rate-limit store non deve
+        // appendere la richiesta HTTP (fallback al reply neutro già usato
+        // quando il client non è pronto).
+        execRedis((c) => c.sendCommand(args), { label: 'ratelimit.sendCommand' }).then((r) =>
+          r.ok ? r.value : ['0', []],
+        ),
       prefix: `rl:${prefix}:`,
     });
   } catch {

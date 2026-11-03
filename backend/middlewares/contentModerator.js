@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import axios from 'axios';
-import redis from '../config/redis.js';
+import { execRedis } from '../config/redis.js';
 import logger from '../utils/logger.js';
 
 const CACHE_TTL = 1800; // 30 min
@@ -31,11 +31,16 @@ function hashText(text) {
 
 export async function analyzeText(text) {
   const cacheKey = `modcache:${hashText(text)}`;
-  try {
-    const cached = await redis.get(cacheKey);
-    if (cached) return JSON.parse(cached);
-  } catch (_e) {
-    logger.warn('Redis miss for content moderation');
+  // La modcache è solo una cache facoltativa: un miss (anche per Redis non
+  // disponibile) NON altera la valutazione, che prosegue sulla fonte
+  // autorevole. La modalità strict resta invariata.
+  const cached = await execRedis((c) => c.get(cacheKey), { label: 'modcache.get' });
+  if (cached.ok && cached.value) {
+    try {
+      return JSON.parse(cached.value);
+    } catch {
+      logger.warn('modcache: voce corrotta, rivaluto il contenuto');
+    }
   }
 
   let result = null;
@@ -62,11 +67,11 @@ export async function analyzeText(text) {
     return { flagged: false, scores: {}, source: 'none', error: 'No moderation service available' };
   }
 
-  try {
-    await redis.set(cacheKey, JSON.stringify(result), 'EX', CACHE_TTL);
-  } catch (_e) {
-    logger.warn('Redis set failed for content moderation');
-  }
+  // Scrittura best-effort: se fallisce la risposta di moderazione resta valida.
+  // Opzioni come oggetto (node-redis v4+): garantisce il TTL sulla voce.
+  await execRedis((c) => c.set(cacheKey, JSON.stringify(result), { EX: CACHE_TTL }), {
+    label: 'modcache.set',
+  });
 
   return result;
 }

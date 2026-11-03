@@ -2,7 +2,7 @@ import User from '../models/user.model.js';
 import Post from '../models/post.model.js';
 import meiliClient from '../config/meilisearch.js';
 import logger from '../utils/logger.js';
-import redisClient from '../config/redis.js';
+import { execRedis } from '../config/redis.js';
 import { hashSha256Lowercase } from '../utils/crypto.js';
 
 export const searchAll = async (req, res) => {
@@ -135,12 +135,11 @@ export const searchAll = async (req, res) => {
     }
 
     logger.info('search.query', { type, q, limit: limitNum, page, source: usedSource });
-    try {
+    {
+      // Telemetria non bloccante: attesa limitata, saltata se Redis non è pronto.
       const key = `agg:search:${hashSha256Lowercase(q)}`;
-      await redisClient.incr(key);
-      await redisClient.expire(key, 300);
-    } catch (_e) {
-      // non-blocking
+      await execRedis((c) => c.incr(key), { label: 'search.agg.incr' });
+      await execRedis((c) => c.expire(key, 300), { label: 'search.agg.expire' });
     }
 
     res.json({
