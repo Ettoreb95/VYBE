@@ -289,7 +289,7 @@ dentro jest: per questo l'harness è uno script standalone. Se Redis non è ragg
 > Lo stato **effettivo** nel candidato è quello sotto; il conteggio storico ("3", "2 attivi") **non
 > è riproducibile** da `bf844a9`.
 
-**Stato effettivo nel candidato (verificato con `Grep test\.fixme` sui file E2E + ispezione):**
+**Stato al candidato `bf844a9` (snapshot del ciclo §19 — storico, non aggiornato da questa integrazione):**
 
 | File | Riga | Tipo | Motivo |
 |---|---|---|---|
@@ -298,9 +298,26 @@ dentro jest: per questo l'harness è uno script standalone. Se Redis non è ragg
 | [e2e/search.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/search.spec.js#L13) | 13, 23 | `test.fixme` | `TODO(e2e-gap)`: `#header-search` **non è montato** in nessun layout (nessun entry point di ricerca). |
 | [backend/tests/admin.service.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/admin.service.test.js#L212) | 212 | `it.skip` | `deletePost` + `syncPostDelete` |
 
-**Totale nel candidato: 5 `test.fixme` E2E** (posts ×1, comments ×2, search ×2) **+ 1 `it.skip` backend**.
+**Totale al candidato `bf844a9`: 5 `test.fixme` E2E** (posts ×1, comments ×2, search ×2) **+ 1 `it.skip` backend**.
 A runtime i 5 fixme valgono **2 esecuzioni saltate per profilo** (×2 profili = **10 esecuzioni skipped**,
 §17.3).
+
+> **Aggiornamento — integrazione Gruppo 1 (branch `integration/search-comments`, base `48f0190`, 2026-11-03).**
+> Nel **working tree** di questa branch i **4 `test.fixme` di ricerca e commenti sono chiusi**: i file
+> `e2e/search.spec.js` e `e2e/comments.spec.js` non contengono più `test.fixme` e i test corrispondenti
+> sono **attivi e passati** (§20, §17.3 aggiornato). Questa chiusura esiste **solo nel working tree**:
+> **non esiste ancora un commit** che la contenga (principio: base `48f0190`).
+>
+> **Stato effettivo nel working tree `integration/search-comments` (base `48f0190`):**
+>
+> | File | Riga | Tipo | Motivo |
+> |---|---|---|---|
+> | [e2e/posts.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/posts.spec.js#L77) | 77 | `test.fixme` | **RESTA SEPARATO** — `TODO(e2e-gap)`: delete-post autore **non esposto dal prodotto**. Non toccato da questa integrazione. |
+> | [backend/tests/admin.service.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/admin.service.test.js#L212) | 212 | `it.skip` | `deletePost` + `syncPostDelete` — invariato. |
+>
+> **Totale nel working tree della branch: 1 `test.fixme` E2E + 1 `it.skip` backend.** I `test.fixme`
+> `TODO(e2e-drift)`/`TODO(e2e-gap)` di `comments.spec.js` e `search.spec.js` risultano **chiusi** (§20).
+> **Nessun gap chat o fixme fuori dal perimetro ricerca/commenti è dichiarato risolto.**
 
 > **Sezioni storiche — NON RIPRODUCIBILI da `bf844a9`.** Il registro sotto e le successive
 > tabelle "bonifica fixme" (§13, §15) citano file assenti in questo checkout e in ogni commit
@@ -1428,6 +1445,284 @@ esternamente (`docker stop/start` sul container QA).
   l'assenza di verifica su stack completo/browser per il candidato attuale.
 
 **Nessuna dichiarazione di GO.**
+
+---
+
+## 20. Integrazione Gruppo 1 — ricerca e commenti (`integration/search-comments`, base `48f0190`) — esiti (2026-11-03)
+
+Obiettivo (autorizzazione limitata al **Gruppo 1**): integrare **selettivamente** i fix funzionali di
+**ricerca** e **commenti** dal working tree WIP (`/Users/ettore/Desktop/OFFICINA/VYBE`, **solo lettura**)
+nel checkout QA, **preservando** Redis, sicurezza, crypto e configurazione QA già consolidati.
+
+- **Base**: `48f019089437a4613bfe1c279d208fdc85fbd64f` (branch `fix/redis-http-degradation`), ricreata
+  come branch `integration/search-comments`.
+- **SHA finale**: **non esiste**. Tutti i risultati di §20 si riferiscono al **working tree della branch
+  `integration/search-comments`, base `48f0190`** — non a un commit. Nessun `git add`/`commit`/`push`/
+  `merge`/`deploy` è stato eseguito.
+
+### 20.1 File integrati e provenienza (hunk selettivi)
+
+| File | Provenienza | Natura dell'hunk integrato |
+|---|---|---|
+| [MainLayout.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/frontend/src/components/Layout/MainLayout.jsx) | WIP, hunk selettivo | import `SearchBar` + mount subordinato a `currentUser` (entry point ricerca). |
+| [comment.controllers.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/controllers/comment.controllers.js) | WIP, hunk selettivo | `createNotification('comment', userId, post.author, post._id, 'Post')` — `ref` = **post**, non commento. `eventId`/deduplicazione/queue **invariati**. |
+| [PostItem.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/frontend/src/components/Feed/PostItem.jsx) | WIP, hunk selettivo | `onClick={(e) => e.stopPropagation()}` sul wrapper della sola sezione commenti. Il payload di `handleSubmitComment` **non** è stato toccato. |
+| [ThreadDetail.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/frontend/src/pages/ThreadDetail.jsx) | WIP, 2 hunk selettivi | consumo di `data?.comment` con **early-return** se assente (nessun fallback `|| data`): una risposta senza `comment` non diventa un commento visualizzabile. Applicato sia a `handleReplySubmit` sia a `handleInlineReply`. |
+| [e2e/search.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/search.spec.js) | WIP, riallineato | 2 `test.fixme` → **4 test attivi** (ricerca reale, empty state, pagina senza query, errore API con risposta controllata). |
+| [e2e/comments.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/comments.spec.js) | WIP + integrazione | 2 test attivi: creazione dal **dettaglio thread** (UI reale) e **eliminazione dalla superficie autore**. |
+| [e2e/notifications.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/notifications.spec.js) | integrazione (append) | **solo** il nuovo `describe` "click su notifica di commento" (apre `/thread/<postId>` + risorsa reale). L'attesa asincrona del worker già presente nel candidato è **preservata** (76 righe aggiunte, 0 rimosse). |
+| [backend/tests/comments.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/comments.test.js) | WIP | test non-autore: **403** + documento invariato. |
+
+Nessun intero file è stato copiato senza confronto degli hunk. Nessun manifest, lockfile, workflow,
+compose o hook è stato toccato.
+
+### 20.2 File WIP esplicitamente NON importati (protezione dalle regressioni)
+
+Configurazione Redis (`execRedis`/`getOrThrow`), `isAuth`/`checkTokenRevocation`/`tokenBlacklist`,
+`socket/index.js`, helper E2E con `baseURL` hardcoded, vecchi package manifest, vecchia configurazione
+Playwright. Nell'helper E2E sono stati **preservati** la risoluzione del `baseURL` per progetto e
+l'onboarding topic già presenti nel candidato. Il **conflitto Mongo `$push`/`$pull`** in
+[engagementScore.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/engagementScore.js)
+**resta aperto e fuori scope** (§19.10): ri-osservato nei log E2E (`updateInteractionHistory: upsert failed`),
+**non** corretto e **non** nascosto; non ha bloccato gli scenari di accettazione.
+
+### 20.3 Matrice scenario → test → esito (working tree branch)
+
+| # | Scenario | Test | Profilo | Esito |
+|---|---|---|---|---|
+| 1 | Ricerca username → risultati reali + persistenza | `search.spec.js` | regression + prodlike | **PASS** |
+| 2 | Ricerca termine inesistente → empty state | `search.spec.js` | regression + prodlike | **PASS** |
+| 3 | `/search` senza query → invito | `search.spec.js` | regression + prodlike | **PASS** |
+| 4 | Errore API ricerca → messaggio (**risposta controllata**, non prova del backend reale) | `search.spec.js` | regression + prodlike | **PASS** |
+| 5 | Creazione commento dal **dettaglio thread** (UI reale, attesa POST, testo nel `<p>`, persistenza) | `comments.spec.js` test 1 | regression + prodlike | **PASS** |
+| 6 | Eliminazione commento dalla **superficie autore** + non ricomparsa dopo refresh | `comments.spec.js` test 2 | regression (+ mobile) | **PASS** |
+| 7 | Eliminazione commento (stesso scenario) | `comments.spec.js` test 2 | **prodlike** | **PASS** — corretto dall'**estensione §21** (era **FAIL** con `DELETE` HTTP 400, §20.5) |
+| 8 | Notifica di follow: persistenza (worker) + badge + lista | `notifications.spec.js` test 1 | regression + prodlike | **PASS** |
+| 9 | Click su notifica di commento → `/thread/<postId>` + risorsa reale | `notifications.spec.js` test 2 | regression + prodlike | **PASS** |
+| 10 | Non-autore elimina commento → 403 + documento invariato | `comments.test.js` | backend jest | **PASS** |
+| 11 | Ricerca accessibile e interazione commenti su **viewport mobile** | `search.spec.js` + `comments.spec.js` | mobile (regression) | **PASS** (6/6) |
+
+**Distinzione dipendenze**: gli scenari 1–3, 5–9, 11 usano **backend reale**; lo scenario 4 usa una
+**intercettazione** (`page.route`) per simulare l'errore — valida per quel test ma **non** prova del
+backend reale.
+
+### 20.4 Comandi eseguiti ed esito
+
+| Comando | Profilo | Casi | Esito | Exit |
+|---|---|---|---|---|
+| `npm test -- comments.test.js` (backend) | jest ESM | 8 | **8 passed** | 0 |
+| `npx vitest run <6 file componenti modificati>` (frontend) | vitest | 20 | **20 passed** (6 file) | 0 |
+| `npx vitest run` (frontend, completo) | vitest | 178 | **178 passed** (50 file) | 0 |
+| `npm test` (backend, completo) | jest ESM | 674 | **673 passed, 1 skipped, 0 failed** (120 suite) | 0 |
+| `npx playwright test --config=playwright.qa.config.js search+comments+notifications` | regression + prodlike | 16 | **15 passed, 1 failed** | 1 |
+| `npx playwright test --config=<harness mobile temporaneo>` search+comments | mobile-regression (Pixel 7, harness temporaneo **non versionato**, rimosso a fine collaudo) | 6 | **6 passed** | 0 |
+| `npx eslint` + `npx prettier --check` (file modificati) | frontend | — | 0 errori, 2 warning preesistenti (`react-hooks/exhaustive-deps` su `ThreadDetail.jsx` r. 188/221, non nei hunk modificati); prettier OK | 0 |
+| `npx eslint` + `npx prettier --check` (file modificati) | backend | — | 0 errori; prettier OK | 0 |
+
+Il comando E2E ha usato **`playwright.qa.config.js` del candidato** (non il bootstrap legacy): servizi
+Mongo/Redis QA dedicati con identità verificata, DB distinti per profilo, porte 5011/5012/5183/5184
+libere (nessun server stale, `reuseExistingServer: false`), configurazione esterna, worker notifiche
+attivo (heartbeat `mongoReady:true`, `redisReady:true`). **Nessun bypass dei profili è stato modificato**
+per ottenere il verde.
+
+> **Estensione §21 (2026-11-04):** dopo il fix DELETE l'intera suite E2E è stata **rieseguita** —
+> **16 passed / 0 failed, exit 0** in entrambi i profili. Dettagli in §21.6.
+
+### 20.5 Difetto DELETE commento — **CORRETTO** dall'estensione §21
+
+`DELETE /api/v1/comments/:commentId` passava da `requireTopicMembership('comment')`, che risolveva il
+`topic` da body/query/params o rispondeva `400`. L'istanza client `frontend/src/api/commentApi.js`
+(`deleteComment`) **non invia `topic`** ⇒ in profilo production-like (bypass topic inattivo) la DELETE
+rispondeva **400**, e lo scenario 7 falliva. Il difetto era **identico nel WIP** (stessa assenza di `topic`
+lato client e stesso middleware lato route): **non** una regressione di questa integrazione.
+
+Nell'**estensione autorizzata §21** il difetto è stato **corretto** derivando il topic dalla **risorsa**
+(`commento → post → topic`) lato server, **senza** indebolire ownership, membership o altre protezioni e
+**senza** toccare `commentApi.js`. Lo scenario 7 risulta ora **PASS** in entrambi i profili.
+
+### 20.6 Osservazione UI mobile fuori scope (NON corretta)
+
+Su viewport mobile il **banner cookie** (`fixed z-[60]`) copre la **reply bar sticky** di
+`ThreadDetail` (`fixed … z-40`) e **intercetta il click** sul submit del commento. La verifica mobile
+è stata resa eseguibile chiudendo il banner come farebbe un utente reale (`dismissCookieBanner`, stesso
+pattern di `e2e/pages/AuthPage.js`): **nessuna asserzione indebolita** — la POST reale resta verificata.
+L'overlap `z-60` vs `z-40` è un **difetto di layout preesistente**, non correlato ai file integrati
+(nessuno tocca la reply bar), quindi **riportato e non corretto** (fuori perimetro).
+
+### 20.7 Registro fixme — aggiornamento
+
+I 4 `test.fixme` di ricerca/commenti sono **chiusi** nel working tree di questa branch (test attivi e
+passati: scenari 1–6, 11). Il `test.fixme` **delete-post** di `e2e/posts.spec.js` **resta separato** e
+invariato. Nessun gap chat o fixme fuori scope è dichiarato risolto. Dettaglio in §5.
+
+### 20.8 Limiti, residui e blocchi
+
+- **Scenario 7 (prodlike) RISOLTO** dall'**estensione §21** (fix lato route/middleware, **senza** toccare
+  `commentApi.js`): ora **PASS** in entrambi i profili.
+- **Conflitto Mongo engagement `$push`/`$pull`**: **APERTO** e fuori scope (§19.10).
+- **Conferma email**: condizione invariata (§17.6) — **BLOCKED** (mail catcher non disponibile).
+- **Gruppi 2 e 3, SSRF, infrastruttura**: **non autorizzati** e non eseguiti in questo ciclo.
+- **SHA**: i risultati valgono per il working tree (base `48f0190`), non per un commit.
+
+### 20.9 Verdetto
+
+- **BASE FUNZIONALE — Gruppo 1 (ricerca + commenti): PASS**, **senza eccezioni** dopo l'**estensione §21**
+  (il precedente fallimento prodlike della DELETE commento è **corretto**, §20.5). Ricerca (4/4 ×2 profili),
+  creazione commento dal thread (×2 profili), eliminazione commento (ora ×2 profili), notifiche follow +
+  click (×2 profili), 403 non-autore: **PASS**. Suite backend verde (1 skip `deletePost` preesistente) e
+  Vitest 178/178.
+- **RILASCIO PUBBLICO: NO-GO.** Permangono i blocchi già noti (§19.12): conferma email **BLOCKED**,
+  difetto Mongo engagement **aperto**, verifica su stack completo non eseguita in questo ciclo.
+  **Nessuna dichiarazione di GO.**
+
+---
+
+## 21. Estensione Gruppo 1 — fix DELETE commento (`integration/search-comments`, base `48f0190`) — esiti (2026-11-04)
+
+**Autorizzazione**: estensione **singola e limitata** del Gruppo 1, unico perimetro: correggere il
+`DELETE` commento che in profilo production-like rispondeva **HTTP 400**. Nessun `git add`/`commit`/
+`push`/`merge`/`deploy` eseguito. Sorgente WIP (`/Users/ettore/Desktop/OFFICINA/VYBE`) **solo lettura**.
+Nessun bypass topic/auth, nessuna guardia rimossa senza verifica equivalente, nessuna modifica crypto,
+nessuna modifica ai fix Redis consolidati, nessun nuovo skip/fixme, nessuna asserzione indebolita.
+
+- **Base**: `48f019089437a4613bfe1c279d208fdc85fbd64f`. Sviluppo sul **working tree** di
+  `integration/search-comments`. **SHA finale: non esiste** — tutti i risultati sono riferiti al *working tree*.
+
+### 21.1 Causa confermata
+
+Percorso completo ispezionato:
+
+- **Azione UI**: [PostItem.jsx](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/frontend/src/components/Feed/PostItem.jsx)
+  → `commentApi.deleteComment(commentId)` (pulsante visibile solo all'autore).
+- **Client**: [commentApi.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/frontend/src/api/commentApi.js)
+  `deleteComment = (commentId) => client.delete(`/comments/${commentId}`)` — **nessun body/query `topic`**.
+- **Route**: `DELETE /api/v1/comments/:commentId` → `isAuth → authLimiter → requireTopicMembership('comment') → deleteComment`.
+- **Validator/gate**: `requireTopicMembership('comment')` risolveva il topic da
+  `req.body?.topic || req.query?.topic || req.params?.topic`; **nessuna delle tre** popolata dalla DELETE
+  ⇒ risposta `400` con `code: 'VALIDATION_ERROR'` ("Topic richiesto").
+- **Controller** [comment.controllers.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/controllers/comment.controllers.js):
+  `deleteComment` usa `req.userId`, verifica ownership, **non legge mai `req.body.topic`**.
+- **Relazione risorsa**: `Comment.post → Post.topic` (default `'general'`).
+
+Il `400` è stato **riprodotto empiricamente**: revertendo temporaneamente la route allo stato "rotto"
+(handler senza risoluzione del topic) il test D (DELETE senza topic) è diventato `Expected 200 / Received 400`
+e il test C (topic client incoerente `geopolitica` vs post) `Expected 403 / Received 200` (bypass del gate
+consentito). Ripristinato il fix, entrambi tornano coerenti. **Causa confermata: il `400` derivava realmente
+dal `topic` mancante nella DELETE**, non da ownership o altre guardie.
+
+### 21.2 Contratto e policy DELETE (invariata)
+
+- **Chi può eliminare**: solo l'**autore** del commento (`comment.author === req.userId`); altrimenti `403`.
+  Non esiste eccezione admin sulla route utente (verificato, §21.4 F).
+- **Topic effettivo**: derivato **dalla risorsa** `commento → post → topic`. Il client **non** è fonte
+  autorevole del topic.
+- **Topic inviato dal client**: se presente **deve coincidere** con quello della risorsa; un valore diverso
+  ⇒ `403 FORBIDDEN` (non consente il DELETE). Non è mai l'unica prova di autorizzazione.
+- **Autore non più membro del topic**: la membership è verificata **dopo**, via `requireTopicMembership('comment')`
+  sul topic derivato ⇒ `403 NOT_MEMBER` (comportamento intenzionale esistente, **non** rilassato).
+- **Nessuna auto-iscrizione** al topic durante la DELETE; `userId`/`authorId` inviati dal client **mai** usati.
+
+Nessuna nuova policy di prodotto introdotta: è stato corretto **solo** il disallineamento UI/API.
+
+### 21.3 Correzione minima (file/hunk aggiunti rispetto ai 9 iniziali)
+
+File **nuovi** nel perimetro dell'estensione (non presenti nei 9 del Gruppo 1):
+
+| File | Natura dell'hunk |
+|---|---|
+| [topicAccess.middleware.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/middlewares/topicAccess.middleware.js) | nuovo `resolveCommentTopicContext`: valida `commentId` (`400` se malformato), carica il commento (`404` se assente), deriva `Post.topic` (`404` se post assente), rifiuta un topic client incoerente (`403`), imposta `req.topic`. `requireTopicMembership` ora **preferisce `req.topic`** (fallback invariato). |
+| [comment.routes.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/routes/comment.routes.js) | la DELETE inserisce `resolveCommentTopicContext` **prima** di `requireTopicMembership('comment')`; import aggiornato. |
+
+File **già nei 9** e ulteriormente toccati dall'estensione:
+
+| File | Natura della modifica |
+|---|---|
+| [comments.test.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/tests/comments.test.js) | nuovo `describe` "gate reale senza bypass" con 7 test A–G (§21.4). |
+| [comments.spec.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/e2e/comments.spec.js) | test eliminazione dalla superficie autore: attende la DELETE reale, verifica assenza in UI e dopo refresh. |
+| [CORE_FUNCTIONAL_MATRIX.md](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/docs/qa/CORE_FUNCTIONAL_MATRIX.md) | aggiornamento §20 e questa §21. |
+
+`frontend/src/api/commentApi.js` **non** è stato modificato. L'hunk in `comment.controllers.js`
+(`createNotification(…, post._id, 'Post')`) appartiene al Gruppo 1 (§20.1), **non** all'estensione.
+
+### 21.4 Test backend di autorizzazione (A–G)
+
+`tests/comments.test.js` → `describe('DELETE /api/v1/comments/:id — gate reale senza bypass')`, con helper
+`withRealTopicGate` (imposta `TOPIC_ACCESS_BYPASS='false'` in `try/finally` → la policy reale è verificata
+**senza** indebolirla) e `joinTopic`/`seedPostAndComment`.
+
+| # | Caso | Atteso | Esito |
+|---|---|---|---|
+| A | Autore autorizzato, topic client coincidente | `200`, commento assente | PASS |
+| D | Topic assente → derivato dalla risorsa | `200` | PASS |
+| C | Topic client diverso da quello del post | `403`, commento invariato | PASS |
+| B | Non-autore (membro del topic) elimina | `403`, documento invariato | PASS |
+| G | Autore non membro del topic | `403 NOT_MEMBER`, invariato | PASS |
+| F | Nessuna eccezione admin (commento altrui) | `403` | PASS |
+| E | `commentId` malformato / commento inesistente | `400` / `404` | PASS |
+
+Nessun ramo di policy è stato lasciato implicito; le eccezioni admin sono state **verificate assenti** (F),
+**non** introdotte.
+
+### 21.5 Regressione
+
+| Comando | Casi | Esito | Exit |
+|---|---|---|---|
+| `npm test -- comments.test.js` | 15 | **15 passed** | 0 |
+| `npm test -- topicAccess.unit + topicJoin.integration + comment.controllers + security.authorization` | 20 | **20 passed** | 0 |
+| `npm test` (backend, completo) | 681 | **679 passed, 1 skipped, 1 failed** (`rateLimit`, flaky) | 1 |
+| `npm test -- rateLimit.test.js` (isolato) | 4 | **4 passed** (conferma flakiness) | 0 |
+| `npx vitest run` (frontend, completo) | 178 | **178 passed** (50 file) | 0 |
+| `npx eslint` (file modificati) | — | frontend 0 errori / 8 warning; backend 0 errori / 3 warning | 0 |
+| `npx prettier --check` (file di **codice** modificati) | — | OK | 0 |
+| `npx prettier --check docs/qa/CORE_FUNCTIONAL_MATRIX.md` | — | **non conforme già alla base `48f0190`** (pre-esistente); §21 segue lo stile del documento, nessuna riformattazione globale | — |
+
+Il fallimento `rateLimit.test.js` è **flaky** (passa isolato 4/4) e **non** correlato ai file toccati
+(nessun hunk riguarda il rate limiter); **riportato, non mascherato** con skip. Lo `it.skip` backend
+(`admin.service.test.js:212`) è **preesistente** e invariato.
+
+### 21.6 E2E per profilo
+
+`npx playwright test --config=playwright.qa.config.js search+comments+notifications`:
+
+| Profilo | Casi | Esito |
+|---|---|---|
+| `regression` (`NODE_ENV=test`) | 8 | **8 passed** |
+| `prodlike` (`NODE_ENV=development`) | 8 | **8 passed** |
+| **Totale** | 16 | **16 passed / 0 failed, exit 0** |
+
+Il test autore della DELETE verifica: **DELETE riuscito** (risposta reale), **commento assente nella UI**,
+**commento ancora assente dopo refresh**. Lo scenario 7 (prodlike), prima `FAIL` con HTTP 400 (§20.5),
+è ora `PASS` in entrambi i profili.
+
+**Nota sui profili**: `prodlike` è `NODE_ENV=development` con le protezioni e le deroghe già documentate
+(§7, §17.2) — **non** è una produzione completa. I **bypass dei profili non sono stati modificati**.
+
+### 21.7 Worker QA residuo — stato processi
+
+- PID **41053** verificato **prima** dell'arresto (`NODE_ENV=development`, DB `…_prodlike`, Redis QA `50917`,
+  cwd QA) → **appartenente alla run**. Arrestato in modo controllato (`SIGTERM`), shutdown entro il timeout del
+  worker. **Stato attuale: non più in esecuzione** (`ps -p 41053` → assente; nessun processo
+  `notificationWorker` attivo).
+- **Container QA di base invariati**: `…-redis` e `…-mongo` **Up** (nessun `FLUSHALL`/`FLUSHDB`, nessun
+  arresto di processi estranei).
+
+### 21.8 Residui aperti
+
+- **Conflitto Mongo engagement `$push`/`$pull`** ([engagementScore.js](file:///Users/ettore/Desktop/OFFICINA/VYBE-QA-bf844a9/backend/services/engagementScore.js)):
+  **APERTO**, fuori scope (§19.10). Ri-osservato nei log E2E (`updateInteractionHistory: upsert failed`),
+  **non** corretto e **non** nascosto; non ha bloccato gli scenari.
+- **Conferma email**: **BLOCKED** (mail catcher non disponibile, §17.6).
+- **Gruppi 2 e 3, SSRF, infrastruttura**: non autorizzati, non eseguiti.
+- **Registro fixme/skip**: **invariato** — nessun nuovo skip/fixme; conteggio §5 e §20.7 confermati
+  (working tree: 1 `test.fixme` E2E `posts.spec.js` + 1 `it.skip` backend `admin.service.test.js`).
+
+### 21.9 Verdetto
+
+- **BASE FUNZIONALE — Gruppo 1 (ricerca + commenti): PASS senza eccezioni.** Il fallimento prodlike della
+  DELETE commento è **corretto** lato route/middleware **senza** indebolire ownership, membership o altre
+  protezioni e **senza** toccare `commentApi.js`.
+- **RILASCIO PUBBLICO: NO-GO.** Permangono i blocchi noti (§19.12, §21.8): conferma email **BLOCKED**,
+  conflitto Mongo engagement **aperto**, verifica su stack completo non eseguita. **Nessuna dichiarazione di GO.**
 
 ---
 
