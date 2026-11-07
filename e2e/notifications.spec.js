@@ -3,6 +3,7 @@ import {
   buildApiUser,
   signupApiUser,
   createLoggedInApiContext,
+  ensureTopicMembership,
   csrfPost,
 } from './helpers/apiUser.js';
 
@@ -64,5 +65,80 @@ test.describe('Notifiche — follow genera una notifica', () => {
 
     // 3. UI: la lista contiene la riga del follower
     await expect(page.getByText(userB.username).first()).toBeVisible();
+  });
+});
+
+/* Regressione del targeting: la notifica di commento deve puntare al POST
+ * (thread), non al commento. Il click sulla riga deve quindi aprire
+ * `/thread/<postId>` — una risorsa reale — e non `/thread/<commentId>`. */
+test.describe('Notifiche — click su notifica di commento', () => {
+  test('apre il thread del post (risorsa reale)', async ({ page, request }) => {
+    // Utente B (fresh) creato via API: sarà l'autore del commento.
+    const userB = buildApiUser('e2ecnotif');
+    await signupApiUser(userB, request);
+
+    const postContent = `E2E notif comment ${Date.now()}`;
+    const commentText = `commento di B ${Date.now()}`;
+
+    // Onboarding topic lungo il percorso REALE (nessun bypass): nel profilo
+    // production-like fresh user non può pubblicare/commentare senza membership.
+    await ensureTopicMembership(page.request);
+
+    const ctxB = await createLoggedInApiContext(userB);
+    try {
+      await ensureTopicMembership(ctxB);
+
+      // A (utente loggato dallo storageState) crea il post.
+      const postRes = await csrfPost(page.request, '/api/v1/posts/create', {
+        content: postContent,
+        topic: 'insight',
+        visibility: 'public',
+      });
+      expect(postRes.status(), 'creazione post di A fallita').toBe(201);
+      const postId = (await postRes.json())?.post?._id;
+      expect(postId).toBeTruthy();
+
+      // B commenta il post di A → genera la notifica di commento per A.
+      // `topic` è obbligatorio: requireTopicMembership('comment') lo richiede
+      // (nel profilo production-like il bypass topic NON è attivo).
+      const commentRes = await csrfPost(ctxB, '/api/v1/comments/create', {
+        postId,
+        content: commentText,
+        topic: 'insight',
+        category: 'integrazione',
+      });
+      expect(commentRes.status(), 'commento di B fallito').toBe(201);
+
+      // Attesa dell'effetto del worker: la notifica è persistita e il suo `ref`
+      // punta al POST, che è il target di navigazione atteso dal click.
+      await expect
+        .poll(
+          async () => {
+            const listRes = await page.request.get('/api/v1/notifications');
+            const listBody = await listRes.json().catch(() => ({}));
+            const notifications = listBody?.data?.notifications || [];
+            const mine = notifications.find(
+              (n) => n?.type === 'comment' && (n?.sender?.username || '') === userB.username,
+            );
+            return mine ? String(mine.ref) : null;
+          },
+          {
+            message: `Nessuna notifica di commento da ${userB.username}: worker non ha persistito`,
+            timeout: 15000,
+          },
+        )
+        .toBe(String(postId));
+
+      // UI: la riga è cliccabile e apre il thread del post.
+      await page.goto('/notifications');
+      const row = page.locator('div.divide-y > div', { hasText: userB.username }).first();
+      await expect(row).toBeVisible({ timeout: 10000 });
+      await row.click();
+      await expect(page).toHaveURL(new RegExp(`/thread/${postId}`));
+      // Risorsa reale: il thread mostra il contenuto del post.
+      await expect(page.getByText(postContent).first()).toBeVisible();
+    } finally {
+      await ctxB.dispose();
+    }
   });
 });

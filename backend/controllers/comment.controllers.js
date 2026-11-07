@@ -180,7 +180,9 @@ export const createComment = async (req, res, next) => {
     );
 
     if (post.author.toString() !== userId.toString() && !req.aiModeration?.defer) {
-      createNotification('comment', userId, post.author, newComment._id, 'Comment').catch(() => {});
+      // `ref` è la destinazione della notifica: deve puntare al POST (thread),
+      // non al commento, altrimenti il click apre `/thread/<commentId>`.
+      createNotification('comment', userId, post.author, post._id, 'Post').catch(() => {});
     }
 
     res.status(201).json({

@@ -527,7 +527,15 @@ const ThreadDetail = () => {
     }
 
     try {
-      const newComment = await createComment(postId, replyContent, post?.topic);
+      // `POST /comments/create` risponde `{ success, comment, message, moderation }`.
+      // Senza `comment` (es. moderazione 'hide') la risposta NON è un commento
+      // visualizzabile e non deve essere accodata alla lista.
+      const data = await createComment(postId, replyContent, post?.topic);
+      const newComment = data?.comment;
+      if (!newComment) {
+        setReplyContent('');
+        return;
+      }
 
       // Optimistic update: add new comment to the top
       setComments((prev) => [newComment, ...prev]);
@@ -643,7 +651,15 @@ const ThreadDetail = () => {
     }
 
     try {
-      const newComment = await createComment(postId, inlineReplyContent, post?.topic);
+      // `POST /comments/create` risponde `{ success, comment, moderation }`:
+      // estrarre `comment`; senza di esso la risposta non è un commento.
+      const data = await createComment(postId, inlineReplyContent, post?.topic);
+      const newComment = data?.comment;
+      if (!newComment) {
+        setInlineReplyContent('');
+        setReplyingToCommentId(null);
+        return;
+      }
       setCommentReplies((prev) => ({
         ...prev,
         [parentId]: [...(prev[parentId] || []), newComment],

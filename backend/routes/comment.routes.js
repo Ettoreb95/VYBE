@@ -15,7 +15,9 @@ import {
 import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import contentModerator from '../middlewares/contentModerator.js';
 import aiModerator from '../middlewares/aiModerator.js';
-import requireTopicMembership from '../middlewares/topicAccess.middleware.js';
+import requireTopicMembership, {
+  resolveCommentTopicContext,
+} from '../middlewares/topicAccess.middleware.js';
 
 const router = express.Router();
 
@@ -32,7 +34,16 @@ router.post(
 );
 // Public: get comments for a post (for shared links / guest access)
 router.get('/:postId', getComments);
-router.delete('/:commentId', isAuth, authLimiter, requireTopicMembership('comment'), deleteComment);
+// Il topic della DELETE è derivato dalla risorsa (commento → post), non
+// richiesto al client: risolve il disallineamento UI/API che causava 400.
+router.delete(
+  '/:commentId',
+  isAuth,
+  authLimiter,
+  resolveCommentTopicContext,
+  requireTopicMembership('comment'),
+  deleteComment,
+);
 router.put(
   '/:commentId',
   isAuth,
