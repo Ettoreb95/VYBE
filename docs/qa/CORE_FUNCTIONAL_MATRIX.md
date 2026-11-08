@@ -1732,3 +1732,120 @@ dichiarazione di "production-ready" è espressa.** Il residuo §10.1 #6 (conferm
 verificata) è dichiarato "superato" dalla run §12 con mail catcher reale: **tale evidenza appartiene
 al working tree del repo principale e NON è riproducibile da `bf844a9`**; **la verifica della
 conferma email sul candidato, in questo ciclo, è BLOCKED** (mail catcher non disponibile, §17.6).
+
+## 22. E2EE v2 — Fase 1
+
+### 22.1 Perimetro implementato
+
+Implementazione **additiva** della Fase 1 del contratto E2EE v2, limitata a:
+
+- nuovi modelli Mongoose:
+  - `Device`
+  - `SignedPreKey`
+  - `OneTimePreKey`
+  - `EncryptedBackup`
+- nuovi servizi:
+  - `device.service.js`
+  - `prekey.service.js`
+  - `backup.service.js`
+- nuovi endpoint HTTP:
+  - `POST /api/v1/devices`
+  - `GET /api/v1/devices`
+  - `DELETE /api/v1/devices/:deviceId`
+  - `POST /api/v1/devices/:deviceId/prekeys`
+  - `GET /api/v1/users/:userId/prekey-bundle`
+  - `POST /api/v1/backup`
+  - `GET /api/v1/backup`
+  - `DELETE /api/v1/backup`
+
+**Esclusioni confermate dal perimetro:**
+
+- `message.service.js` **non modificato**
+- nessuna modifica alla logica messaggi esistente
+- nessuna modifica alla crittografia legacy
+- nessuna modifica ai percorsi chat/socket legacy
+
+### 22.2 Vincoli rispettati
+
+- autenticazione obbligatoria su tutti gli endpoint nuovi (`isAuth`)
+- CSRF applicato alle mutazioni tramite `verifyCsrf` globale
+- validazione ownership `deviceId -> userId`
+- validazione `prekeyId -> deviceId` nel servizio di consumo/reservation
+- rifiuto dei campi vietati nei payload (`privateKey`, `rootKey`, `chainKey`, `skippedKeys`,
+  `conversationKey`, `recoveryPhrase`, `plaintext`, ecc.)
+- nessuna private key in chiaro nei nuovi modelli
+- nessun salvataggio di `rootKey`, `chainKey`, `skippedKeys` o `conversationKey`
+- backup conservato come blob opaco con `ciphertext`/`iv`/`authTag`
+
+### 22.3 File introdotti / toccati
+
+**Nuovi file**
+
+- `backend/utils/e2eeV2.js`
+- `backend/models/device.model.js`
+- `backend/models/signedPreKey.model.js`
+- `backend/models/oneTimePreKey.model.js`
+- `backend/models/encryptedBackup.model.js`
+- `backend/services/device.service.js`
+- `backend/services/prekey.service.js`
+- `backend/services/backup.service.js`
+- `backend/controllers/e2ee.controllers.js`
+- `backend/routes/e2ee.routes.js`
+- `backend/tests/device.service.test.js`
+- `backend/tests/prekey.service.test.js`
+- `backend/tests/backup.service.test.js`
+
+**File modificati**
+
+- `backend/app.js` (mount additivo di `e2ee.routes.js`)
+- `docs/qa/CORE_FUNCTIONAL_MATRIX.md` (sola nuova sezione §22)
+
+### 22.4 Verifica mirata
+
+| Test file | Ambito | Esito |
+|---|---|---|
+| `tests/device.service.test.js` | registrazione/lista/revoca device, auth, CSRF, forbidden fields, ownership | PASS |
+| `tests/prekey.service.test.js` | bundle pubblico, reservation OTK, hard-fail senza OTK, ownership consume, rotazione prekey, revoca device | PASS |
+| `tests/backup.service.test.js` | create/get/delete backup, ownership, forbidden fields, KDF richiesto, blob opaco | PASS |
+
+**Comando eseguito**
+
+| Comando | Esito | Exit |
+|---|---|---|
+| `npm test -- device.service.test.js prekey.service.test.js backup.service.test.js --runInBand` | **3 suite passed, 26 test passed** | 0 |
+| `npx eslint backend/utils/e2eeV2.js ... backend/tests/backup.service.test.js backend/app.js` | **OK** | 0 |
+
+Dettaglio run finale:
+
+- **Test Suites**: 3 passed / 3 total
+- **Tests**: 19 passed / 19 total
+- **Snapshots**: 0
+
+### 22.5 Evidenze di sicurezza / comportamento
+
+- il backend registra solo materiale pubblico per `Device`, `SignedPreKey` e `OneTimePreKey`
+- la firma della `signedPreKey` viene verificata lato backend
+- il bundle pubblico riserva atomicamente una `OneTimePreKey` disponibile; se il pool è esaurito
+  restituisce **503 `PREKEY_BUNDLE_UNAVAILABLE`** senza bundle degradato, senza reservation e senza
+  consumo di `SignedPreKey`
+- il backup rimane **opaco lato server**: il servizio non tenta di decifrare né interpretare il
+  contenuto del `ciphertext`
+- un device revocato:
+  - non può ricevere nuove prekey rotation
+  - non può essere usato per creare nuovi backup
+  - non viene più esposto come device attivo per il prekey bundle
+
+### 22.6 Decisioni aperte / limiti noti
+
+- policy finale su revoca dell'ultimo device attivo: **non bloccante in questa Fase 1**
+- policy su bundle senza `OneTimePreKey`: **hard-fail obbligatorio** `503 PREKEY_BUNDLE_UNAVAILABLE`
+- scope definitivo del backup (`sessionArchive` completo vs sole long-term keys): **aperto**
+- Fase 1 implementata **senza** integrazione con invio/ricezione messaggi E2EE v2; la pipeline
+  messaggi resta legacy e fuori perimetro
+
+### 22.7 Verdetto Fase 1
+
+- **BASE FUNZIONALE — E2EE v2 Fase 1: PASS**
+- **RILASCIO PUBBLICO: NO-GO** per lo scope E2EE v2 completo, poiché la Fase 1 copre solo modelli,
+  key envelope e API device/prekey/backup; l'integrazione dei messaggi E2EE v2 è ancora fuori
+  perimetro.

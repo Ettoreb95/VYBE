@@ -62,6 +62,7 @@ import flagsRouter from './routes/flagsRouter.js';
 import pushRoutes from './routes/push.routes.js';
 import oauthRoutes from './routes/oauth.routes.js';
 import topicRoutes from './routes/topic.routes.js';
+import e2eeRoutes from './routes/e2ee.routes.js';
 import {
   getHealth,
   getDeepHealth,
@@ -397,6 +398,7 @@ app.use('/api/v1/auth', noCacheMiddleware);
 app.use('/api/v1/auth', oauthRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.get('/api/v1/posts', shortCacheMiddleware, (req, res, next) => next());
+app.use('/api/v1', e2eeRoutes);
 app.use('/api/v1/user', userRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/push', pushRoutes);
