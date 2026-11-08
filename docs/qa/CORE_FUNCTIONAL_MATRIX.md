@@ -1849,3 +1849,78 @@ Dettaglio run finale:
 - **RILASCIO PUBBLICO: NO-GO** per lo scope E2EE v2 completo, poiché la Fase 1 copre solo modelli,
   key envelope e API device/prekey/backup; l'integrazione dei messaggi E2EE v2 è ancora fuori
   perimetro.
+
+## 23. E2EE v2 — Milestone 2A
+
+### 23.1 Scope
+
+Milestone 2A introduce un percorso backend dedicato per:
+
+- creazione conversazione `E2EE_V2`
+- bootstrap reservation single-use con ownership esplicita
+- relay/persistenza di messaggi cifrati come envelope opachi
+- lettura cronologia E2EE_V2 con paginazione a cursor
+- soft delete server-side con tombstone ed esclusione da API/realtime
+
+Vincoli rispettati:
+
+- `backend/services/message.service.js` non modificato
+- pipeline legacy messaggi non modificata
+- frontend non modificato
+- handler socket esistenti non modificati
+
+### 23.2 File introdotti / toccati
+
+**Nuovi file**
+
+- `backend/models/bootstrapReservation.model.js`
+- `backend/services/bootstrapReservation.service.js`
+- `backend/services/e2eeMessage.service.js`
+- `backend/controllers/e2eeMessage.controllers.js`
+- `backend/routes/e2eeMessage.routes.js`
+- `backend/tests/e2eeMessage.service.test.js`
+- `backend/tests/e2eeMessage.api.test.js`
+
+**File modificati**
+
+- `backend/models/conversation.model.js`
+- `backend/models/message.model.js`
+- `backend/app.js`
+- `docs/qa/CORE_FUNCTIONAL_MATRIX.md`
+
+### 23.3 Copertura attesa
+
+- creazione conversazione `E2EE_V2` con binding device e `sessionState`
+- creazione bootstrap reservation con scadenza 10 minuti
+- hard-fail `503 PREKEY_BUNDLE_UNAVAILABLE` in assenza di OTK
+- rifiuto `409 BOOTSTRAP_RESERVATION_INVALID` per reservation scaduta, consumata o di altro device
+- persistenza di `prekey_message` e `ratchet_message` senza plaintext
+- shape flat su API dedicate `/api/v1/e2ee/...`
+- cronologia con cursor e messaggi soft-deleted esclusi
+- soft delete con `deletedAt` e `deletedBy`
+- relay realtime dedicato `e2ee:message:new` senza usare la pipeline legacy
+
+### 23.4 Evidenze di sicurezza / comportamento
+
+- il backend non cifra né decifra `E2EE_V2`
+- il backend non salva `plaintext`, `privateKey`, `rootKey`, `chainKey`, `skippedKeys` o
+  `conversationKey`
+- la bootstrap reservation è vincolata a:
+  - `initiatorUserId`
+  - `initiatorDeviceId`
+  - `responderUserId`
+  - `responderDeviceId`
+  - `signedPreKeyId`
+  - `oneTimePreKeyId`
+- il consumo della reservation avanza lo stato server-side solo per:
+  - reservation -> `CONSUMED`
+  - one-time prekey -> `consumed`
+- il messaggio soft-deleted resta nel DB ma viene escluso da fetch, paginazione e relay realtime
+
+### 23.5 Limiti noti
+
+- la convivenza legacy/E2EE_V2 è supportata a livello schema e route dedicate, ma il path legacy
+  continua a usare il lookup storico su `participantsKey`
+- il relay realtime E2EE_V2 è emesso lato service via room utente, senza introdurre un nuovo
+  handler socket in questa milestone
+- multi-device reale resta fuori scope: Milestone 2A assume un solo device attivo per utente

@@ -1,11 +1,118 @@
 // Mock socket.io and redis-adapter to avoid real connections during tests
 import { jest } from '@jest/globals';
-jest.mock('socket.io');
-jest.mock('@socket.io/redis-adapter');
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+
+await jest.unstable_mockModule('socket.io', () => {
+  const createServerInstance = () => ({
+    use: jest.fn(),
+    on: jest.fn(),
+    emit: jest.fn(),
+    to: jest.fn(() => ({ emit: jest.fn() })),
+    in: jest.fn(() => ({ emit: jest.fn() })),
+    of: jest.fn(() => ({
+      use: jest.fn(),
+      on: jest.fn(),
+      emit: jest.fn(),
+    })),
+  });
+
+  const Server = jest.fn(() => createServerInstance());
+
+  return new Proxy(
+    {
+      Server,
+      default: { Server },
+    },
+    {
+      get(target, property) {
+        if (property in target) {
+          return target[property];
+        }
+        return jest.fn(() => createServerInstance());
+      },
+    },
+  );
+});
+
+await jest.unstable_mockModule('@socket.io/redis-adapter', () => {
+  const createAdapter = jest.fn();
+
+  return new Proxy(
+    {
+      createAdapter,
+      default: { createAdapter },
+    },
+    {
+      get(target, property) {
+        if (property in target) {
+          return target[property];
+        }
+        return jest.fn();
+      },
+    },
+  );
+});
 
 import request from 'supertest';
 import crypto from 'crypto';
-import { app } from '../socket.js';
+
+let appPromise = null;
+
+function ensureTestEnvDefaults() {
+  if (!process.env.NODE_ENV) process.env.NODE_ENV = 'test';
+  if (!process.env.JWT_SECRET) process.env.JWT_SECRET = 'test-secret';
+  if (!process.env.JWT_ACCESS_SECRET)
+    process.env.JWT_ACCESS_SECRET = 'test-access-secret-for-sprint-tests-32chars';
+  if (!process.env.JWT_REFRESH_SECRET)
+    process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-for-sprint-tests-32chars';
+  if (!process.env.EMAIL_PROVIDER) process.env.EMAIL_PROVIDER = 'smtp';
+  if (!process.env.EMAIL_FROM) process.env.EMAIL_FROM = 'VYBE <noreply@vybe.test>';
+  if (!process.env.SMTP_HOST) process.env.SMTP_HOST = 'localhost';
+  if (!process.env.SMTP_PORT) process.env.SMTP_PORT = '587';
+  if (!process.env.SMTP_USER) process.env.SMTP_USER = 'test';
+  if (!process.env.SMTP_PASS) process.env.SMTP_PASS = 'test';
+}
+
+ensureTestEnvDefaults();
+
+export async function ensureTestDatabaseConnection() {
+  ensureTestEnvDefaults();
+  const useRealMongo = process.env.FORCE_REAL_MONGO === 'true';
+
+  if (useRealMongo && process.env.MONGO_URI) {
+    if (mongoose.connection.readyState === 0) {
+      await mongoose.connect(process.env.MONGO_URI);
+    }
+    return process.env.MONGO_URI;
+  }
+
+  const state = (globalThis.__mongoMemoryServerState ||= { server: null, refs: 0 });
+  if (!state.server) {
+    state.server = await MongoMemoryServer.create({
+      instance: { port: 0, launchTimeout: 30000 },
+    });
+  }
+
+  const uri = state.server.getUri();
+  process.env.MONGO_URI = uri;
+
+  if (mongoose.connection.readyState === 0) {
+    await mongoose.connect(uri);
+  }
+
+  return uri;
+}
+
+export async function getApp() {
+  if (!appPromise) {
+    appPromise = ensureTestDatabaseConnection()
+      .then(() => import('../app.js'))
+      .then((module) => module.default);
+  }
+
+  return appPromise;
+}
 
 if (process.env.NODE_ENV === 'test' && !process.env.TOPIC_ACCESS_TEST_BYPASS) {
   process.env.TOPIC_ACCESS_TEST_BYPASS = 'true';
@@ -63,7 +170,7 @@ export const getCsrfToken = async (app) => {
 export const createUserAndLogin = async (customData = {}, options = {}) => {
   // `options.server` permette di riusare un http.Server condiviso del file di
   // test, evitando l'app.listen(0) per-request di supertest (vedi isAuth.test.js).
-  const target = options.server || app;
+  const target = options.server || (await getApp());
 
   // Suffix casuale a 6 caratteri alfanumerici → garantisce unicità per run
   const suffix = crypto.randomBytes(3).toString('hex'); // es. "a3f91c"
@@ -86,7 +193,9 @@ export const createUserAndLogin = async (customData = {}, options = {}) => {
 
   const rawUsername = String(merged.username || 'testuser_helper');
   const maxUsernameLen = 30;
-  const uniqueUsername = rawUsername.slice(0, maxUsernameLen);
+  const usernameSuffix = `_${suffix}`;
+  const baseUsername = rawUsername.replace(/_[a-f0-9]{6}$/, '');
+  const uniqueUsername = `${baseUsername.slice(0, maxUsernameLen - usernameSuffix.length)}${usernameSuffix}`;
   const [emailLocal, emailDomain] = merged.email.split('@');
   const uniqueEmail = `${emailLocal}_${suffix}@${emailDomain}`;
 

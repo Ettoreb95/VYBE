@@ -425,8 +425,12 @@ Storage opaco del backup E2EE **opt-in**.
 | Campo | Tipo | Default | Note |
 |---|---|---:|---|
 | `protocolVersion` | String | `LEGACY_SERVER_ENCRYPTED` | enum `LEGACY_SERVER_ENCRYPTED`, `E2EE_V2` |
-| `e2eeMode` | String | null | `default_on`, `opt_in`, null |
-| `legacyReadable` | Boolean | `true` | solo per UX |
+| `participantDevices` | Map | `{}` | mappa `userId -> deviceId` per sessione attiva |
+| `initiatorUserId` | String | null | initiator bootstrap |
+| `initiatorDeviceId` | String | null | device initiator bootstrap |
+| `responderUserId` | String | null | recipient bootstrap |
+| `responderDeviceId` | String | null | device recipient bootstrap |
+| `sessionState` | String | `PENDING` | `PENDING`, `ACTIVE`, `REVOKED` |
 
 ### Campi legacy da non usare in E2EE_V2
 
@@ -442,6 +446,13 @@ Per `protocolVersion='E2EE_V2'`, i seguenti campi devono essere considerati **no
 
 Per conversazioni E2EE_V2 il server **non deve** piu' conservare chiavi di conversazione o stato ratchet server-side.
 
+Regole aggiuntive:
+
+- non e' ammessa nessuna conversione automatica `LEGACY_SERVER_ENCRYPTED -> E2EE_V2`;
+- una conversazione E2EE_V2 non puo' essere servita dal path legacy decryptable;
+- la soft delete di un messaggio non altera `participantDevices`, binding bootstrap o `sessionState`;
+- la cronologia E2EE_V2 deve escludere i messaggi soft-deleted senza mutare la conversazione.
+
 ## 4.7 Modifiche minime a `Message`
 
 ### Nuovi campi
@@ -449,8 +460,11 @@ Per conversazioni E2EE_V2 il server **non deve** piu' conservare chiavi di conve
 | Campo | Tipo | Default | Note |
 |---|---|---:|---|
 | `protocolVersion` | String | `LEGACY_SERVER_ENCRYPTED` | enum |
+| `messageType` | String | null | `prekey_message`, `ratchet_message`, `legacy` |
 | `clientMessageId` | String | - | idempotenza client |
+| `senderUserId` | String | null | user mittente |
 | `senderDeviceId` | String | null | device mittente |
+| `recipientUserId` | String | null | user destinatario |
 | `recipientDeviceId` | String | null | device destinatario |
 | `ciphertext` | String | null | solo E2EE_V2 |
 | `iv` | String | null | solo E2EE_V2 |
@@ -458,21 +472,32 @@ Per conversazioni E2EE_V2 il server **non deve** piu' conservare chiavi di conve
 | `ephemeralPublicKey` | String | null | ratchet header |
 | `messageIndex` | Number | null | ratchet header |
 | `previousChainLength` | Number | null | ratchet header |
-| `contentClass` | String | `text` | `text`, `attachment`, `system` |
+| `bootstrapReservationId` | String | null | solo `prekey_message` |
+| `usedSignedPreKeyId` | String | null | solo `prekey_message` |
+| `usedOneTimePreKeyId` | String | null | opzionale, solo `prekey_message` |
+| `deletedAt` | Date | null | soft delete |
+| `deletedBy` | String | null | user che ha eseguito soft delete |
 | `legacyLabel` | String | null | `LEGACY_SERVER_ENCRYPTED` quando applicabile |
 
 ### Indici
 
-- unique `{ conversationId: 1, senderDeviceId: 1, clientMessageId: 1 }`
+- unique parziale `{ conversationId: 1, clientMessageId: 1 }`
+- unique parziale `{ conversationId: 1, senderDeviceId: 1, ephemeralPublicKey: 1, messageIndex: 1 }`
 - index `{ conversationId: 1, createdAt: -1 }`
-- index `{ conversationId: 1, recipientDeviceId: 1, createdAt: 1 }`
-- index `{ recipientDeviceId: 1, createdAt: -1 }`
+- index `{ conversationId: 1, protocolVersion: 1, deletedAt: 1, createdAt: -1 }`
 
 ### Regole
 
 - per `LEGACY_SERVER_ENCRYPTED` restano validi i campi storici;
 - per `E2EE_V2` il server non deve salvare plaintext;
-- nessuna root key, chain key, skipped key o private key in documento `Message`.
+- nessuna root key, chain key, skipped key o private key in documento `Message`;
+- solo il mittente puo' eliminare il messaggio;
+- la soft delete imposta `deletedAt` e `deletedBy`;
+- il `ciphertext` puo' essere rimosso solo tramite retention policy esplicita e separata;
+- il messaggio eliminato e' escluso da API, paginazione e realtime;
+- non esiste undo/unsend;
+- non esiste modifica del messaggio;
+- la soft delete non altera ratchet, `messageIndex`, root key, chain key o skipped keys.
 
 ---
 
@@ -687,6 +712,7 @@ Recupera il bundle pubblico per avviare una sessione verso il device attivo del 
   "data": {
     "userId": "651...",
     "deviceId": "dev_01K...",
+    "bootstrapReservationId": "res_01K...",
     "identityKeyPublic": "base64url",
     "signingKeyPublic": "base64url",
     "signedPreKey": {
@@ -706,6 +732,18 @@ Recupera il bundle pubblico per avviare una sessione verso il device attivo del 
 ### Comportamento
 
 - se disponibile, `oneTimePreKey` viene **reserved atomically**
+- il server deve creare una bootstrap reservation single-use con:
+  - `reservationId`
+  - `initiatorUserId`
+  - `initiatorDeviceId`
+  - `responderUserId`
+  - `responderDeviceId`
+  - `signedPreKeyId`
+  - `oneTimePreKeyId`
+  - `conversationId` opzionale
+  - `expiresAt`
+- la reservation deve scadere dopo 10 minuti
+- il bundle deve sempre includere `bootstrapReservationId`
 - se il pool e' esaurito:
   - risposta `503 PREKEY_BUNDLE_UNAVAILABLE`
   - il server **non** restituisce bundle degradati
@@ -742,16 +780,22 @@ In milestone 1 supporta un solo `recipientDeviceId` attivo per utente.
 ```json
 {
   "protocolVersion": "E2EE_V2",
-  "clientMessageId": "msg_01K...",
-  "senderDeviceId": "dev_sender_01K...",
-  "recipientDeviceId": "dev_recipient_01K...",
+  "messageType": "prekey_message",
+  "clientMessageId": "string",
+  "conversationId": "string",
+  "senderUserId": "string",
+  "senderDeviceId": "string",
+  "recipientUserId": "string",
+  "recipientDeviceId": "string",
   "ciphertext": "base64url",
   "iv": "base64url",
   "authTag": "base64url",
   "ephemeralPublicKey": "base64url",
-  "messageIndex": 12,
-  "previousChainLength": 7,
-  "attachments": []
+  "messageIndex": 0,
+  "previousChainLength": 0,
+  "bootstrapReservationId": "string | null",
+  "usedSignedPreKeyId": "string | null",
+  "usedOneTimePreKeyId": "string | null"
 }
 ```
 
@@ -767,25 +811,36 @@ In milestone 1 supporta un solo `recipientDeviceId` attivo per utente.
   - `receivingChainKey`
   - `skippedKeys`
   - `conversationKey`
+- `senderUserId` deve coincidere con l'utente autenticato
 - `senderDeviceId` deve appartenere all'utente autenticato ed essere `active`
+- `recipientUserId` deve appartenere a un partecipante della conversazione
 - `recipientDeviceId` deve appartenere a un partecipante della conversazione ed essere `active`
 - `messageIndex >= 0`
 - `previousChainLength >= 0`
 - formato base64url valido per `ciphertext`, `iv`, `authTag`, `ephemeralPublicKey`
+- per `prekey_message` sono obbligatori:
+  - `bootstrapReservationId`
+  - `usedSignedPreKeyId`
+  - `usedOneTimePreKeyId` solo se presente nel bundle
+- per `ratchet_message` `bootstrapReservationId`, `usedSignedPreKeyId` e `usedOneTimePreKeyId` non devono essere presenti oppure devono essere `null`
+- il server non cifra ne' decifra E2EE_V2
 
 ### Replay / idempotenza
 
-- stessa tripla `(conversationId, senderDeviceId, clientMessageId)` con **identico payload**:
+- stesso `clientMessageId` e stessi identificatori dedup con **identico payload**:
   - risposta `200` con `data.replayed = true`
-- stessa tripla con payload diverso:
-  - `409 REPLAY_CONFLICT`
+- stessi identificatori dedup con payload diverso:
+  - `409 MESSAGE_REPLAY_CONFLICT`
 
-### Prekey consumata / device revocato
+### Bootstrap reservation / device revocato
 
-- se il messaggio iniziale dipende da una one-time prekey gia' consumata:
-  - `409 PREKEY_ALREADY_CONSUMED`
-- se `recipientDeviceId` e' revocato:
-  - `410 DEVICE_REVOKED`
+- il server consuma atomicamente la bootstrap reservation solo per `prekey_message`
+- reservation scaduta, inesistente, gia' consumata o di altro device:
+  - `409 BOOTSTRAP_RESERVATION_INVALID`
+- assenza di `OneTimePreKey` disponibile:
+  - `503 PREKEY_BUNDLE_UNAVAILABLE`
+- se `senderDeviceId` o `recipientDeviceId` sono revocati:
+  - `409 DEVICE_REVOKED` oppure `409 RECIPIENT_DEVICE_REVOKED`
 
 ### Response 201
 
@@ -796,6 +851,7 @@ In milestone 1 supporta un solo `recipientDeviceId` attivo per utente.
   "data": {
     "messageId": "66f...",
     "protocolVersion": "E2EE_V2",
+    "messageType": "prekey_message",
     "clientMessageId": "msg_01K...",
     "createdAt": "2026-11-08T10:00:00.000Z"
   }
@@ -828,10 +884,13 @@ Il server non deve decifrare.
     "messages": [
       {
         "messageId": "66f...",
-        "conversationId": "65a...",
         "protocolVersion": "E2EE_V2",
+        "messageType": "prekey_message",
         "clientMessageId": "msg_01K...",
+        "conversationId": "65a...",
+        "senderUserId": "6511...",
         "senderDeviceId": "dev_sender_01K...",
+        "recipientUserId": "6512...",
         "recipientDeviceId": "dev_recipient_01K...",
         "ciphertext": "base64url",
         "iv": "base64url",
@@ -839,8 +898,10 @@ Il server non deve decifrare.
         "ephemeralPublicKey": "base64url",
         "messageIndex": 12,
         "previousChainLength": 7,
-        "createdAt": "2026-11-08T10:00:00.000Z",
-        "legacyLabel": null
+        "bootstrapReservationId": "res_01K...",
+        "usedSignedPreKeyId": "spk_01K...",
+        "usedOneTimePreKeyId": "otk_01K...",
+        "createdAt": "2026-11-08T10:00:00.000Z"
       }
     ],
     "nextCursor": null
@@ -850,7 +911,12 @@ Il server non deve decifrare.
 
 ### Regola
 
-- per `LEGACY_SERVER_ENCRYPTED` il payload puo' essere servito nel formato legacy, ma deve includere `legacyLabel`.
+- il server non decifra E2EE_V2;
+- il client decifra localmente;
+- la paginazione usa cursor;
+- i messaggi soft-deleted sono esclusi;
+- i messaggi legacy restano nel path `LEGACY_SERVER_ENCRYPTED`;
+- per `LEGACY_SERVER_ENCRYPTED` il payload puo' essere servito nel formato legacy, ma deve includere `legacyLabel`;
 - per `E2EE_V2` il server **non** restituisce plaintext.
 
 ## 5.8 `POST /api/v1/backup`
@@ -939,47 +1005,60 @@ Revoca il backup attivo.
 
 ## 6. Formato messaggio E2EE V2
 
-## 6.1 JSON inviato dal client
+## 6.1 AAD obbligatori
 
-```json
-{
-  "protocolVersion": "E2EE_V2",
-  "clientMessageId": "msg_01K8FQ4V8Z0Y7M8D7A0T",
-  "senderDeviceId": "dev_sender_01K8FQ3T3X",
-  "recipientDeviceId": "dev_recipient_01K8FQ44D9",
-  "ciphertext": "base64url",
-  "iv": "base64url",
-  "authTag": "base64url",
-  "ephemeralPublicKey": "base64url",
-  "messageIndex": 12,
-  "previousChainLength": 7,
-  "attachments": []
-}
-```
+Ogni messaggio E2EE_V2 deve autenticare esattamente i seguenti campi:
 
-## 6.2 JSON conservato dal server
+- `aadVersion`
+- `protocolVersion`
+- `clientMessageId`
+- `messageType`
+- `conversationId`
+- `senderUserId`
+- `senderDeviceId`
+- `recipientUserId`
+- `recipientDeviceId`
+- `messageIndex`
+- `previousChainLength`
+- `ephemeralPublicKey`
 
-```json
-{
-  "_id": "66fa...",
-  "conversationId": "65ab...",
-  "protocolVersion": "E2EE_V2",
-  "clientMessageId": "msg_01K8FQ4V8Z0Y7M8D7A0T",
-  "senderUserId": "6511...",
-  "senderDeviceId": "dev_sender_01K8FQ3T3X",
-  "recipientUserId": "6512...",
-  "recipientDeviceId": "dev_recipient_01K8FQ44D9",
-  "ciphertext": "base64url",
-  "iv": "base64url",
-  "authTag": "base64url",
-  "ephemeralPublicKey": "base64url",
-  "messageIndex": 12,
-  "previousChainLength": 7,
-  "attachments": [],
-  "createdAt": "2026-11-08T10:00:00.000Z",
-  "updatedAt": "2026-11-08T10:00:00.000Z"
-}
-```
+Regola canonica:
+
+- ordine di serializzazione fisso e non negoziabile:
+  1. `aadVersion`
+  2. `protocolVersion`
+  3. `clientMessageId`
+  4. `messageType`
+  5. `conversationId`
+  6. `senderUserId`
+  7. `senderDeviceId`
+  8. `recipientUserId`
+  9. `recipientDeviceId`
+  10. `messageIndex`
+  11. `previousChainLength`
+  12. `ephemeralPublicKey`
+- encoding: UTF-8;
+- separatore: newline singolo `\n` tra `key=value`;
+- ogni campo deve essere serializzato come `key=value`;
+- i campi `null` sono ammessi solo se previsti dal contratto del messaggio e devono essere serializzati esplicitamente come stringa `null`;
+- e' vietato includere `ciphertext`, `iv` o `authTag` negli AAD;
+- e' vietato includere `plaintext`, `privateKey`, `rootKey`, `chainKey`, `sendingChainKey`, `receivingChainKey`, `skippedKeys` o `conversationKey` negli AAD.
+
+## 6.2 Deduplica e replay protection
+
+Deduplica obbligatoria:
+
+- `clientMessageId`
+- `senderDeviceId`
+- `ephemeralPublicKey`
+- `messageIndex`
+
+Regole:
+
+- un duplicato con gli stessi identificatori e payload identico e' idempotente;
+- un duplicato idempotente non deve avanzare il ratchet;
+- un duplicato con gli stessi identificatori ma payload diverso deve essere rifiutato con `409 MESSAGE_REPLAY_CONFLICT`;
+- il backend non deve consumare una seconda volta la bootstrap reservation su replay idempotente.
 
 ## 6.3 Il server NON deve ricevere
 
