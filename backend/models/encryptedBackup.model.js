@@ -5,7 +5,12 @@ const encryptedBackupSchema = new mongoose.Schema(
     backupId: { type: String, required: true, unique: true, index: true, trim: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     deviceId: { type: String, default: null, trim: true },
-    status: { type: String, enum: ['active', 'revoked', 'deleted'], default: 'active', index: true },
+    status: {
+      type: String,
+      enum: ['active', 'revoked', 'deleted'],
+      default: 'active',
+      index: true,
+    },
     backupVersion: { type: String, default: 'E2EE_V2_BACKUP_1', trim: true },
     kdf: {
       name: { type: String, enum: ['argon2id', 'scrypt'], required: true },

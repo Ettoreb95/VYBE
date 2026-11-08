@@ -142,7 +142,11 @@ export async function registerDevice({ userId, payload }) {
 
   const activeDevice = await Device.findOne({ userId, status: 'active' }).lean();
   if (activeDevice) {
-    throw new AppError('An active device already exists for this user', 409, 'ACTIVE_DEVICE_EXISTS');
+    throw new AppError(
+      'An active device already exists for this user',
+      409,
+      'ACTIVE_DEVICE_EXISTS',
+    );
   }
 
   const deviceId = generateOpaqueId('dev_');

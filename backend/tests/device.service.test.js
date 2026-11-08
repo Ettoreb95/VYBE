@@ -54,8 +54,14 @@ describe('device.service / devices API', () => {
     expect(result.data.currentSignedPreKeyId).toBe(payload.signedPreKey.keyId);
     expect(result.data.oneTimePreKeyCount).toBe(25);
 
-    const device = await Device.findOne({ userId: session.userId, deviceId: result.data.deviceId }).lean();
-    const signedPreKey = await SignedPreKey.findOne({ deviceId: result.data.deviceId, status: 'active' }).lean();
+    const device = await Device.findOne({
+      userId: session.userId,
+      deviceId: result.data.deviceId,
+    }).lean();
+    const signedPreKey = await SignedPreKey.findOne({
+      deviceId: result.data.deviceId,
+      status: 'active',
+    }).lean();
     const oneTimeCount = await OneTimePreKey.countDocuments({ deviceId: result.data.deviceId });
 
     expect(device).toBeTruthy();
@@ -124,7 +130,7 @@ describe('device.service / devices API', () => {
     }
   });
 
-  it("non consente a un altro utente di revocare un device che non gli appartiene", async () => {
+  it('non consente a un altro utente di revocare un device che non gli appartiene', async () => {
     const owner = await createUserAndLogin({
       username: 'e2ee_device_owner_two',
       email: 'e2ee_device_owner_two@example.com',

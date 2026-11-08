@@ -28,7 +28,8 @@ function validateRotatePayload(payload = {}) {
   assertNoForbiddenFields(payload);
 
   const hasSignedPreKey = Boolean(payload.signedPreKey);
-  const hasOneTimePreKeys = Array.isArray(payload.oneTimePreKeys) && payload.oneTimePreKeys.length > 0;
+  const hasOneTimePreKeys =
+    Array.isArray(payload.oneTimePreKeys) && payload.oneTimePreKeys.length > 0;
 
   if (!hasSignedPreKey && !hasOneTimePreKeys) {
     throw new AppError(

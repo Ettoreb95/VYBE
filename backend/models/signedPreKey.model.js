@@ -6,7 +6,12 @@ const signedPreKeySchema = new mongoose.Schema(
     keyId: { type: String, required: true, trim: true },
     publicKey: { type: String, required: true, trim: true },
     signature: { type: String, required: true, trim: true },
-    status: { type: String, enum: ['active', 'replaced', 'expired'], default: 'active', index: true },
+    status: {
+      type: String,
+      enum: ['active', 'replaced', 'expired'],
+      default: 'active',
+      index: true,
+    },
     validFrom: { type: Date, default: Date.now },
     expiresAt: { type: Date, required: true },
     replacedAt: { type: Date, default: null },

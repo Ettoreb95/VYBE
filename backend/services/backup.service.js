@@ -109,7 +109,11 @@ export async function createOrRotateBackup({ userId, payload }) {
 
   const reusedNonceOrSalt = await EncryptedBackup.exists({
     userId,
-    $or: [{ 'kdf.salt': normalized.kdf.salt }, { iv: normalized.iv }, { authTag: normalized.authTag }],
+    $or: [
+      { 'kdf.salt': normalized.kdf.salt },
+      { iv: normalized.iv },
+      { authTag: normalized.authTag },
+    ],
   });
   if (reusedNonceOrSalt) {
     throw new AppError('Backup nonce, salt, or authTag already used', 409, 'BACKUP_NONCE_REUSE');
@@ -134,7 +138,9 @@ export async function createOrRotateBackup({ userId, payload }) {
     metadata: normalized.metadata,
   });
 
-  const selected = await EncryptedBackup.findById(backup._id).select('+ciphertext +iv +authTag').lean();
+  const selected = await EncryptedBackup.findById(backup._id)
+    .select('+ciphertext +iv +authTag')
+    .lean();
 
   return {
     statusCode: 201,

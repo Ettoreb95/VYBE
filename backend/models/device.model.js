@@ -11,7 +11,12 @@ const deviceSchema = new mongoose.Schema(
     identityKeyPublic: { type: String, required: true, trim: true },
     signingKeyPublic: { type: String, required: true, trim: true },
     currentSignedPreKeyId: { type: String, default: null, trim: true },
-    status: { type: String, enum: ['active', 'revoked', 'retired'], default: 'active', index: true },
+    status: {
+      type: String,
+      enum: ['active', 'revoked', 'retired'],
+      default: 'active',
+      index: true,
+    },
     isPrimary: { type: Boolean, default: false },
     lastSeenAt: { type: Date, default: null },
     revokedAt: { type: Date, default: null },

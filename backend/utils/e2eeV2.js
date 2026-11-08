@@ -112,22 +112,24 @@ export function toFutureDate(days) {
   return out;
 }
 
-export async function verifySignedPreKeySignature({ signingKeyPublic, signedPreKeyPublic, signature }) {
+export async function verifySignedPreKeySignature({
+  signingKeyPublic,
+  signedPreKeyPublic,
+  signature,
+}) {
   const publicKeyBytes = base64UrlToBuffer(assertBase64Url(signingKeyPublic, 'signingKeyPublic'));
-  const signedPreKeyBytes = base64UrlToBuffer(assertBase64Url(signedPreKeyPublic, 'signedPreKey.publicKey'));
+  const signedPreKeyBytes = base64UrlToBuffer(
+    assertBase64Url(signedPreKeyPublic, 'signedPreKey.publicKey'),
+  );
   const signatureBytes = base64UrlToBuffer(assertBase64Url(signature, 'signedPreKey.signature'));
 
   try {
     if (publicKeyBytes.length === 32) {
       const subtle = crypto.webcrypto?.subtle;
       if (subtle) {
-        const key = await subtle.importKey(
-          'raw',
-          publicKeyBytes,
-          { name: 'Ed25519' },
-          false,
-          ['verify'],
-        );
+        const key = await subtle.importKey('raw', publicKeyBytes, { name: 'Ed25519' }, false, [
+          'verify',
+        ]);
         return await subtle.verify('Ed25519', key, signatureBytes, signedPreKeyBytes);
       }
     }

@@ -4,7 +4,10 @@ import backupService from '../services/backup.service.js';
 
 export const createDevice = async (req, res, next) => {
   try {
-    const result = await deviceService.registerDevice({ userId: req.userId, payload: req.body || {} });
+    const result = await deviceService.registerDevice({
+      userId: req.userId,
+      payload: req.body || {},
+    });
     return res.status(result.statusCode).json({
       success: true,
       message: result.message,
@@ -76,7 +79,10 @@ export const getUserPrekeyBundle = async (req, res, next) => {
 
 export const createBackup = async (req, res, next) => {
   try {
-    const result = await backupService.createOrRotateBackup({ userId: req.userId, payload: req.body || {} });
+    const result = await backupService.createOrRotateBackup({
+      userId: req.userId,
+      payload: req.body || {},
+    });
     return res.status(result.statusCode).json({
       success: true,
       message: result.message,

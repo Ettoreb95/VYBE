@@ -31,16 +31,9 @@ function deriveBackupBlobFromPhrase(phrase, plaintextBuffer) {
 
 function decryptBackupBlobWithPhrase({ phrase, salt, iv, authTag, ciphertext }) {
   const key = crypto.scryptSync(phrase, Buffer.from(salt, 'base64url'), 32);
-  const decipher = crypto.createDecipheriv(
-    'aes-256-gcm',
-    key,
-    Buffer.from(iv, 'base64url'),
-  );
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
   decipher.setAuthTag(Buffer.from(authTag, 'base64url'));
-  return Buffer.concat([
-    decipher.update(Buffer.from(ciphertext, 'base64url')),
-    decipher.final(),
-  ]);
+  return Buffer.concat([decipher.update(Buffer.from(ciphertext, 'base64url')), decipher.final()]);
 }
 
 function buildDevicePayload({ oneTimeCount = 25 } = {}) {
@@ -133,7 +126,7 @@ describe('backup.service / backup API', () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("non consente di creare un backup usando il device di un altro utente", async () => {
+  it('non consente di creare un backup usando il device di un altro utente', async () => {
     const owner = await createUserAndLogin({
       username: 'e2ee_backup_owner_two',
       email: 'e2ee_backup_owner_two@example.com',

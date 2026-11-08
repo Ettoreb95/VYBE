@@ -102,7 +102,7 @@ describe('prekey.service / prekey bundle API', () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("non consente a un altro utente di ruotare le prekey di un device che non gli appartiene", async () => {
+  it('non consente a un altro utente di ruotare le prekey di un device che non gli appartiene', async () => {
     const owner = await createUserAndLogin({
       username: 'e2ee_prekey_owner_two',
       email: 'e2ee_prekey_owner_two@example.com',
@@ -187,7 +187,9 @@ describe('prekey.service / prekey bundle API', () => {
       userId: owner.userId,
       payload: deviceMaterial.payload,
     });
-    const firstPreKey = await OneTimePreKey.findOne({ deviceId: device.data.deviceId }).sort({ createdAt: 1 }).lean();
+    const firstPreKey = await OneTimePreKey.findOne({ deviceId: device.data.deviceId })
+      .sort({ createdAt: 1 })
+      .lean();
 
     const consumed = await prekeyService.consumeOneTimePreKey({
       deviceId: device.data.deviceId,
@@ -299,7 +301,9 @@ describe('prekey.service / prekey bundle API', () => {
       userId: owner.userId,
       payload: deviceMaterial.payload,
     });
-    const firstPreKey = await OneTimePreKey.findOne({ deviceId: device.data.deviceId }).sort({ createdAt: 1 }).lean();
+    const firstPreKey = await OneTimePreKey.findOne({ deviceId: device.data.deviceId })
+      .sort({ createdAt: 1 })
+      .lean();
 
     await expect(
       prekeyService.consumeOneTimePreKey({
