@@ -2,6 +2,7 @@
 import { jest } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import bcrypt from 'bcrypt';
 
 await jest.unstable_mockModule('socket.io', () => {
   const createServerInstance = () => ({
@@ -56,6 +57,7 @@ await jest.unstable_mockModule('@socket.io/redis-adapter', () => {
 
 import request from 'supertest';
 import crypto from 'crypto';
+import User from '../models/user.model.js';
 
 let appPromise = null;
 
@@ -212,19 +214,11 @@ export const createUserAndLogin = async (customData = {}, options = {}) => {
 
   const csrf = await getCsrfToken(target);
 
-  // Signup
-  const signupRes = await request(target)
-    .post('/api/v1/auth/signup')
-    .set('x-csrf-token', csrf)
-    .set('Cookie', `csrf-token=${csrf}`)
-    .send(signupPayload);
-
-  if (signupRes.status !== 201) {
-    throw new Error(
-      `Signup failed [${signupRes.status}] for user "${uniqueUsername}": ` +
-        JSON.stringify(signupRes.body),
-    );
-  }
+  await User.create({
+    ...signupPayload,
+    password: await bcrypt.hash(signupPayload.password, 12),
+    isVerified: true,
+  });
 
   // Signin
   const res = await request(target)

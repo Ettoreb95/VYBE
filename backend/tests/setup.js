@@ -87,6 +87,25 @@ jest.mock('../config/redis.js', () => {
   };
 });
 
+await jest.unstable_mockModule('../services/auth/emailProvider.js', () => ({
+  __esModule: true,
+  createEmailProvider: jest.fn(() => ({
+    send: jest.fn().mockResolvedValue(undefined),
+  })),
+  detectEmailProvider: jest.fn(() => 'smtp'),
+}));
+
+await jest.unstable_mockModule('../services/auth/email.service.js', () => ({
+  __esModule: true,
+  sendConfirmationEmail: jest.fn().mockResolvedValue(undefined),
+  sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+  sendPasswordReset: jest.fn().mockResolvedValue(undefined),
+  sendPasswordChangedNotify: jest.fn().mockResolvedValue(undefined),
+  sendOtp: jest.fn().mockResolvedValue(undefined),
+  handleEmailWebhook: jest.fn().mockResolvedValue(undefined),
+}));
+
 beforeAll(async () => {
   // Use an external Mongo only when explicitly requested.
   // `CI=true` is not enough because the default test environment relies on
