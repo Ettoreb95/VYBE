@@ -94,7 +94,7 @@ describe('API E2EE v2 - Milestone 2A', () => {
   };
 
   let app;
-  let createUserAndLogin;
+  let createSeedUserAndLogin;
   let getCsrfToken;
   let ensureTestDatabaseConnection;
   let userA;
@@ -107,7 +107,7 @@ describe('API E2EE v2 - Milestone 2A', () => {
     app = mod.app;
     const helpers = await import('./helpers.js');
     ensureTestDatabaseConnection = helpers.ensureTestDatabaseConnection;
-    createUserAndLogin = helpers.createUserAndLogin;
+    createSeedUserAndLogin = helpers.createSeedUserAndLogin;
     getCsrfToken = helpers.getCsrfToken;
     await ensureTestDatabaseConnection();
   });
@@ -128,21 +128,21 @@ describe('API E2EE v2 - Milestone 2A', () => {
     app.set('io', mockedIo);
 
     csrfToken = await getCsrfToken(app);
-    userA = await createUserAndLogin(
+    userA = await createSeedUserAndLogin(
       {
         username: 'e2ee_api_a',
         email: 'e2ee_api_a@example.com',
       },
       { server: app },
     );
-    userB = await createUserAndLogin(
+    userB = await createSeedUserAndLogin(
       {
         username: 'e2ee_api_b',
         email: 'e2ee_api_b@example.com',
       },
       { server: app },
     );
-    outsider = await createUserAndLogin(
+    outsider = await createSeedUserAndLogin(
       {
         username: 'e2ee_api_c',
         email: 'e2ee_api_c@example.com',

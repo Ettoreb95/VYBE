@@ -1,6 +1,32 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { jest } from '@jest/globals';
+import { acquireMongoTestDatabase, releaseMongoTestDatabase } from './mongoTestRuntime.js';
+
+const originalConsole = globalThis.__VYBE_ORIGINAL_CONSOLE__ || {
+  log: console.log,
+  info: console.info,
+  warn: console.warn,
+  error: console.error,
+};
+
+function silenceConsoleMethod(method) {
+  console[method] = (..._args) => {};
+}
+
+function silenceTestConsole() {
+  if (String(process.env.VERBOSE_TEST_LOGS).toLowerCase() === 'true') return;
+  silenceConsoleMethod('log');
+  silenceConsoleMethod('info');
+  silenceConsoleMethod('warn');
+  silenceConsoleMethod('error');
+}
+
+silenceTestConsole();
+
+function shouldSkipMongoRuntimeBootstrap() {
+  const testPath = globalThis.expect?.getState?.().testPath || '';
+  return testPath.endsWith('mongoTestRuntime.unit.test.js');
+}
 
 // Mock prom-client to avoid native deps issues in CI/local
 jest.mock(
@@ -87,70 +113,25 @@ jest.mock('../config/redis.js', () => {
   };
 });
 
-await jest.unstable_mockModule('../services/auth/emailProvider.js', () => ({
-  __esModule: true,
-  createEmailProvider: jest.fn(() => ({
-    send: jest.fn().mockResolvedValue(undefined),
-  })),
-  detectEmailProvider: jest.fn(() => 'smtp'),
-}));
-
-await jest.unstable_mockModule('../services/auth/email.service.js', () => ({
-  __esModule: true,
-  sendConfirmationEmail: jest.fn().mockResolvedValue(undefined),
-  sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
-  sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
-  sendPasswordReset: jest.fn().mockResolvedValue(undefined),
-  sendPasswordChangedNotify: jest.fn().mockResolvedValue(undefined),
-  sendOtp: jest.fn().mockResolvedValue(undefined),
-  handleEmailWebhook: jest.fn().mockResolvedValue(undefined),
-}));
-
 beforeAll(async () => {
-  // Use an external Mongo only when explicitly requested.
-  // `CI=true` is not enough because the default test environment relies on
-  // mongodb-memory-server and `.env.test` may contain placeholder URIs.
-  const useRealMongo = process.env.FORCE_REAL_MONGO === 'true';
-
-  if (useRealMongo && process.env.MONGO_URI) {
-    if (mongoose.connection.readyState === 0) {
-      await mongoose.connect(process.env.MONGO_URI);
-    }
-  } else {
-    const state = (globalThis.__mongoMemoryServerState ||= { server: null, refs: 0 });
-    state.refs += 1;
-    // Local testing with MongoMemoryServer
-    // We need to unset MONGO_URI if it was loaded from .env to avoid confusion
-    // But we can just ignore it and use the memory server URI
-    if (!state.server) {
-      state.server = await MongoMemoryServer.create({
-        instance: { port: 0, launchTimeout: 30000 },
-      });
-    }
-    const uri = state.server.getUri();
-    // Override the process.env.MONGO_URI with the memory server URI for the application to use
-    process.env.MONGO_URI = uri;
-    if (mongoose.connection.readyState === 0) {
-      await mongoose.connect(uri);
-    }
+  if (shouldSkipMongoRuntimeBootstrap()) {
+    return;
   }
+
+  await acquireMongoTestDatabase();
 });
 
 afterAll(async () => {
-  const state = globalThis.__mongoMemoryServerState;
-  if (!state?.server) return;
-  state.refs -= 1;
-  if (state.refs > 0) return;
-  try {
-    if (mongoose.connection.readyState !== 0) {
-      await mongoose.disconnect();
-    }
-  } catch (_) {}
-  try {
-    await state.server.stop();
-  } catch (_) {}
-  delete process.env.MONGO_URI;
-  globalThis.__mongoMemoryServerState = { server: null, refs: 0 };
+  console.log = originalConsole.log;
+  console.info = originalConsole.info;
+  console.warn = originalConsole.warn;
+  console.error = originalConsole.error;
+
+  if (shouldSkipMongoRuntimeBootstrap()) {
+    return;
+  }
+
+  await releaseMongoTestDatabase();
 });
 
 afterEach(async () => {

@@ -93,7 +93,7 @@ function buildEnvelope({
 describe('e2eeMessage.service', () => {
   let app;
   let httpServer;
-  let createUserAndLogin;
+  let createSeedUserAndLogin;
   let ensureTestDatabaseConnection;
   let userA;
   let userB;
@@ -104,7 +104,7 @@ describe('e2eeMessage.service', () => {
     app = mod.app;
     const helpers = await import('./helpers.js');
     ensureTestDatabaseConnection = helpers.ensureTestDatabaseConnection;
-    createUserAndLogin = helpers.createUserAndLogin;
+    createSeedUserAndLogin = helpers.createSeedUserAndLogin;
     await ensureTestDatabaseConnection();
     await new Promise((resolve) => {
       httpServer = app.listen(0, '127.0.0.1', resolve);
@@ -135,15 +135,15 @@ describe('e2eeMessage.service', () => {
       SignedPreKey.init(),
     ]);
 
-    userA = await createUserAndLogin(
+    userA = await createSeedUserAndLogin(
       { username: 'e2ee_service_a', email: 'e2ee_service_a@example.com' },
       { server: httpServer },
     );
-    userB = await createUserAndLogin(
+    userB = await createSeedUserAndLogin(
       { username: 'e2ee_service_b', email: 'e2ee_service_b@example.com' },
       { server: httpServer },
     );
-    userC = await createUserAndLogin(
+    userC = await createSeedUserAndLogin(
       { username: 'e2ee_service_c', email: 'e2ee_service_c@example.com' },
       { server: httpServer },
     );

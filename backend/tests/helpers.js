@@ -1,7 +1,5 @@
 // Mock socket.io and redis-adapter to avoid real connections during tests
 import { jest } from '@jest/globals';
-import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import bcrypt from 'bcrypt';
 
 await jest.unstable_mockModule('socket.io', () => {
@@ -58,6 +56,7 @@ await jest.unstable_mockModule('@socket.io/redis-adapter', () => {
 import request from 'supertest';
 import crypto from 'crypto';
 import User from '../models/user.model.js';
+import { ensureMongoTestConnection } from './mongoTestRuntime.js';
 
 let appPromise = null;
 
@@ -80,30 +79,7 @@ ensureTestEnvDefaults();
 
 export async function ensureTestDatabaseConnection() {
   ensureTestEnvDefaults();
-  const useRealMongo = process.env.FORCE_REAL_MONGO === 'true';
-
-  if (useRealMongo && process.env.MONGO_URI) {
-    if (mongoose.connection.readyState === 0) {
-      await mongoose.connect(process.env.MONGO_URI);
-    }
-    return process.env.MONGO_URI;
-  }
-
-  const state = (globalThis.__mongoMemoryServerState ||= { server: null, refs: 0 });
-  if (!state.server) {
-    state.server = await MongoMemoryServer.create({
-      instance: { port: 0, launchTimeout: 30000 },
-    });
-  }
-
-  const uri = state.server.getUri();
-  process.env.MONGO_URI = uri;
-
-  if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(uri);
-  }
-
-  return uri;
+  return ensureMongoTestConnection();
 }
 
 export async function getApp() {
@@ -154,29 +130,8 @@ export const getCsrfToken = async (app) => {
   return token;
 };
 
-/**
- * createUserAndLogin
- *
- * Crea un utente unico per ogni chiamata iniettando un suffix random
- * nel username e nell'email. Questo previene E11000 duplicate key errors
- * quando i test girano in parallelo o in sequenza rapida con beforeEach
- * senza un cleanup completo del DB tra le run.
- *
- * Il customData passato dal chiamante ha sempre la precedenza sui defaults,
- * ma username ed email vengono arricchiti con il suffix SOLO se non
- * contengono già un suffisso random (pattern: "_XXXXX@" o "username_XXXXX").
- *
- * @param {object} customData - Dati opzionali per sovrascrivere i defaults
- * @returns {object} { token, rawSetCookie, cookies, userId, userData, csrfToken, username, email }
- */
-export const createUserAndLogin = async (customData = {}, options = {}) => {
-  // `options.server` permette di riusare un http.Server condiviso del file di
-  // test, evitando l'app.listen(0) per-request di supertest (vedi isAuth.test.js).
-  const target = options.server || (await getApp());
-
-  // Suffix casuale a 6 caratteri alfanumerici → garantisce unicità per run
-  const suffix = crypto.randomBytes(3).toString('hex'); // es. "a3f91c"
-
+const buildUserFixtureData = (customData = {}, options = {}) => {
+  const maxUsernameLen = 30;
   const defaultData = {
     username: 'testuser_helper',
     email: 'test_helper@example.com',
@@ -190,22 +145,108 @@ export const createUserAndLogin = async (customData = {}, options = {}) => {
     profession: 'dev',
   };
 
-  // Merge customData sopra i defaults, poi inietta il suffix su username ed email
   const merged = { ...defaultData, ...customData };
+  const normalizedUsername = String(merged.username || defaultData.username).slice(
+    0,
+    maxUsernameLen,
+  );
+  if (!options.uniqueIdentity) {
+    return {
+      ...merged,
+      username: normalizedUsername,
+    };
+  }
 
-  const rawUsername = String(merged.username || 'testuser_helper');
-  const maxUsernameLen = 30;
+  const suffix = crypto.randomBytes(3).toString('hex');
+  const rawUsername = normalizedUsername;
   const usernameSuffix = `_${suffix}`;
   const baseUsername = rawUsername.replace(/_[a-f0-9]{6}$/, '');
   const uniqueUsername = `${baseUsername.slice(0, maxUsernameLen - usernameSuffix.length)}${usernameSuffix}`;
-  const [emailLocal, emailDomain] = merged.email.split('@');
-  const uniqueEmail = `${emailLocal}_${suffix}@${emailDomain}`;
+  const [emailLocal, emailDomain = 'example.com'] = String(merged.email || defaultData.email).split(
+    '@',
+  );
 
-  const signupPayload = {
+  return {
     ...merged,
     username: uniqueUsername,
-    email: uniqueEmail,
+    email: `${emailLocal}_${suffix}@${emailDomain}`,
   };
+};
+
+export const createSeedUser = async (customData = {}, options = {}) => {
+  await ensureTestDatabaseConnection();
+  const userData = buildUserFixtureData(customData, options);
+  const createdUser = await User.create({
+    ...userData,
+    password: await bcrypt.hash(userData.password, 12),
+    isVerified: userData.isVerified ?? true,
+  });
+
+  return {
+    userId: createdUser._id.toString(),
+    userData,
+    username: userData.username,
+    email: userData.email,
+  };
+};
+
+export const createSeedUserAndLogin = async (customData = {}, options = {}) => {
+  const target = options.server || (await getApp());
+  const user = await createSeedUser(customData, options);
+  const loginPayload = {
+    email: user.email,
+    password: user.userData.password,
+  };
+  const csrf = await getCsrfToken(target);
+
+  const res = await request(target)
+    .post('/api/v1/auth/signin')
+    .set('x-csrf-token', csrf)
+    .set('Cookie', `csrf-token=${csrf}`)
+    .send(loginPayload);
+
+  const cookies = res.headers['set-cookie'];
+  const allPairs = Array.isArray(cookies)
+    ? cookies.map((c) => c.split(';')[0].trim())
+    : String(cookies || '')
+        .split(',')
+        .map((c) => c.split(';')[0].trim());
+  const tokenPair =
+    allPairs.find((p) => p.startsWith('access-token=')) ||
+    allPairs.find((p) => p.startsWith('token=')) ||
+    null;
+  const token = tokenPair || allPairs.join('; ');
+
+  if (!res.body.user) {
+    throw new Error(
+      `Login failed [${res.status}] for user "${user.email}": ` + JSON.stringify(res.body),
+    );
+  }
+
+  return {
+    token,
+    rawSetCookie: cookies,
+    cookies,
+    userId: res.body.user._id,
+    userData: user.userData,
+    csrfToken: csrf,
+    username: user.username,
+    email: user.email,
+  };
+};
+
+/**
+ * createUserAndLogin
+ *
+ * Contratto condiviso per la suite completa:
+ * - esegue signup HTTP reale;
+ * - esegue signin HTTP reale;
+ * - preserva username/email richiesti esplicitamente dal chiamante;
+ * - rende l'unicita' opt-in con `options.uniqueIdentity`.
+ */
+export const createUserAndLogin = async (customData = {}, options = {}) => {
+  const target = options.server || (await getApp());
+  const signupPayload = buildUserFixtureData(customData, options);
 
   const loginPayload = {
     email: signupPayload.email,
@@ -214,11 +255,18 @@ export const createUserAndLogin = async (customData = {}, options = {}) => {
 
   const csrf = await getCsrfToken(target);
 
-  await User.create({
-    ...signupPayload,
-    password: await bcrypt.hash(signupPayload.password, 12),
-    isVerified: true,
-  });
+  const signupRes = await request(target)
+    .post('/api/v1/auth/signup')
+    .set('x-csrf-token', csrf)
+    .set('Cookie', `csrf-token=${csrf}`)
+    .send(signupPayload);
+
+  if (signupRes.status !== 201) {
+    throw new Error(
+      `Signup failed [${signupRes.status}] for user "${signupPayload.username}": ` +
+        JSON.stringify(signupRes.body),
+    );
+  }
 
   // Signin
   const res = await request(target)
@@ -242,7 +290,7 @@ export const createUserAndLogin = async (customData = {}, options = {}) => {
 
   if (!res.body.user) {
     throw new Error(
-      `Login failed [${res.status}] for user "${uniqueEmail}": ` + JSON.stringify(res.body),
+      `Login failed [${res.status}] for user "${signupPayload.email}": ` + JSON.stringify(res.body),
     );
   }
 
@@ -255,8 +303,7 @@ export const createUserAndLogin = async (customData = {}, options = {}) => {
     userId,
     userData: signupPayload,
     csrfToken: csrf,
-    // Esposto per uso negli assertion e cleanup dei test
-    username: uniqueUsername,
-    email: uniqueEmail,
+    username: signupPayload.username,
+    email: signupPayload.email,
   };
 };

@@ -1,12 +1,16 @@
 import { describe, it, expect, jest } from '@jest/globals';
 import AppError from '../../utils/AppError.js';
 
-jest.unstable_mockModule('../repositories/user.repository.js', () => ({
-  default: {
-    findByIdWithSelect: jest.fn().mockResolvedValue(null),
-    updateOne: jest.fn(),
-  },
-}));
+jest.unstable_mockModule(
+  '../../repositories/user.repository.js',
+  () => ({
+    default: {
+      findByIdWithSelect: jest.fn().mockResolvedValue(null),
+      updateOne: jest.fn(),
+    },
+  }),
+  { virtual: true },
+);
 
 const twofa = await import('../../services/auth/twoFactor.service.js');
 
