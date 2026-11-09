@@ -6,6 +6,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import userReducer from '../../redux/userSlice';
+import notificationsReducer from '../../redux/notificationsSlice';
 import { LanguageProvider, useLanguage } from '../../contexts/LanguageContext';
 import { ToastProvider } from '../../components/ToastProvider';
 import App from '../../App';
@@ -24,7 +25,10 @@ const Harness = () => {
 
 const createStore = (preloadedUser = {}) =>
   configureStore({
-    reducer: { user: userReducer },
+    reducer: {
+      user: userReducer,
+      notifications: notificationsReducer,
+    },
     preloadedState: {
       user: {
         currentUser: {
@@ -37,6 +41,12 @@ const createStore = (preloadedUser = {}) =>
         loading: false,
         error: null,
         ...preloadedUser,
+      },
+      notifications: {
+        items: [],
+        unreadCount: 0,
+        loading: false,
+        error: null,
       },
     },
   });
