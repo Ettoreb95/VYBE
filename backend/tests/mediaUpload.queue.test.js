@@ -20,13 +20,16 @@ describe('Media Upload Queue (async)', () => {
     process.env.ASYNC_UPLOAD = 'true';
     ensureFixtures();
     // Usa helper standard per creare utente e login (ritorna token formattato)
-    const auth = await createUserAndLogin({
-      username: 'async_user',
-      email: 'async_user@example.com',
-      password: 'Password123!',
-      name: 'Async',
-      surname: 'User',
-    });
+    const auth = await createUserAndLogin(
+      {
+        username: 'async_user',
+        email: 'async_user@example.com',
+        password: 'Password123!',
+        name: 'Async',
+        surname: 'User',
+      },
+      { server: app },
+    );
     authToken = auth.token;
     authCookie = auth.rawSetCookie;
     // CSRF da endpoint dedicato

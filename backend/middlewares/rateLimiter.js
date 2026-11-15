@@ -1,7 +1,8 @@
 import rateLimit from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
-import redisClient from '../config/redis.js';
+import redisClient, { execRedis } from '../config/redis.js';
 import logger from '../utils/logger.js';
+import { hashIp } from '../utils/crypto.js';
 
 /**
  * Crea un'istanza RedisStore compatibile con express-rate-limit v7.
@@ -11,10 +12,13 @@ function createStore(prefix) {
   try {
     if (!redisClient?.isReady) return undefined;
     return new RedisStore({
-      sendCommand: (...args) => {
-        if (!redisClient?.isReady) return Promise.resolve(['0', []]);
-        return redisClient.sendCommand(args);
-      },
+      sendCommand: (...args) =>
+        // Attesa limitata: durante un outage il rate-limit store non deve
+        // appendere la richiesta HTTP (fallback al reply neutro già usato
+        // quando il client non è pronto).
+        execRedis((c) => c.sendCommand(args), { label: 'ratelimit.sendCommand' }).then((r) =>
+          r.ok ? r.value : ['0', []],
+        ),
       prefix: `rl:${prefix}:`,
     });
   } catch {
@@ -34,8 +38,20 @@ export const LIMITS = {
   search: { windowMs: 60 * 1000, max: 30 }, // 30 search/min
 };
 
+// Bypass dei rate limit: ammesso SOLO fuori dalla produzione (test/E2E).
+// In produzione la variabile viene ignorata (e loggata) così una
+// configurazione errata non può spegnere silenziosamente la protezione.
+const bypassRequested = String(process.env.DISABLE_RATE_LIMIT || '').toLowerCase() === 'true';
+const rateLimitDisabled = process.env.NODE_ENV !== 'production' && bypassRequested;
+
+if (bypassRequested && process.env.NODE_ENV === 'production') {
+  logger.error('[RateLimit] DISABLE_RATE_LIMIT ignorato: non è ammesso in production');
+} else if (rateLimitDisabled && process.env.NODE_ENV !== 'test') {
+  logger.warn(`[RateLimit] DISABLE_RATE_LIMIT attivo in NODE_ENV=${process.env.NODE_ENV}`);
+}
+
 function buildLimiter(key, options = {}) {
-  if (process.env.DISABLE_RATE_LIMIT === 'true') {
+  if (rateLimitDisabled) {
     const mw = (_req, _res, next) => next();
     mw.resetKey = () => {};
     return mw;
@@ -49,7 +65,7 @@ function buildLimiter(key, options = {}) {
     store: createStore(key),
     handler: (req, res) => {
       const retryAfter = Math.ceil(windowMs / 1000);
-      logger.warn(`[RateLimit] ${key} limit reached for IP ${req.ip}`);
+      logger.warn(`[RateLimit] ${key} limit reached`, { ipHash: hashIp(req.ip) });
       res.status(429).set('Retry-After', String(retryAfter)).json({
         success: false,
         message: 'Troppe richieste. Riprova più tardi.',

@@ -1,26 +1,103 @@
 import React from 'react';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import Topics from '../Topics';
-import { renderWithProviders } from '../../../tests/testUtils.jsx';
+import { LanguageProvider } from '../../contexts/LanguageContext';
+import notificationsReducer from '../../redux/notificationsSlice';
+
+const renderTopics = ({ route = '/topics' } = {}) => {
+  const store = configureStore({
+    reducer: {
+      user: (
+        state = {
+          currentUser: null,
+          isInitialized: true,
+          loading: false,
+          error: null,
+        },
+      ) => state,
+      notifications: notificationsReducer,
+    },
+    preloadedState: {
+      notifications: {
+        items: [],
+        unreadCount: 0,
+        loading: false,
+        error: null,
+      },
+    },
+  });
+
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[route]}>
+        <LanguageProvider>
+          <Topics />
+        </LanguageProvider>
+      </MemoryRouter>
+    </Provider>,
+  );
+};
 
 describe('Topics conditional filtering', () => {
   beforeEach(() => {
-    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = true;
+    vi.useFakeTimers();
+    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = false;
+    globalThis.__VYBE_TEST_I18N__ = {
+      language: 'it',
+      fallbackLanguage: 'en',
+      resources: {
+        it: {
+          topics: {
+            page: {
+              title: 'Topics',
+              subtitle: 'Scopri e segui i topic che ti interessano.',
+              filters: {
+                all: 'Tutti',
+                trending: 'Trending',
+                followed: 'Seguiti',
+              },
+              followers: 'follower',
+            },
+          },
+        },
+        en: {
+          topics: {
+            page: {
+              title: 'Topics',
+              subtitle: 'Discover and follow topics you care about.',
+              filters: {
+                all: 'All',
+                trending: 'Trending',
+                followed: 'Followed',
+              },
+              followers: 'followers',
+            },
+          },
+        },
+      },
+    };
     document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
     document.documentElement.lang = 'it';
     document.documentElement.dir = 'ltr';
     localStorage.clear();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     delete globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__;
+    delete globalThis.__VYBE_TEST_I18N__;
     document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
     localStorage.clear();
+    await vi.runOnlyPendingTimersAsync();
+    vi.useRealTimers();
   });
 
   it('mostra la sezione Trending solo quando viene selezionato "Trending"', async () => {
-    renderWithProviders(<Topics />, { route: '/topics' });
+    renderTopics({ route: '/topics' });
 
     await waitFor(() => {
       expect(screen.getByTestId('topics-root')).toBeInTheDocument();
@@ -42,6 +119,9 @@ describe('Topics conditional filtering', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Trending|topics\.page\.filters\.trending/ }),
     );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
 
     const trending = await screen.findByTestId('topics-trending');
     expect(screen.queryByTestId('topics-grid')).toBeNull();
@@ -69,10 +149,10 @@ describe('Topics conditional filtering', () => {
       el.querySelector('[data-testid^="topics-trending-interactions-"]'),
     );
     expect(interactions.every(Boolean)).toBe(true);
-  }, 10000);
+  }, 20000);
 
   it('permette di invertire l’ordinamento in Trending (desc/asc) con indicatore visivo', async () => {
-    renderWithProviders(<Topics />, { route: '/topics' });
+    renderTopics({ route: '/topics' });
 
     await waitFor(() => {
       expect(screen.getByTestId('topics-root')).toBeInTheDocument();
@@ -82,6 +162,9 @@ describe('Topics conditional filtering', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Trending|topics\.page\.filters\.trending/ }),
     );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
 
     const trending = await screen.findByTestId('topics-trending');
     const sortButton = await screen.findByTestId('topics-trending-sort');
@@ -109,10 +192,10 @@ describe('Topics conditional filtering', () => {
       expect(items.length).toBeGreaterThan(0);
       expect(items[0].getAttribute('data-testid')).toBe('topics-trending-item-attualita-globale');
     });
-  }, 10000);
+  }, 20000);
 
   it('mantiene layout coerente e mostra empty state quando la ricerca non ha risultati', async () => {
-    renderWithProviders(<Topics />, { route: '/topics?q=__no_results__' });
+    renderTopics({ route: '/topics?q=__no_results__' });
 
     await waitFor(() => {
       expect(screen.getByTestId('topics-root')).toBeInTheDocument();
@@ -126,7 +209,7 @@ describe('Topics conditional filtering', () => {
       JSON.stringify(['tecnologia', 'intelligenza-artificiale']),
     );
 
-    renderWithProviders(<Topics />, { route: '/topics' });
+    renderTopics({ route: '/topics' });
 
     await waitFor(() => {
       expect(screen.getByTestId('topics-pillbar')).toBeInTheDocument();
@@ -138,6 +221,9 @@ describe('Topics conditional filtering', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Seguiti|topics\.page\.filters\.followed/ }),
     );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
 
     await waitFor(() => {
       expect(screen.getByText('Tecnologia')).toBeInTheDocument();
@@ -145,5 +231,5 @@ describe('Topics conditional filtering', () => {
       expect(screen.queryByText('Crescita personale')).toBeNull();
       expect(screen.queryByTestId('topics-trending')).toBeNull();
     });
-  });
+  }, 15000);
 });

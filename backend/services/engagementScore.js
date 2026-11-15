@@ -11,8 +11,7 @@ import {
   setCachedAntiCartelFeed,
 } from './feedCache.service.js';
 import logger from '../utils/logger.js';
-import redisClient from '../config/redis.js';
-import { cache } from '../config/redis.js';
+import { cache, execRedis } from '../config/redis.js';
 import { buildVisibilityFilter } from '../utils/visibility.js';
 
 function normalizePythonBaseUrl() {
@@ -190,14 +189,21 @@ export async function updateInteractionHistory(actorId, targetUserId) {
     });
   }
 
-  try {
-    const key = `feed:anticartel:rev:${actorId}`;
-    if (typeof redisClient?.incr === 'function') {
-      await redisClient.incr(key);
-    } else if (typeof redisClient?.sendCommand === 'function') {
-      await redisClient.sendCommand(['INCR', key]);
-    }
-  } catch {}
+  // Contatore differibile per l'invalidazione della cache anti-cartello.
+  // Se Redis non è disponibile l'incremento è saltato: la revisione non
+  // avanza e la cache anti-cartello del soggetto può restare stale fino alla
+  // scadenza del TTL. L'esito non viene mai dichiarato riuscito se non lo è.
+  //
+  // NOTA (difetto aperto, fuori scope): l'upsert sopra NON garantisce che la
+  // storia interazioni su Mongo sia stata scritta. Il conflitto $push/$pull
+  // sullo stesso array `events` (Mongo error code 40) può far fallire
+  // silenziosamente la scrittura: per questo non si dichiara "storia Mongo
+  // già registrata".
+  const revKey = `feed:anticartel:rev:${actorId}`;
+  await execRedis(
+    (c) => (typeof c.incr === 'function' ? c.incr(revKey) : c.sendCommand(['INCR', revKey])),
+    { label: 'anticartel.rev.incr' },
+  );
 }
 
 export async function buildAntiCartelFeed(userId, page = 1, limit = 20) {

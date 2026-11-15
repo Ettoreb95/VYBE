@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import User from '../models/user.model.js';
-import { createUserAndLogin } from './helpers.js';
+import { createSeedUser } from './helpers.js';
 import { requireTopicMembership } from '../middlewares/topicAccess.middleware.js';
 
 describe('Middleware topicAccess - regole di accesso', () => {
@@ -42,7 +42,7 @@ describe('Middleware topicAccess - regole di accesso', () => {
   });
 
   it('P0-2: CONTRIBUISCI bloccato senza membership (comment)', async () => {
-    const { userId } = await createUserAndLogin({
+    const { userId } = await createSeedUser({
       username: 'no_member_user',
       email: 'no_member@example.com',
     });
@@ -68,7 +68,7 @@ describe('Middleware topicAccess - regole di accesso', () => {
   });
 
   it('P0-3: PUBBLICA bloccato a level 0', async () => {
-    const { userId } = await createUserAndLogin({
+    const { userId } = await createSeedUser({
       username: 'lvl0_user',
       email: 'lvl0@example.com',
     });
@@ -97,7 +97,7 @@ describe('Middleware topicAccess - regole di accesso', () => {
   });
 
   it('P0-4: PUBBLICA consentito a level 1', async () => {
-    const { userId } = await createUserAndLogin({
+    const { userId } = await createSeedUser({
       username: 'lvl1_user',
       email: 'lvl1@example.com',
     });

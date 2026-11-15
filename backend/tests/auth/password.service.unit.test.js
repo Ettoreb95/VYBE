@@ -1,12 +1,16 @@
 import { describe, it, expect, jest } from '@jest/globals';
 import AppError from '../../utils/AppError.js';
 
-jest.unstable_mockModule('../repositories/user.repository.js', () => ({
-  default: {
-    findOneWithSelect: jest.fn().mockResolvedValue(null),
-    save: jest.fn(),
-  },
-}));
+jest.unstable_mockModule(
+  '../../repositories/user.repository.js',
+  () => ({
+    default: {
+      findOneWithSelect: jest.fn().mockResolvedValue(null),
+      save: jest.fn(),
+    },
+  }),
+  { virtual: true },
+);
 
 const password = await import('../../services/auth/password.service.js');
 

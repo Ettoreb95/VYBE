@@ -51,7 +51,9 @@ export class FeedPage {
   }
 
   postByText(text) {
-    return this.page.locator('article').filter({ hasText: text }).first();
+    /* FIXED: la home renderizza <PostCard>, la cui radice è un <div id="post-<id>">
+     * (non un <article>, che resta solo in PostItem/thread). */
+    return this.page.locator('[id^="post-"]').filter({ hasText: text }).first();
   }
 }
 

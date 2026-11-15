@@ -45,6 +45,10 @@ export default defineConfig(({ mode }) => {
     )
   }
 
+  // Target del proxy API. Overridabile per far girare due istanze E2E con
+  // backend diversi (profilo Playwright `security` → :5002). Default invariato.
+  const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'http://localhost:5001'
+
   return {
     plugins,
     resolve: {
@@ -74,7 +78,7 @@ export default defineConfig(({ mode }) => {
       strictPort: false,
       proxy: {
         '/api/v1': {
-          target: 'http://localhost:5001',
+          target: apiProxyTarget,
           changeOrigin: true
           ,
           configure(proxy) {
@@ -95,7 +99,7 @@ export default defineConfig(({ mode }) => {
           }
         },
         '/socket.io': {
-          target: 'http://localhost:5001',
+          target: apiProxyTarget,
           ws: true,
           changeOrigin: true
         },

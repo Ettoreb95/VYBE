@@ -3,7 +3,9 @@ import logger from '../utils/logger.js';
 import { setAuthCookies } from '../utils/cookie.helper.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
 import authService from '../services/auth.service.js';
-import { cache } from '../config/redis.js';
+import { getOrThrow, RedisUnavailableError } from '../config/redis.js';
+import { isRevoked } from '../services/tokenBlacklist.js';
+import { hashIp } from '../utils/crypto.js';
 
 /** Estrae il JWT dai cookie httpOnly: priorità 'token', fallback 'access-token' */
 function extractToken(req) {
@@ -12,6 +14,18 @@ function extractToken(req) {
   const fallback = req.cookies?.['access-token'];
   if (fallback && typeof fallback === 'string' && fallback.length > 10) return fallback;
   return null;
+}
+
+// Fail-closed: se lo stato di revoca non è verificabile NON si autorizza.
+// Risposta controllata (503) entro il budget HTTP, senza attendere un timeout
+// indefinito della offline-queue di Redis.
+function respondRevocationUnavailable(res, reason, path) {
+  logger.warn('isAuth: verifica revoca non disponibile (fail-closed)', { reason, path });
+  return res.status(503).json({
+    success: false,
+    code: ErrorCodes.SERVICE_UNAVAILABLE,
+    message: 'Authentication service temporarily unavailable',
+  });
 }
 
 function buildAuthContext(token, decoded, refreshToken = null) {
@@ -43,16 +57,21 @@ export const isAuth = async (req, res, next) => {
       return res.status(500).json({ success: false, message: 'Server misconfiguration' });
     }
 
+    // Controllo legacy per-token. Fail-closed: se non è verificabile si
+    // risponde 503 invece di proseguire (nessuna autorizzazione implicita).
     try {
-      const isBlacklisted = await cache.get(`blacklist:${token}`);
+      const isBlacklisted = await getOrThrow(`blacklist:${token}`);
       if (isBlacklisted) {
         return res.status(401).json({
           success: false,
           message: 'Token revoked',
         });
       }
-    } catch {
-      logger.warn('isAuth: Redis blacklist check failed, failing open');
+    } catch (err) {
+      if (err instanceof RedisUnavailableError) {
+        return respondRevocationUnavailable(res, err.reason, req.path);
+      }
+      throw err;
     }
 
     let decoded;
@@ -62,7 +81,7 @@ export const isAuth = async (req, res, next) => {
       if (err.name !== 'TokenExpiredError') {
         logger.warn('isAuth: invalid token detected', {
           error: err.message,
-          ip: req.ip,
+          ipHash: hashIp(req.ip),
           path: req.path,
         });
         return res.status(401).json({ success: false, message: 'Invalid token' });
@@ -123,6 +142,24 @@ export const isAuth = async (req, res, next) => {
         success: false,
         message: 'Invalid token structure',
       });
+    }
+
+    // Revoca per JTI: allineata alla chiave realmente scritta da tokenBlacklist.
+    // (Il controllo legacy per-token sopra resta per compatibilità.)
+    // Fail-closed: "non verificabile" ≠ "non revocato" → 503 controllato.
+    try {
+      if (await isRevoked(decoded.jti)) {
+        return res.status(401).json({
+          success: false,
+          code: ErrorCodes.TOKEN_REVOKED,
+          message: 'Token revoked',
+        });
+      }
+    } catch (err) {
+      if (err instanceof RedisUnavailableError) {
+        return respondRevocationUnavailable(res, err.reason, req.path);
+      }
+      throw err;
     }
 
     req.userId = String(decoded.userId);

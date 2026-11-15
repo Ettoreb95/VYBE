@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { get as redisGet, setex as redisSetex } from '../config/redis.js';
 import logger from '../utils/logger.js';
+import { hashIp } from '../utils/crypto.js';
 
 const CACHE_TTL = 3600; // 1 hour
 const ABUSEIPDB_KEY = process.env.ABUSEIPDB_API_KEY;
@@ -16,7 +17,7 @@ export async function checkIpReputation(ip) {
     const cached = await redisGet(cacheKey);
     if (cached) return JSON.parse(cached);
   } catch (_e) {
-    logger.warn('Redis miss for IP reputation', { ip });
+    logger.warn('Redis miss for IP reputation', { ipHash: hashIp(ip) });
   }
 
   const results = await Promise.allSettled([checkAbuseIPDB(ip), checkIPQualityScore(ip)]);
@@ -49,7 +50,7 @@ export async function checkIpReputation(ip) {
   try {
     await redisSetex(cacheKey, CACHE_TTL, JSON.stringify(result));
   } catch (_e) {
-    logger.warn('Redis set failed for IP reputation', { ip });
+    logger.warn('Redis set failed for IP reputation', { ipHash: hashIp(ip) });
   }
 
   return result;
@@ -83,18 +84,18 @@ export async function ipReputationMiddleware(req, res, next) {
     const rep = await checkIpReputation(ip);
     req.ipReputation = rep;
     if (rep.isHighRisk) {
-      logger.warn('High-risk IP blocked', { ip, score: rep.riskScore });
+      logger.warn('High-risk IP blocked', { ipHash: hashIp(ip), score: rep.riskScore });
       return res.status(403).json({
         error: 'Access denied',
         code: 'IP_HIGH_RISK',
       });
     }
     if (rep.isMediumRisk) {
-      logger.info('Medium-risk IP flagged', { ip, score: rep.riskScore });
+      logger.info('Medium-risk IP flagged', { ipHash: hashIp(ip), score: rep.riskScore });
       req.ipFlagged = true;
     }
   } catch (err) {
-    logger.error('IP reputation check failed', { ip, err: err.message });
+    logger.error('IP reputation check failed', { ipHash: hashIp(ip), err: err.message });
     // fail-open: don't block if service is down
   }
   next();

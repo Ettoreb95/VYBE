@@ -30,67 +30,60 @@ export class AuthPage {
   async login(email, password) {
     await this.gotoLogin();
     await this.fillLogin(email, password);
-    await Promise.all([this.page.waitForURL('**/*'), this.submitLogin()]);
+    /* FIXED: `waitForURL('**\/*')` matchava subito la URL corrente (/login),
+     * quindi il test proseguiva prima che il redirect fosse completato.
+     * Ora si attende esplicitamente di uscire da /login. */
+    await Promise.all([
+      this.page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15000 }),
+      this.submitLogin(),
+    ]);
   }
 
   async fillSignup({ username, email, password }) {
-    /* FIXED: Signup richiede anche dati personali (nome/cognome/data di nascita/nazione/sesso) + conferma password */
-    await this.page
-      .getByLabel(/nome|name/i)
-      .fill('Playwright')
-      .catch(async () => {
-        await this.page.locator('textarea[aria-label]').first().fill('Playwright');
-      });
-    await this.page
-      .getByLabel(/cognome|surname/i)
-      .fill('E2E')
-      .catch(async () => {
-        await this.page.locator('textarea[aria-label]').nth(1).fill('E2E');
-      });
-    await this.page
-      .getByLabel(/data.*nascita|birth/i)
-      .fill('1995-01-01')
-      .catch(async () => {
-        await this.page.locator('input[type="date"]').first().fill('1995-01-01');
-      });
-    await this.page
-      .getByLabel(/sesso|sex/i)
-      .selectOption('O')
-      .catch(async () => {});
-    await this.page
-      .getByLabel(/nazione|country/i)
-      .selectOption('IT')
-      .catch(async () => {});
-
-    await this.page.getByLabel(/username/i).fill(username).catch(async () => {
-      await this.page.locator('#username').fill(username);
-    });
-    await this.page.getByLabel(/email/i).fill(email).catch(async () => {
-      await this.page.locator('#email').fill(email);
-    });
-    await this.page.getByLabel(/^password$|password/i).first().fill(password).catch(async () => {
-      await this.page.locator('textarea[aria-label*="password" i]').first().fill(password);
-    });
-    await this.page
-      .getByLabel(/conferma|confirm/i)
-      .fill(password)
-      .catch(async () => {
-        const confirm = this.page.locator('textarea[aria-label*="confirm" i]').first();
-        if (await confirm.count()) await confirm.fill(password);
-      });
+    /* FIXED: i campi del form sono <input> con aria-label i18n. La vecchia
+     * regex /nome|name/i matchava sia "Nome" sia "Username" (strict-mode
+     * violation) e il fallback cercava <textarea> inesistenti.
+     * Usa label esatte, come già fa e2e/signup-antibot.spec.js. */
+    await this.page.getByLabel('Nome', { exact: true }).fill('Playwright');
+    await this.page.getByLabel('Cognome', { exact: true }).fill('E2E');
+    // Il campo data è text+inputMode numeric: si compila nel formato dd/mm/yyyy
+    await this.page.getByLabel('Data di nascita', { exact: true }).fill('01/01/1995');
+    await this.page.locator('select[aria-label="Sesso"]').selectOption('O');
+    await this.page.locator('select[aria-label="Nazione"]').selectOption('IT');
+    await this.page.getByLabel('Username', { exact: true }).fill(username);
+    await this.page.getByLabel('Email', { exact: true }).fill(email);
+    await this.page.getByLabel('Password', { exact: true }).fill(password);
+    await this.page.getByLabel('Conferma Password', { exact: true }).fill(password);
   }
 
   async submitSignup() {
     await this.page.getByRole('button', { name: /registrati|signup|crea/i }).click();
   }
 
+  /** Chiude il banner cookie: è un overlay fixed (z-60) che copre la BottomNav
+   *  e intercetta i click sui link di navigazione. */
+  async dismissCookieBanner() {
+    const bannerButton = this.page.getByRole('button', { name: /^(accetta|rifiuta)$/i }).first();
+    try {
+      await bannerButton.waitFor({ state: 'visible', timeout: 3000 });
+      await bannerButton.click({ timeout: 3000 });
+    } catch (_err) {
+      void _err;
+    }
+  }
+
   async openUserMenu() {
-    await this.page.getByRole('button', { name: /menu.*utente|user.*menu/i }).click();
+    /* FIXED: l'app non ha un dropdown "menu utente": la BottomNav espone il
+     * link "Profilo" verso /profile/:username, che è l'area utente reale. */
+    await this.dismissCookieBanner();
+    await this.page.getByRole('link', { name: /profilo|profile/i }).first().click();
+    await this.page.waitForURL(/\/profile\//, { timeout: 15000 });
   }
 
   async logout() {
-    await this.openUserMenu();
-    await this.page.getByRole('button', { name: /logout|esci/i }).click();
+    /* FIXED: il logout reale è il pulsante della BottomNav
+     * (data-testid="bottom-nav-logout"); non esiste un menu Header. */
+    await this.page.getByTestId('bottom-nav-logout').click();
     await expect(this.page).toHaveURL(/\/login/);
   }
 }

@@ -56,8 +56,28 @@ export const decryptField = (encrypted) => {
   return decrypted.toString('utf8');
 };
 
+/**
+ * Salt per l'hashing di IP/email nei log e negli audit.
+ * Non esiste un fallback: se manca, non viene prodotto alcun valore.
+ */
+export const getLogIpSalt = () => String(process.env.LOG_IP_SALT || '').trim();
+
+/**
+ * Hash non reversibile di un IP per i log. Ritorna null se il salt non è
+ * configurato: meglio nessun IP che un IP in chiaro o hashato in modo prevedibile.
+ */
+export const hashIp = (ip) => {
+  const salt = getLogIpSalt();
+  if (!salt) return null;
+  return crypto
+    .createHmac('sha256', salt)
+    .update(String(ip || 'unknown'))
+    .digest('hex');
+};
+
 export const hashEmail = (email) => {
-  const salt = process.env.LOG_IP_SALT || 'default-salt';
+  const salt = getLogIpSalt();
+  if (!salt) throw new Error('LOG_IP_SALT is required');
   return crypto.createHmac('sha256', salt).update(String(email).toLowerCase()).digest('hex');
 };
 

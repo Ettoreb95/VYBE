@@ -11,6 +11,11 @@ const mockRes = () => {
 
 const mockNext = () => jest.fn();
 
+// In NODE_ENV=test il VERO config/redis.js espone un client mock con
+// isReady=true e get()→null. I test pilotano quel client (isReady/get) per
+// riprodurre Redis non pronto, errore e revoca verificata.
+const loadRedisClient = async () => (await import('../../config/redis.js')).default;
+
 describe('isAuth middleware', () => {
   const OLD_ENV = { ...process.env };
 
@@ -27,13 +32,11 @@ describe('isAuth middleware', () => {
   it('passa al next() con token valido in cookie', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
-    const { cache } = await import('../../config/redis.js');
     const req = { cookies: { 'access-token': 'valid.jwt.token' } };
     const res = mockRes();
     const next = mockNext();
 
     jest.spyOn(jwt, 'verify').mockReturnValue({ userId: 'user-123' });
-    jest.spyOn(cache, 'get').mockResolvedValue(null);
 
     await isAuth(req, res, next);
 
@@ -66,16 +69,33 @@ describe('isAuth middleware', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('restituisce 401 se token è in blacklist', async () => {
+  it('restituisce 401 se token è in blacklist (legacy per-token)', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
-    const { cache } = await import('../../config/redis.js');
+    const redisClient = await loadRedisClient();
     const req = { cookies: { 'access-token': 'revoked.token' } };
     const res = mockRes();
     const next = mockNext();
 
+    redisClient.get = jest.fn().mockResolvedValue('1');
     jest.spyOn(jwt, 'verify').mockReturnValue({ userId: 'user-123' });
-    jest.spyOn(cache, 'get').mockResolvedValue('1');
+    await isAuth(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('restituisce 401 se la revoca per JTI è verificata', async () => {
+    const { isAuth } = await import('../../middlewares/isAuth.js');
+    const jwt = (await import('jsonwebtoken')).default;
+    const redisClient = await loadRedisClient();
+    const req = { cookies: { 'access-token': 'revoked.jti.token' } };
+    const res = mockRes();
+    const next = mockNext();
+
+    // Prima lettura = blacklist legacy (miss), seconda = chiave JTI (revocata).
+    redisClient.get = jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce('1');
+    jest.spyOn(jwt, 'verify').mockReturnValue({ userId: 'user-123', jti: 'jti-1' });
     await isAuth(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(401);
@@ -85,12 +105,10 @@ describe('isAuth middleware', () => {
   it('restituisce 401 se payload non contiene userId', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
-    const { cache } = await import('../../config/redis.js');
     const req = { cookies: { 'access-token': 'valid.jwt' } };
     const res = mockRes();
     const next = mockNext();
 
-    jest.spyOn(cache, 'get').mockResolvedValue(null);
     jest.spyOn(jwt, 'verify').mockReturnValue({});
     await isAuth(req, res, next);
 
@@ -101,12 +119,10 @@ describe('isAuth middleware', () => {
   it('restituisce 401 se token malformato (JsonWebTokenError)', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
-    const { cache } = await import('../../config/redis.js');
     const req = { cookies: { 'access-token': 'malformed' } };
     const res = mockRes();
     const next = mockNext();
 
-    jest.spyOn(cache, 'get').mockResolvedValue(null);
     const badTokenError = new Error('invalid signature');
     badTokenError.name = 'JsonWebTokenError';
     jest.spyOn(jwt, 'verify').mockImplementation(() => {
@@ -122,12 +138,10 @@ describe('isAuth middleware', () => {
   it('restituisce 401 se token scaduto e refresh token assente', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
-    const { cache } = await import('../../config/redis.js');
     const req = { cookies: { 'access-token': 'expiredtoken000' } };
     const res = mockRes();
     const next = mockNext();
 
-    jest.spyOn(cache, 'get').mockResolvedValue(null);
     const expiredError = new Error('jwt expired');
     expiredError.name = 'TokenExpiredError';
     jest.spyOn(jwt, 'verify').mockImplementation(() => {
@@ -149,14 +163,12 @@ describe('isAuth middleware', () => {
 
     const { isAuth } = await import('../../middlewares/isAuth.js');
     const jwt = (await import('jsonwebtoken')).default;
-    const { cache } = await import('../../config/redis.js');
     const authService = (await import('../../services/auth.service.js')).default;
     const req = { cookies: { 'access-token': 'expiredtoken000', 'refresh-token': 'rt.valid' } };
     const res = mockRes();
     const next = mockNext();
 
     jest.spyOn(authService, 'refresh').mockImplementation(refresh);
-    jest.spyOn(cache, 'get').mockResolvedValue(null);
     const expiredError = new Error('jwt expired');
     expiredError.name = 'TokenExpiredError';
     const verifySpy = jest.spyOn(jwt, 'verify');
@@ -175,20 +187,19 @@ describe('isAuth middleware', () => {
     expect(next).toHaveBeenCalled();
   });
 
-  it('se cache blacklist non è disponibile prosegue e chiama next()', async () => {
+  it('fail-closed: se lo stato di revoca non è verificabile risponde 503 senza autorizzare', async () => {
     const { isAuth } = await import('../../middlewares/isAuth.js');
-    const jwt = (await import('jsonwebtoken')).default;
-    const { cache } = await import('../../config/redis.js');
-    const req = { cookies: { 'access-token': 'validtoken000' } };
+    const redisClient = await loadRedisClient();
+    const req = { cookies: { 'access-token': 'validtoken000' }, path: '/api/users/me' };
     const res = mockRes();
     const next = mockNext();
 
-    jest.spyOn(jwt, 'verify').mockReturnValue({ userId: 'user-123' });
-    jest.spyOn(cache, 'get').mockRejectedValue(new Error('redis down'));
+    // Redis non pronto: la verifica della revoca non è disponibile.
+    redisClient.isReady = false;
+
     await isAuth(req, res, next);
 
-    expect(res.status).not.toHaveBeenCalled();
-    expect(req.userId).toBe('user-123');
-    expect(next).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(next).not.toHaveBeenCalled();
   });
 });

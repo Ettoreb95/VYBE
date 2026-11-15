@@ -64,6 +64,10 @@ describe('Socket adapter integration', () => {
         on: jest.fn(),
       },
       cache: { get: jest.fn(), set: jest.fn(), del: jest.fn() },
+      // Richiesti dalla catena di import di socket/index.js (tokenBlacklist).
+      execRedis: jest.fn().mockResolvedValue({ ok: false, reason: 'not-ready' }),
+      getOrThrow: jest.fn().mockResolvedValue(null),
+      RedisUnavailableError: class RedisUnavailableError extends Error {},
     }));
     jest.unstable_mockModule('../middlewares/metrics.js', () => ({
       wsConnectionsActive: { inc: jest.fn(), dec: jest.fn() },
@@ -136,6 +140,10 @@ describe('Socket adapter integration', () => {
         on: jest.fn(),
       },
       cache: { get: jest.fn(), set: jest.fn(), del: jest.fn() },
+      // Richiesti dalla catena di import di socket/index.js (tokenBlacklist).
+      execRedis: jest.fn().mockResolvedValue({ ok: false, reason: 'not-ready' }),
+      getOrThrow: jest.fn().mockResolvedValue(null),
+      RedisUnavailableError: class RedisUnavailableError extends Error {},
     }));
     jest.unstable_mockModule('../middlewares/metrics.js', () => ({
       wsConnectionsActive: { inc: jest.fn(), dec: jest.fn() },
@@ -205,6 +213,10 @@ describe('Socket adapter integration', () => {
         connect: jest.fn().mockResolvedValue(undefined),
       },
       cache: { get: jest.fn(), set: jest.fn(), del: jest.fn() },
+      // Richiesti dalla catena di import di socket/index.js (tokenBlacklist).
+      execRedis: jest.fn().mockResolvedValue({ ok: false, reason: 'not-ready' }),
+      getOrThrow: jest.fn().mockResolvedValue(null),
+      RedisUnavailableError: class RedisUnavailableError extends Error {},
     }));
     jest.unstable_mockModule('../middlewares/metrics.js', () => ({
       wsConnectionsActive: { inc: jest.fn(), dec: jest.fn() },

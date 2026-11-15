@@ -395,7 +395,14 @@ const PostItem = ({ post }) => {
 
       {/* Comments Section */}
       {showComments && (
-        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/50 p-4">
+        /* La card è cliccabile (naviga al thread): la sezione commenti deve
+         * fermare la propagazione, altrimenti interagire con il form o con le
+         * azioni del commento (modifica/elimina/like) farebbe scattare la
+         * navigazione della card. */
+        <div
+          className="border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/50 p-4"
+          onClick={(e) => e.stopPropagation()}
+        >
           {/* Comment Form */}
           {currentUser && (
             <form onSubmit={handleSubmitComment} className="mb-4">

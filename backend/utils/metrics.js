@@ -58,6 +58,7 @@ try {
     }
     inc() {}
     dec() {}
+    set() {}
   }
   client = { Registry, collectDefaultMetrics: () => {}, Histogram, Counter, Gauge };
 }
@@ -140,6 +141,56 @@ export const searchLatencyMs = new client.Histogram({
   name: 'search_latency_ms',
   help: 'Search endpoint latency in ms',
   buckets: [10, 25, 50, 100, 200, 500, 1000, 2000],
+  registers: [register],
+});
+
+// ---- AI moderation (servizio Python) ----
+export const aiModerationLatencyMs = new client.Histogram({
+  name: 'ai_moderation_latency_ms',
+  help: 'Latenza delle chiamate al servizio AI di moderazione in ms',
+  labelNames: ['service', 'mode', 'outcome'],
+  buckets: [25, 50, 100, 200, 500, 1000, 2000, 5000],
+  registers: [register],
+});
+
+export const aiModerationRequestsTotal = new client.Counter({
+  name: 'ai_moderation_requests_total',
+  help: 'Totale valutazioni di moderazione AI',
+  labelNames: ['mode', 'result'],
+  registers: [register],
+});
+
+export const aiModerationErrorsTotal = new client.Counter({
+  name: 'ai_moderation_errors_total',
+  help: 'Totale errori del servizio AI di moderazione',
+  labelNames: ['service', 'reason'],
+  registers: [register],
+});
+
+export const aiModerationTimeoutsTotal = new client.Counter({
+  name: 'ai_moderation_timeouts_total',
+  help: 'Totale timeout del servizio AI di moderazione',
+  labelNames: ['service'],
+  registers: [register],
+});
+
+export const aiModerationBlockedTotal = new client.Counter({
+  name: 'ai_moderation_blocked_total',
+  help: 'Contenuti bloccati dalla moderazione AI',
+  labelNames: ['mode'],
+  registers: [register],
+});
+
+export const aiModerationReviewTotal = new client.Counter({
+  name: 'ai_moderation_review_total',
+  help: 'Contenuti inviati in revisione dalla moderazione AI',
+  labelNames: ['mode'],
+  registers: [register],
+});
+
+export const aiModerationCircuitState = new client.Gauge({
+  name: 'ai_moderation_circuit_state',
+  help: 'Stato del circuit breaker AI (0=closed, 0.5=half-open, 1=open)',
   registers: [register],
 });
 

@@ -9,6 +9,15 @@ const userSocketMap = new Map();
 
 let io;
 
+/**
+ * Registra l'istanza Socket.IO usata da `getUserSocketIds`.
+ * Serve ai processi che emettono senza ospitare client (es. worker BullMQ),
+ * dove `registerPresenceHandlers` non viene chiamato.
+ */
+export const setPresenceServer = (ioInstance) => {
+  io = ioInstance;
+};
+
 export const getSocketIds = (userId) => {
   const sockets = userSocketMap.get(String(userId));
   return sockets ? Array.from(sockets) : [];

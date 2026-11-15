@@ -22,6 +22,7 @@ import base64
 import tempfile
 from pathlib import Path
 from functools import lru_cache
+from typing import Optional, Tuple
 
 import requests
 from flask import Blueprint, request, jsonify
@@ -30,9 +31,28 @@ logger = logging.getLogger(__name__)
 
 nsfw_bp = Blueprint("nsfw", __name__)
 
-# Soglie
-NSFW_THRESHOLD_BLOCK = 0.85   # -> blocca upload
-NSFW_THRESHOLD_REVIEW = 0.60  # -> manda in revisione manuale
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+# Soglie (configurabili via env, override per-request con "threshold")
+NSFW_THRESHOLD_BLOCK = _env_float("NSFW_THRESHOLD", 0.85)  # -> blocca upload
+NSFW_THRESHOLD_REVIEW = _env_float("NSFW_THRESHOLD_REVIEW", 0.60)  # -> revisione manuale
+
+
+def resolve_thresholds(threshold: Optional[float] = None) -> Tuple[float, float]:
+    """
+    Ritorna (block, review). Se `threshold` è fornito sovrascrive la soglia di
+    blocco mantenendo la distanza relativa (0.25) della configurazione base.
+    """
+    if threshold is None:
+        return NSFW_THRESHOLD_BLOCK, NSFW_THRESHOLD_REVIEW
+    block = max(0.0, min(1.0, float(threshold)))
+    return block, max(0.0, block - 0.25)
 
 # Categorie NudeNet considerate NSFW
 NSFW_CATEGORIES = {
@@ -143,24 +163,26 @@ def check_with_clarifai(image_url: str) -> dict:
         return None
 
 
-def determine_action(result: dict) -> str:
+def determine_action(result: dict, thresholds: Optional[Tuple[float, float]] = None) -> str:
     """
     Determina l'azione in base al risultato NSFW.
     """
+    block, review = thresholds if thresholds is not None else resolve_thresholds()
     if not result or not result.get("is_nsfw"):
         return "allow"
     confidence = result.get("confidence", 0)
-    if confidence >= NSFW_THRESHOLD_BLOCK:
+    if confidence >= block:
         return "block"
-    if confidence >= NSFW_THRESHOLD_REVIEW:
+    if confidence >= review:
         return "review"
     return "allow"
 
 
-def analyze_image_url(image_url: str) -> dict:
+def analyze_image_url(image_url: str, threshold: Optional[float] = None) -> dict:
     """
     Analizza un'immagine da URL. Prova NudeNet (locale), poi Clarifai, poi fallback.
     """
+    thresholds = resolve_thresholds(threshold)
     # Scarica immagine temporaneamente per NudeNet
     nudenet_result = None
     try:
@@ -187,13 +209,13 @@ def analyze_image_url(image_url: str) -> dict:
         logger.warning(f"Download immagine fallito: {e}")
 
     if nudenet_result is not None:
-        nudenet_result["action"] = determine_action(nudenet_result)
+        nudenet_result["action"] = determine_action(nudenet_result, thresholds)
         return nudenet_result
 
     # Fallback Clarifai
     clarifai_result = check_with_clarifai(image_url)
     if clarifai_result is not None:
-        clarifai_result["action"] = determine_action(clarifai_result)
+        clarifai_result["action"] = determine_action(clarifai_result, thresholds)
         return clarifai_result
 
     # Fallback minimale: non abbiamo strumenti, lascia passare con warning
@@ -223,7 +245,7 @@ def check_nsfw_url():
     image_url = str(data["image_url"])
     post_id = data.get("post_id", "unknown")
 
-    result = analyze_image_url(image_url)
+    result = analyze_image_url(image_url, data.get("threshold"))
     logger.info(
         f"[NSFWDetector] post={post_id} action={result['action']} "
         f"confidence={result.get('confidence', 0)} method={result.get('method')}"
@@ -244,6 +266,7 @@ def check_nsfw_base64():
         return jsonify({"error": "Campo 'image_b64' obbligatorio"}), 400
 
     post_id = data.get("post_id", "unknown")
+    thresholds = resolve_thresholds(data.get("threshold"))
 
     try:
         image_data = base64.b64decode(data["image_b64"])
@@ -259,7 +282,7 @@ def check_nsfw_base64():
             pass
 
         if nudenet_result is not None:
-            nudenet_result["action"] = determine_action(nudenet_result)
+            nudenet_result["action"] = determine_action(nudenet_result, thresholds)
             logger.info(f"[NSFWDetector] post={post_id} action={nudenet_result['action']}")
             return jsonify(nudenet_result)
 

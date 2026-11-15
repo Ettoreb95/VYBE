@@ -1,5 +1,7 @@
 import Conversation from '../models/conversation.model.js';
 
+const LEGACY_PROTOCOL_VERSION = 'LEGACY_SERVER_ENCRYPTED';
+
 class ConversationRepository {
   findById(id, projection = null, options = {}) {
     return Conversation.findById(id, projection, options);
@@ -7,10 +9,14 @@ class ConversationRepository {
   findOne(filter, projection = null, options = {}) {
     return Conversation.findOne(filter, projection, options);
   }
+  findOneAndUpdate(filter, update, options = { new: true }) {
+    return Conversation.findOneAndUpdate(filter, update, options);
+  }
   find(filter, projection = null, options = {}) {
     return Conversation.find(filter, projection, options);
   }
-  create(data) {
+  async create(data) {
+    await Conversation.init();
     return Conversation.create(data);
   }
   updateById(id, update, options = { new: true }) {
@@ -25,12 +31,25 @@ class ConversationRepository {
 
   // Domain-specific
   findByParticipantsKey(participantsKey) {
-    return Conversation.findOne({ participantsKey });
+    return Conversation.findOne({
+      participantsKey,
+      protocolVersion: LEGACY_PROTOCOL_VERSION,
+    });
   }
-  upsertByParticipantsKey(participantsKey, insertDoc) {
+  async upsertByParticipantsKey(participantsKey, insertDoc) {
+    await Conversation.init();
     return Conversation.findOneAndUpdate(
-      { participantsKey },
-      { $setOnInsert: insertDoc },
+      {
+        participantsKey,
+        protocolVersion: LEGACY_PROTOCOL_VERSION,
+      },
+      {
+        $setOnInsert: {
+          ...insertDoc,
+          participantsKey,
+          protocolVersion: LEGACY_PROTOCOL_VERSION,
+        },
+      },
       { upsert: true, new: true },
     );
   }

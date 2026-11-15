@@ -16,6 +16,7 @@ import { syncPostCreateOrUpdate } from '../../utils/searchSync.js';
 import { getCachedFeed, setCachedFeed, invalidateFeed } from '../../services/feedCache.service.js';
 import { invalidateUserFeed } from '../../services/feedCache.service.js';
 import { mediaUploadQueue } from '../../queues/mediaUploadQueue.js';
+import { enqueueAiModeration } from '../../queues/pythonQueue.js';
 import Follow from '../../models/follow.model.js';
 import Like from '../../models/like.model.js';
 import Comment from '../../models/comment.model.js';
@@ -363,10 +364,27 @@ export const createPost = async (req, res, next) => {
       newPost.moderationFlag = true;
     }
 
+    // Modalità AI_MODERATION_MODE=async: il contenuto resta in revisione
+    // finché il worker non applica l'esito dell'analisi AI.
+    if (req.aiModeration?.defer) {
+      newPost.status = 'hidden_pending_review';
+    }
+
     await newPost.save();
     try {
       await syncPostCreateOrUpdate(newPost);
     } catch {}
+
+    if (req.aiModeration?.defer) {
+      enqueueAiModeration({
+        targetType: 'post',
+        targetId: newPost._id,
+        text: content,
+        imageUrls: mediaGallery?.map((media) => media?.url).filter(Boolean) || [],
+      }).catch((err) =>
+        logger.warn('[AIModeration] accodamento analisi post fallito', { error: err.message }),
+      );
+    }
 
     setImmediate(() => {
       Promise.resolve()
@@ -412,7 +430,9 @@ export const createPost = async (req, res, next) => {
     res.status(201).json({
       success: true,
       post: newPost,
-      message: 'Post created successfully',
+      message: req.aiModeration?.defer
+        ? 'Post created, pending AI review'
+        : 'Post created successfully',
       moderation,
     });
   } catch (error) {
@@ -440,6 +460,7 @@ export const getPostById = async (req, res, next) => {
       })
       .populate({
         path: 'comments',
+        match: { status: { $ne: 'hidden_pending_review' } },
         options: { sort: { createdAt: -1 }, limit: 2 },
         populate: { path: 'author', select: 'username profileImage' },
       })

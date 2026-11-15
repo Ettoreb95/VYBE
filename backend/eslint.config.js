@@ -11,6 +11,7 @@ export default [
       ecmaVersion: 2023,
       sourceType: 'module',
       globals: {
+        AbortController: 'readonly',
         Buffer: 'readonly',
         console: 'readonly',
         fetch: 'readonly',

@@ -16,7 +16,7 @@ API REST esposta:
 
 import os
 import logging
-from typing import Optional
+from typing import Optional, Tuple
 from functools import lru_cache
 
 from flask import Blueprint, request, jsonify
@@ -26,10 +26,29 @@ logger = logging.getLogger(__name__)
 # Blueprint Flask
 cyberbullying_bp = Blueprint("cyberbullying", __name__)
 
-# Soglie di confidenza
-HATE_THRESHOLD_HIGH = 0.85   # -> action: hide
-HATE_THRESHOLD_MED = 0.65    # -> action: flag
-HATE_THRESHOLD_LOW = 0.45    # -> action: warn
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+# Soglie di confidenza (configurabili via env, override per-request con "threshold")
+HATE_THRESHOLD_HIGH = _env_float("CYBERBULLY_THRESHOLD", 0.85)  # -> action: hide
+HATE_THRESHOLD_MED = _env_float("CYBERBULLY_THRESHOLD_MED", 0.65)  # -> action: flag
+HATE_THRESHOLD_LOW = _env_float("CYBERBULLY_THRESHOLD_LOW", 0.45)  # -> action: warn
+
+
+def resolve_thresholds(threshold: Optional[float] = None) -> Tuple[float, float, float]:
+    """
+    Ritorna (high, med, low). Se `threshold` è fornito sovrascrive la soglia di
+    blocco mantenendo le distanze relative (0.20 / 0.40) della configurazione base.
+    """
+    if threshold is None:
+        return HATE_THRESHOLD_HIGH, HATE_THRESHOLD_MED, HATE_THRESHOLD_LOW
+    high = max(0.0, min(1.0, float(threshold)))
+    return high, max(0.0, high - 0.20), max(0.0, high - 0.40)
 
 # Dizionario lessicale di fallback (italiano)
 OFFENSIVE_LEXICON = {
@@ -127,16 +146,18 @@ def normalize_leet_speak(text: str) -> str:
     return result
 
 
-def classify_text(text: str) -> dict:
+def classify_text(text: str, threshold: Optional[float] = None) -> dict:
     """
     Classifica un testo come hate speech / cyberbullismo.
     Prova prima il modello BERT, fallback al sistema lessicale.
+    `threshold` sovrascrive la soglia di blocco (hide) se fornito.
     """
     if not text or len(text.strip()) < 3:
         return {"is_hate": False, "confidence": 0.0, "action": "allow", "method": "skip"}
 
     # Normalizza leet speak prima della classificazione
     normalized = normalize_leet_speak(text)
+    thresholds = resolve_thresholds(threshold)
 
     classifier = load_model()
     if classifier is not None:
@@ -146,7 +167,7 @@ def classify_text(text: str) -> dict:
             confidence = round(result["score"], 3)
             is_hate = label in ("HATE", "OFFENSIVE", "1")
 
-            action = determine_action(is_hate, confidence)
+            action = determine_action(is_hate, confidence, thresholds)
             return {
                 "is_hate": is_hate,
                 "confidence": confidence,
@@ -161,22 +182,28 @@ def classify_text(text: str) -> dict:
     fallback_result = lexical_fallback(normalized)
     fallback_result["action"] = determine_action(
         fallback_result["is_hate"],
-        fallback_result["confidence"]
+        fallback_result["confidence"],
+        thresholds,
     )
     return fallback_result
 
 
-def determine_action(is_hate: bool, confidence: float) -> str:
+def determine_action(
+    is_hate: bool,
+    confidence: float,
+    thresholds: Optional[Tuple[float, float, float]] = None,
+) -> str:
     """
     Determina l'azione da intraprendere in base alla confidenza.
     """
+    high, med, low = thresholds if thresholds is not None else resolve_thresholds()
     if not is_hate:
         return "allow"
-    if confidence >= HATE_THRESHOLD_HIGH:
+    if confidence >= high:
         return "hide"
-    if confidence >= HATE_THRESHOLD_MED:
+    if confidence >= med:
         return "flag"
-    if confidence >= HATE_THRESHOLD_LOW:
+    if confidence >= low:
         return "warn"
     return "allow"
 
@@ -195,7 +222,7 @@ def detect_cyberbullying():
         return jsonify({"error": "Campo 'text' obbligatorio"}), 400
 
     text = str(data["text"])
-    result = classify_text(text)
+    result = classify_text(text, data.get("threshold"))
 
     logger.info(
         f"[CyberbullyingDetector] user={data.get('user_id', 'anon')} "
@@ -217,12 +244,13 @@ def batch_moderate():
         return jsonify({"error": "Campo 'items' obbligatorio"}), 400
 
     items = data["items"][:50]  # max 50 item per request
+    threshold = data.get("threshold")
     results = []
 
     for item in items:
         text = str(item.get("text", ""))
         item_id = item.get("id", "unknown")
-        result = classify_text(text)
+        result = classify_text(text, threshold)
         results.append({"id": item_id, **result})
 
     flagged = sum(1 for r in results if r["action"] != "allow")

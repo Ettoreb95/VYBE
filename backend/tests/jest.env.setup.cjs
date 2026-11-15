@@ -2,7 +2,24 @@
 const path = require('path');
 const dotenv = require('dotenv');
 
-const envPath = path.resolve(process.cwd(), 'backend', '.env.test');
+if (!global.__VYBE_ORIGINAL_CONSOLE__) {
+  global.__VYBE_ORIGINAL_CONSOLE__ = {
+    log: console.log,
+    info: console.info,
+    warn: console.warn,
+    error: console.error,
+  };
+}
+
+// Set VERBOSE_TEST_LOGS=true to keep bootstrap diagnostics visible.
+if (String(process.env.VERBOSE_TEST_LOGS).toLowerCase() !== 'true') {
+  console.log = () => {};
+  console.info = () => {};
+  console.warn = () => {};
+  console.error = () => {};
+}
+
+const envPath = path.resolve(__dirname, '../.env.test');
 dotenv.config({ path: envPath });
 
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';

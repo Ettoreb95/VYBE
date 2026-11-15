@@ -13,7 +13,7 @@
 import User from '../models/user.model.js';
 import Report from '../models/report.model.js';
 import Post from '../models/post.model.js';
-import redis from '../config/redis.js';
+import redis, { execRedis } from '../config/redis.js';
 import logger from '../utils/logger.js';
 
 const CACHE_TTL = 600; // 10 minuti
@@ -43,13 +43,10 @@ const WEIGHTS = {
 export async function computeShadowScore(userId) {
   const cacheKey = `shadowScore:${userId}`;
 
-  // Cache Redis con fail-open: se Redis non risponde, si ricalcola
-  try {
-    const cached = await redis.get(cacheKey);
-    if (cached) return parseInt(cached, 10);
-  } catch (_e) {
-    logger.warn('[ShadowScore] Redis cache miss (read), ricalcolo score', { userId });
-  }
+  // Cache Redis con miss controllato: se non è disponibile (o non è pronto)
+  // si ricalcola lo score dalla fonte autorevole, con attesa limitata.
+  const cachedRes = await execRedis((c) => c.get(cacheKey), { label: 'shadowScore.get' });
+  if (cachedRes.ok && cachedRes.value) return parseInt(cachedRes.value, 10);
 
   const user = await User.findById(userId).select(
     'createdAt avatar bio shadowScore reportsReceived postsRemovedCount',
