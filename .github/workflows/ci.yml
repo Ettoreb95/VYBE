@@ -107,10 +107,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Use Node 20
+      - name: Use Node 22.22.2
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.22.2
       - name: Cache node_modules (frontend)
         uses: actions/cache@v4
         with:
@@ -119,8 +119,6 @@ jobs:
           restore-keys: frontend-node-${{ runner.os }}-
       - name: Install deps
         run: npm ci --legacy-peer-deps
-      - name: Install coverage provider
-        run: npm install --save-dev @vitest/coverage-v8 --legacy-peer-deps
       - name: Run tests (Vitest)
         run: npm test -- --run --coverage
         env:
