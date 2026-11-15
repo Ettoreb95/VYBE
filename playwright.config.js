@@ -32,7 +32,7 @@ const MONGO_BOOTSTRAP =
 // Solo il backend "core" fa il bootstrap di Mongo: il "security" si limita ad
 // attendere, per evitare due `mongod --fork` concorrenti sulla stessa dbpath.
 const WAIT_FOR_MONGO =
-  'for i in $(seq 1 60); do nc -z 127.0.0.1 27017 >/dev/null 2>&1 && break; sleep 1; done';
+  'for i in \\$(seq 1 60); do nc -z 127.0.0.1 27017 >/dev/null 2>&1 && break; sleep 1; done';
 
 const SHARED_BACKEND_ENV =
   "MONGO_URI='mongodb://127.0.0.1:27017/vybe' " +
@@ -74,7 +74,7 @@ export default defineConfig({
     {
       // Backend "security": anti-bot attivo. NODE_ENV non-test ⇒ validate-env
       // richiede anche CORS_ORIGIN/FRONTEND_URL/BACKEND_URL.
-      command: `bash -lc "${WAIT_FOR_MONGO} && PORT=5002 NODE_ENV=development ${SHARED_BACKEND_ENV} CORS_ORIGIN='${SECURITY_BASE_URL}' FRONTEND_URL='${SECURITY_BASE_URL}' BACKEND_URL='http://127.0.0.1:5002' npm run start"`,
+      command: `bash -lc "${WAIT_FOR_MONGO} && PORT=5002 NODE_ENV=development ${SHARED_BACKEND_ENV} CORS_ORIGIN='${SECURITY_BASE_URL}' FRONTEND_URL='${SECURITY_BASE_URL}' BACKEND_URL='http://127.0.0.1:5002' EMAIL_FROM='e2e@example.test' RESEND_API_KEY='playwright_dummy_resend_key' npm run start"`,
       url: 'http://127.0.0.1:5002/api/v1/health',
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,

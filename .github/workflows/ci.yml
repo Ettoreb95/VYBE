@@ -264,62 +264,39 @@ jobs:
           path: backend/test-results/
   e2e-tests:
     name: E2E • Playwright
-    runs-on: ubuntu-latest
-    continue-on-error: true
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Use Node 20
+      - name: Use Node 22.22.2
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Copy env files
+          node-version: 22.22.2
+      - name: Install root deps
+        run: npm ci
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+      - name: Verify local Playwright CLI
         run: |
-          cp .env.backend.example backend/.env
-          cp .env.frontend.example frontend/.env
-      - name: Start application stack
-        run: docker compose -f docker-compose.staging.yml up -d --build backend frontend mongo redis
-        env:
-          MONGO_ROOT_PASSWORD: testpassword
-          JWT_ACCESS_SECRET: test-jwt-access
-          JWT_REFRESH_SECRET: test-jwt-refresh
-          REDIS_PASSWORD: ""
-      - name: Wait for frontend to be ready
-        run: |
-          timeout 120 bash -c 'until curl -sf http://localhost:3000; do sleep 2; done'
-        continue-on-error: true
-      - name: Wait for backend to be ready
-        run: |
-          timeout 120 bash -c 'until curl -sf http://localhost:5001/api/health; do sleep 2; done'
-        continue-on-error: true
-      - name: Install Playwright test runner
-        run: npm ci --legacy-peer-deps
-        working-directory: e2e
+          test -x node_modules/.bin/playwright
+          npm exec --no -- playwright --version
       - name: Install browsers (Chromium)
-        run: npx playwright install chromium
-        working-directory: e2e
+        run: npm exec --no -- playwright install --with-deps chromium
       - name: E2E tests
-        run: npx playwright test
-        working-directory: e2e
+        run: npm exec --no -- playwright test
         env:
-          BASE_URL: http://localhost:3000
-        continue-on-error: true
+          CI: 'true'
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:5173
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: playwright-report
-          path: e2e/playwright-report/
-      - name: Stop stack
-        if: always()
-        run: docker compose -f docker-compose.staging.yml down -v
-        env:
-          MONGO_ROOT_PASSWORD: testpassword
-          JWT_ACCESS_SECRET: test-jwt-access
-          JWT_REFRESH_SECRET: test-jwt-refresh
-          REDIS_PASSWORD: ""
+          path: playwright-report/
   docker-build:
     name: Docker • build ${{ matrix.name }}
     runs-on: ubuntu-latest
