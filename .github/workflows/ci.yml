@@ -265,6 +265,16 @@ jobs:
   e2e-tests:
     name: E2E • Playwright
     runs-on: ubuntu-24.04
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)\""
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -286,6 +296,14 @@ jobs:
           npm exec --no -- playwright --version
       - name: Install browsers (Chromium)
         run: npm exec --no -- playwright install --with-deps chromium
+      - name: Wait for Mongo service
+        run: |
+          for i in $(seq 1 60); do
+            nc -z 127.0.0.1 27017 >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "MongoDB service not reachable on 127.0.0.1:27017" >&2
+          exit 1
       - name: E2E tests
         run: npm exec --no -- playwright test
         env:
