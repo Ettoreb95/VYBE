@@ -68,7 +68,7 @@
     "multer": "^2.0.2",
     "multer-storage-cloudinary-v2": "^1.0.3",
     "nodemailer": "^9.0.5",
-    "opossum": "^8.5.0",
+    "opossum": "^10.0.0",
     "otpauth": "^9.5.1",
     "otplib": "^13.4.1",
     "passport": "^0.7.0",
