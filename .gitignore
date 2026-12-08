@@ -21,6 +21,8 @@ coverage/
 **/.DS_Store
 backend/data/
 data/
+# Directory runtime dell'heartbeat del worker notifiche (creata a runtime/in Dockerfile)
+backend/var/
 __pycache__/
 *.pyc
 *.pyo

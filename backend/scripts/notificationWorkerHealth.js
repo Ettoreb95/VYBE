@@ -12,8 +12,10 @@
  */
 import fs from 'node:fs';
 
-const HEARTBEAT_PATH =
-  process.env.WORKER_HEARTBEAT_PATH || '/tmp/vybe-notification-worker-heartbeat.json';
+import { resolveHeartbeatPath } from '../utils/workerHeartbeat.js';
+
+// Stesso percorso finale usato dal writer `scripts/notificationWorker.js`.
+const HEARTBEAT_PATH = resolveHeartbeatPath();
 const MAX_AGE_MS = Number(process.env.WORKER_HEARTBEAT_MAX_AGE_MS || 45000);
 
 function fail(reason) {

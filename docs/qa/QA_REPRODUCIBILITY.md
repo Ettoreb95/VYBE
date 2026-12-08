@@ -28,7 +28,7 @@ moduli reali e usano **Redis + MongoDB reali**.
 | `REDIS_SOCKET_ADAPTER` | harness realtime | `true` per la consegna cross-process |
 | `JWT_ACCESS_SECRET` | harness realtime | segreto **temporaneo** per run, mai stampato |
 | `QA_MODE` | harness queue | `no-worker` \| `with-worker` \| `dedupe` \| `event-identity` \| `mongo-unreachable` \| `mongo-flap` \| `redis-down` |
-| `WORKER_HEARTBEAT_PATH` | worker, harness queue | percorso heartbeat (opzionale) |
+| `WORKER_HEARTBEAT_PATH` (o `WORKER_HEARTBEAT_DIR`) | worker, harness queue | percorso/directory heartbeat (opzionale); default `<repo>/backend/var/notification-worker-heartbeat.json` |
 | `QA_FLAP_PORT`, `QA_MONGO_BIN`, `QA_MONGO_DBPATH` | harness queue (casi `mongo-*`) | istanza Mongo di outage gestita dall'harness |
 
 Template senza segreti: [`qa.env.example`](./qa.env.example).

@@ -27,6 +27,10 @@ COPY --from=deps --chown=node:node /app/backend/node_modules ./node_modules
 COPY --chown=node:node backend/ ./
 COPY --chown=node:node scripts/ /app/scripts/
 
+# Directory dedicata all'heartbeat del worker notifiche: deve essere scrivibile
+# dall'utente runtime non-root (uid 1000) e leggibile dall'healthcheck.
+RUN mkdir -p /app/backend/var && chown node:node /app/backend/var && chmod 750 /app/backend/var
+
 # Utente non privilegiato (uid 1000) fornito dall'immagine ufficiale.
 USER node
 

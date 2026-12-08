@@ -17,9 +17,10 @@
  * WORKER_SHUTDOWN_TIMEOUT_MS (default 15000 ms); oltre il timeout il processo
  * esce con code 1.
  */
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { resolveHeartbeatPath, writeHeartbeatFile } from '../utils/workerHeartbeat.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -27,8 +28,6 @@ const WORKER_NAME = 'notification-worker';
 const STARTUP_TIMEOUT_MS = Number(process.env.WORKER_STARTUP_TIMEOUT_MS || 30000);
 const SHUTDOWN_TIMEOUT_MS = Number(process.env.WORKER_SHUTDOWN_TIMEOUT_MS || 15000);
 const HEARTBEAT_INTERVAL_MS = Number(process.env.WORKER_HEARTBEAT_INTERVAL_MS || 10000);
-const HEARTBEAT_PATH =
-  process.env.WORKER_HEARTBEAT_PATH || '/tmp/vybe-notification-worker-heartbeat.json';
 
 let logger = console;
 let notificationWorker = null;
@@ -94,10 +93,15 @@ async function writeHeartbeat() {
     shuttingDown,
   };
 
+  // Percorso risolto a runtime (dopo il caricamento di .env) e condiviso col
+  // lettore `scripts/notificationWorkerHealth.js` tramite lo stesso modulo.
+  const heartbeatPath = resolveHeartbeatPath();
+
   try {
-    fs.writeFileSync(HEARTBEAT_PATH, JSON.stringify(state));
+    // Scrittura atomica: temporaneo esclusivo nella stessa directory + rename.
+    writeHeartbeatFile(heartbeatPath, state);
   } catch (error) {
-    log('warn', `heartbeat non scritto su ${HEARTBEAT_PATH}`, {
+    log('warn', `heartbeat non scritto su ${heartbeatPath}`, {
       error: error?.message || String(error),
     });
   }
