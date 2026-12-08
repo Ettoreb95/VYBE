@@ -67,8 +67,20 @@ describe('workerHeartbeat — percorso condiviso e scrittura atomica (#72)', () 
   });
 
   it('due aggiornamenti consecutivi riescono sullo stesso percorso', () => {
-    const first = { ts: Date.now(), pid: 111, name: 'notification-worker', mongoReady: true, redisReady: true };
-    const second = { ts: Date.now() + 1, pid: 111, name: 'notification-worker', mongoReady: true, redisReady: true };
+    const first = {
+      ts: Date.now(),
+      pid: 111,
+      name: 'notification-worker',
+      mongoReady: true,
+      redisReady: true,
+    };
+    const second = {
+      ts: Date.now() + 1,
+      pid: 111,
+      name: 'notification-worker',
+      mongoReady: true,
+      redisReady: true,
+    };
 
     writeHeartbeatFile(finalPath, first);
     // Il secondo write NON deve fallire: `wx` è applicato solo al temporaneo,
@@ -107,7 +119,13 @@ describe('workerHeartbeat — percorso condiviso e scrittura atomica (#72)', () 
   });
 
   it("se la scrittura del temporaneo fallisce, l'heartbeat precedente resta leggibile e nessun temporaneo residuo", () => {
-    const previous = { ts: Date.now(), pid: 333, name: 'notification-worker', mongoReady: true, redisReady: true };
+    const previous = {
+      ts: Date.now(),
+      pid: 333,
+      name: 'notification-worker',
+      mongoReady: true,
+      redisReady: true,
+    };
     writeHeartbeatFile(finalPath, previous);
     const before = fs.readFileSync(finalPath, 'utf8');
 
@@ -130,7 +148,13 @@ describe('workerHeartbeat — percorso condiviso e scrittura atomica (#72)', () 
   });
 
   it("se la pubblicazione (rename) fallisce, l'heartbeat precedente resta e il temporaneo è rimosso", () => {
-    const previous = { ts: Date.now(), pid: 444, name: 'notification-worker', mongoReady: true, redisReady: true };
+    const previous = {
+      ts: Date.now(),
+      pid: 444,
+      name: 'notification-worker',
+      mongoReady: true,
+      redisReady: true,
+    };
     writeHeartbeatFile(finalPath, previous);
     const before = fs.readFileSync(finalPath, 'utf8');
 
@@ -154,7 +178,13 @@ describe('workerHeartbeat — percorso condiviso e scrittura atomica (#72)', () 
   });
 
   it("con un temporaneo preesistente EEXIST viene propagato, il preesistente non viene cancellato e l'heartbeat resta intatto", () => {
-    const previous = { ts: Date.now(), pid: 555, name: 'notification-worker', mongoReady: true, redisReady: true };
+    const previous = {
+      ts: Date.now(),
+      pid: 555,
+      name: 'notification-worker',
+      mongoReady: true,
+      redisReady: true,
+    };
     writeHeartbeatFile(finalPath, previous);
     const before = fs.readFileSync(finalPath, 'utf8');
 
