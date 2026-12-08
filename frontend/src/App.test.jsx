@@ -7,6 +7,7 @@ import { LanguageProvider } from './contexts/LanguageContext';
 import { ToastProvider } from './components/ToastProvider';
 import { configureStore } from '@reduxjs/toolkit';
 import userReducer from './redux/userSlice';
+import notificationsReducer from './redux/notificationsSlice';
 import App from './App';
 import { vi, describe, it, expect } from 'vitest';
 
@@ -18,8 +19,7 @@ const createMockStore = (initialState = {}) => {
   return configureStore({
     reducer: {
       user: userReducer,
-      // Add other reducers if needed by App directly (e.g. notifications?)
-      // For now App only selects from user
+      notifications: notificationsReducer,
     },
     preloadedState: {
       user: {
@@ -28,6 +28,13 @@ const createMockStore = (initialState = {}) => {
         loading: false,
         error: null,
         ...initialState.user,
+      },
+      notifications: {
+        items: [],
+        unreadCount: 0,
+        loading: false,
+        error: null,
+        ...initialState.notifications,
       },
     },
   });

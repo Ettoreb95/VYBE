@@ -30,6 +30,7 @@ import { validateRequest } from '../middlewares/validators/validateRequest.js';
 import cacheRoute from '../middlewares/cacheMiddleware.js';
 import { withExperiment } from '../middlewares/abMiddleware.js';
 import contentModerator from '../middlewares/contentModerator.js';
+import aiModerator from '../middlewares/aiModerator.js';
 import requireTopicMembership from '../middlewares/topicAccess.middleware.js';
 
 const router = express.Router();
@@ -46,6 +47,7 @@ router.post(
   validateRequest,
   requireTopicMembership('publish'),
   contentModerator.contentModeratorMiddleware,
+  aiModerator.aiModeratorMiddleware,
   createPost,
 );
 router.get('/feed', isAuth, withExperiment('feed_algorithm_v2'), cacheRoute(30), getFeed);

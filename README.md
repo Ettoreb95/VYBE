@@ -231,11 +231,12 @@ Soglie:
 VYBE integra una suite di algoritmi AI proprietari per creare un'esperienza sicura e meritocratica:
 
 ### 1. Cyberbullying & Content Moderation
-- **`backend/services/cyberbullying_detector.py`** — Modello NLP (transformer-based) per rilevare insulti, minacce e linguaggio tossico in italiano/inglese. Score da 0 a 1, blocco automatico sopra soglia configurabile.
+- **`backend/python/services/cyberbullying_detector.py`** — Modello NLP (transformer-based) per rilevare insulti, minacce e linguaggio tossico in italiano/inglese. Score da 0 a 1, blocco automatico sopra soglia configurabile.
 - **`backend/middlewares/contentModerator.js`** — Middleware Express che chiama il detector Python via HTTP e blocca post/commenti con contenuto tossico prima del salvataggio su DB.
+- **`backend/services/aiModeration.service.js`** + **`backend/middlewares/aiModerator.js`** — Pipeline di moderazione AI resiliente (timeout, retry con backoff, circuit breaker, modalità `strict`/`async`/`disabled`). Vedi la sezione dedicata più sotto.
 
 ### 2. NSFW Detection
-- **`backend/services/nsfw_detector.py`** — Analisi immagini/video tramite modello CNN (NSFWJS-compatible). Classifica contenuto in `safe`, `suggestive`, `explicit`. Integrato nell'upload pipeline di Cloudinary.
+- **`backend/python/services/nsfw_detector.py`** — Analisi immagini/video tramite modello CNN (NSFWJS-compatible). Classifica contenuto in `safe`, `suggestive`, `explicit`. Integrato nell'upload pipeline di Cloudinary.
 
 ### 3. Shadow Score
 - **`backend/services/shadowScore.service.js`** — Sistema di reputazione utente basato su: engagement rate, report ricevuti, contenuti rimossi, età account. Score aggregato usato per throttling del feed e visibilità dei post.
@@ -243,13 +244,65 @@ VYBE integra una suite di algoritmi AI proprietari per creare un'esperienza sicu
 ### 4. Anti-Cartello 360°
 - **`backend/services/antiCartello.js`** — Rileva comportamenti coordinati inautentici: follow/unfollow massivi, like bombing, account multipli con stesso IP/fingerprint, schemi di engagement artificiale. Azioni automatiche: shadow-ban, rate limiting, segnalazione admin.
 
+### Pipeline di Moderazione AI resiliente
+
+La pipeline è progettata per non bloccare né degradare la piattaforma quando il servizio AI (sidecar Python) è lento, offline o in errore.
+
+```
+                 ┌──────────────────────────────────────────────┐
+   POST /create  │  1. creazione post/commento (routes)          │
+   ------------> │     isAuth → upload → validator → topicAccess │
+                 │     → contentModerator (termini/API esterne)  │
+                 └───────────────────────┬──────────────────────┘
+                                         v
+                 ┌──────────────────────────────────────────────┐
+                 │  2. aiModerator.middleware                    │
+                 │     legge testo + imageUrls e chiama           │
+                 │     aiModeration.service.evaluateContent()     │
+                 └───────────────────────┬──────────────────────┘
+                                         v
+        ┌────────────────────────────────┼────────────────────────────────┐
+        v                                v                                v
+  mode=disabled                    mode=strict                      mode=async
+  bypass (solo dev/test)     timeout + retry/backoff          salva come pending,
+  + warning log              + circuit breaker                accoda job, esito differito
+        │                          │                                  │
+        │                     ┌────┴────┐                       ┌─────┴─────┐
+        │                    ok        offline/timeout          job → worker Python
+        │                     │            │                    (moderate_content)
+        │                  next()    503 UNAVAILABLE            │
+        │                (blocked:     (fallback)               │
+        │                 422)                                 v
+        │                                            applyModerationOutcome()
+        │                                            published / hidden_pending_review
+        v                                                        │
+  ──────────────────────────────────────────────────────────────
+        3. salvataggio DB (status: published | hidden_pending_review)
+        4. notifiche/coda (saltate per contenuti in review)
+```
+
+**Modalità** (`AI_MODERATION_MODE`):
+- `strict` (default in production): analisi sincrona; il contenuto segnalato è bloccato con `422 AI_MODERATION_BLOCKED`. Se il servizio è offline/timeout → `503 AI_MODERATION_UNAVAILABLE` (errore controllato, nessun crash).
+- `async`: il contenuto è salvato come `hidden_pending_review`, accodato al worker (`moderate_content`) che ne aggiorna lo stato dopo l'esito (`published` / `hidden_pending_review`).
+- `disabled` (default in development/test): bypass esplicito con warning nei log. In `production` viene ignorata e si torna a `strict`.
+
+**Resilienza**: timeout per chiamata (non ritentato), retry esponenziale limitato per errori transitori (5xx/429, non 4xx), circuit breaker in-memory (dopo N errori consecutivi il circuito si apre per T ms e applica il fallback della modalità). Stato esposto in `/health/deep` e tramite metriche Prometheus.
+
 ### Variabili d'Ambiente AI
 
 | Variabile | Descrizione | Default |
 |-----------|-------------|----------|
-| `PYTHON_AI_SERVICE_URL` | URL servizio Python AI | `http://localhost:8000` |
-| `CYBERBULLY_THRESHOLD` | Soglia blocco contenuto tossico (0-1) | `0.75` |
-| `NSFW_THRESHOLD` | Soglia blocco contenuto esplicito (0-1) | `0.80` |
+| `PYTHON_SIDECAR_URL` | URL del servizio Python AI | `http://localhost:5000` |
+| `INTERNAL_PYTHON_TOKEN` | Token interno inviato come header `x-internal-token` | — |
+| `AI_MODERATION_MODE` | Modalità: `strict` \| `async` \| `disabled` | prod `strict` / dev-test `disabled` |
+| `AI_MODERATION_TIMEOUT_MS` | Timeout per singola chiamata AI (ms) | `3000` |
+| `AI_MODERATION_RETRIES` | Retry oltre il primo tentativo (solo 5xx/429) | `2` |
+| `AI_MODERATION_BACKOFF_MS` | Backoff base del retry esponenziale (ms) | `250` |
+| `AI_MODERATION_CIRCUIT_FAILURES` | Errori consecutivi prima di aprire il circuito | `5` |
+| `AI_MODERATION_CIRCUIT_OPEN_MS` | Durata apertura circuito (ms) | `30000` |
+| `AI_MODERATION_HEALTH_CACHE_MS` | TTL cache healthcheck sidecar (ms) | `30000` |
+| `CYBERBULLY_THRESHOLD` | Soglia blocco contenuto tossico (0-1) | `0.85` |
+| `NSFW_THRESHOLD` | Soglia blocco contenuto esplicito (0-1) | `0.85` |
 | `SHADOW_SCORE_MIN` | Score minimo per visibilità normale | `0.30` |
 | `ANTI_CARTELLO_WINDOW` | Finestra temporale analisi (minuti) | `60` |
 

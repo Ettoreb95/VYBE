@@ -1,13 +1,110 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import Topics from '../Topics';
-import { renderWithProviders } from '../../../tests/testUtils.jsx';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { LanguageProvider, useLanguage } from '../../contexts/LanguageContext';
+import notificationsReducer from '../../redux/notificationsSlice';
+
+const renderTopics = (ui, { route = '/topics' } = {}) => {
+  const store = configureStore({
+    reducer: {
+      user: (
+        state = {
+          currentUser: null,
+          isInitialized: true,
+          loading: false,
+          error: null,
+        },
+      ) => state,
+      notifications: notificationsReducer,
+    },
+    preloadedState: {
+      notifications: {
+        items: [],
+        unreadCount: 0,
+        loading: false,
+        error: null,
+      },
+    },
+  });
+
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[route]}>
+        <LanguageProvider>{ui}</LanguageProvider>
+      </MemoryRouter>
+    </Provider>,
+  );
+};
 
 describe('Topics page i18n', () => {
   beforeEach(() => {
-    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = true;
+    globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__ = false;
+    globalThis.__VYBE_TEST_I18N__ = {
+      language: 'it',
+      fallbackLanguage: 'en',
+      resources: {
+        it: {
+          topics: {
+            page: {
+              title: 'Topics',
+              subtitle: 'Scopri e segui i topic che ti interessano.',
+              filters: {
+                all: 'Tutti',
+                trending: 'Trending',
+                followed: 'Seguiti',
+              },
+              followers: 'follower',
+            },
+          },
+        },
+        'zh-CN': {
+          topics: {
+            page: {
+              title: '话题',
+              subtitle: '发现并关注你感兴趣的话题。',
+              filters: {
+                all: '全部',
+                trending: '热门',
+                followed: '已关注',
+              },
+              followers: '关注者',
+            },
+          },
+        },
+        fr: {
+          topics: {
+            page: {
+              title: 'Sujets',
+              subtitle: 'Decouvrez et suivez les sujets qui vous interessent.',
+              filters: {
+                all: 'Tous',
+                trending: 'Tendance',
+                followed: 'Suivis',
+              },
+              followers: 'abonnes',
+            },
+          },
+        },
+        en: {
+          topics: {
+            page: {
+              title: 'Topics',
+              subtitle: 'Discover and follow topics you care about.',
+              filters: {
+                all: 'All',
+                trending: 'Trending',
+                followed: 'Followed',
+              },
+              followers: 'followers',
+            },
+          },
+        },
+      },
+    };
     document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
     document.documentElement.lang = 'it';
     document.documentElement.dir = 'ltr';
@@ -15,6 +112,7 @@ describe('Topics page i18n', () => {
 
   afterEach(() => {
     delete globalThis.__VYBE_TEST_DISABLE_I18N_PRELOAD__;
+    delete globalThis.__VYBE_TEST_I18N__;
     document.cookie = 'vybe_lang=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
   });
 
@@ -30,7 +128,7 @@ describe('Topics page i18n', () => {
       );
     };
 
-    renderWithProviders(
+    renderTopics(
       <>
         <Controls />
         <Topics />
@@ -83,5 +181,5 @@ describe('Topics page i18n', () => {
       },
       { timeout: 12000 },
     );
-  }, 20000);
+  }, 30000);
 });

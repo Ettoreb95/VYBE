@@ -4,6 +4,7 @@ import { isValidContrib } from '../utils/moderation.js';
 import { moderateContent } from '../services/contentModerator.js';
 import AppError from '../utils/AppError.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
+import logger from '../utils/logger.js';
 
 import UserThreadStatus from '../models/userThreadStatus.model.js';
 
@@ -15,6 +16,7 @@ import {
   calculateInteractionScore,
 } from '../services/engagementScore.js';
 import { invalidateUserFeed } from '../services/feedCache.service.js';
+import { enqueueAiModeration } from '../queues/pythonQueue.js';
 import Contribution from '../models/contribution.model.js';
 import { incrementTopicMetric } from '../services/reputationService.js';
 
@@ -60,6 +62,12 @@ export const createComment = async (req, res, next) => {
       category: category || 'integrazione',
     });
 
+    // Modalità AI_MODERATION_MODE=async: il commento resta in revisione
+    // finché il worker non applica l'esito dell'analisi AI.
+    if (req.aiModeration?.defer) {
+      newComment.status = 'hidden_pending_review';
+    }
+
     if (content && content.trim().length > 0) {
       try {
         newComment.language = await detectLanguage(content);
@@ -69,6 +77,15 @@ export const createComment = async (req, res, next) => {
     }
 
     await newComment.save();
+
+    if (req.aiModeration?.defer) {
+      enqueueAiModeration({ targetType: 'comment', targetId: newComment._id, text: content }).catch(
+        (err) =>
+          logger.warn('[AIModeration] accodamento analisi commento fallito', {
+            error: err.message,
+          }),
+      );
+    }
 
     post.comments.push(newComment._id);
     post.updatedAt = new Date(); // Force update for thread sorting
@@ -131,11 +148,14 @@ export const createComment = async (req, res, next) => {
 
     // Real-time notification to subscribed users
     // Find all users subscribed to this post (excluding the commenter)
-    const subscribers = await UserThreadStatus.find({
-      post: postId,
-      isSubscribed: true,
-      user: { $ne: userId },
-    }).select('user');
+    // I commenti in revisione AI non vengono notificati finché non sono pubblicati.
+    const subscribers = req.aiModeration?.defer
+      ? []
+      : await UserThreadStatus.find({
+          post: postId,
+          isSubscribed: true,
+          user: { $ne: userId },
+        }).select('user');
 
     await Promise.all(
       subscribers.map(async (sub) => {
@@ -159,14 +179,18 @@ export const createComment = async (req, res, next) => {
       }),
     );
 
-    if (post.author.toString() !== userId.toString()) {
-      createNotification('comment', userId, post.author, newComment._id, 'Comment').catch(() => {});
+    if (post.author.toString() !== userId.toString() && !req.aiModeration?.defer) {
+      // `ref` è la destinazione della notifica: deve puntare al POST (thread),
+      // non al commento, altrimenti il click apre `/thread/<commentId>`.
+      createNotification('comment', userId, post.author, post._id, 'Post').catch(() => {});
     }
 
     res.status(201).json({
       success: true,
       comment: newComment,
-      message: 'Comment added successfully',
+      message: req.aiModeration?.defer
+        ? 'Comment added, pending AI review'
+        : 'Comment added successfully',
       moderation,
     });
   } catch (error) {
@@ -285,9 +309,10 @@ export const getComments = async (req, res, next) => {
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
 
-    const totalComments = await Comment.countDocuments({ post: postId });
+    const visibleFilter = { post: postId, status: { $ne: 'hidden_pending_review' } };
+    const totalComments = await Comment.countDocuments(visibleFilter);
 
-    const comments = await Comment.find({ post: postId })
+    const comments = await Comment.find(visibleFilter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)

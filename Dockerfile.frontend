@@ -1,25 +1,38 @@
-FROM node:20-alpine
+# syntax=docker/dockerfile:1
+# ---------------------------------------------------------------------------
+# VYBE frontend — build multi-stage + runtime Nginx non privilegiato.
+# ---------------------------------------------------------------------------
 
-WORKDIR /app/frontend
+# ---- Stage 1: build dell'applicazione Vite --------------------------------
+FROM node:20-alpine AS build
+WORKDIR /app
 
-# Copia i file di dipendenze
-COPY frontend/package*.json ./
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-# Installa tutte le dipendenze (incluse devDependencies per la build)
-RUN npm install
+COPY frontend/ ./
 
-# Copia il codice sorgente
-COPY frontend/ .
+# Le variabili Vite sono "build-time": vanno iniettate qui, non a runtime.
+# Nessun segreto: solo URL pubblici e site key pubbliche.
+ARG VITE_API_URL=/api/v1
+ARG VITE_API_PROXY_TARGET=
+ARG VITE_TURNSTILE_SITE_KEY=
+ARG VITE_PYTHON_SERVICE_URL=
+ENV VITE_API_URL=${VITE_API_URL} \
+    VITE_API_PROXY_TARGET=${VITE_API_PROXY_TARGET} \
+    VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY} \
+    VITE_PYTHON_SERVICE_URL=${VITE_PYTHON_SERVICE_URL}
 
-# Argomento per la URL dell'API (default a localhost per sviluppo locale/docker)
-ARG VITE_API_URL=http://localhost:5001/api
-ENV VITE_API_URL=$VITE_API_URL
-
-# Costruisce l'applicazione
 RUN npm run build
 
-# Espone la porta di preview di Vite
-EXPOSE 4173
+# ---- Stage 2: runtime Nginx non-root --------------------------------------
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
-# Avvia la preview esposta sull'host
-CMD ["npm", "run", "preview", "--", "--host"]
+# Config SPA (try_files + cache asset). L'immagine ascolta su 8080 come non-root.
+COPY nginx/frontend.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1

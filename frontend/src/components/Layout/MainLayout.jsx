@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux';
 import Footer from './Footer';
 import BackToTop from './BackToTop';
 import BottomNav from './BottomNav';
+import SearchBar from '../SearchBar';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import useSocket from '../../hooks/useSocket';
 import { fetchBookmarks } from '../../redux/bookmarksSlice';
@@ -33,6 +34,12 @@ const MainLayout = ({ children }) => {
         <div className="flex justify-center w-full px-3 pb-4 sm:px-4 sm:pb-5 md:px-5 lg:px-6">
           {/* Main Content - Fluid */}
           <main className="content-width w-full min-w-0 pb-[calc(var(--page-bottom-safe)+1.5rem)] md:pb-10">
+            {/* Entry point di ricerca globale (solo utenti autenticati: l'API è protetta) */}
+            {currentUser && (
+              <div className="mx-auto mb-5 w-full max-w-xl sm:mb-6">
+                <SearchBar />
+              </div>
+            )}
             {children}
           </main>
         </div>

@@ -4,7 +4,11 @@
   "scripts": {
     "prepare": "husky",
     "prestart": "node scripts/validate-env.js",
-    "pre-commit": "trufflehog git file://. --since-commit HEAD --only-verified",
+    "pre-commit": "sh scripts/scan-staged-secrets.sh",
+    "prod:build": "docker compose --env-file .env.production -f docker-compose.prod.yml build",
+    "prod:up": "docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build",
+    "prod:down": "docker compose --env-file .env.production -f docker-compose.prod.yml down",
+    "prod:logs": "docker compose --env-file .env.production -f docker-compose.prod.yml logs -f --tail=200",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",

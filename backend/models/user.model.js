@@ -49,6 +49,12 @@ const userSchema = new mongoose.Schema(
     twoFactorMethod: { type: String, enum: ['app', 'email'], default: 'app' },
     twoFactorBackupCodes: { type: [String], default: [], select: false }, // hashed, usati una sola volta
 
+    // E2E Key Agreement (X3DH) — identità crittografica del client.
+    // publicKey è ricercabile per lookup; encryptedPrivateKey è cifrata at-rest
+    // con lo stesso meccanismo degli altri campi sensibili (select: false).
+    publicKey: { type: String, default: null, index: true },
+    encryptedPrivateKey: { type: String, default: null, select: false },
+
     // Settings
     notificationSettings: {
       browserPush: { type: Boolean, default: true },
@@ -313,6 +319,16 @@ function decryptDocSensitive(doc) {
       if (dec) doc.twoFactorSecret = dec;
     }
   } catch {}
+  try {
+    if (
+      doc.encryptedPrivateKey &&
+      typeof doc.encryptedPrivateKey === 'string' &&
+      doc.encryptedPrivateKey.includes(':')
+    ) {
+      const dec = decryptField(doc.encryptedPrivateKey);
+      if (dec) doc.encryptedPrivateKey = dec;
+    }
+  } catch {}
 }
 
 userSchema.pre('save', function (next) {
@@ -333,6 +349,11 @@ userSchema.pre('save', function (next) {
   if (this.isModified('twoFactorSecret') && this.twoFactorSecret) {
     if (typeof this.twoFactorSecret === 'string' && !this.twoFactorSecret.includes(':')) {
       this.twoFactorSecret = encryptField(this.twoFactorSecret);
+    }
+  }
+  if (this.isModified('encryptedPrivateKey') && this.encryptedPrivateKey) {
+    if (typeof this.encryptedPrivateKey === 'string' && !this.encryptedPrivateKey.includes(':')) {
+      this.encryptedPrivateKey = encryptField(this.encryptedPrivateKey);
     }
   }
   next();

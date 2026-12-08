@@ -47,7 +47,8 @@ auditLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 15552000 });
 const AuditLog = mongoose.model('AuditLog', auditLogSchema);
 
 export const hashWithSalt = (value) => {
-  const salt = process.env.LOG_IP_SALT || '';
+  const salt = String(process.env.LOG_IP_SALT || '').trim();
+  if (!salt) throw new Error('LOG_IP_SALT is required for hashing');
   return crypto.createHash('sha256').update(`${value}${salt}`).digest('hex');
 };
 

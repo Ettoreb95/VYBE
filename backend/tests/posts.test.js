@@ -86,6 +86,23 @@ describe('Post Endpoints', () => {
     });
 
     it('should create a new post with media (mocked Cloudinary)', async () => {
+      // Contratto esplicito: questo test esercita il ramo provider='cloudinary'
+      // di services/media.service.js. `ensureProvider()` risolve il provider a
+      // runtime da process.env (isCloudinaryConfigured), quindi configuriamo
+      // credenziali SINTETICHE prima della richiesta. Il mock di upload_stream
+      // impedisce qualsiasi chiamata di rete reale a Cloudinary: nessun segreto
+      // reale è coinvolto e nessun valore viene persistito nel repository.
+      const previousCloudinary = {
+        CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
+        CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
+        CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+        CLOUDINARY_URL: process.env.CLOUDINARY_URL,
+      };
+      process.env.CLOUDINARY_CLOUD_NAME = 'vybe-synthetic-qa';
+      process.env.CLOUDINARY_API_KEY = '000000000000000';
+      process.env.CLOUDINARY_API_SECRET = 'synthetic-not-a-real-secret';
+      delete process.env.CLOUDINARY_URL;
+
       const uploadSpy = jest
         .spyOn(cloudinary.uploader, 'upload_stream')
         .mockImplementation((_opts, cb) => {
@@ -96,22 +113,30 @@ describe('Post Endpoints', () => {
           return { end: () => {} };
         });
 
-      const res = await request(app)
-        .post('/api/v1/posts/create')
-        .set('x-csrf-token', csrfToken)
-        .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
-        .field('content', 'Post with image')
-        .attach('file', TEST_IMAGE_PATH);
+      try {
+        const res = await request(app)
+          .post('/api/v1/posts/create')
+          .set('x-csrf-token', csrfToken)
+          .set('Cookie', `${authToken}; csrf-token=${csrfToken}`)
+          .field('content', 'Post with image')
+          .attach('file', TEST_IMAGE_PATH);
 
-      if (res.statusCode !== 201) {
-        console.log('Error details:', res.body);
+        expect(res.statusCode).toBe(201);
+        expect(res.body.post.mediaUrl).toBe(
+          'http://res.cloudinary.com/demo/image/upload/sample.jpg',
+        );
+        expect(res.body.post.mediaPublicId).toBe('test_public_id');
+        expect(res.body.post.mediaType).toBe('image');
+
+        expect(uploadSpy).toHaveBeenCalledTimes(1);
+        // Prova che il ramo Cloudinary è stato percorso (folder atteso da uploadToCloudinary)
+        expect(uploadSpy.mock.calls[0][0]).toMatchObject({ folder: 'vybe/posts' });
+      } finally {
+        for (const [key, value] of Object.entries(previousCloudinary)) {
+          if (typeof value === 'undefined') delete process.env[key];
+          else process.env[key] = value;
+        }
       }
-
-      expect(res.statusCode).toBe(201);
-      expect(res.body.post.mediaUrl).toBe('http://res.cloudinary.com/demo/image/upload/sample.jpg');
-      expect(res.body.post.mediaType).toBe('image');
-
-      expect(uploadSpy).toHaveBeenCalled();
     });
 
     it('should return 400 for missing content and media', async () => {

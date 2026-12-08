@@ -17,6 +17,7 @@ import { computeSharedSecretInitiator, generateEphemeralKeyPair } from '../utils
 import crypto from 'crypto';
 import { ratchetEncrypt, ratchetDecrypt } from '../utils/doubleRatchet.js';
 import { deriveAttachmentKey, uploadEncryptedBlobToCloudinary } from './media.service.js';
+import logger from '../utils/logger.js';
 
 function getMasterKeyHex() {
   const raw = process.env.MASTER_ENCRYPTION_KEY;
@@ -60,6 +61,32 @@ function deriveInitialChainKeys(rootKeyHex) {
   const sending = crypto.createHmac('sha256', key).update('DR:CKS').digest('hex');
   const receiving = crypto.createHmac('sha256', key).update('DR:CKR').digest('hex');
   return { sendingChainKeyHex: sending, receivingChainKeyHex: receiving };
+}
+
+/**
+ * Cursore composito per la paginazione dei messaggi: "<createdAt ISO>_<_id>".
+ * createdAt da solo non è univoco, quindi due messaggi con lo stesso timestamp
+ * a cavallo del limite verrebbero saltati o duplicati.
+ * Accetta anche il formato legacy (solo createdAt ISO) per retrocompatibilità.
+ * Ritorna null se il cursore è assente o non valido.
+ */
+function parseMessageCursor(cursor) {
+  if (!cursor || typeof cursor !== 'string') return null;
+
+  const sepIndex = cursor.lastIndexOf('_');
+  const hasId = sepIndex > 0;
+  const rawDate = hasId ? cursor.slice(0, sepIndex) : cursor;
+  const rawId = hasId ? cursor.slice(sepIndex + 1) : null;
+
+  const createdAt = new Date(rawDate);
+  if (isNaN(createdAt.getTime())) return null;
+
+  if (rawId) {
+    if (!mongoose.isValidObjectId(rawId)) return null;
+    return { createdAt, id: new mongoose.Types.ObjectId(rawId) };
+  }
+
+  return { createdAt, id: null };
 }
 
 function decryptRatchetStateFromDb(ratchetState) {
@@ -487,17 +514,29 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
     conversationId,
     deletedAt: { $exists: false },
   };
-  if (cursor) {
-    const c = new Date(cursor);
-    if (!isNaN(c.getTime())) {
-      query.createdAt = { $lt: c };
-    }
+
+  // Cursore composito (createdAt, _id): replica la comparazione "tuple" così
+  // i messaggi con createdAt identico non vengono né saltati né duplicati.
+  const parsedCursor = parseMessageCursor(cursor);
+  if (parsedCursor) {
+    query.$or = parsedCursor.id
+      ? [
+          { createdAt: { $lt: parsedCursor.createdAt } },
+          { createdAt: parsedCursor.createdAt, _id: { $lt: parsedCursor.id } },
+        ]
+      : [{ createdAt: { $lt: parsedCursor.createdAt } }];
   }
 
-  const messages = await MessageRepository.find(query).sort({ createdAt: -1 }).limit(limit);
+  const messages = await MessageRepository.find(query)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(limit);
 
   const hasMore = messages.length === limit;
-  const nextCursor = hasMore ? messages[messages.length - 1].createdAt.toISOString() : null;
+  const lastMessage = messages[messages.length - 1];
+  const nextCursor =
+    hasMore && lastMessage
+      ? `${new Date(lastMessage.createdAt).toISOString()}_${String(lastMessage._id)}`
+      : null;
 
   const ck = safeDecryptConversationKey(conversation.encryptedKey, conversation.keyVersion);
 
@@ -506,13 +545,16 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
     try {
       const decrypted = decryptRatchetStateFromDb(conversation.ratchetState);
       if (decrypted?.rootKeyHex) {
-        const { sendingChainKeyHex, receivingChainKeyHex } = deriveInitialChainKeys(
-          decrypted.rootKeyHex,
-        );
+        // Lo stato ratchet è condiviso per conversazione e la cifratura avanza
+        // sempre la "sending chain" (ratchetEncrypt usa sendingChainKeyHex).
+        // Il reader deve quindi avanzare la STESSA catena dal suo inizio: usare
+        // la receiving chain (derivata con un'etichetta HKDF diversa, 'DR:CKR')
+        // produce message key diverse e nessun messaggio è decifrabile.
+        const { sendingChainKeyHex } = deriveInitialChainKeys(decrypted.rootKeyHex);
         let st = {
           rootKeyHex: decrypted.rootKeyHex,
           sendingChainKeyHex,
-          receivingChainKeyHex,
+          receivingChainKeyHex: sendingChainKeyHex,
           localKeyPair: {
             publicKeyBase64: String(conversation.ephemeralPublicKey || ''),
             privateKeyBase64: '',
@@ -546,12 +588,25 @@ export async function getMessagesService({ userId, conversationId, cursor }) {
             });
             st = out.nextRatchetState;
             ratchetTextById.set(String(m._id), out.plaintext);
-          } catch {
+          } catch (err) {
+            // Non inghiottire l'errore: un fallimento di ratchetDecrypt indica
+            // disallineamento di chain/indice ed è un segnale critico di integrità.
+            logger.error('ratchetDecrypt failed', {
+              conversationId: String(conversationId),
+              messageId: String(m._id),
+              messageIndex: m?.ratchetHeader?.messageIndex,
+              error: String(err?.message || err),
+            });
             ratchetTextById.set(String(m._id), null);
           }
         }
       }
-    } catch {}
+    } catch (err) {
+      logger.error('ratchetState init failed', {
+        conversationId: String(conversationId),
+        error: String(err?.message || err),
+      });
+    }
   }
 
   const serialized = messages.map((m) => {
@@ -669,45 +724,76 @@ export async function sendMessageService({
           throw new Error('E2E_KEY_UNAVAILABLE: conversation key could not be decrypted');
         }
         if (conversation.keyAgreementType === 'x3dh') {
-          let st = null;
-          try {
-            st = decryptRatchetStateFromDb(conversation.ratchetState);
-          } catch {}
+          const eph = String(conversation.ephemeralPublicKey || '');
+          // Avanzamento atomico dello stato ratchet (CAS su messageIndex).
+          // Un read-modify-write semplice perde gli update in concorrenza e
+          // riusa lo stesso messageIndex, producendo indici duplicati.
+          const MAX_RATCHET_ATTEMPTS = 50;
+          let out = null;
+          let current = conversation;
 
-          if (!st?.rootKeyHex) {
-            const rootKeyHex = deriveRootKeyHexFromConversationKeyHex(ck);
-            const { sendingChainKeyHex, receivingChainKeyHex } = deriveInitialChainKeys(rootKeyHex);
-            st = {
-              rootKeyHex,
-              sendingChainKeyHex,
-              receivingChainKeyHex,
-              sendingMessageIndex: 0,
-              receivingMessageIndex: 0,
-              messageIndex: 0,
-              previousChainLength: 0,
-              skippedKeys: [],
-            };
+          for (let attempt = 0; attempt < MAX_RATCHET_ATTEMPTS; attempt += 1) {
+            let st = null;
+            try {
+              st = decryptRatchetStateFromDb(current.ratchetState);
+            } catch {}
+
+            if (!st?.rootKeyHex) {
+              const rootKeyHex = deriveRootKeyHexFromConversationKeyHex(ck);
+              const { sendingChainKeyHex, receivingChainKeyHex } =
+                deriveInitialChainKeys(rootKeyHex);
+              st = {
+                rootKeyHex,
+                sendingChainKeyHex,
+                receivingChainKeyHex,
+                sendingMessageIndex: 0,
+                receivingMessageIndex: 0,
+                messageIndex: 0,
+                previousChainLength: 0,
+                skippedKeys: [],
+              };
+            }
+
+            const expectedIndex = Number(st.sendingMessageIndex || 0);
+            const candidate = ratchetEncrypt({
+              ratchetState: {
+                ...st,
+                localKeyPair: { publicKeyBase64: eph, privateKeyBase64: '' },
+                remotePublicKeyBase64: eph,
+              },
+              plaintext: normalizedText,
+            });
+
+            const nextDb = encryptRatchetStateForDb(candidate.nextRatchetState);
+            // Se lo stato non è ancora persistito, il CAS deve matchare l'assenza
+            // di rootKey; altrimenti matcha l'indice atteso.
+            const hasPersisted = Boolean(current.ratchetState?.rootKey);
+            const filter = hasPersisted
+              ? { _id: conversationId, 'ratchetState.messageIndex': expectedIndex }
+              : { _id: conversationId, 'ratchetState.rootKey': null };
+
+            const updated = await ConversationRepository.findOneAndUpdate(filter, {
+              $set: { ratchetState: nextDb },
+            });
+
+            if (updated) {
+              out = candidate;
+              break;
+            }
+
+            // CAS fallito: un writer concorrente ha già avanzato lo stato. Rileggi e ritenta.
+            current = await ConversationRepository.findById(conversationId).select(
+              'participants encryptedKey keyVersion keyAgreementType ratchetState ephemeralPublicKey',
+            );
           }
 
-          const eph = String(conversation.ephemeralPublicKey || '');
-          const out = ratchetEncrypt({
-            ratchetState: {
-              ...st,
-              localKeyPair: { publicKeyBase64: eph, privateKeyBase64: '' },
-              remotePublicKeyBase64: eph,
-            },
-            plaintext: normalizedText,
-          });
+          if (!out) {
+            throw new Error('RATCHET_STATE_CONFLICT: impossibile avanzare lo stato ratchet');
+          }
+
           content = { ciphertext: out.ciphertext, iv: out.iv, authTag: out.authTag };
           ratchetHeader = out.ratchetHeader;
           isEncrypted = true;
-
-          const nextDb = encryptRatchetStateForDb(out.nextRatchetState);
-          if (nextDb) {
-            await ConversationRepository.updateById(conversationId, {
-              $set: { ratchetState: nextDb },
-            });
-          }
         } else {
           const { ciphertext, iv, authTag } = encMsg(normalizedText, ck);
           content = { ciphertext, iv, authTag };

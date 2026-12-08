@@ -1,6 +1,53 @@
+import mongoose from 'mongoose';
 import User from '../models/user.model.js';
+import Comment from '../models/comment.model.js';
+import Post from '../models/post.model.js';
+import AppError from '../utils/AppError.js';
 import { cache } from '../config/redis.js';
 import { ErrorCodes } from '../utils/errorCodes.js';
+
+/**
+ * Risolve il topic autorevole per le operazioni su un commento esistente.
+ *
+ * Il topic NON è un dato che il client può imporre: viene derivato dalla
+ * risorsa (commento → post → topic), unica fonte attendibile. Espone `req.topic`,
+ * consumato da `requireTopicMembership`. Se il client invia comunque un topic
+ * deve coincidere con quello della risorsa: un topic diverso NON deve permettere
+ * di aggirare il gate di membership.
+ */
+export const resolveCommentTopicContext = async (req, res, next) => {
+  try {
+    const { commentId } = req.params || {};
+
+    if (!commentId || !mongoose.Types.ObjectId.isValid(commentId)) {
+      return next(new AppError('Comment id non valido', 400, ErrorCodes.VALIDATION_ERROR));
+    }
+
+    const comment = await Comment.findById(commentId).select('post').lean();
+    if (!comment) {
+      return next(new AppError('Comment not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const post = await Post.findById(comment.post).select('topic').lean();
+    if (!post) {
+      return next(new AppError('Post not found', 404, ErrorCodes.NOT_FOUND));
+    }
+
+    const authoritativeTopic = post.topic || 'general';
+    const clientTopic = req.body?.topic ?? req.query?.topic ?? null;
+
+    if (clientTopic != null && String(clientTopic).trim() !== '') {
+      if (String(clientTopic) !== String(authoritativeTopic)) {
+        return next(new AppError('Topic non coerente con la risorsa', 403, ErrorCodes.FORBIDDEN));
+      }
+    }
+
+    req.topic = authoritativeTopic;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
 
 export const requireTopicMembership = (action = 'comment') => {
   return async (req, res, next) => {
@@ -11,7 +58,7 @@ export const requireTopicMembership = (action = 'comment') => {
         !req.disableTopicAccessBypass
       ) {
         req.topicMembership = {
-          topic: req.body?.topic || req.query?.topic || req.params?.topic || 'test',
+          topic: req.topic || req.body?.topic || req.query?.topic || req.params?.topic || 'test',
           level: 4,
           canPublish: true,
           canComment: true,
@@ -23,7 +70,7 @@ export const requireTopicMembership = (action = 'comment') => {
         return next();
       }
 
-      const topic = req.body?.topic || req.query?.topic || req.params?.topic || null;
+      const topic = req.topic || req.body?.topic || req.query?.topic || req.params?.topic || null;
 
       if (!topic || typeof topic !== 'string' || topic.trim().length === 0) {
         return res.status(400).json({

@@ -35,6 +35,7 @@ import {
   emailConfirmLimiter,
   uploadLimiter,
   searchLimiter,
+  probeLimiter,
 } from './middlewares/rateLimiter.js';
 import swaggerBasicAuth from './middlewares/swaggerBasicAuth.js';
 import { botProtection } from './middlewares/botProtection.js';
@@ -48,6 +49,7 @@ import healthRoutes from './routes/health.routes.js';
 import threadRoutes from './routes/thread.routes.js';
 import searchRoutes from './routes/search.routes.js';
 import messageRoutes from './routes/message.routes.js';
+import e2eeMessageRoutes from './routes/e2eeMessage.routes.js';
 import conversationRoutes from './routes/conversation.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import internalPythonRoutes from './routes/internalPython.routes.js';
@@ -61,7 +63,14 @@ import webhookRoutes from './routes/webhook.routes.js';
 import flagsRouter from './routes/flagsRouter.js';
 import pushRoutes from './routes/push.routes.js';
 import oauthRoutes from './routes/oauth.routes.js';
-import { getHealth, getDeepHealth } from './controllers/health.controllers.js';
+import topicRoutes from './routes/topic.routes.js';
+import e2eeRoutes from './routes/e2ee.routes.js';
+import {
+  getHealth,
+  getDeepHealth,
+  getLiveness,
+  getReadiness,
+} from './controllers/health.controllers.js';
 import { getMe } from './controllers/auth.controllers.js';
 import { isAuth } from './middlewares/isAuth.js';
 import { checkTokenRevocation } from './middlewares/checkTokenRevocation.js';
@@ -147,6 +156,15 @@ app.use((req, res, next) => {
 app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
+// Probe per orchestratori/reverse proxy: registrate prima di bot protection,
+// del rate limiting di dominio e requireDatabase per non dipendere da
+// middleware applicativi. `probeLimiter` è un rate limit dedicato (CodeQL
+// js/missing-rate-limiting): protegge l'accesso al DB di /readyz senza
+// sottoporre le probe a bot protection/auth. In caso di 429 l'handler non
+// viene invocato e /readyz non tocca il database.
+app.get('/healthz', probeLimiter, getLiveness);
+app.get('/readyz', probeLimiter, getReadiness);
+
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {
   app.use((req, _res, next) => {
@@ -195,7 +213,12 @@ app.use(
       ) {
         return callback(null, true);
       }
-      if (/^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)) return callback(null, true);
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        /^https?:\/\/([a-z0-9-]+\.)*onrender\.com$/i.test(origin)
+      ) {
+        return callback(null, true);
+      }
       return callback(null, false);
     },
     credentials: true,
@@ -381,6 +404,7 @@ app.use('/api/v1/auth', noCacheMiddleware);
 app.use('/api/v1/auth', oauthRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.get('/api/v1/posts', shortCacheMiddleware, (req, res, next) => next());
+app.use('/api/v1', e2eeRoutes);
 app.use('/api/v1/user', userRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/push', pushRoutes);
@@ -392,11 +416,13 @@ app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/analytics', analyticsRoutes);
 app.use('/api/v1/ads', adRoutes);
+app.use('/api/v1', e2eeMessageRoutes);
 app.use('/api/v1/messages', messageRoutes);
 app.use('/api/v1/conversations', conversationRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/media', mediaRoutes);
 app.use('/api/v1/moderation', moderationRoutes);
+app.use('/api/v1/topics', topicRoutes);
 
 app.use(sentryErrorHandler());
 

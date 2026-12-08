@@ -1,4 +1,5 @@
 import logger from '../utils/logger.js';
+import { hashIp } from '../utils/crypto.js';
 
 const SUSPICIOUS_USER_AGENTS = [
   /curl\//i,
@@ -29,7 +30,7 @@ export function botProtection(req, res, next) {
 
   if (HONEYPOT_PATHS.some((p) => req.path.toLowerCase().startsWith(p))) {
     logger.warn('Honeypot triggered', {
-      ip: req.ip,
+      ipHash: hashIp(req.ip),
       path: req.path,
       userAgent: ua,
       correlationId: req.correlationId,
@@ -40,7 +41,7 @@ export function botProtection(req, res, next) {
   const isSuspicious = SUSPICIOUS_USER_AGENTS.some((r) => r.test(ua));
   if (isSuspicious && !req.path.startsWith('/health')) {
     logger.warn('Suspicious user agent blocked', {
-      ip: req.ip,
+      ipHash: hashIp(req.ip),
       userAgent: ua,
       path: req.path,
     });

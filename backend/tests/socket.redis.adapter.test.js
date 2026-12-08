@@ -44,6 +44,10 @@ describe('Socket.IO Redis adapter (feature-flagged)', () => {
           set: jest.fn(),
           del: jest.fn(),
         },
+        // Richiesti dalla catena di import di socketServer/index (tokenBlacklist).
+        execRedis: jest.fn().mockResolvedValue({ ok: false, reason: 'not-ready' }),
+        getOrThrow: jest.fn().mockResolvedValue(null),
+        RedisUnavailableError: class RedisUnavailableError extends Error {},
       };
     });
 
@@ -82,6 +86,10 @@ describe('Socket.IO Redis adapter (feature-flagged)', () => {
           set: jest.fn(),
           del: jest.fn(),
         },
+        // Richiesti dalla catena di import di socketServer/index (tokenBlacklist).
+        execRedis: jest.fn().mockResolvedValue({ ok: false, reason: 'not-ready' }),
+        getOrThrow: jest.fn().mockResolvedValue(null),
+        RedisUnavailableError: class RedisUnavailableError extends Error {},
       };
     });
 
@@ -102,6 +110,9 @@ describe('Socket.IO Redis adapter (feature-flagged)', () => {
     jest.unstable_mockModule('../config/redis.js', () => ({
       default: { sMembers },
       cache: { get: jest.fn(), set: jest.fn(), del: jest.fn() },
+      execRedis: jest.fn().mockResolvedValue({ ok: false, reason: 'not-ready' }),
+      getOrThrow: jest.fn().mockResolvedValue(null),
+      RedisUnavailableError: class RedisUnavailableError extends Error {},
     }));
     const { getUserSocketIds, userSocketMap } =
       await import('../socketHandlers/presenceHandler.js');

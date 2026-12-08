@@ -2,15 +2,54 @@ name: CI
 on:
   pull_request:
     branches: [ main ]
+  # Il push su main/develop è necessario affinché `deploy.yml` (workflow_run)
+  # possa attendere il completamento dei check prima di distribuire.
   push:
-    branches: [ develop ]
+    branches: [ main, develop ]
   workflow_dispatch:
 concurrency:
-  group: ci-${{ github.event.pull_request.head.sha }}
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  lint:
+    name: Lint • backend + frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend deps
+        run: npm ci --legacy-peer-deps
+        working-directory: backend
+      - name: Lint backend (ESLint)
+        run: npm run lint
+        working-directory: backend
+      - name: Install frontend deps
+        run: npm ci --legacy-peer-deps
+        working-directory: frontend
+      - name: Lint frontend (ESLint)
+        run: npm run lint
+        working-directory: frontend
+  secret-scan:
+    name: Security • secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: TruffleHog (solo segreti verificati)
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
+          head: ${{ github.event.pull_request.head.sha || github.sha }}
+          extra_args: --only-verified
   backend-tests:
     name: Backend • Jest
     runs-on: ubuntu-latest
@@ -68,10 +107,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Use Node 20
+      - name: Use Node 22.22.2
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.22.2
       - name: Cache node_modules (frontend)
         uses: actions/cache@v4
         with:
@@ -80,8 +119,6 @@ jobs:
           restore-keys: frontend-node-${{ runner.os }}-
       - name: Install deps
         run: npm ci --legacy-peer-deps
-      - name: Install coverage provider
-        run: npm install --save-dev @vitest/coverage-v8 --legacy-peer-deps
       - name: Run tests (Vitest)
         run: npm test -- --run --coverage
         env:
@@ -122,8 +159,13 @@ jobs:
       - name: Install frontend deps
         run: npm ci --legacy-peer-deps
         working-directory: frontend
-      - name: npm audit (backend)
-        run: npm audit --audit-level=high || true
+      # Informativo: il backend ha ancora vulnerabilità high su dipendenze
+      # transitive (OpenTelemetry/gaxios/uuid). La build non viene bloccata
+      # finché il debito non è chiuso, ma l'output resta visibile nel log.
+      - name: npm audit (backend, incluso prod)
+        run: |
+          npm audit --audit-level=high || true
+          npm audit --omit=dev --audit-level=high || true
         working-directory: backend
       - name: npm audit (frontend)
         run: npm audit --audit-level=high || true
@@ -222,59 +264,101 @@ jobs:
           path: backend/test-results/
   e2e-tests:
     name: E2E • Playwright
-    runs-on: ubuntu-latest
-    continue-on-error: true
+    runs-on: ubuntu-24.04
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)\""
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Use Node 20
+      - name: Use Node 22.22.2
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Copy env files
+          node-version: 22.22.2
+      - name: Install root deps
+        run: npm ci
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+      - name: Verify local Playwright CLI
         run: |
-          cp .env.backend.example backend/.env
-          cp .env.frontend.example frontend/.env
-      - name: Start application stack
-        run: docker compose -f docker-compose.staging.yml up -d --build backend frontend mongo redis
-        env:
-          MONGO_ROOT_PASSWORD: testpassword
-          JWT_ACCESS_SECRET: test-jwt-access
-          JWT_REFRESH_SECRET: test-jwt-refresh
-          REDIS_PASSWORD: ""
-      - name: Wait for frontend to be ready
-        run: |
-          timeout 120 bash -c 'until curl -sf http://localhost:3000; do sleep 2; done'
-        continue-on-error: true
-      - name: Wait for backend to be ready
-        run: |
-          timeout 120 bash -c 'until curl -sf http://localhost:5001/api/health; do sleep 2; done'
-        continue-on-error: true
-      - name: Install Playwright test runner
-        run: npm ci --legacy-peer-deps
-        working-directory: e2e
+          test -x node_modules/.bin/playwright
+          npm exec --no -- playwright --version
       - name: Install browsers (Chromium)
-        run: npx playwright install chromium
-        working-directory: e2e
+        run: npm exec --no -- playwright install --with-deps chromium
+      - name: Wait for Mongo service
+        run: |
+          for i in $(seq 1 60); do
+            nc -z 127.0.0.1 27017 >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "MongoDB service not reachable on 127.0.0.1:27017" >&2
+          exit 1
       - name: E2E tests
-        run: npx playwright test
-        working-directory: e2e
+        run: npm exec --no -- playwright test
         env:
-          BASE_URL: http://localhost:3000
-        continue-on-error: true
+          CI: 'true'
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:5173
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: playwright-report
-          path: e2e/playwright-report/
-      - name: Stop stack
-        if: always()
-        run: docker compose -f docker-compose.staging.yml down -v
+          path: playwright-report/
+  docker-build:
+    name: Docker • build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            file: Dockerfile.backend
+          - name: frontend
+            file: Dockerfile.frontend
+          - name: python-ai
+            file: Dockerfile.python
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.name }} image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: false
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+  compose-validate:
+    name: Docker • validate prod compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate docker-compose.prod.yml
         env:
-          MONGO_ROOT_PASSWORD: testpassword
-          JWT_ACCESS_SECRET: test-jwt-access
-          JWT_REFRESH_SECRET: test-jwt-refresh
-          REDIS_PASSWORD: ""
+          MONGO_ROOT_PASSWORD: ci-password
+          REDIS_PASSWORD: ci-password
+          JWT_ACCESS_SECRET: ci-access-secret-value-0123456789
+          JWT_REFRESH_SECRET: ci-refresh-secret-value-0123456789
+          MASTER_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          LOG_IP_SALT: ci-log-ip-salt-value-0123456789
+          INTERNAL_PYTHON_TOKEN: ci-internal-token
+          CORS_ORIGIN: https://ci.example.com
+          FRONTEND_URL: https://ci.example.com
+          BACKEND_URL: https://api.ci.example.com
+        run: docker compose -f docker-compose.prod.yml config --quiet
