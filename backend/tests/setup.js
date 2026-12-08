@@ -161,6 +161,7 @@ afterEach(async () => {
       mid.passwordResetLimiter,
       mid.uploadLimiter,
       mid.searchLimiter,
+      mid.probeLimiter,
     ].filter(Boolean);
     for (const lim of all) {
       if (typeof lim?.resetKey === 'function') {

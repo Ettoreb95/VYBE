@@ -35,6 +35,7 @@ import {
   emailConfirmLimiter,
   uploadLimiter,
   searchLimiter,
+  probeLimiter,
 } from './middlewares/rateLimiter.js';
 import swaggerBasicAuth from './middlewares/swaggerBasicAuth.js';
 import { botProtection } from './middlewares/botProtection.js';
@@ -156,9 +157,13 @@ app.get('/api/health', getHealth);
 app.get('/health/deep', getDeepHealth);
 
 // Probe per orchestratori/reverse proxy: registrate prima di bot protection,
-// rate limiting e requireDatabase per non dipendere da middleware di dominio.
-app.get('/healthz', getLiveness);
-app.get('/readyz', getReadiness);
+// del rate limiting di dominio e requireDatabase per non dipendere da
+// middleware applicativi. `probeLimiter` è un rate limit dedicato (CodeQL
+// js/missing-rate-limiting): protegge l'accesso al DB di /readyz senza
+// sottoporre le probe a bot protection/auth. In caso di 429 l'handler non
+// viene invocato e /readyz non tocca il database.
+app.get('/healthz', probeLimiter, getLiveness);
+app.get('/readyz', probeLimiter, getReadiness);
 
 // ─── 1.5. Mongo Sanitize ──────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {

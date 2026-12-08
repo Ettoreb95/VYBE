@@ -36,6 +36,14 @@ export const LIMITS = {
   emailConfirm: { windowMs: 15 * 60 * 1000, max: 3 }, // 3 req/15min per IP
   upload: { windowMs: 60 * 60 * 1000, max: 30 }, // 30 upload/ora
   search: { windowMs: 60 * 1000, max: 30 }, // 30 search/min
+  // Probe di orchestrazione (/healthz, /readyz). Sorgenti legittime (punto 2):
+  // healthcheck compose/Docker ogni 30s → 2 richieste/min per sorgente, su ~3
+  // sorgenti (loopback del backend, loopback del proxy, monitor esterni).
+  // `trust proxy` NON è configurato, quindi dietro il reverse proxy tutti i
+  // client esterni condividono lo stesso req.ip: la soglia è tarata sul
+  // bucket più carico (proxy) con margine >10x. Il limiter risponde 429 prima
+  // dell'handler, così /readyz non esegue alcun accesso al DB quando è bloccato.
+  probe: { windowMs: 60 * 1000, max: 300 },
 };
 
 // Bypass dei rate limit: ammesso SOLO fuori dalla produzione (test/E2E).
@@ -98,6 +106,11 @@ export const uploadLimiter = buildLimiter('upload');
 // Limiter per search
 export const searchLimiter = buildLimiter('search');
 
+// Limiter dedicato alle probe di orchestrazione (/healthz e /readyz):
+// evita che l'accesso al DB di /readyz resti privo di rate limiting (CodeQL
+// js/missing-rate-limiting) senza far dipendere le probe da bot protection/auth.
+export const probeLimiter = buildLimiter('probe');
+
 export default {
   globalLimiter,
   authLimiter,
@@ -107,4 +120,5 @@ export default {
   emailConfirmLimiter,
   uploadLimiter,
   searchLimiter,
+  probeLimiter,
 };
